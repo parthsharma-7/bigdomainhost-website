@@ -1,0 +1,116 @@
+# Bigdomainhost — Apache/cPanel configuration
+# Canonical host, compression, caching and security headers.
+
+Options -Indexes
+ErrorDocument 404 /404.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # One address per page, before anything else (and never for /.well-known/):
+  # /index, /index/ and /index.html/ go to the homepage. THE_REQUEST, not the
+  # rewritten path, so mod_dir's internal /index.html for "/" never loops.
+  RewriteCond %{REQUEST_URI} !^/.well-known/
+  RewriteCond %{THE_REQUEST} \s/index(?:\.html)?/?[\s?] [NC]
+  RewriteRule ^index(?:\.html)?/?$ https://bigdomainhost.com/ [R=301,L]
+
+  # /page, /page/ and /page.html/ go to /page.html when that file exists.
+  # A request that already ends in .html is the canonical address: left alone.
+  RewriteCond %{REQUEST_URI} !^/.well-known/
+  RewriteCond %{REQUEST_URI} !\.html$
+  RewriteCond %{DOCUMENT_ROOT}/$1.html -f
+  RewriteRule ^([^./]+(?:/[^./]+)*?)(?:\.html)?/?$ https://bigdomainhost.com/$1.html [R=301,L]
+
+  # Let's Encrypt validates over plain HTTP. Redirect that to HTTPS before a
+  # certificate exists and validation fails, which means no certificate, which
+  # means the redirect points at a broken handshake. Exclude it.
+  RewriteCond %{REQUEST_URI} !^/.well-known/acme-challenge/
+
+  # One canonical origin: https, no www.
+  RewriteCond %{HTTPS} off
+  RewriteRule ^(.*)$ https://bigdomainhost.com/$1 [R=301,L]
+
+  RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+  RewriteRule ^(.*)$ https://%1/$1 [R=301,L]
+
+  # /index.html is the homepage's file, not a second address for it.
+  RewriteCond %{THE_REQUEST} \s/index\.html[\s?] [NC]
+  RewriteRule ^index\.html$ https://bigdomainhost.com/ [R=301,L]
+
+  # Retired products (no longer offered): send old addresses to the
+  # closest current page.
+  RewriteRule ^(windows-hosting)(\.html)?$ https://bigdomainhost.com/vps-hosting.html [R=301,L]
+  RewriteRule ^(cloud-hosting)(\.html)?$ https://bigdomainhost.com/cpanel-hosting.html [R=301,L]
+  RewriteRule ^(business-email-hosting)(\.html)?$ https://bigdomainhost.com/cpanel-hosting.html [R=301,L]
+  RewriteRule ^(domain-registration)(\.html)?$ https://bigdomainhost.com/cpanel-hosting.html [R=301,L]
+
+  # Retired city pages: one page now covers both regions and every city.
+  RewriteRule ^(web-hosting-(?:ahmedabad|bangalore|chennai|delhi|hyderabad|jaipur|kolkata|mumbai|noida|pune))(\.html)?$ https://bigdomainhost.com/locations.html [R=301,L]
+
+  # /vps-hosting redirects to /vps-hosting.html, so there is only ever one
+  # address per page and crawlers don't spend visits on duplicates.
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteCond %{DOCUMENT_ROOT}/$1.html -f
+  RewriteRule ^([^.]+)$ https://bigdomainhost.com/$1.html [R=301,L]
+</IfModule>
+
+# pricing.json carries our wholesale cost per plan. It belongs on the machine
+# the site is built on, not on the web server — but if it is ever uploaded by
+# accident, this stops it being readable. Same for the build's own files and
+# the internal notes in docs/.
+<FilesMatch "^(pricing\.json|.*\.(md|mjs|tpl))$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+RedirectMatch 404 ^/tools(/|$)
+
+# The enquiry form writes a CSV of customer names, numbers and email addresses.
+# It is kept above the document root wherever the host allows it; this is the
+# seatbelt for the case where it falls back to a directory inside it.
+RedirectMatch 404 ^/\.?bdh-enquiries(/|$)
+
+<FilesMatch "\.(csv|log|tmp-render)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript
+  AddOutputFilterByType DEFLATE application/javascript application/json application/xml
+  AddOutputFilterByType DEFLATE image/svg+xml
+</IfModule>
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/html                 "access plus 1 hour"
+  ExpiresByType text/css                  "access plus 1 year"
+  ExpiresByType application/javascript    "access plus 1 year"
+  ExpiresByType text/javascript           "access plus 1 year"
+  ExpiresByType image/svg+xml             "access plus 1 year"
+  ExpiresByType image/webp                "access plus 1 year"
+  ExpiresByType image/png                 "access plus 1 year"
+  ExpiresByType image/jpeg                "access plus 1 year"
+  ExpiresByType font/woff2                "access plus 1 year"
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=HTTPS
+</IfModule>
+
+AddType application/xml .xml

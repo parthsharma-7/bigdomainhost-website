@@ -1,0 +1,220 @@
+// Hero search — jump to any section or page.
+//
+// The index below is the whole site's table of contents. Entries pointing at a
+// '#anchor' on the current page smooth-scroll; everything else navigates.
+// Keyboard: "/" or Cmd/Ctrl-K focuses, arrows move, Enter goes, Esc closes.
+
+const INDEX = [
+  // --- landing sections ---
+  { title: 'Features', desc: 'KVM, NVMe, hourly billing and the API', kind: 'Section', href: 'index.html#features', keys: 'kvm nvme ssd api root access security ddos deploy' },
+  { title: 'Which service is right for you?', desc: 'What each product is for, in one line each', kind: 'Section', href: 'pricing.html#which-service', keys: 'which plan choose compare difference shared vps reseller dedicated wordpress need help decide' },
+  { title: 'Plans', desc: 'Every hosting, VPS and dedicated plan at a glance', kind: 'Section', href: 'pricing.html', keys: 'price cost cheap plan tier catalogue gst' },
+  { title: 'Regions', desc: 'Mumbai and Delhi NCR, with latency', kind: 'Section', href: 'locations.html', keys: 'mumbai delhi bangalore bom del blr latency ping location datacentre data center map globe' },
+
+  // --- pages ---
+  { title: 'Pricing', desc: 'Full plan comparison, add-ons and billing FAQ', kind: 'Page', href: 'pricing.html', keys: 'cost billing invoice gst compare refund trial credit' },
+  { title: 'Documentation', desc: 'Guides, CLI reference and the REST API', kind: 'Page', href: 'docs.html', keys: 'docs guide manual reference help sdk' },
+  { title: 'Blog', desc: 'Engineering notes and product updates', kind: 'Page', href: 'blog.html', keys: 'articles news posts writing updates changelog post-mortem' },
+
+  // --- service pages ---
+  { title: 'KVM VPS hosting', desc: 'Full root access, KVM with its own kernel, fair-share vCPU and NVMe', kind: 'Page', href: 'vps-hosting.html', keys: 'vps kvm vds virtual private server root linux windows unmanaged managed cheap india' },
+  { title: 'Web & cPanel hosting', desc: 'LiteSpeed, NVMe, cPanel and free SSL', kind: 'Page', href: 'cpanel-hosting.html', keys: 'cpanel shared web hosting unlimited litespeed whm softaculous cheap linux india' },
+  { title: 'WordPress hosting', desc: 'Managed WordPress on LiteSpeed with LSCache', kind: 'Page', href: 'wordpress-hosting.html', keys: 'wordpress wp woocommerce managed lscache litespeed staging cheap india' },
+  { title: 'Reseller hosting', desc: 'White-label WHM reseller plans', kind: 'Page', href: 'reseller-hosting.html', keys: 'reseller whm white label nameservers whmcs agency oversell india' },
+  { title: 'Dedicated servers', desc: 'Bare metal, Windows or Linux; see current prices', kind: 'Page', href: 'dedicated-servers.html', keys: 'dedicated bare metal server windows linux ipmi unmetered price india' },
+  { title: 'Data centre locations', desc: 'Mumbai and Delhi NCR, with latency', kind: 'Page', href: 'locations.html', keys: 'location region mumbai delhi bangalore bom del blr latency data centre residency' },
+  { title: 'Contact us', desc: 'Phone, WhatsApp, email and our office address', kind: 'Page', href: 'contact.html', keys: 'contact support phone number email whatsapp address help call 7599450220 agra' },
+  { title: 'About us', desc: 'Who runs Bigdomainhost, and how', kind: 'Page', href: 'about.html', keys: 'about company owner parth sharma agra indian hosting who' },
+
+  // --- applications ---
+  { title: 'Tally on Cloud', desc: 'Tally Prime on a Windows server; see current prices', kind: 'Page', href: 'tally-on-cloud.html', keys: 'tally prime cloud accounting rdp windows multi user gold silver ca books gst' },
+  { title: 'Minecraft & game servers', desc: 'Indian ping, any modpack; see current prices', kind: 'Page', href: 'minecraft-server-hosting.html', keys: 'minecraft game server modpack forge fabric paper pterodactyl valheim rust ark ping' },
+
+  // --- products ---
+  { title: 'Web development', desc: 'Websites designed, built and hosted, on a fixed quote', kind: 'Page', href: 'web-development.html', keys: 'website development design designer build web developer agency wordpress ecommerce store landing page redesign seo quote' },
+  { title: 'GPU servers', desc: 'NVIDIA cards for AI and rendering; see current prices', kind: 'Page', href: 'gpu-server-hosting.html', keys: 'gpu nvidia cuda a100 h100 rtx l40s vram ai ml training inference llm rendering blender pytorch tensorflow' },
+
+  // --- guides ---
+  { title: 'Best VPS hosting in India', desc: 'Six providers compared, written by us', kind: 'Guide', href: 'guide-best-vps-hosting-india.html', keys: 'best vps india cheap vps price compare comparison kvm linux virtual private server hostinger milesweb domainracer ovhcloud webyne' },
+  { title: 'Best web hosting in India', desc: 'cPanel, WordPress and reseller compared, written by us', kind: 'Guide', href: 'guide-best-web-hosting-india.html', keys: 'best web hosting india cheap hosting provider compare comparison cpanel wordpress reseller hostinger milesweb bigrock godaddy bluehost domainracer hostingraja' },
+  { title: 'WordPress speed for India', desc: 'What actually moves the number', kind: 'Guide', href: 'guide-wordpress-speed-optimization-india.html', keys: 'speed slow performance ttfb lcp core web vitals cache litespeed images fonts' },
+  { title: 'VPS vs shared hosting', desc: 'Which one you actually need', kind: 'Guide', href: 'guide-vps-vs-shared-hosting.html', keys: 'vps shared difference compare upgrade managed unmanaged when move' },
+  { title: 'How much RAM does a VPS need?', desc: 'Sizing by workload, with numbers', kind: 'Guide', href: 'guide-how-much-ram-does-a-vps-need.html', keys: 'ram memory size sizing oom swap wordpress woocommerce minecraft tally' },
+  { title: 'Migrating to a new host', desc: 'Zero-downtime checklist', kind: 'Guide', href: 'guide-migrate-website-to-new-host.html', keys: 'migrate migration move transfer dns ttl cutover email cron rollback' },
+  { title: 'GST on web hosting', desc: 'Rate, input credit and foreign hosts', kind: 'Guide', href: 'guide-gst-on-web-hosting-india.html', keys: 'gst tax invoice input credit gstin reverse charge oidar 18%' },
+  { title: 'What is cPanel?', desc: 'What it does and whether you need it', kind: 'Guide', href: 'guide-what-is-cpanel.html', keys: 'cpanel whm plesk panel control file manager phpmyadmin softaculous' },
+  { title: 'Cron jobs explained', desc: 'Syntax, cPanel setup and why one stops running', kind: 'Guide', href: 'guide-cron-jobs.html', keys: 'cron crontab job schedule task wp-cron timer every minute hour daily' },
+  { title: 'Email port numbers', desc: 'IMAP 993, POP3 995, SMTP 587 and 465', kind: 'Guide', href: 'guide-email-port-numbers.html', keys: 'port imap 993 pop3 995 smtp 587 465 25 blocked ssl tls starttls settings outlook' },
+  { title: 'Best DNS for India', desc: 'Measure it yourself rather than trust a list', kind: 'Guide', href: 'guide-best-dns-india.html', keys: 'dns resolver 1.1.1.1 8.8.8.8 cloudflare google quad9 fastest nameserver lookup latency' },
+  { title: '.com vs .in', desc: 'Which domain an Indian business should buy', kind: 'Guide', href: 'guide-com-vs-in-domain.html', keys: 'com in co.in extension tld compare which domain geotarget renewal trap' },
+
+  // --- policies ---
+  { title: 'Terms of service', desc: 'Ordering, billing, suspension and jurisdiction', kind: 'Legal', href: 'terms.html', keys: 'terms tos agreement legal contract jurisdiction gst fair use' },
+  { title: 'Privacy policy', desc: 'What we collect and your DPDP Act rights', kind: 'Legal', href: 'privacy.html', keys: 'privacy data dpdp gdpr personal information rights erase consent' },
+  { title: 'Refund & cancellation policy', desc: '7-day money-back guarantee and what is excluded', kind: 'Legal', href: 'refund.html', keys: 'refund money back cancel guarantee return chargeback pro rata' },
+  { title: 'Acceptable use policy', desc: 'What may and may not run on our servers', kind: 'Legal', href: 'aup.html', keys: 'aup acceptable use abuse spam malware mining torrent prohibited' },
+  { title: 'Service level agreement', desc: '99.9% uptime and the credit schedule', kind: 'Legal', href: 'sla.html', keys: 'sla uptime availability credit downtime guarantee maintenance' },
+  { title: 'Cookie policy', desc: 'Every cookie we set, by name and lifetime', kind: 'Legal', href: 'cookies.html', keys: 'cookies tracking analytics consent localstorage' },
+  { title: 'DMCA & abuse policy', desc: 'Copyright takedown notices and counter-notices', kind: 'Legal', href: 'dmca.html', keys: 'dmca copyright takedown infringement counter notice report abuse' },
+  { title: 'Disclaimer', desc: 'The limits of what this website promises', kind: 'Legal', href: 'disclaimer.html', keys: 'disclaimer liability accuracy benchmark pricing error' },
+
+  // --- docs sections ---
+  { title: 'Quickstart', desc: 'Create your first server in about two minutes', kind: 'Docs', href: 'docs.html#quickstart', keys: 'getting started install setup first begin ubuntu debian image os ssh key' },
+  { title: 'Servers', desc: 'How hourly billing, refunds and suspension work', kind: 'Docs', href: 'docs.html#servers', keys: 'vm instance hourly refund destroy suspend wallet' },
+  { title: 'CLI reference', desc: 'Every command, flag and exit code', kind: 'Docs', href: 'docs.html#cli', keys: 'command line terminal flags create resize destroy' },
+  { title: 'REST API', desc: 'Authentication, endpoints and rate limits', kind: 'Docs', href: 'docs.html#api', keys: 'rest http endpoint token auth bearer curl json metrics' },
+  { title: 'Snapshots & backups', desc: 'Manual snapshots and scheduled backups', kind: 'Docs', href: 'docs.html#backups', keys: 'snapshot backup restore recover image retention' },
+  { title: 'Networking & firewall', desc: 'Public and private IPs, rules, reverse DNS', kind: 'Docs', href: 'docs.html#networking', keys: 'ip firewall port smtp rdns ptr dns private network' },
+  { title: 'Resizing & limits', desc: 'Changing plan, growing disks, and the ceilings', kind: 'Docs', href: 'docs.html#limits', keys: 'resize upgrade downgrade scale disk grow quota limit' },
+
+  // --- pricing sections ---
+  { title: 'Plan comparison', desc: 'Side-by-side table of what each plan includes', kind: 'Pricing', href: 'pricing.html#compare', keys: 'table compare difference features included' },
+  { title: 'Add-ons', desc: 'Extra storage, transfer, IPs and managed support', kind: 'Pricing', href: 'pricing.html#addons', keys: 'extras storage bandwidth transfer ip support managed' },
+  { title: 'Billing FAQ', desc: 'Proration, refunds, invoices and GST', kind: 'Pricing', href: 'pricing.html#faq', keys: 'faq questions refund invoice gst tax cancel trial renew' },
+];
+
+function score(entry, q) {
+  const title = entry.title.toLowerCase();
+  const desc = entry.desc.toLowerCase();
+  const keys = (entry.keys || '').toLowerCase();
+
+  if (title === q) return 100;
+  if (title.startsWith(q)) return 80;
+  if (title.includes(q)) return 60;
+  if (keys.split(/\s+/).some((k) => k.startsWith(q))) return 45;
+  if (desc.includes(q)) return 30;
+  if (keys.includes(q)) return 20;
+  return 0;
+}
+
+function search(query) {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  return INDEX
+    .map((entry) => ({ entry, s: score(entry, q) }))
+    .filter((r) => r.s > 0)
+    .sort((a, b) => b.s - a.s || a.entry.title.localeCompare(b.entry.title))
+    .slice(0, 7)
+    .map((r) => r.entry);
+}
+
+// 'index.html#platform' is the same page when we're on index.html or '/'.
+function samePage(href) {
+  const [file] = href.split('#');
+  const here = window.location.pathname.split('/').pop() || 'index.html';
+  return file === here;
+}
+
+function go(href) {
+  if (href.includes('#') && samePage(href)) {
+    const id = href.slice(href.indexOf('#') + 1);
+    const target = document.getElementById(id);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      history.replaceState(null, '', `#${id}`);
+      return;
+    }
+  }
+  window.location.href = href;
+}
+
+export function initSearch(root) {
+  if (!root) return;
+
+  const input = root.querySelector('input');
+  const list = root.querySelector('.search-results');
+  if (!input || !list) return;
+
+  let results = [];
+  let active = -1;
+
+  const close = () => {
+    list.hidden = true;
+    root.dataset.open = 'false';
+    input.setAttribute('aria-expanded', 'false');
+    active = -1;
+  };
+
+  const render = () => {
+    list.replaceChildren();
+
+    if (!input.value.trim()) { close(); return; }
+
+    root.dataset.open = 'true';
+    list.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+
+    if (!results.length) {
+      const li = document.createElement('li');
+      li.className = 'search-empty';
+      li.textContent = `Nothing matches “${input.value.trim()}”.`;
+      list.appendChild(li);
+      return;
+    }
+
+    results.forEach((entry, i) => {
+      const li = document.createElement('li');
+      li.setAttribute('role', 'presentation');
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('role', 'option');
+      btn.setAttribute('aria-selected', String(i === active));
+      btn.id = `search-opt-${i}`;
+
+      const main = document.createElement('span');
+      const title = document.createElement('span');
+      title.className = 'r-title';
+      title.textContent = entry.title;
+      const desc = document.createElement('span');
+      desc.className = 'r-desc';
+      desc.textContent = entry.desc;
+      main.append(title, desc);
+
+      const kind = document.createElement('span');
+      kind.className = 'r-kind';
+      kind.textContent = entry.kind;
+
+      btn.append(main, kind);
+      btn.addEventListener('click', () => { go(entry.href); close(); });
+      li.appendChild(btn);
+      list.appendChild(li);
+    });
+  };
+
+  const move = (delta) => {
+    if (!results.length) return;
+    active = (active + delta + results.length) % results.length;
+    list.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-selected', String(i === active)));
+    input.setAttribute('aria-activedescendant', `search-opt-${active}`);
+    list.querySelectorAll('button')[active]?.scrollIntoView({ block: 'nearest' });
+  };
+
+  input.addEventListener('input', () => {
+    results = search(input.value);
+    active = results.length ? 0 : -1;
+    render();
+  });
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
+    else if (e.key === 'Enter') {
+      if (active >= 0 && results[active]) { e.preventDefault(); go(results[active].href); close(); }
+    } else if (e.key === 'Escape') { input.value = ''; close(); input.blur(); }
+  });
+
+  document.addEventListener('click', (e) => { if (!root.contains(e.target)) close(); });
+
+  // "/" or Cmd/Ctrl-K from anywhere on the page.
+  document.addEventListener('keydown', (e) => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+    if ((e.key === '/' && !typing) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) {
+      e.preventDefault();
+      input.focus();
+      input.select();
+    }
+  });
+
+  close();
+}
