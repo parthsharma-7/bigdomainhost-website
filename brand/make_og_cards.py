@@ -1,0 +1,112 @@
+from PIL import Image, ImageDraw, ImageFont
+import pathlib, json
+SCR = pathlib.Path(r'C:\Users\parth\AppData\Local\Temp\claude\1d51ac5ef84fe861\f1623d0b-7e61-4086-a739-b34c1c581c63\scratchpad')
+IMG = pathlib.Path('C:/Users/parth/Downloads/bigdomainhost-seo/bigdomainhost-website/public_html/assets/img')
+T = SCR / 'ttf'
+
+# v2 name -> (eyebrow, topic). No prices, no Bangalore region, no uptime or other stats.
+TOPICS = {
+    'cover':  ('Indian hosting company', 'Web hosting, KVM VPS and dedicated servers in India'),
+    'index':  ('Indian hosting company', 'Web hosting and KVM VPS in India'),
+    'about':  ('About us', 'An Indian hosting company that answers the phone'),
+    'answers': ('Company facts', 'Bigdomainhost, answered directly'),
+    'aup':    ('Policy', 'Acceptable use policy'),
+    'blog':   ('Guides', 'Guides and engineering notes'),
+    'contact': ('Contact', 'Talk to a human, any hour'),
+    'cookies': ('Policy', 'Cookie policy'),
+    'cpanel-hosting': ('Hosting', 'Web & cPanel hosting in India'),
+    'dedicated-servers': ('Servers', 'Dedicated servers in India'),
+    'disclaimer': ('Policy', 'Disclaimer'),
+    'dmca':   ('Policy', 'DMCA, copyright & abuse policy'),
+    'docs':   ('Documentation', 'Everything, written down'),
+    'gpu-server-hosting': ('Servers', 'GPU dedicated servers in India'),
+    'guide-best-dns-india': ('Guide', 'The fastest DNS resolvers for India'),
+    'guide-best-vps-hosting-india': ('Guide', 'Best VPS hosting in India: an honest comparison'),
+    'guide-best-web-hosting-india': ('Guide', 'Best web hosting in India: cPanel, WordPress and reseller compared'),
+    'guide-com-vs-in-domain': ('Guide', '.com vs .in: which domain should an Indian business buy?'),
+    'guide-cron-jobs': ('Guide', 'Cron jobs explained, and how to set one up'),
+    'guide-email-port-numbers': ('Guide', 'IMAP, POP3 and SMTP port numbers'),
+    'guide-gst-on-web-hosting-india': ('Guide', 'GST on web hosting in India, explained'),
+    'guide-how-much-ram-does-a-vps-need': ('Guide', 'How much RAM does a VPS actually need?'),
+    'guide-migrate-website-to-new-host': ('Guide', 'How to migrate a website to a new host without downtime'),
+    'guide-vps-vs-shared-hosting': ('Guide', 'VPS vs shared hosting: which one do you actually need?'),
+    'guide-what-is-cpanel': ('Guide', 'What is cPanel, and do you need it?'),
+    'guide-wordpress-speed-optimization-india': ('Guide', 'WordPress speed optimization for an Indian audience'),
+    'locations': ('Data centres', 'Our data centres in Mumbai and Delhi NCR'),
+    'minecraft-server-hosting': ('Game servers', 'Minecraft server hosting in India'),
+    'post-disk-resize-without-reboot': ('Engineering note', 'Disk resize without a reboot'),
+    'post-fast-provisioning': ('Engineering note', 'Why a new server is ready in seconds, not minutes'),
+    'post-hourly-billing-monthly-cap': ('Engineering note', 'Why we bill by the hour but cap by the month'),
+    'post-incremental-snapshots': ('Engineering note', 'How incremental snapshots work'),
+    'post-third-region-latency-south-india': ('Engineering note', 'What hosting in the south actually costs you'),
+    'post-when-an-ip-pool-runs-dry': ('Engineering note', 'What happens when an IP pool runs dry'),
+    'post-why-port-25-is-closed': ('Engineering note', 'Why port 25 is closed by default'),
+    'pricing': ('Pricing', 'Every plan and price, in one place'),
+    'privacy': ('Policy', 'Privacy policy'),
+    'refund': ('Policy', 'Refund & cancellation policy'),
+    'reseller-hosting': ('Hosting', 'Reseller hosting in India'),
+    'sla':    ('Policy', 'Service level agreement'),
+    'tally-on-cloud': ('Applications', 'Tally on Cloud in India'),
+    'terms':  ('Policy', 'Terms of service'),
+    'vds-hosting': ('Servers', 'VDS hosting in India: dedicated CPU cores'),
+    'vps-hosting': ('Servers', 'KVM VPS hosting in India'),
+    'web-development': ('Services', 'Websites we build, host and keep running'),
+    'wordpress-hosting': ('Hosting', 'WordPress hosting in India'),
+}
+
+W, H = 1200, 630
+BG = (0, 0, 0); ACCENT = (8, 145, 178); INK = (248, 250, 252); MUTED = (163, 163, 163); LINE = (42, 42, 42)
+f = lambda n, s: ImageFont.truetype(str(T / f'{n}.ttf'), s)
+mark = Image.open('C:/Users/parth/Downloads/bigdomainhost-seo/brand/mark-white.png').convert('RGBA')
+
+def wrap(draw, text, font, maxw):
+    words, lines, cur = text.split(), [], ''
+    for w in words:
+        t = (cur + ' ' + w).strip()
+        if draw.textlength(t, font=font) <= maxw or not cur:
+            cur = t
+        else:
+            lines.append(cur); cur = w
+    lines.append(cur)
+    return lines
+
+def make(name, eyebrow, topic):
+    im = Image.new('RGB', (W, H), BG)
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, W, 6], fill=ACCENT)
+    X, MAXW = 80, W - 160
+    # brand
+    m = mark.copy(); m.thumbnail((60, 52), Image.LANCZOS)
+    im.paste(m, (X, 64 + (44 - m.height) // 2), m)
+    d.text((X + m.width + 16, 64 + 22), 'Bigdomainhost', font=f('space-grotesk-600', 36), fill=INK, anchor='lm')
+    # eyebrow
+    ey = f('jetbrains-mono-500', 22)
+    d.text((X, 160), eyebrow.upper(), font=ey, fill=ACCENT)
+    # topic: largest size whose wrapped lines fit the band; never truncated
+    top, bottom = 200, 418
+    for size in range(72, 23, -2):
+        tf = f('space-grotesk-600', size)
+        lines = wrap(d, topic, tf, MAXW)
+        lh = int(size * 1.14)
+        if len(lines) * lh <= bottom - top and all(d.textlength(l, font=tf) <= MAXW for l in lines):
+            break
+    else:
+        raise SystemExit('topic does not fit: ' + name)
+    y = top
+    for l in lines:
+        d.text((X, y), l, font=tf, fill=INK)
+        y += lh
+    # footer band
+    d.line([X, 452, X + 120, 452], fill=ACCENT, width=3)
+    d.text((X, 478), 'Mumbai BOM-1  ·  Delhi NCR DEL-1', font=f('inter-500', 28), fill=MUTED)
+    d.text((X, 524), '24x7 on 7599450220', font=f('inter-500', 28), fill=MUTED)
+    d.text((X, 570), 'bigdomainhost.com', font=f('inter-600', 28), fill=INK)
+    out = IMG / f'og-{name}-v3.png'
+    im.save(out, optimize=True)
+    return out, len(lines), size
+
+res = {}
+for name, (eb, tp) in TOPICS.items():
+    out, n, size = make(name, eb, tp)
+    res[name] = [out.name, n, size, out.stat().st_size]
+print(json.dumps(res, indent=0))
