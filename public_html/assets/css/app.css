@@ -2915,26 +2915,6 @@ footer .brand__logo { height: 30px; }
   :root:not([data-theme='light']) .brand__logo--ondark { display: block; }
 }
 
-/* Phones: the header shows the mark only, and search is a single icon that
-   opens into a field when tapped. */
-@media (max-width: 680px) {
-  .nav .brand__name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .nav .brand__logo { height: 30px; }
-  .search--nav { display: block; order: 0; flex: 0 0 38px; width: 38px; }
-  .search--nav .search-box { padding: 0; justify-content: center; background: transparent; border-color: transparent; }
-  .search--nav .search-box > svg { width: 19px; height: 19px; color: var(--ink); }
-  .search--nav input { position: absolute; opacity: 0; width: 0; padding: 0; pointer-events: none; }
-  .search--nav kbd { display: none; }
-  .search--nav:focus-within, .search--nav[data-open='true'] { flex: 1 1 auto; width: auto; }
-  .search--nav:focus-within .search-box, .search--nav[data-open='true'] .search-box {
-    justify-content: flex-start; padding: 0 10px 0 12px; background: var(--bg); border-color: var(--ink);
-  }
-  .search--nav:focus-within input, .search--nav[data-open='true'] input {
-    position: static; opacity: 1; width: auto; flex: 1 1 auto; pointer-events: auto;
-  }
-  .nav-right { flex: 1 1 auto; justify-content: flex-end; }
-}
-
 /* Homepage pricing: the specs carry the card; the price sits beside them. */
 #pricing .plan__price { font-size: 30px; }
 #pricing .plan__price sup { font-size: 15px; }
@@ -2948,4 +2928,113 @@ footer .brand__logo { height: 30px; }
 :root[data-theme='dark'] .topbar { background: #000; color: var(--ink); border-bottom: 1px solid var(--line); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .topbar { background: #000; color: var(--ink); border-bottom: 1px solid var(--line); }
+}
+
+/* The name never gives way to the buttons: on the smallest phones the
+   buttons tighten instead, so the search icon cannot overlap the name. */
+.nav .brand { flex-shrink: 0; }
+@media (max-width: 380px) {
+  .nav .brand { font-size: 16px; gap: 7px; }
+  .nav-right { gap: 4px; }
+  .search--nav { flex: 0 0 32px; width: 32px; }
+  .nav-right .icon-btn { width: 32px; height: 32px; }
+  .menu { padding: 6px; }
+}
+
+/* Phones: the magnifying glass is an outlined button beside the theme switch,
+   and the header row never changes. Tapping it opens the field in a box under the header, and
+   the results drop under that box. 16px text keeps phones from zooming in. */
+@media (max-width: 680px) {
+  .nav__inner { position: relative; }
+  .nav-right { flex: 1 1 auto; justify-content: flex-end; }
+  .search--nav, .search--nav:focus-within, .search--nav[data-open='true'] {
+    position: static; display: block; order: 0; flex: 0 0 38px; width: 38px; margin: 0;
+  }
+  .search--nav .search-box,
+  .search--nav:focus-within .search-box,
+  .search--nav[data-open='true'] .search-box {
+    width: 38px; height: 38px; padding: 0; justify-content: center;
+    background: none; border: 1px solid var(--line-2); border-radius: var(--r); box-shadow: none;
+  }
+  .search--nav .search-box > svg { width: 16px; height: 16px; color: var(--ink-2); }
+  .search--nav .search-box:hover { border-color: var(--accent); }
+  .search--nav:focus-within .search-box,
+  .search--nav[data-open='true'] .search-box { border-color: var(--accent); }
+  .search--nav:focus-within .search-box > svg,
+  .search--nav[data-open='true'] .search-box > svg { color: var(--accent); }
+  .search--nav kbd { display: none; }
+  .search--nav input {
+    position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0;
+    pointer-events: none; font-size: 16px;
+  }
+  .search--nav:focus-within input, .search--nav[data-open='true'] input {
+    left: var(--pad); right: var(--pad); top: calc(100% + 8px); width: auto; height: 46px;
+    padding: 0 14px; opacity: 1; pointer-events: auto; z-index: 6;
+    background: var(--bg); color: var(--ink);
+    border: 1px solid var(--ink); border-radius: var(--r); box-shadow: var(--shadow);
+  }
+  .search--nav input::placeholder { font-size: 15px; }
+  .search--nav .search-results {
+    position: absolute; top: calc(100% + 62px); left: var(--pad); right: var(--pad);
+    width: auto; max-height: 60vh; z-index: 6;
+  }
+}
+
+/* Every text field on a phone uses 16px type, so focusing it never zooms. */
+@media (max-width: 680px) {
+  input, select, textarea { font-size: 16px; }
+}
+
+/* Laptops and tablets: the small field with "Search" written in it shows at
+   every width above phones (the links are in the menu below 1200px anyway). */
+@media (min-width: 681px) and (max-width: 940px) {
+  .search--nav { width: 150px; }
+  .search--nav:focus-within { width: 240px; }
+  .search--nav input { opacity: 1; }
+  .search--nav .search-box { justify-content: flex-start; padding: 0 8px 0 12px; }
+}
+
+/* Phone footer: two columns, with Company placed directly under Apps &
+   services instead of waiting for the longer Guides list to end. */
+@media (max-width: 860px) {
+  .footer__cols { grid-template-rows: auto auto 1fr; }
+  .footer__cols > :nth-child(4) { grid-column: 2; grid-row: 2 / span 2; }
+  .footer__cols > :nth-child(5) { grid-column: 1; grid-row: 3; }
+}
+
+/* Phones: the call, WhatsApp and email buttons fold into one button. Tapping
+   it fans the three out above it; tapping anywhere else folds them back.
+   (main.js adds the button; without JavaScript all three stay visible.) */
+.floatbar__toggle { display: none; }
+@media (max-width: 680px) {
+  .floatbar.is-collapsible { pointer-events: none; }
+  .floatbar.is-collapsible > * { pointer-events: auto; }
+  .floatbar.is-collapsible a {
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transform: translateY(14px) scale(.85);
+    transition: opacity .18s ease, transform .18s ease, visibility 0s linear .18s;
+  }
+  .floatbar.is-collapsible.is-open a {
+    opacity: 1; visibility: visible; pointer-events: auto; transform: none;
+    transition: opacity .18s ease, transform .18s ease, visibility 0s;
+  }
+  .floatbar.is-open a:nth-of-type(2) { transition-delay: .03s; }
+  .floatbar.is-open a:nth-of-type(1) { transition-delay: .06s; }
+  .floatbar.is-collapsible .floatbar__toggle {
+    display: grid; place-items: center; width: 48px; height: 48px; padding: 0;
+    border-radius: 50%; border: 0; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); box-shadow: var(--shadow);
+  }
+  .floatbar.is-collapsible .floatbar__toggle { order: 1; }
+  .floatbar__toggle svg { width: 21px; height: 21px; }
+  .floatbar__toggle .i-close, .floatbar.is-open .floatbar__toggle .i-open { display: none; }
+  .floatbar.is-open .floatbar__toggle .i-close { display: block; }
+}
+
+/* Smallest phones: the search button shrinks with the other header buttons. */
+@media (max-width: 380px) {
+  .search--nav, .search--nav:focus-within, .search--nav[data-open='true'] { flex-basis: 32px; width: 32px; }
+  .search--nav .search-box,
+  .search--nav:focus-within .search-box,
+  .search--nav[data-open='true'] .search-box { width: 32px; height: 32px; }
 }

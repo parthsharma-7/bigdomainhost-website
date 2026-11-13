@@ -16,7 +16,7 @@ if (searchRoot && searchInput) {
   const loadSearch = () => {
     if (!searchLoad) {
       document.removeEventListener('keydown', onSearchKey);
-      searchLoad = import('./search.js?v=cb274e04').then(({ initSearch }) => {
+      searchLoad = import('./search.js?v=87c2c730').then(({ initSearch }) => {
         initSearch(searchRoot);
         // Typed before the module arrived: show the results now.
         if (searchInput.value.trim()) searchInput.dispatchEvent(new Event('input'));
@@ -270,3 +270,36 @@ document.querySelectorAll('[data-currency-toggle]').forEach((btn) => {
 
 // Only on the pages that carry a form, which is three of fifty-six.
 if (document.querySelector('.enq__form')) import('./enquiry.js?v=46759081');
+
+/* ---- floating contact buttons ------------------------------------------- */
+
+// On phones the call, WhatsApp and email buttons fold into one button (the CSS
+// only collapses them below 680px). A tap opens them; a tap anywhere else, a
+// tap on one of them, or Escape folds them back.
+const floatbar = document.querySelector('.floatbar');
+if (floatbar) {
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'floatbar__toggle';
+  toggle.innerHTML =
+    '<svg class="i-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.9-.9L3 20.5l1.5-4.6A8.4 8.4 0 0 1 3 11.5 8.6 8.6 0 0 1 12 3a8.6 8.6 0 0 1 9 8.5z"/><path d="M8 10.5h8M8 14h5"/></svg>' +
+    '<svg class="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  const set = (open) => {
+    floatbar.classList.toggle('is-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Close contact options' : 'Contact support: call, WhatsApp or email');
+  };
+  set(false);
+  // First in the DOM so Tab moves from the button into the options it opens;
+  // CSS keeps it at the bottom of the stack.
+  floatbar.prepend(toggle);
+  floatbar.classList.add('is-collapsible');
+  toggle.addEventListener('click', () => set(!floatbar.classList.contains('is-open')));
+  document.addEventListener('pointerdown', (e) => { if (!floatbar.contains(e.target)) set(false); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !floatbar.classList.contains('is-open')) return;
+    if (floatbar.contains(document.activeElement)) toggle.focus();
+    set(false);
+  });
+  floatbar.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => set(false)));
+}

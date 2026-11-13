@@ -204,7 +204,17 @@ export function initSearch(root) {
     } else if (e.key === 'Escape') { input.value = ''; close(); input.blur(); }
   });
 
-  document.addEventListener('click', (e) => { if (!root.contains(e.target)) close(); });
+  // pointerdown as well as click: on phones a tap on plain page content
+  // does not fire a click that reaches the document.
+  // and drop focus too: iOS Safari keeps an input focused (keyboard up, phone
+  // search box still showing) when the tap lands on plain content.
+  const outside = (e) => {
+    if (root.contains(e.target)) return;
+    close();
+    if (document.activeElement === input) input.blur();
+  };
+  document.addEventListener('click', outside);
+  document.addEventListener('pointerdown', outside);
 
   // "/" or Cmd/Ctrl-K from anywhere on the page.
   document.addEventListener('keydown', (e) => {
