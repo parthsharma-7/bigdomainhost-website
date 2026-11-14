@@ -18,6 +18,10 @@ const INDEX = [
 
   // --- service pages ---
   { title: 'KVM VPS hosting', desc: 'Full root access, KVM with its own kernel, fair-share vCPU and NVMe', kind: 'Page', href: 'vps-hosting.html', keys: 'vps kvm vds virtual private server root linux windows unmanaged managed cheap india' },
+  { title: 'VPS hosting in Mumbai', desc: 'KVM VPS and VDS in the Mumbai (BOM-1) region, with latency by city', kind: 'Page', href: 'vps-hosting-mumbai.html', keys: 'vps mumbai bom bom-1 maharashtra pune west india kvm vds latency' },
+  { title: 'VPS hosting in Delhi NCR', desc: 'KVM VPS and VDS in the Delhi NCR (DEL-1) region, same price as Mumbai', kind: 'Page', href: 'vps-hosting-delhi.html', keys: 'vps delhi ncr del del-1 noida gurgaon gurugram jaipur lucknow chandigarh north india kvm vds latency' },
+  { title: 'VPS for Chennai, Bangalore and South India', desc: 'Served from Mumbai today; Chennai and Bengaluru regions planned', kind: 'Page', href: 'vps-hosting-chennai-bangalore.html', keys: 'vps chennai bangalore bengaluru hyderabad kochi coimbatore south india tamil nadu karnataka blr maa latency' },
+  { title: 'Web hosting in Mumbai', desc: 'cPanel and managed WordPress hosting on Mumbai servers', kind: 'Page', href: 'web-hosting-mumbai.html', keys: 'web hosting mumbai cpanel wordpress shared litespeed india server location' },
   { title: 'Web & cPanel hosting', desc: 'LiteSpeed, NVMe, cPanel and free SSL', kind: 'Page', href: 'cpanel-hosting.html', keys: 'cpanel shared web hosting unlimited litespeed whm softaculous cheap linux india' },
   { title: 'WordPress hosting', desc: 'Managed WordPress on LiteSpeed with LSCache', kind: 'Page', href: 'wordpress-hosting.html', keys: 'wordpress wp woocommerce managed lscache litespeed staging cheap india' },
   { title: 'Reseller hosting', desc: 'White-label WHM reseller plans', kind: 'Page', href: 'reseller-hosting.html', keys: 'reseller whm white label nameservers whmcs agency oversell india' },

@@ -26,6 +26,7 @@ The panel's code is **weby-dev/cloud-resell** (private; only the parthsharma-7 G
 - **Hosting plans 1–12** use server group 2, "Set up by staff" (manual setup). Orders are paid and queued, admins are alerted, and staff create the account in WHM and enter the login on the service page. Group 1, "Bigdomainhost" (automatic), has no WHM server yet. To switch: add the WHM server to group 1, then move each plan to group 1.
 - **VPS plans 1–4** match the website's KVM VPS table. The website prices come from the panel API (`cloud-pricing/render.php`).
 - **Payments:** Paytm UPI and bank transfer are ON. Razorpay, Cashfree, PayU, Stripe and PayPal are OFF. The website says "UPI and bank transfer"; if a card gateway is switched on, update the payment wording on the site too.
+- **Locations (14 Nov 2026):** hosting category descriptions and the first feature line of every hosting plan state the server location. Web & cPanel and WordPress plans say "Server location: Mumbai, India", and reseller plans say "Server location: Germany". The website's plan cards are rendered from these features. The deploy page highlights list Mumbai (BOM-1) and Delhi NCR (DEL-1), with Chennai and Bengaluru "coming soon". The previous values are in ~/deploy-backups/panel-locations-before-*.json.
 - **Sign-up bonus:** 0. The website makes no free-credit promise.
 - **Sign-up rules:** email verification and phone number are required. Orders are queued (`queue_orders = 1`).
 
