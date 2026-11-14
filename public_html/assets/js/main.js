@@ -303,3 +303,43 @@ if (floatbar) {
   });
   floatbar.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => set(false)));
 }
+
+/* ---- analytics consent --------------------------------------------------- */
+
+// Google Tag Manager loads on every page with Consent Mode defaults set in
+// <head>: analytics_storage is "denied" until the visitor accepts, so no
+// analytics cookies are set before then (cookies.html, section 3). Do Not
+// Track and Global Privacy Control count as a rejection and the banner is not
+// shown. The choice is kept in localStorage under bdh_consent.
+(() => {
+  const KEY = 'bdh_consent';
+  const optedOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  let stored = null;
+  try { stored = localStorage.getItem(KEY); } catch {}
+  const apply = (granted) => {
+    if (typeof window.gtag === 'function') window.gtag('consent', 'update', { analytics_storage: granted ? 'granted' : 'denied' });
+  };
+  const remember = (v) => { try { localStorage.setItem(KEY, v); } catch {} };
+
+  if (optedOut || stored === 'granted' || stored === 'denied') return;
+
+  const bar = document.createElement('div');
+  bar.className = 'consent';
+  bar.setAttribute('role', 'region');
+  bar.setAttribute('aria-label', 'Cookie consent');
+  bar.innerHTML =
+    '<p class="consent__text">We use analytics cookies to see which pages help, in aggregate. ' +
+    'They are only set if you accept. <a href="/cookies.html">Cookie policy</a></p>' +
+    '<div class="consent__actions">' +
+    '<button type="button" class="btn btn--sm consent__reject">Reject</button>' +
+    '<button type="button" class="btn btn--solid btn--sm consent__accept">Accept</button>' +
+    '</div>';
+  const close = (granted) => {
+    remember(granted ? 'granted' : 'denied');
+    apply(granted);
+    bar.remove();
+  };
+  bar.querySelector('.consent__accept').addEventListener('click', () => close(true));
+  bar.querySelector('.consent__reject').addEventListener('click', () => close(false));
+  document.body.append(bar);
+})();
