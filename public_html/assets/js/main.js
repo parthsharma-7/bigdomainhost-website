@@ -344,3 +344,57 @@ if (floatbar) {
   bar.querySelector('.consent__reject').addEventListener('click', () => close(false));
   document.body.append(bar);
 })();
+
+// First-party visit statistics (/v.php). No cookies, no localStorage, no IP
+// stored: the server counts unique visitors with a hash that changes every day.
+// Skipped when the browser sends Do Not Track or Global Privacy Control.
+// Records page views, time on page, and clicks on order, WhatsApp, call, email
+// and enquiry links. See privacy.html, "Visit statistics".
+(() => {
+  if (navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1') return;
+  if (navigator.webdriver || !/^https?:$/.test(location.protocol) || !/(^|\.)bigdomainhost\.com$/.test(location.hostname)) return;
+  const ENDPOINT = '/v.php';
+  const send = (data) => {
+    const body = JSON.stringify(data);
+    if (navigator.sendBeacon && navigator.sendBeacon(ENDPOINT, new Blob([body], { type: 'text/plain' }))) return;
+    try { fetch(ENDPOINT, { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }); } catch {}
+  };
+  const qs = new URLSearchParams(location.search);
+  const path = location.pathname + (location.pathname.endsWith('enquiry.html') && qs.get('plan') ? '?plan=' + qs.get('plan') : '');
+  let internal = false;
+  try { internal = !!document.referrer && new URL(document.referrer).hostname.replace(/^www\./, '') === location.hostname.replace(/^www\./, ''); } catch {}
+  send({
+    t: 'pageview', p: path, ti: document.title.slice(0, 160),
+    r: internal ? '' : document.referrer, in: internal ? 1 : 0,
+    us: qs.get('utm_source') || '', um: qs.get('utm_medium') || '', uc: qs.get('utm_campaign') || '',
+    w: window.screen ? screen.width : 0, l: (navigator.language || '').slice(0, 12)
+  });
+
+  // Time on page: only time the tab was visible counts.
+  let shown = document.visibilityState === 'visible' ? performance.now() : null, total = 0, sent = false;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      if (shown !== null) { total += performance.now() - shown; shown = null; }
+      if (!sent && total > 1000) { sent = true; send({ t: 'leave', p: path, s: Math.round(total / 1000) }); }
+    } else {
+      shown = performance.now();
+    }
+  });
+
+  // Clicks that matter for sales.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a) return;
+    const href = a.getAttribute('href') || '';
+    let kind = null;
+    if (/^tel:/i.test(href)) kind = 'call';
+    else if (/^mailto:/i.test(href)) kind = 'email';
+    else if (/wa\.me|whatsapp\.com/i.test(href)) kind = 'whatsapp';
+    else if (/cloud\.bigdomainhost\.com\/(servers\/deploy|hosting\/order)/i.test(href)) kind = 'order';
+    else if (/cloud\.bigdomainhost\.com\/register/i.test(href)) kind = 'register';
+    else if (/cloud\.bigdomainhost\.com\/login/i.test(href)) kind = 'login';
+    else if (/enquiry\.html/i.test(href)) kind = 'enquiry';
+    else if (/^https?:\/\//i.test(href) && !href.includes(location.hostname)) kind = 'outbound';
+    if (kind) send({ t: 'click', p: path, k: kind, ku: a.href.slice(0, 300) });
+  }, { capture: true, passive: true });
+})();

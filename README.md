@@ -20,6 +20,7 @@ The customer panel (cloud.bigdomainhost.com) is a separate project and is not in
 | `scripts/deploy.sh` | Deploy script |
 | `scripts/minify.py` | Rebuilds `app.min.css` and `main.min.js` from `app.css` / `main.js` and updates page links. Run it after editing either source file. |
 | `cloud-panel/` | Bigdomainhost-specific files and settings for the cloud.bigdomainhost.com panel (code is weby-dev/cloud-resell). See its README. |
+| `public_html/v.php`, `public_html/stats/` | Own visit statistics: `v.php` collects (no cookies, no IPs stored), `/stats/` is the private dashboard. Data lives in `~/bdh-analytics/` on the server (outside the web root). Set the dashboard password with `ssh -t -p 1988 bigdomai@148.113.35.111 /usr/local/bin/php ~/public_html/stats/set-password.php`. |
 
 ## Prices are rendered from the panel
 
