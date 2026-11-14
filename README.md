@@ -18,6 +18,7 @@ The customer panel (cloud.bigdomainhost.com) is a separate project and is not in
 | `cloud-pricing/render.php` | Hourly price renderer (see below) |
 | `cloud-pricing/catalog-sample.json` | Sample panel catalogue response, for testing the renderer offline |
 | `scripts/deploy.sh` | Deploy script |
+| `scripts/minify.py` | Rebuilds `app.min.css` and `main.min.js` from `app.css` / `main.js` and updates page links. Run it after editing either source file. |
 
 ## Prices are rendered from the panel
 
