@@ -3,9 +3,104 @@
 declare(strict_types=1);
 require __DIR__ . '/lib.php';
 
-session_name('bdh_stats');
-session_set_cookie_params(['lifetime' => 0, 'path' => '/stats/', 'secure' => true, 'httponly' => true, 'samesite' => 'Strict']);
+header('X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex');
+header('Cache-Control: no-store, private');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: no-referrer');
+header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'");
+
+if (!in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'POST', 'HEAD'], true)) {
+    http_response_code(405);
+    header('Allow: GET, POST');
+    exit;
+}
+// Requests from Cloudflare only: the origin must not be reachable around the CDN's protections.
+if (!isset($_SERVER['HTTP_CF_RAY']) && PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit;
+}
+
+// ---------- brute-force protection ----------
+// Every failure is logged per IP (as a keyed hash) and across all IPs.
+// One IP:  5 fails in 24h = locked 15 min, 10 = 1 hour, 20 = 24 hours.
+// All IPs: 30 fails in 1 hour = sign-in closed for everyone for 1 hour.
+// Plus: at most 10 sign-in POSTs per IP per 10 minutes and 60 page loads per IP per minute.
+function guard_db(): PDO
+{
+    static $g = null;
+    if ($g) {
+        return $g;
+    }
+    $g = new PDO('sqlite:' . bdh_data_dir() . '/login-guard.sqlite');
+    $g->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $g->exec('PRAGMA busy_timeout=3000; CREATE TABLE IF NOT EXISTS hits (ip TEXT, ts INTEGER, kind TEXT); CREATE INDEX IF NOT EXISTS hits_ip ON hits(ip, kind, ts); CREATE INDEX IF NOT EXISTS hits_ts ON hits(kind, ts);');
+    if (random_int(1, 50) === 1) {
+        $g->prepare('DELETE FROM hits WHERE ts < ?')->execute([time() - 2 * 86400]);
+    }
+    return $g;
+}
+function guard_ip(): string
+{
+    $keyFile = bdh_data_dir() . '/guard.key';
+    if (!is_file($keyFile)) {
+        file_put_contents($keyFile, bin2hex(random_bytes(32)));
+        chmod($keyFile, 0600);
+    }
+    return substr(hash_hmac('sha256', bdh_client_ip(), (string) file_get_contents($keyFile)), 0, 24);
+}
+function guard_count(string $kind, int $window, ?string $ip = null): int
+{
+    $sql = 'SELECT COUNT(*) FROM hits WHERE kind = ? AND ts > ?' . ($ip !== null ? ' AND ip = ?' : '');
+    $st = guard_db()->prepare($sql);
+    $st->execute($ip !== null ? [$kind, time() - $window, $ip] : [$kind, time() - $window]);
+    return (int) $st->fetchColumn();
+}
+function guard_log(string $kind, string $ip): void
+{
+    guard_db()->prepare('INSERT INTO hits (ip, ts, kind) VALUES (?, ?, ?)')->execute([$ip, time(), $kind]);
+}
+/** Seconds this IP (or everyone) must wait before trying again; 0 when allowed. */
+function guard_wait(string $ip): int
+{
+    $st = guard_db()->prepare("SELECT MAX(ts) FROM hits WHERE kind = 'fail' AND ip = ?");
+    $st->execute([$ip]);
+    $last = (int) $st->fetchColumn();
+    $n = guard_count('fail', 86400, $ip);
+    $lock = $n >= 20 ? 86400 : ($n >= 10 ? 3600 : ($n >= 5 ? 900 : 0));
+    $wait = $lock ? max(0, $last + $lock - time()) : 0;
+    if (guard_count('fail', 3600) >= 30) {
+        $st = guard_db()->query("SELECT MAX(ts) FROM hits WHERE kind = 'fail'");
+        $wait = max($wait, (int) $st->fetchColumn() + 3600 - time());
+    }
+    return $wait;
+}
+function too_many(int $retry, string $msg): never
+{
+    http_response_code(429);
+    header('Retry-After: ' . $retry);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo $msg;
+    exit;
+}
+
+$ip = guard_ip();
+guard_log('load', $ip);
+if (guard_count('load', 60, $ip) > 60) {
+    too_many(60, 'Too many requests. Wait a minute.');
+}
+
+session_name('__Host-bdh_stats');
+session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => true, 'httponly' => true, 'samesite' => 'Strict']);
+ini_set('session.use_strict_mode', '1');
+ini_set('session.use_only_cookies', '1');
 session_start();
+
+// Sessions end after 2 hours idle or 12 hours in total, or if the browser changes.
+$fp = hash('sha256', (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''));
+if (!empty($_SESSION['ok']) && (time() - ($_SESSION['seen'] ?? 0) > 7200 || time() - ($_SESSION['since'] ?? 0) > 43200 || ($_SESSION['fp'] ?? '') !== $fp)) {
+    $_SESSION = [];
+    session_regenerate_id(true);
+}
 
 $authFile = bdh_data_dir() . '/dashboard-auth.json';
 $auth = is_file($authFile) ? json_decode((string) file_get_contents($authFile), true) : null;
@@ -19,30 +114,39 @@ if (isset($_GET['logout'])) {
 }
 $loginError = '';
 if (empty($_SESSION['ok'])) {
-    $lockFile = bdh_data_dir() . '/login-' . substr(hash('sha256', bdh_client_ip()), 0, 16) . '.lock';
-    $fails = is_file($lockFile) ? json_decode((string) file_get_contents($lockFile), true) : ['n' => 0, 't' => 0];
-    $locked = $fails['n'] >= 5 && time() - $fails['t'] < 900;
-    if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !$locked && is_array($auth)) {
-        if (hash_equals((string) ($_SESSION['csrf'] ?? ''), (string) ($_POST['csrf'] ?? ''))
-            && password_verify((string) ($_POST['password'] ?? ''), (string) $auth['hash'])) {
+    $wait = guard_wait($ip);
+    $isPost = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
+    if ($isPost) {
+        guard_log('post', $ip);
+        if (guard_count('post', 600, $ip) > 10) {
+            too_many(600, 'Too many sign-in attempts. Wait 10 minutes.');
+        }
+    }
+    if ($isPost && $wait === 0 && is_array($auth)) {
+        $okCsrf = hash_equals((string) ($_SESSION['csrf'] ?? ''), (string) ($_POST['csrf'] ?? ''));
+        $okPass = password_verify((string) ($_POST['password'] ?? ''), (string) $auth['hash']);
+        if ($okCsrf && $okPass) {
             session_regenerate_id(true);
-            $_SESSION['ok'] = true;
-            @unlink($lockFile);
+            $_SESSION = ['ok' => true, 'since' => time(), 'seen' => time(), 'fp' => $fp];
+            guard_db()->prepare("DELETE FROM hits WHERE ip = ? AND kind = 'fail'")->execute([$ip]);
             header('Location: /stats/', true, 303);
             exit;
         }
-        $fails = ['n' => ($fails['n'] ?? 0) + 1, 't' => time()];
-        file_put_contents($lockFile, json_encode($fails));
+        guard_log('fail', $ip);
+        sleep(2);
+        $wait = guard_wait($ip);
         $loginError = 'Wrong password.';
-        usleep(600000);
     }
-    if ($locked) {
-        $loginError = 'Too many wrong attempts. Try again in 15 minutes.';
+    if ($wait > 0) {
+        http_response_code(429);
+        header('Retry-After: ' . $wait);
+        $loginError = 'Sign-in is locked after too many wrong attempts. Try again in ' . ($wait >= 3600 ? ceil($wait / 3600) . ' hour(s)' : ceil($wait / 60) . ' minute(s)') . '.';
     }
     $_SESSION['csrf'] = $_SESSION['csrf'] ?? bin2hex(random_bytes(16));
-    login_page($auth === null, $loginError, $_SESSION['csrf']);
+    login_page($auth === null, $loginError, $_SESSION['csrf'], $wait > 0);
     exit;
 }
+$_SESSION['seen'] = time();
 
 // ---------- range ----------
 $tz = new DateTimeZone('Asia/Kolkata');
@@ -269,9 +373,8 @@ $clickLabel = fn(string $k) => h($clickNames[$k] ?? $k);
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <title>Visit statistics · Bigdomainhost</title>
-<link rel="icon" href="/favicon.ico">
 <?php style(); ?>
 </head>
 <body>
@@ -353,16 +456,18 @@ $clickLabel = fn(string $k) => h($clickNames[$k] ?? $k);
 </body>
 </html>
 <?php
-function login_page(bool $noPassword, string $err, string $csrf): void
+function login_page(bool $noPassword, string $err, string $csrf, bool $locked = false): void
 {
     header('Content-Type: text/html; charset=utf-8'); ?>
-<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>Sign in · Visit statistics</title><?php style(); ?></head>
-<body class="login"><form method="post" class="card">
-<h1>Visit statistics</h1>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex"><meta name="googlebot" content="noindex, nofollow"><meta name="bingbot" content="noindex, nofollow"><title>Sign in</title><?php style(); ?></head>
+<body class="login"><form method="post" class="card" autocomplete="off">
+<h1>Sign in</h1>
 <?php if ($noPassword): ?>
-<p>No password is set yet. Set one over SSH:</p><pre>ssh -t -p 1988 bigdomai@148.113.35.111 /usr/local/bin/php ~/public_html/stats/set-password.php</pre>
+<p>Sign-in is not set up yet.</p>
+<?php elseif ($locked): ?>
+<p class="err"><?= h($err) ?></p>
 <?php else: ?>
-<label>Password <input type="password" name="password" autocomplete="current-password" autofocus required></label>
+<label>Password <input type="password" name="password" autocomplete="current-password" autofocus required maxlength="200"></label>
 <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
 <?php if ($err): ?><p class="err"><?= h($err) ?></p><?php endif; ?>
 <button>Sign in</button>
