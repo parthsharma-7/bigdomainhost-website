@@ -269,7 +269,7 @@ document.querySelectorAll('[data-currency-toggle]').forEach((btn) => {
 /* ---- enquiry form ------------------------------------------------------- */
 
 // Only on the pages that carry a form, which is three of fifty-six.
-if (document.querySelector('.enq__form')) import('./enquiry.js?v=46759081');
+if (document.querySelector('.enq__form')) import('./enquiry.js?v=ff2e80db');
 
 /* ---- floating contact buttons ------------------------------------------- */
 

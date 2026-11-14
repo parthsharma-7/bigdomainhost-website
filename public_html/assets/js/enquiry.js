@@ -92,13 +92,10 @@ function mailtoFallback(form) {
  * after someone bookmarked the link — leaves the dropdown on its placeholder
  * rather than selecting something the visitor did not ask for.
  */
-function preselectPlan(form) {
-  const wanted = new URLSearchParams(location.search).get('plan');
-  if (!wanted) return;
-
+function applyPlan(form, wanted) {
   const select = form.elements.plan;
   const match = [...select.options].find((o) => o.value === wanted);
-  if (!match) return;
+  if (!match) return false;
 
   select.value = match.value;
 
@@ -112,10 +109,28 @@ function preselectPlan(form) {
   // still need rather than making them find it.
   form.elements.name.focus({ preventScroll: true });
   form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  return true;
+}
 
+function preselectPlan(form) {
   form.querySelector('[data-enq-change]')?.addEventListener('click', (e) => {
     e.preventDefault();
-    select.focus();
+    form.elements.plan.focus();
+  });
+
+  const wanted = new URLSearchParams(location.search).get('plan');
+  if (wanted) applyPlan(form, wanted);
+
+  // Same-page "Get a quote" buttons carry the plan in data-enq-plan and link to
+  // the form's #anchor, so crawlers never see a ?plan= copy of the page.
+  document.querySelectorAll('a[data-enq-plan]').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      if (!applyPlan(form, a.dataset.enqPlan)) return;
+      e.preventDefault();
+      history.replaceState(null, '', a.hash);
+      const source = form.querySelector('[data-enq-source]');
+      if (source) source.value = location.pathname + '?plan=' + encodeURIComponent(a.dataset.enqPlan) + location.hash;
+    });
   });
 }
 
