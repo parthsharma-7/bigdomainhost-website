@@ -260,7 +260,9 @@ $renderRows = static function (string $indent, bool $withCta) use ($rows, $e, $i
                 : '<td class="plan-cta"><span class="btn btn--row is-disabled" role="button" aria-disabled="true" title="Online ordering coming soon. Use Enquire for now.">Order</span>'
                     . ' <a class="btn btn--row btn--row-ghost" ' . $enq . '</td>';
         }
-        $html[] = $indent . '<tr><th><a href="' . $e($r['url']) . '">' . $e($r['name']) . '</a>' . $badge . '</th>'
+        // A row whose link names no plan (VDS: enquiry only) links its name to the product page, not the order page.
+        $nameHref = str_contains($r['url'], 'plan=') ? $r['url'] : ($r['type'] === 'Dedicated cores' ? 'vds-hosting.html' : $r['url']);
+        $html[] = $indent . '<tr><th><a href="' . $e($nameHref) . '">' . $e($r['name']) . '</a>' . $badge . '</th>'
             . '<td>' . $e($r['type']) . '</td><td>' . $r['cpu'] . '</td><td>' . $r['ram'] . ' GB</td>'
             . '<td>' . $r['disk'] . ' GB</td><td>' . $e($r['bw']) . '</td>'
             . '<td><span data-cur="inr">' . $inr($r['inr']) . '</span><span data-cur="usd"><span class="cur-sep"> (US</span>' . $usd($r['inr']) . '<span class="cur-sep">)</span></span></td>' . $cta . '</tr>';

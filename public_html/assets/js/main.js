@@ -306,9 +306,9 @@ if (floatbar) {
 
 /* ---- analytics consent --------------------------------------------------- */
 
-// Google Tag Manager loads on every page with Consent Mode defaults set in
-// <head>: analytics_storage is "denied" until the visitor accepts, so no
-// analytics cookies are set before then (cookies.html, section 3). Do Not
+// Google Tag Manager is only downloaded once the visitor accepts (the <head>
+// snippet defines window.bdhLoadGTM), so no analytics script or cookie loads
+// before then (cookies.html, section 3). Do Not
 // Track and Global Privacy Control count as a rejection and the banner is not
 // shown. The choice is kept in localStorage under bdh_consent.
 (() => {
@@ -318,6 +318,7 @@ if (floatbar) {
   try { stored = localStorage.getItem(KEY); } catch {}
   const apply = (granted) => {
     if (typeof window.gtag === 'function') window.gtag('consent', 'update', { analytics_storage: granted ? 'granted' : 'denied' });
+    if (granted && typeof window.bdhLoadGTM === 'function') window.bdhLoadGTM();
   };
   const remember = (v) => { try { localStorage.setItem(KEY, v); } catch {} };
 
