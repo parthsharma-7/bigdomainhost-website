@@ -19,6 +19,7 @@ The customer panel (cloud.bigdomainhost.com) is a separate project and is not in
 | `cloud-pricing/catalog-sample.json` | Sample panel catalogue response, for testing the renderer offline |
 | `scripts/deploy.sh` | Deploy script |
 | `scripts/minify.py` | Rebuilds `app.min.css` and `main.min.js` from `app.css` / `main.js` and updates page links. Run it after editing either source file. |
+| `cloud-panel/` | Bigdomainhost-specific files and settings for the cloud.bigdomainhost.com panel (code is weby-dev/cloud-resell). See its README. |
 
 ## Prices are rendered from the panel
 

@@ -1,0 +1,44 @@
+# --- Force HTTPS (added during deployment) ---
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{REQUEST_URI} !^/\.well-known/
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# --- Installer locked to owner IP until setup is finished; remove after installing ---
+<IfModule mod_rewrite.c>
+    RewriteCond %{REQUEST_URI} ^/install [NC]
+    RewriteCond %{REMOTE_ADDR} !^(104\.28\.195\.53|2a09:bac1:36c0:250::ca:176)$
+    RewriteRule ^ - [F,L]
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+    # LiteSpeed: bulk actions wait on WHM or the provider per item; PHP must not stop if the browser connection drops.
+    RewriteRule ^admin/services/bulk$ - [E=noabort:1,E=noconntimeout:1]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ index.php [L]
+</IfModule>
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+</IfModule>
+Options -Indexes
+
+
+# Control panel: keep every page out of search results.
+<IfModule mod_headers.c>
+    Header always set X-Robots-Tag "noindex, nofollow"
+</IfModule>
+
+# --- Security headers and private files ---
+<IfModule mod_headers.c>
+    Header always set Strict-Transport-Security "max-age=31536000"
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
+</IfModule>
+<FilesMatch "(^error_log$|\.bak|\.orig$)">
+    Require all denied
+</FilesMatch>
