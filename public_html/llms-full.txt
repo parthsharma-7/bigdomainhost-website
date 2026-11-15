@@ -7744,6 +7744,1485 @@ Tell us the amount and how you want to pay, and we will help with the top-up or 
 
 ---
 
+# 502 Bad Gateway error: causes and how to fix it
+
+Source: https://bigdomainhost.com/guide-502-bad-gateway.html
+
+How to fix a 502 Bad Gateway error
+
+A 502 Bad Gateway is the proxy in front of your site saying the server behind it gave a bad answer. This guide shows how to read the error log, find which of six causes you have, and fix it.
+
+Short answer: A 502 Bad Gateway means a server acting as a gateway or proxy, such as Nginx or Cloudflare, got an invalid response from the upstream server behind it. The usual causes are a stopped backend like PHP-FPM or Node, a wrong socket or port, an exhausted PHP-FPM pool, an out-of-memory crash, oversized headers or SELinux. The Nginx error log names the cause.
+
+## What a 502 Bad Gateway error means
+
+A 502 Bad Gateway means a server acting as a gateway or proxy passed your request to a server behind it and got back something it could not use. RFC 9110 defines 502 as an invalid response from the upstream server. If the proxy gets no answer at all within its time limit, the code is 504 Gateway Timeout instead.
+
+So a 502 rarely means the front web server is broken. The thing behind it is down, crashed mid-request, listening somewhere else, or sent a reply the proxy rejected. Typical pairs are:
+
+- Nginx in front of PHP-FPM, the usual WordPress or Laravel stack on a VPS.
+
+- Nginx as a reverse proxy to Node.js, Gunicorn or Uvicorn on a local port.
+
+- Apache or LiteSpeed handing PHP to a separate handler or proxying to a backend with mod_proxy.
+
+- Cloudflare or another CDN in front of your origin server, which adds one more hop that can fail.
+
+## Quick-fix checklist for site owners
+
+- Reload the page once or twice. A 502 that clears in seconds was usually a backend restart or deploy.
+
+- Read the last lines of the proxy's error log. On Nginx: sudo tail -n 50 /var/log/nginx/error.log. The message tells you which cause you have.
+
+- Check the backend is running: systemctl status php8.3-fpm (match your PHP version; on AlmaLinux and Rocky the unit is php-fpm) or systemctl status yourapp.
+
+- Check it is listening where the proxy expects: sudo ss -ltnp for TCP ports, ls -l /run/php/ for PHP-FPM sockets on Ubuntu and Debian (/run/php-fpm/ on AlmaLinux and Rocky).
+
+- Look for out-of-memory kills: sudo dmesg -T | grep -i -E "killed process|out of memory".
+
+- Restart the backend, then test the configuration and reload the proxy: sudo nginx -t && sudo systemctl reload nginx.
+
+## Reading the Nginx error log
+
+Each 502 leaves a line in error.log. The common messages and what they point to:
+
+Log message (shortened) | What it means | Where to look
+
+connect() failed (111: Connection refused) while connecting to upstream | Nothing is listening on that IP and port | Backend stopped, or wrong port in proxy_pass
+
+connect() to unix:/run/php/... failed (2: No such file or directory) | The socket file does not exist | PHP-FPM stopped, or socket path or PHP version mismatch
+
+connect() to unix:... failed (13: Permission denied) | Nginx cannot open the socket | listen.owner, listen.group, listen.mode, or SELinux
+
+upstream prematurely closed connection while reading response header | The backend accepted the request, then hung up | Crash, OOM kill, worker timeout, fatal error
+
+upstream sent too big header while reading response header | Response headers exceed the buffer | proxy_buffer_size or fastcgi_buffer_size
+
+no live upstreams while connecting to upstream | Every server in an upstream group is marked failed | All backends unhealthy; fix them first
+
+## Cause 1: the backend is down
+
+PHP-FPM, Node or Gunicorn has stopped, failed to start after a reboot, or is in a restart loop. Check and start it:
+
+sudo systemctl status php8.3-fpm
+sudo journalctl -u php8.3-fpm -n 50 --no-pager
+sudo systemctl enable --now php8.3-fpm
+
+For an app under systemd, use your unit name. If the service exits straight away, the journal shows why: a pool file syntax error, a missing environment variable or a port already in use.
+
+## Cause 2: wrong socket or port in the proxy config
+
+The proxy and the backend must agree on one address. In PHP-FPM, the pool's listen setting (for example in /etc/php/8.3/fpm/pool.d/www.conf on Ubuntu) can be an ip:port, a bare port or a Unix socket path. Nginx must point at the same thing:
+
+# PHP-FPM pool
+listen = /run/php/php8.3-fpm.sock
+
+# Nginx server block
+location ~ \.php$ {
+    include snippets/fastcgi-php.conf;
+    fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+}
+
+A classic trigger is upgrading PHP: the new version creates php8.3-fpm.sock while Nginx still points at php8.1-fpm.sock. For a reverse proxy to an app, confirm the port with ss -ltnp and match it:
+
+location / {
+    proxy_pass http://127.0.0.1:3000;
+}
+
+Watch for an app that listens only on IPv6 ::1 while Nginx connects to 127.0.0.1, or the reverse.
+
+If the log says Permission denied on a socket, the Nginx user (www-data on Ubuntu, nginx on AlmaLinux) cannot read and write it. Set listen.owner and listen.group to that user in the pool file (with listen.mode = 0660) and restart PHP-FPM. If the pool sets listen.acl_users, as the AlmaLinux default does, owner and group are ignored and the Nginx user must be in that list instead.
+
+## Cause 3: PHP-FPM pool exhausted
+
+pm.max_children caps how many requests a pool serves at once. When every worker is busy, new connections wait in the socket's listen backlog. Under a traffic spike or a slow database that backlog fills and Nginx logs a failed connect, often (11: Resource temporarily unavailable) on a Unix socket, which gives a 502; if requests wait too long instead, you get a 504. The PHP-FPM log says so plainly:
+
+sudo grep max_children /var/log/php8.3-fpm.log
+WARNING: [pool www] server reached pm.max_children setting (5), consider raising it
+
+Raise pm.max_children only as far as memory allows. Check a worker's size with ps -o rss= -C php-fpm8.3 (KiB per process; php-fpm on AlmaLinux), then divide the RAM you can spare for PHP by that figure. Going beyond what RAM holds pushes the server into swap and causes more 502s. Fixing slow queries frees workers sooner.
+
+## Cause 4: the backend crashes or is killed
+
+upstream prematurely closed connection means the backend took the request and then disappeared. Common reasons:
+
+- Out of memory. The kernel's OOM killer ends the biggest process. sudo dmesg -T shows Killed process lines. Add RAM or swap, or cut worker counts.
+
+- Worker timeouts. PHP-FPM's request_terminate_timeout or Gunicorn's worker timeout kills a long request; the proxy sees the connection drop. Move long jobs to a queue or a cron job rather than raising timeouts without limit.
+
+- Fatal errors or segfaults in an extension or app code. Check the PHP-FPM log and the app's own log for the same timestamp.
+
+## Cause 5: response headers too big
+
+Nginx reads the first part of the upstream reply, which holds the headers, into a buffer of one memory page (4K or 8K) by default. If headers overflow it, Nginx treats the response as invalid and returns 502 with upstream sent too big header. Raise the buffer for the module you use:
+
+# reverse proxy
+proxy_buffer_size 16k;
+proxy_buffers 8 16k;
+
+# PHP-FPM
+fastcgi_buffer_size 16k;
+fastcgi_buffers 8 16k;
+
+## Cause 6: SELinux blocks the connection
+
+On AlmaLinux, Rocky or other Red Hat-family systems with SELinux enforcing, Nginx runs in the httpd_t domain, which by default cannot connect to arbitrary backend ports such as 3000 or 8000. The log shows (13: Permission denied) while connecting to upstream even though the app is running. Confirm with sudo ausearch -m avc -ts recent, then allow it:
+
+sudo setsebool -P httpd_can_network_connect 1
+
+Do not disable SELinux to make the error go away; the boolean is the narrow fix.
+
+## Apache, LiteSpeed and shared hosting
+
+Apache proxies to backends through mod_proxy, for example ProxyPass "/" "http://127.0.0.1:3000/". The same causes apply, with one difference: when Apache cannot connect to the backend at all, it usually returns 503 Service Unavailable rather than 502 and logs AH01114: HTTP: failed to make connection to backend. On shared cPanel hosting you do not control the web server, so a 502 there is usually a PHP process hitting the account's limits or a server-side fault; check the error log in cPanel and contact your host with the time and URL.
+
+## Cloudflare 502: which side failed?
+
+With Cloudflare in front, look at the error page. Cloudflare's documentation says a Cloudflare-branded 502 or 504 page means your origin returned the error, so work through the causes above on the origin. A blank, unbranded 502 page is listed as coming from Cloudflare's side, though broken compression at the origin, such as gzip content with a wrong Content-Length, can also cause it, so try turning origin compression off. If you raise it with Cloudflare, include the time with time zone, the failing URL and the output of /cdn-cgi/trace on your domain.
+
+## Visitor side vs site owner side
+
+As a visitor, a 502 is almost always the website's problem. Reload after a minute, try mobile data, and turn off any VPN or proxy. If other sites load and this one fails, the owner has to fix it.
+
+If it is your site, suspect recent changes first. After migrating to a new host, check the PHP-FPM socket path and service names match the new server.
+
+## Fixing a 502 on Bigdomainhost
+
+On a Bigdomainhost KVM VPS you have full root access, so every command above works as written on the Ubuntu, Debian and AlmaLinux images. A backend such as Node on port 3000 talks to Nginx over localhost, so you do not open that port in the server firewall; the firewall denies inbound traffic by default except SSH on port 22, and you add rules for 80 and 443 per instance in the panel. If a config change locks you out, the out-of-band console in the panel still gets you in. The VPS documentation covers networking and firewall rules.
+
+Web & cPanel hosting and WordPress hosting run on LiteSpeed in Mumbai, with PHP 5.6 to 8.4 selectable per domain in cPanel, and the server software is looked after for you. If you see a 502 there, call or WhatsApp +91 75994 50220 or email support@bigdomainhost.com with the URL and the time it happened.
+
+## Sources
+- IETF: RFC 9110: HTTP Semantics, section 15.6.3 502 Bad Gateway (https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6.3)
+- MDN Web Docs: 502 Bad Gateway (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/502)
+- nginx.org: Module ngx_http_proxy_module (https://nginx.org/en/docs/http/ngx_http_proxy_module.html)
+- nginx.org: Module ngx_http_upstream_module (https://nginx.org/en/docs/http/ngx_http_upstream_module.html)
+- PHP Manual: FPM configuration (https://www.php.net/manual/en/install.fpm.configuration.php)
+- Cloudflare Docs: Error 502 or 504 (https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-502-504/)
+
+## Frequently asked questions
+
+What does 502 Bad Gateway mean?
+It means a server acting as a gateway or proxy, such as Nginx, a load balancer or Cloudflare, forwarded your request to another server and got back an invalid response. The front server is usually fine; the application or PHP process behind it has stopped, crashed or replied with something the proxy could not accept.
+
+Is a 502 Bad Gateway error my fault as a visitor?
+Almost never. It is a server-side error, so the website owner has to fix it. Reload after a minute, try another browser or network, and switch off a VPN or proxy if you use one. If other sites work and this one keeps failing, the problem is on the site's side.
+
+What is the difference between 502 and 504?
+Both come from a gateway or proxy. A 502 means the proxy got a response from the upstream server but it was invalid, or the connection failed or closed early. A 504 means the proxy waited and got no response at all within its timeout, which usually points to a slow application or database.
+
+How do I fix 502 Bad Gateway in Nginx with PHP-FPM?
+Run tail on /var/log/nginx/error.log to read the message. Then check that PHP-FPM is running with systemctl status, that fastcgi_pass points at the same socket as the pool's listen setting, and that the PHP-FPM log does not show pm.max_children being reached. Restart PHP-FPM and reload Nginx after any change.
+
+Why does Cloudflare show a 502 Bad Gateway?
+Check the error page. According to Cloudflare, a Cloudflare-branded 502 means your origin server returned the error, so the fix is on your server or with your host. A blank unbranded 502 page is attributed to Cloudflare, though broken compression at the origin can also cause it; try disabling origin compression and contact Cloudflare with the URL, time and /cdn-cgi/trace output.
+
+---
+
+# 504 Gateway Timeout: What It Means and How to Fix It
+
+Source: https://bigdomainhost.com/guide-504-gateway-timeout.html
+
+How to find and fix a 504 Gateway Timeout
+
+A 504 says the server in front of your site waited too long for the one behind it. This guide shows how to find which part is slow and fix it properly.
+
+Short answer: A 504 Gateway Timeout means a gateway or proxy, such as Nginx or a CDN, did not get a timely response from the upstream server behind it. The usual causes are slow database queries, hung external API calls or long-running scripts. Find the slow request in your logs, fix or queue the work, and raise proxy timeouts only for genuinely long tasks.
+
+## What a 504 Gateway Timeout means
+
+A 504 Gateway Timeout means a server that sits in front of your application, acting as a gateway or proxy, waited for the upstream server behind it and gave up before a response arrived. RFC 9110, the current HTTP specification, defines it in exactly those terms: the gateway did not get a timely response from the upstream server it needed to finish the request.
+
+The key point is that the server showing you the error is usually not the one with the problem. Nginx, a load balancer or a CDN returned the 504; the slow part is PHP, Node, Python, the database or an external API further back. Fixing a 504 means finding which hop is slow and why.
+
+### 504 vs 502 vs 503
+
+Code | What the proxy saw | Typical cause
+
+502 Bad Gateway | An invalid response from upstream | App crashed, socket refused, PHP-FPM worker killed mid-request
+503 Service Unavailable | The server says it cannot handle the request right now | Overload or planned maintenance; may send a Retry-After header
+504 Gateway Timeout | No response from upstream within the time limit | Slow query, slow external API, long-running script
+
+## Quick-fix checklist
+
+- Reload once. If the page loads, a single slow request or a brief load spike was the cause.
+
+- Check whether only one URL fails (a report, an export, checkout) or the whole site. One URL points at slow code; every URL points at an overloaded server or a stuck database.
+
+- Time the request with curl (below) to see how long the backend actually takes.
+
+- Read the proxy error log for upstream timed out lines and note the URL.
+
+- Check the database slow query log and the PHP-FPM slow log for that URL.
+
+- Fix or move the slow work first. Raise timeouts only when the work is genuinely long and cannot be queued.
+
+## Visitor side vs site owner side
+
+If you are a visitor, there is little you can fix. Reload after a minute, try another network, and if you use a VPN or corporate proxy, try without it, because a proxy on your side can time out too. If the site works for others but not for you, check your network, firewall and DNS settings. Otherwise, tell the site owner the URL and the time it failed.
+
+If you own the site, a 504 is a performance or architecture problem on your servers. The rest of this guide is for you.
+
+## Find the slow part
+
+### Time the request with curl
+
+Run this from your own machine and again from the server itself:
+
+curl -s -o /dev/null -w "dns %{time_namelookup}  connect %{time_connect}  tls %{time_appconnect}  first byte %{time_starttransfer}  total %{time_total}  code %{http_code}\n" https://example.com/slow-page
+
+time_starttransfer is the time until the first byte arrives, so it includes the server's processing time. If DNS, connect and TLS take milliseconds but first byte takes 60 seconds, the delay is in your application, not the network.
+
+### Read the proxy error log
+
+On Nginx, a 504 usually leaves a line like this in /var/log/nginx/error.log:
+
+upstream timed out (110: Connection timed out) while reading response header from upstream, ... request: "GET /report HTTP/1.1", upstream: "fastcgi://unix:/run/php/php8.3-fpm.sock"
+
+That tells you the URL and which upstream was slow. List recent ones with grep "upstream timed out" /var/log/nginx/error.log | tail.
+
+### Turn on the PHP-FPM slow log
+
+PHP-FPM can dump a backtrace of any request that runs longer than a threshold. This is off by default, because request_slowlog_timeout defaults to 0. In the pool file (for example /etc/php/8.3/fpm/pool.d/www.conf), set a threshold and a log path in a directory that already exists:
+
+request_slowlog_timeout = 5s
+slowlog = /var/log/php8.3-fpm-slow.log
+
+Reload PHP-FPM with sudo systemctl reload php8.3-fpm, reproduce the 504, and the backtrace shows the function the script was stuck in: a database call, a curl_exec to an API, or a loop.
+
+### Turn on the MySQL slow query log
+
+The slow query log is off by default, and long_query_time defaults to 10 seconds, which is far too generous for a web page. Enable it at runtime from a MySQL account with admin privileges (the log directory must be writable by the mysql user, and the new long_query_time applies to connections opened after the change):
+
+SET GLOBAL slow_query_log = 'ON';
+SET GLOBAL long_query_time = 1;
+SET GLOBAL slow_query_log_file = '/var/log/mysql/slow.log';
+
+These settings are lost on restart, so add them under [mysqld] in the config file if you want to keep them. Summarise the log with mysqldumpslow -s t -t 10 /var/log/mysql/slow.log to see the queries that cost the most total time.
+
+## Common causes and fixes
+
+### Slow database queries
+
+A query that scans a large table without an index can take longer than the proxy is willing to wait. Run EXPLAIN on the slow query, add the missing index, and avoid running one query per row inside a loop. Reports and exports that genuinely need to read millions of rows belong in a background job, not in a page request.
+
+### Waiting on an external API
+
+A payment gateway, SMS provider or shipping API that hangs will hold your request open for as long as your HTTP client allows. Always set your own short timeout on outbound calls, for example CURLOPT_TIMEOUT in PHP or timeout= in Python's requests, so a stuck third party produces a clean error you can handle instead of a 504.
+
+### Long-running work in the request
+
+Imports, image processing, bulk emails and PDF generation should not run while a visitor waits. Accept the request, put the job on a queue or schedule it with a cron job, return immediately, and let the browser poll for the result. This removes the timeout problem instead of moving it.
+
+### PHP limits vs proxy limits
+
+Several timers run at once, and the shortest one wins:
+
+- PHP max_execution_time defaults to 30 seconds. On Linux it normally does not count time spent in system calls and stream operations, so a script waiting on a slow API or socket can run well past 30 seconds of wall-clock time.
+
+- PHP-FPM request_terminate_timeout kills the worker after a fixed time per request, as a backstop when max_execution_time does not stop the script. It defaults to 0 (off). When it kills a worker, Nginx usually reports a 502 rather than a 504.
+
+- Nginx fastcgi_read_timeout (for PHP-FPM) and proxy_read_timeout (for an app server such as Node or Gunicorn) both default to 60 seconds. They measure the gap between two successive reads from upstream, not the whole response.
+
+- A CDN in front adds its own limit (see Cloudflare below).
+
+If PHP is allowed 300 seconds but Nginx waits only 60, the visitor gets a 504 at 60 seconds while the script carries on in the background.
+
+### Raising timeouts carefully
+
+When a request is legitimately long, such as an admin export that cannot yet be queued, raise the limit only for that path rather than for the whole site:
+
+location /admin/export {
+    include fastcgi_params;
+    fastcgi_param SCRIPT_FILENAME $document_root/index.php;
+    fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+    fastcgi_read_timeout 300s;
+}
+
+Adjust the fastcgi_pass socket and script path to match your existing PHP location block. Keep the timers in a sensible order: PHP's own limit lowest, request_terminate_timeout slightly above it, and the Nginx read timeout above both, so PHP stops first and returns a real error. For a proxied app, the same idea applies with proxy_read_timeout. Test with sudo nginx -t before sudo systemctl reload nginx. Raising timeouts site-wide hides slow code and lets stuck requests tie up workers, which can turn one slow page into a full outage.
+
+### Overloaded server
+
+If every page returns 504 at once, look at the machine: top or htop for CPU and memory, and the PHP-FPM log for warnings that pm.max_children has been reached. When all workers are busy, new requests queue until the proxy gives up. Fix the slow requests first; add workers only if you have the memory for them.
+
+## Cloudflare and other CDNs
+
+When a site is proxied through Cloudflare (orange cloud), Cloudflare waits up to 125 seconds by default for your origin to respond. If the origin does not answer in time, Cloudflare shows its own error 524, not a 504, and only Enterprise zones can raise that limit, up to 6,000 seconds. If you see a 504 while using Cloudflare, it usually came from your own origin proxy, which timed out first.
+
+Cloudflare's suggested fixes match the ones above: log origin response times, run long work as a background job the browser polls, or serve long-running endpoints such as large exports from a DNS-only (grey cloud) subdomain that bypasses the proxy.
+
+## How this applies on Bigdomainhost
+
+On Web & cPanel hosting, sites run on LiteSpeed in Mumbai, with the PHP version selectable per domain, phpMyAdmin and cron jobs; WordPress hosting also runs on LiteSpeed in Mumbai. The fixes that matter most are in your own code: index slow queries, set timeouts on outbound API calls, and move heavy work into a cron job. SSH is available on request on Web & cPanel plans. If a 504 persists, contact support with the URL and the time it failed.
+
+On a KVM VPS you have root access, so you control the Nginx, PHP-FPM and MySQL settings above yourself. The server firewall denies inbound traffic by default except SSH on port 22, so open ports 80 and 443 in the panel's per-instance firewall rules before testing. If a configuration change locks you out, the out-of-band console in the panel still gets you in. The documentation covers the firewall and first-login steps.
+
+Support is available 24x7 on phone and WhatsApp at +91 75994 50220, or by email at support@bigdomainhost.com.
+
+## Sources
+- IETF: RFC 9110: HTTP Semantics (https://www.rfc-editor.org/rfc/rfc9110.html)
+- MDN Web Docs: 504 Gateway Timeout (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/504)
+- nginx.org: Module ngx_http_proxy_module (https://nginx.org/en/docs/http/ngx_http_proxy_module.html)
+- nginx.org: Module ngx_http_fastcgi_module (https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html)
+- PHP Manual: FPM configuration (https://www.php.net/manual/en/install.fpm.configuration.php)
+- Cloudflare Docs: Error 524 (https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-524/)
+
+## Frequently asked questions
+
+Is a 504 Gateway Timeout my fault or the website's?
+Almost always the website's. The proxy in front of the site could not get a reply from the server behind it in time. As a visitor, reload after a minute or try another network, and turn off a VPN or corporate proxy if you use one. If it keeps failing, tell the site owner the URL and time.
+
+What is the difference between 502 and 504 errors?
+A 502 Bad Gateway means the proxy got an invalid response from the upstream server, often because the app crashed or a worker was killed. A 504 Gateway Timeout means the proxy got no response at all within its time limit, usually because a query, script or external API call was too slow.
+
+How do I fix a 504 Gateway Timeout in Nginx?
+Check /var/log/nginx/error.log for 'upstream timed out' lines to find the slow URL, then use the PHP-FPM slow log and MySQL slow query log to find the slow code or query. Fix or queue that work. Raise fastcgi_read_timeout or proxy_read_timeout, both 60 seconds by default, only for paths that genuinely need longer.
+
+Does Cloudflare show a 504 error?
+Not for an origin timeout. If Cloudflare is proxying the site and your origin takes longer than 125 seconds to respond, Cloudflare returns its own error 524. A 504 on a Cloudflare-proxied site normally comes from your origin's Nginx or load balancer, whose 60-second default ran out first, so check your origin logs rather than Cloudflare's settings.
+
+Will increasing max_execution_time fix a 504?
+Usually not on its own. A script stopped by max_execution_time (30 seconds by default) ends with a PHP error, not a 504. The 504 comes from a proxy timer such as Nginx's fastcgi_read_timeout (60 seconds by default), and on Linux max_execution_time ignores time spent waiting on databases or APIs. Fix the slow work, or raise every limit in a consistent order.
+
+---
+
+# ERR_CONNECTION_RESET: causes and how to fix it
+
+Source: https://bigdomainhost.com/guide-connection-reset.html
+
+How to fix ERR_CONNECTION_RESET and "connection reset by peer"
+
+A connection reset is an abrupt abort, not a slow page. This guide shows how to work out whether your network, a firewall or the server sent it, and what to change in each case.
+
+Short answer: ERR_CONNECTION_RESET means something sent a TCP reset (RST) that aborted your connection. On the visitor side, it is usually a VPN, proxy, antivirus HTTPS scanning or ISP filtering. On the server side, it is usually a crashed or OOM-killed process, exhausted PHP-FPM workers, a firewall or WAF rule, broken TLS, or a request size limit. Test on another network, then check curl -v and the server logs.
+
+## What ERR_CONNECTION_RESET means
+
+ERR_CONNECTION_RESET in Chrome, and Connection reset by peer in curl, SSH, scp or git, both mean the same thing: something on the path sent a TCP packet with the RST (reset) flag, and your connection was torn down on the spot. The other end, or a device pretending to be the other end, deliberately aborted the conversation.
+
+Under the TCP specification (RFC 9293), a reset is sent when a packet arrives for a connection that no longer exists, or when an application aborts a connection instead of closing it normally. Your browser then shows the reset page; command-line tools print the error and exit.
+
+The useful question is who sent the RST. It can be the web server, a process that died behind it, a firewall or intrusion prevention system, an ISP filter, a corporate proxy, or antivirus software on your own computer.
+
+## Quick-fix checklist
+
+- Load the same URL on mobile data instead of Wi-Fi. If it works there, the problem is on your network side, not the site.
+
+- Turn off any VPN, proxy or browser extension that filters traffic, and pause HTTPS scanning in your antivirus. Retry.
+
+- Run curl -v https://example.com/ and note at which step it fails: before the TLS handshake, during it, or after the request is sent.
+
+- If you own the site, check the web server error log and the system log for crashes or killed processes at the exact time of the failure.
+
+- If it only fails on uploads or large forms, check request size limits.
+
+- If it only fails under load, check worker limits such as PHP-FPM pm.max_children.
+
+## Visitor side vs site owner side
+
+Symptom | Likely side | First check
+
+Fails on one network, works on mobile data | Visitor | VPN, proxy, antivirus, router or ISP
+Fails for everyone, every time | Site owner | Is the web server running? Firewall rules?
+Fails only on uploads or long forms | Site owner | Request body limits, WAF rules
+Fails only at busy times | Site owner | Worker limits, memory, OOM kills
+Fails only during the HTTPS handshake | Either | TLS configuration, HTTPS scanning, filtering
+
+## Visitor-side causes
+
+### Antivirus HTTPS scanning, VPNs and proxies
+
+Security suites that inspect encrypted traffic sit in the middle of every HTTPS connection, and many reset a connection they object to rather than show an error. VPN clients and corporate proxies do the same when a policy blocks a destination. Disable each in turn; if one fixes it, add an exception rather than leaving protection off.
+
+### ISP or network filtering
+
+Some networks block sites by injecting a reset as soon as they see a hostname they filter. The tell-tale sign is that the site works on another network and fails instantly on the filtered one. There is nothing the site owner can change on the server to stop this.
+
+### MTU and misbehaving routers
+
+MTU problems, common with PPPoE broadband and some VPNs, usually cause hangs, but a faulty router or firewall can answer oversized packets with a reset. Restart the router, try a wired connection, and test with the VPN off.
+
+## Server-side causes
+
+### The web server or application crashed or was killed
+
+If the process holding the socket dies mid-request with unread data waiting, the kernel answers with a reset instead of a normal close. If the process sits behind a reverse proxy such as nginx, the visitor more often gets a 502 Bad Gateway; if the front-end web server itself dies, they get a reset or a refused connection. On Linux the most common killer is the out-of-memory (OOM) killer. Check for it right after a failure:
+
+sudo dmesg -T | grep -i -E "killed process|out of memory"
+sudo journalctl -k --since "1 hour ago" | grep -i oom
+sudo systemctl status nginx php8.3-fpm
+
+Replace the service names with the ones you run. If your application process appears in the OOM lines, you need more RAM, fewer workers, or a fix for whatever is leaking memory.
+
+### Keep-alive connections closed by the other side
+
+Servers close idle keep-alive connections after a timeout; in nginx, keepalive_timeout defaults to 75 seconds. If a client or a reverse proxy reuses a connection at the same moment the upstream closes it, the request lands on a dead socket and comes back as a reset. In a reverse-proxy set-up, make sure the upstream application keeps idle connections open longer than the proxy does, not shorter. Also check whether nginx's reset_timedout_connection (off by default) has been switched on: it makes nginx reset timed-out connections instead of closing them.
+
+### PHP-FPM and worker limits
+
+In PHP-FPM, pm.max_children caps how many requests are served at the same time. When every child is busy, new connections wait in the pool's listen backlog (listen.backlog). Once that fills, new connections to PHP-FPM fail: behind nginx the visitor usually sees a 502 or 504, while other front ends or proxies may reset the connection. Look in the FPM log for a warning that the pool reached pm.max_children, then raise it only as far as your RAM allows. Also check request_terminate_timeout: when it is set, PHP-FPM kills the worker after that time, and the visitor sees the request die.
+
+sudo grep -i "max_children" /var/log/php*-fpm.log
+grep -E "^pm|request_terminate_timeout" /etc/php/8.3/fpm/pool.d/www.conf
+
+### Firewalls, IPS and web application firewalls
+
+Host firewalls (nftables, iptables, ufw), intrusion prevention systems and web application firewalls can all be set to reject with a TCP reset instead of silently dropping. A rule that blocks an IP after a few failed logins, or a WAF rule triggered by a form that contains code-like text, produces exactly this error for one visitor and nobody else. Check the logs for that visitor's IP.
+
+sudo nft list ruleset | grep -i reject
+sudo iptables -L -n -v | grep -i reset
+
+### TLS misconfiguration
+
+If the reset arrives during the handshake, check the certificate chain, the protocols and ciphers on offer, and that the server is actually speaking TLS on port 443. Test from outside:
+
+curl -v https://example.com/
+openssl s_client -connect example.com:443 -servername example.com
+
+If openssl s_client fails instantly but a plain TCP connection to port 443 succeeds, the TLS layer is the problem.
+
+### Request size limits
+
+nginx rejects request bodies larger than client_max_body_size (1 MB by default) with a 413 error, and its own documentation notes that browsers cannot correctly display that error. In practice the visitor often sees a reset or a blank failure on the upload. Raise the limit in the relevant server or location block, and keep PHP's upload_max_filesize and post_max_size in line with it:
+
+client_max_body_size 64m;
+
+## How to diagnose it step by step
+
+- Browser DevTools. Open the Network tab, reload, and look at the failed request. Note whether it fails on the first document or only on one asset or upload.
+
+- curl -v. The verbose output shows the TCP connect, the TLS handshake and the request. A reset right after the connect points at a firewall or filter; one during the handshake points at TLS, or at a filter that reads the hostname (SNI) in the TLS ClientHello; one after the request is sent points at the application or a WAF.
+
+- Server logs. Read the web server error log and the application log for the exact timestamp. Something usually shows a crash, a limit or a blocked IP. Run dmesg -T for OOM kills and segmentation faults.
+
+- tcpdump. If you still cannot tell who sends the reset, capture resets on the server with sudo tcpdump -ni any "tcp[tcpflags] & tcp-rst != 0 and port 443". If the server never sends an RST but the visitor receives one, something in between generated it.
+
+## Connection reset by peer in SSH, scp and git
+
+The same error appears with SSH-based tools, and the causes are similar. Check these first:
+
+- Too many unauthenticated connections. OpenSSH's MaxStartups (default 10:30:100) starts refusing new connections at random once ten are waiting to authenticate, which bots scanning port 22 can easily cause. OpenSSH 9.8 and later also enable PerSourcePenalties, which temporarily refuses an address after failed logins or connections that never authenticate.
+
+- A firewall or fail2ban rule has blocked your IP after failed attempts.
+
+- Idle sessions dropped by a NAT router or firewall. Send keepalives from the client with ServerAliveInterval 30 in ~/.ssh/config, or set ClientAliveInterval on the server.
+
+- Large git pushes or clones over HTTPS hitting a proxy or server request limit. Switch the remote to SSH, or raise the limit on the server.
+
+Run ssh -vvv user@host to see how far the connection gets, and read journalctl -u ssh (or sshd, depending on the distribution) on the server for the matching entry.
+
+## Connection resets on Bigdomainhost
+
+On a KVM VPS you have root access, so every server-side check above is yours to run. The server firewall denies inbound traffic by default except SSH on port 22, so if a new site resets or refuses connections on ports 80 or 443, open them in the per-instance firewall rules in the panel first. If a firewall change locks you out of SSH, use the out-of-band console in the panel to get back in. The networking and firewall docs explain the defaults.
+
+Web & cPanel hosting runs on LiteSpeed and includes Imunify360, which adds a web application firewall; WordPress hosting also runs on LiteSpeed. If resets happen only on one form, or only from your IP after failed logins, send support the time, your IP and the URL so the block can be checked.
+
+If resets start right after moving a site, the migration guide covers the DNS and SSL checks. Support is available 24x7 on phone and WhatsApp at +91 75994 50220, or at support@bigdomainhost.com.
+
+## Sources
+- IETF: RFC 9293: Transmission Control Protocol (TCP) (https://www.rfc-editor.org/rfc/rfc9293)
+- nginx.org: Module ngx_http_core_module (https://nginx.org/en/docs/http/ngx_http_core_module.html)
+- PHP Manual: FPM configuration (https://www.php.net/manual/en/install.fpm.configuration.php)
+- OpenBSD manual pages: sshd_config(5) (https://man.openbsd.org/sshd_config)
+
+## Frequently asked questions
+
+Is ERR_CONNECTION_RESET my problem or the website's?
+Open the same page on mobile data. If it loads there but not on your usual Wi-Fi, the reset comes from your side: a VPN, proxy, antivirus HTTPS scanning, router or ISP filter. If it fails for everyone on every network, the site owner needs to check the web server, firewall and logs.
+
+What does connection reset by peer mean?
+It means the remote side, or a device between you and it, sent a TCP reset packet and aborted the connection. Your program was told the connection no longer exists. It is different from a timeout, where nothing answers at all. The fix depends on who sent the reset, which curl -v, logs or tcpdump will show.
+
+Can antivirus software cause ERR_CONNECTION_RESET?
+Yes. Antivirus and internet security suites that scan HTTPS traffic sit in the middle of encrypted connections, and some reset a connection they decide to block instead of showing a warning. Pause HTTPS or web scanning and retry. If the page then loads, add an exception for the site rather than switching protection off permanently.
+
+Why does SSH say connection reset by peer?
+Common causes are the SSH server refusing connections under MaxStartups when many unauthenticated connections are open, a firewall or fail2ban rule blocking your IP after failed logins, or an idle session dropped by a router. Run ssh -vvv to see how far you get, and check the SSH service log on the server.
+
+Why do I get a connection reset only when uploading files?
+The upload is probably larger than a server limit. nginx returns 413 for bodies over client_max_body_size, which defaults to 1 MB, and nginx notes that browsers cannot display that error correctly, so visitors often see a reset instead. Raise that limit and PHP's upload_max_filesize and post_max_size together. A web application firewall rule can also reset uploads it considers suspicious.
+
+---
+
+# Deploy a Python app on a VPS: Flask, Django, FastAPI
+
+Source: https://bigdomainhost.com/guide-deploy-python-app-vps.html
+
+How to deploy a Flask, Django or FastAPI app on an Ubuntu VPS
+
+This guide takes a Python web app from a Git repository to a live HTTPS site on Ubuntu 24.04, with configs you can copy and the fixes for the errors you are most likely to hit.
+
+Short answer: Create a non-root user, install the app in a Python virtual environment, and run it with Gunicorn (Flask, Django) or Gunicorn with uvicorn_worker.UvicornWorker (FastAPI) as a systemd service on a Unix socket or 127.0.0.1 port. Put Nginx in front to proxy requests and serve static files, open ports 80 and 443, and add HTTPS with Certbot.
+
+## The short version: an app server behind Nginx, kept alive by systemd
+
+A Python web app on a VPS runs as three layers. Your code runs inside an application server: Gunicorn for WSGI frameworks (Flask, Django), or Gunicorn with Uvicorn workers for ASGI frameworks (FastAPI). systemd starts that process at boot and restarts it if it dies. Nginx faces the internet on ports 80 and 443, terminates HTTPS, serves static files and passes everything else to the app over a Unix socket or a port on 127.0.0.1. Never expose Gunicorn or Uvicorn directly to the public internet.
+
+The steps below assume a fresh Ubuntu 24.04 server, a domain whose A record already points at the server's IPv4 address, and an app in a Git repository. Replace myapp, deploy and example.in with your own names.
+
+## Quick checklist
+
+- Create a non-root user and log in with an SSH key.
+
+- Install python3-venv, nginx and Git; create a virtual environment.
+
+- Put secrets in an environment file readable only by root.
+
+- Install the app and Gunicorn (plus uvicorn-worker for FastAPI) inside the venv.
+
+- Write a systemd unit and start it.
+
+- Write an Nginx server block that proxies to the socket or port.
+
+- Open ports 80 and 443, then run Certbot for HTTPS.
+
+## 1. Create a user and install packages
+
+Log in as root once, create a working user and give it sudo:
+
+adduser deploy
+usermod -aG sudo deploy
+rsync --archive --chown=deploy:deploy ~/.ssh /home/deploy
+
+Log in again as deploy and install the system packages. Ubuntu 24.04 ships Python 3.12, but the venv module needs a separate package:
+
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y python3-venv python3-dev build-essential nginx git
+
+## 2. Keep secrets in an environment file
+
+Do not commit secret keys or database passwords to Git. Put them in a file that systemd reads at start-up:
+
+sudo mkdir -p /etc/myapp
+sudo nano /etc/myapp/env
+
+Add one KEY=value per line; wrap a value in single quotes if it contains spaces or characters such as $ or #:
+
+DJANGO_SECRET_KEY='change-me'
+DATABASE_URL='postgres://myapp:password@127.0.0.1:5432/myapp'
+
+Save the file, then make it readable by root only:
+
+sudo chmod 600 /etc/myapp/env
+
+systemd reads the file as root before starting your process, so it can stay owned by root with mode 600. Your code reads the values with os.environ["DJANGO_SECRET_KEY"]. Commands you run by hand, such as a test run or manage.py migrate, need the same variables; load them into your current shell with:
+
+set -a; source For FastAPI, also install the worker package. Uvicorn's own documentation marks its built-in uvicorn.workers module as deprecated and points to the separate uvicorn-worker package, whose class is uvicorn_worker.UvicornWorker:
+
+pip install fastapi uvicorn uvicorn-worker
+
+Test the app by hand before writing any service file. Load the environment file as shown in step 2, run for example venv/bin/gunicorn --bind 127.0.0.1:8000 myproject.wsgi for Django, then run curl -I -H "Host: example.in" http://127.0.0.1:8000 from a second SSH session. The Host header matters for Django: with DEBUG = False, a request for 127.0.0.1 that is not in ALLOWED_HOSTS gets a 400.
+
+### Django: settings and static files
+
+In production settings, set DEBUG = False, list your hostnames in ALLOWED_HOSTS, and tell Django to trust the scheme header Nginx sends so it knows requests arrived over HTTPS:
+
+ALLOWED_HOSTS = ["example.in", "www.example.in"]
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+STATIC_URL = "static/"
+STATIC_ROOT = "/var/www/myapp/static/"
+
+Gunicorn does not serve static files; Nginx does. Ubuntu home directories are not readable by other users by default, so keep STATIC_ROOT outside /home:
+
+sudo mkdir -p /var/www/myapp/static
+sudo chown deploy:deploy /var/www/myapp/static
+set -a; source Run collectstatic again after every deploy that changes CSS, JavaScript or images.
+
+## 4. Run the app with systemd
+
+### Flask or Django: Gunicorn on a Unix socket
+
+Gunicorn's deployment documentation uses a pair of units: a socket unit that creates /run/myapp.sock with Nginx's user as owner, and a service unit that runs Gunicorn as your own user. Create /etc/systemd/system/myapp.socket:
+
+[Unit]
+Description=myapp socket
+
+[Socket]
+ListenStream=/run/myapp.sock
+SocketUser=www-data
+SocketGroup=www-data
+SocketMode=0660
+
+[Install]
+WantedBy=sockets.target
+
+Then /etc/systemd/system/myapp.service:
+
+[Unit]
+Description=myapp gunicorn
+Requires=myapp.socket
+After=network.target
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=deploy
+Group=deploy
+WorkingDirectory=/home/deploy/myapp
+EnvironmentFile=/etc/myapp/env
+ExecStart=/home/deploy/myapp/venv/bin/gunicorn --workers 3 myproject.wsgi
+ExecReload=/bin/kill -s HUP $MAINPID
+KillMode=mixed
+TimeoutStopSec=5
+PrivateTmp=true
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+
+For Flask, replace myproject.wsgi with your module and app object, such as app:app. Gunicorn picks up the socket systemd hands it, so no --bind is needed. Its documentation suggests 2 to 4 workers per CPU core as a starting point; on a small VPS, memory usually runs out first, so see how much RAM a VPS needs before raising it.
+
+### FastAPI: Gunicorn with Uvicorn workers on a local port
+
+The same layout works for FastAPI with a socket. To show the other option, this unit binds to a loopback port instead, which needs no socket unit. Create its environment file at /etc/myapi/env the same way as in step 2, then write /etc/systemd/system/myapi.service:
+
+[Unit]
+Description=myapi uvicorn
+After=network.target
+
+[Service]
+User=deploy
+Group=deploy
+WorkingDirectory=/home/deploy/myapi
+EnvironmentFile=/etc/myapi/env
+ExecStart=/home/deploy/myapi/venv/bin/gunicorn main:app -k uvicorn_worker.UvicornWorker --workers 2 --bind 127.0.0.1:8001
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+
+Binding to 127.0.0.1 rather than 0.0.0.0 keeps the port unreachable from outside. Start everything:
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now myapp.socket myapp.service
+sudo systemctl enable --now myapi.service
+
+## 5. Configure Nginx as the reverse proxy
+
+Create /etc/nginx/sites-available/myapp:
+
+upstream myapp_server {
+    server unix:/run/myapp.sock fail_timeout=0;
+    # FastAPI example: server 127.0.0.1:8001 fail_timeout=0;
+}
+
+server {
+    listen 80;
+    server_name example.in www.example.in;
+    client_max_body_size 10m;
+
+    location /static/ {
+        alias /var/www/myapp/static/;
+    }
+
+    location / {
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_redirect off;
+        proxy_pass http://myapp_server;
+    }
+}
+
+Enable it, disable Nginx's default site, test the syntax and reload. Removing sites-enabled/default deletes only a symlink; the original file stays in sites-available:
+
+sudo ln -s /etc/nginx/sites-available/myapp /etc/nginx/sites-enabled/
+sudo rm /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl reload nginx
+
+## 6. Firewall and HTTPS
+
+Open 80 and 443 at every firewall layer in front of the server. If you use UFW on the server, allow SSH first so you do not lock yourself out:
+
+sudo ufw allow OpenSSH
+sudo ufw allow 'Nginx Full'
+sudo ufw enable
+
+Port 80 must be reachable for Let's Encrypt to validate the domain. Install Certbot from the snap, as its own instructions recommend, and let it edit the Nginx block:
+
+sudo snap install --classic certbot
+sudo ln -s /snap/bin/certbot /usr/local/bin/certbot
+sudo certbot --nginx -d example.in -d www.example.in
+sudo certbot renew --dry-run
+
+Certbot adds the certificate paths and a redirect from HTTP to HTTPS, and installs a timer that renews certificates automatically.
+
+## 7. Logs, restarts and deploys
+
+- App logs: sudo journalctl -u myapp.service -f
+
+- Nginx errors: sudo tail -f /var/log/nginx/error.log
+
+- Reload Gunicorn workers after a code change: sudo systemctl reload myapp (sends HUP)
+
+- Full restart after changing the unit or the env file: sudo systemctl daemon-reload && sudo systemctl restart myapp
+
+A typical deploy is git pull, venv/bin/pip install -r requirements.txt, migrations and collectstatic for Django, then a reload.
+
+## Common errors and their fixes
+
+Symptom | Likely cause | Fix
+
+502 Bad Gateway, log says (2: No such file or directory) | Socket path in Nginx does not match the unit, or the service is not running | Compare ListenStream with the upstream line; run systemctl status myapp
+
+502, log says (13: Permission denied) | Nginx's www-data user cannot reach the socket, often because it sits inside /home/deploy | Keep the socket in /run with SocketUser=www-data
+
+502, log says (111: Connection refused) | Nothing is listening on the port, or the app crashed at start-up | Check journalctl -u myapi for an import error or missing env variable
+
+502, log says upstream prematurely closed connection; journal shows WORKER TIMEOUT | A sync Gunicorn worker was silent longer than the 30-second default --timeout and was killed | Move slow work to a background job; raise --timeout only if needed
+
+504 Gateway Timeout | The app took longer than Nginx's proxy_read_timeout (60 seconds by default) to respond | Speed up or offload the request; raise proxy_read_timeout and Gunicorn's --timeout together only if needed
+
+400 Bad Request from Django | Hostname missing from ALLOWED_HOSTS | Add it and reload
+
+Pages load without CSS | collectstatic not run, or alias path wrong | Run it again and check the trailing slashes
+
+Redirect loop after enabling HTTPS | App does not see the original scheme | Send X-Forwarded-Proto and set SECURE_PROXY_SSL_HEADER
+
+## Running this on Bigdomainhost
+
+A Bigdomainhost KVM VPS gives you full root access and offers Ubuntu 24.04 as an image, so every step above works as written. Paste your SSH key at order time and the server boots with password login disabled; the quickstart covers the first login.
+
+One step differs from a bare Ubuntu install. Each server sits behind a firewall in the control panel that denies all inbound traffic except SSH on port 22, so you need to add rules for ports 80 and 443 there before Nginx or Certbot can be reached; the networking and firewall docs explain where. If a UFW change locks you out, the out-of-band console in the panel still gets you in. Outbound port 25 is blocked by default, so send app email through your mail provider's submission port instead.
+
+Servers run in Mumbai (BOM-1) and Delhi NCR (DEL-1) and are billed in 30-day periods paid in advance from your rupee wallet. For heavier apps there are dedicated servers in the same locations. If you get stuck, call or WhatsApp +91 75994 50220 at any hour, or email support@bigdomainhost.com.
+
+## Sources
+- Gunicorn: Deploying Gunicorn (https://gunicorn.org/deploy/)
+- Gunicorn: Settings (https://gunicorn.org/reference/settings/)
+- Uvicorn: Deployment (https://uvicorn.dev/deployment/)
+- PyPI: uvicorn-worker (https://pypi.org/project/uvicorn-worker/)
+- Django documentation: How to deploy static files (https://docs.djangoproject.com/en/stable/howto/static-files/deployment/)
+- Certbot (EFF): Certbot instructions: Nginx on Linux (snap) (https://certbot.eff.org/instructions?ws=nginx&os=snap)
+
+## Frequently asked questions
+
+Should I use Gunicorn or Uvicorn for FastAPI?
+Either works. Uvicorn alone can run several processes with its --workers flag, and its built-in process manager restarts workers that die and does a graceful rolling restart on a HUP signal. Many people still run Gunicorn as the process manager with gunicorn -k uvicorn_worker.UvicornWorker from the uvicorn-worker package, because it fits the same systemd socket setup and Gunicorn settings they already use for Flask and Django.
+
+Is uvicorn.workers.UvicornWorker deprecated?
+Yes. Uvicorn's documentation says the uvicorn.workers module is deprecated and will be removed in a future release. Install the separate uvicorn-worker package with pip and change the worker class to uvicorn_worker.UvicornWorker. The command line is otherwise the same.
+
+Why does Nginx show 502 Bad Gateway for my Django app?
+Nginx could not get a response from Gunicorn. Check /var/log/nginx/error.log: 'No such file or directory' means the socket path is wrong or the service is down, 'Permission denied' means www-data cannot reach the socket, 'Connection refused' means nothing listens on the port, and 'upstream prematurely closed connection' usually means Gunicorn killed a worker that hit its 30-second timeout. Then read journalctl -u for your service.
+
+Should Gunicorn use a Unix socket or a 127.0.0.1 port?
+Both are fine when Nginx runs on the same server. A Unix socket avoids TCP overhead and cannot be reached from the network at all, but you have to get file permissions right. A loopback port such as 127.0.0.1:8000 is simpler to debug with curl. Never bind to 0.0.0.0 behind Nginx.
+
+How many Gunicorn workers should I run?
+Gunicorn's documentation suggests 2 to 4 workers per CPU core as a starting point, then tuning for your workload. Each worker loads a full copy of your app, so on a VPS with 1 or 2 GB of RAM, memory is usually the limit. Watch free -m under load before adding workers.
+
+---
+
+# DNS_PROBE_FINISHED_NXDOMAIN: Causes and How to Fix It
+
+Source: https://bigdomainhost.com/guide-dns-probe-finished-nxdomain.html
+
+Fixing the DNS_PROBE_FINISHED_NXDOMAIN error in Chrome
+
+Chrome could not find an IP address for the site because DNS answered that the name does not exist. Here is how to tell whether the fault is on your device or with the domain, and how to fix each case.
+
+Short answer: DNS_PROBE_FINISHED_NXDOMAIN means DNS returned no address for the name, usually because the domain does not exist (NXDOMAIN). Visitors should check spelling, flush the DNS cache and try another resolver. Site owners should check that the domain has not expired or been put on hold, that the nameservers are correct, and that an A, AAAA or CNAME record exists.
+
+## What DNS_PROBE_FINISHED_NXDOMAIN means
+
+Chrome shows DNS_PROBE_FINISHED_NXDOMAIN when it asked DNS for the address of a website, got no address back, and then ran a quick check that showed your DNS resolver itself is working. So the problem is the name, not your internet connection. In DNS terms, NXDOMAIN is response code 3, "name error": the authoritative servers for the domain say the name does not exist. Under RFC 8020, a name that does not exist also means nothing underneath it exists, so if example.in is NXDOMAIN, www.example.in is too.
+
+Chrome shows the same page when the name exists but has no address record for it, which DNS reports as a reply with no answer rather than as NXDOMAIN. Either way, the browser has no IP address to connect to.
+
+## Quick-fix checklist
+
+- Check the spelling, including the ending: .in, .co.in and .com are different domains.
+
+- Try the site on mobile data instead of Wi-Fi. If it loads there, the fault is on your network or device.
+
+- Clear Chrome's cache: open chrome://net-internals/#dns and click Clear host cache.
+
+- Flush the operating system's DNS cache (commands below).
+
+- Switch off any VPN, proxy or filtering app and try again.
+
+- Try a public resolver such as 1.1.1.1 or 8.8.8.8.
+
+- If you own the site, check the domain's expiry date, status and nameservers with whois and dig before changing anything else.
+
+## Visitor side vs site owner side
+
+The quickest way to tell whose problem it is: look the name up from somewhere other than your own network.
+
+What you see | Likely side | Where to look
+
+Site fails on your Wi-Fi, works on mobile data | Visitor | Local cache, router DNS, VPN, filtering
+
+Fails everywhere, dig shows status: NXDOMAIN | Owner | Expiry, domain status, nameservers
+
+Fails everywhere, status: NOERROR but no answer | Owner | Missing A, AAAA or CNAME record
+
+Fails everywhere, status: SERVFAIL | Owner | DNSSEC or broken nameservers
+
+## Fixes on the visitor side
+
+### Typos and stale cache
+
+A mistyped domain is the most common cause and the only one where NXDOMAIN is the correct answer. If the address is right, the next suspect is a cached negative answer. Resolvers remember an NXDOMAIN for a time set by the domain's SOA record (RFC 2308 uses the lower of the SOA's own TTL and its MINIMUM field), so a site that was broken an hour ago can still look broken after the owner has fixed it.
+
+### Flush DNS on Windows, macOS and Chrome
+
+On Windows, open Command Prompt and run:
+
+ipconfig /flushdns
+
+Microsoft's documentation notes that this discards negative entries as well as normal ones, which is exactly what you want here.
+
+On macOS, open Terminal and run:
+
+sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+
+In Chrome, Edge or another Chromium browser, go to chrome://net-internals/#dns and click Clear host cache. Then close and reopen the tab.
+
+### Change the resolver
+
+Your ISP's resolver may be slow to pick up changes, or may answer NXDOMAIN on purpose for names it blocks. Setting 1.1.1.1 or 8.8.8.8 on the device or the router rules that out. (Quad9 at 9.9.9.9 deliberately blocks known malicious domains, so it is not the best choice for this test.) Which of these is fastest from your connection is measured in the fastest DNS resolvers for India. Check also whether Chrome's Use secure DNS setting (Settings, Privacy and security, Security) points at a provider that filters.
+
+### VPN, proxy and hosts file
+
+A VPN or corporate network usually sends lookups to its own resolver, which may not see public names or may filter them. Disconnect and retest. The hosts file overrides DNS for any name listed in it; it lives at C:\Windows\System32\drivers\etc\hosts on Windows and /etc/hosts on macOS and Linux. Remove any leftover line for the domain, especially after a site migration where you tested the new server that way.
+
+## Causes on the site owner side
+
+### The domain has expired or been suspended
+
+When a domain is not renewed, or the registrar or registry suspends it, it is often given the EPP status clientHold (set by the registrar) or serverHold (set by the registry). ICANN explains that either status means the domain is not activated in the DNS: the registry stops publishing the delegation and the whole domain disappears. (Some registrars instead point an expired domain at a parking page, in which case it resolves but shows the wrong site.) Check it with:
+
+whois example.in | grep -iE "expir|status|name server"
+
+On Windows without whois, use your registrar's or the registry's web lookup. If you see an expiry date in the past or a hold status, renew or resolve it at the registrar; nothing on the hosting side can fix this. Unverified registrant contact details are another common reason for a hold.
+
+### Nameservers are wrong or were just changed
+
+The registrar tells the registry which nameservers answer for your domain. If those servers do not have a zone for it, or the names are misspelt, lookups fail. Compare the nameservers DNS actually returns with what you expect:
+
+dig NS example.in +short
+dig +trace example.in
+
+The first command shows the nameservers your resolver currently sees. +trace follows the delegation from the root through the registry's servers, so you can see what the registry delegates to and exactly where the lookup stops. After a nameserver change, allow for caching: the old delegation can live on for the TTL the registry publishes, and an NXDOMAIN cached during the gap lingers for its negative TTL. Never point nameservers at a provider before the zone exists there.
+
+### The record for that name is missing
+
+The domain can be fine while one name is not. A common case is example.in working but www.example.in failing because nobody created the www record. Each hostname you want to reach needs an A record (IPv4), an AAAA record (IPv6), or a CNAME to another name. A CNAME cannot sit on the root of the domain. Query the authoritative server directly to bypass caches:
+
+dig www.example.in A @ns1.yourdnsprovider.com
+dig www.example.in AAAA @ns1.yourdnsprovider.com
+
+### DNSSEC is broken: SERVFAIL, not NXDOMAIN
+
+If DNSSEC is switched on at the registrar but the signatures or DS record no longer match the zone, validating resolvers refuse the answer. RFC 4035 requires them to return SERVFAIL (response code 2), not NXDOMAIN. This usually happens after moving to new nameservers while the old DS record is still at the registrar. Test with and without validation:
+
+dig example.in A @1.1.1.1
+dig example.in A @1.1.1.1 +cd
+
+If the first returns SERVFAIL and the second, which skips validation, returns an address, DNSSEC is the problem. Remove or update the DS record at the registrar. A true NXDOMAIN means the name really is missing; SERVFAIL means the resolver could not get a trustworthy answer.
+
+## How to read dig and nslookup output
+
+With dig, the line to read is the header:
+
+dig example.in A
+;; ->>HEADER
+- status: NXDOMAIN – the name does not exist in DNS.
+
+- status: NOERROR with an empty ANSWER section – the name exists but has no record of that type.
+
+- status: SERVFAIL – the resolver could not get a valid answer, often DNSSEC or unreachable nameservers.
+
+On Windows, nslookup example.in 8.8.8.8 reports an NXDOMAIN as "Non-existent domain". Comparing two resolvers, for example your ISP's and 8.8.8.8, shows quickly whether the fault is local.
+
+## How this applies on Bigdomainhost
+
+Bigdomainhost does not sell or register domains. Your domain stays with your registrar, and that is where you renew it, clear any hold status and set nameservers or DNSSEC. Hosting only needs the right records to point at your server.
+
+- You can point the domain at ns1.bigdomainhost.com and ns2.bigdomainhost.com; domains on our nameservers get full DNS management at no charge, edited in the client area. The record types and nameserver details are in the DNS documentation.
+
+- On Web & cPanel hosting, the cPanel DNS zone editor is unlocked, so you can add a missing www or subdomain record yourself.
+
+- A KVM VPS comes with a dedicated IPv4 address and an IPv6 /64; create an A record for the IPv4 address and, if you serve over IPv6, an AAAA record too.
+
+- If you are moving from another host, lower the TTL first and follow the migration checklist; our team moves sites and DNS records free of charge.
+
+If a domain hosted with us shows this error and you cannot see why, send the domain name and your dig output to support on +91 75994 50220 (phone or WhatsApp, 24x7) or support@bigdomainhost.com.
+
+## Sources
+- IETF: RFC 8020: NXDOMAIN: There Really Is Nothing Underneath (https://www.rfc-editor.org/rfc/rfc8020.html)
+- IETF: RFC 2308: Negative Caching of DNS Queries (DNS NCACHE) (https://www.rfc-editor.org/rfc/rfc2308.html)
+- IETF: RFC 4035: Protocol Modifications for the DNS Security Extensions (https://www.rfc-editor.org/rfc/rfc4035.html)
+- Cloudflare Docs: DNSSEC troubleshooting (https://developers.cloudflare.com/dns/dnssec/troubleshooting/)
+- ICANN: EPP Status Codes: What Do They Mean, and Why Should I Know? (https://www.icann.org/resources/pages/epp-status-codes-2014-06-16-en)
+
+## Frequently asked questions
+
+Is DNS_PROBE_FINISHED_NXDOMAIN my fault or the website's?
+Open the site on mobile data or run dig against a public resolver such as 8.8.8.8. If it works elsewhere, the cause is on your device or network: cache, VPN, router or filtering. If it fails everywhere, the domain has a problem the owner must fix, such as expiry, wrong nameservers or a missing record.
+
+How do I clear the DNS cache in Chrome?
+Go to chrome://net-internals/#dns and click Clear host cache; the same page works in Edge and other Chromium browsers. On the sockets tab of that page, Flush socket pools drops connections Chrome is still holding open. On a phone, switching aeroplane mode on and off clears most cached lookups. Chrome's cache alone is not enough, so flush the operating system cache too.
+
+Why does my site still show NXDOMAIN after I fixed the DNS?
+Resolvers cache negative answers. RFC 2308 sets that time from the SOA record, using the lower of its TTL and its MINIMUM field, so an NXDOMAIN cached before your fix can linger until it expires. Flush local caches, test against the authoritative nameserver directly, and use a public resolver's cache flush tool if one is offered.
+
+What is the difference between NXDOMAIN and SERVFAIL?
+NXDOMAIN is a definite answer from the authoritative servers that the name does not exist. SERVFAIL means the resolver could not obtain a usable answer, commonly because DNSSEC validation failed or the nameservers did not respond. Running dig with and without +cd shows whether DNSSEC is the cause.
+
+Can my web host fix an expired domain?
+No. Renewal, clientHold or serverHold status, nameserver settings and DNSSEC are all controlled at the registrar where the domain is registered. Bigdomainhost does not sell domains; once the domain is active and pointed correctly, hosting only needs the right A, AAAA or CNAME records for your server.
+
+---
+
+# ERR_CONNECTION_REFUSED: causes and how to fix it
+
+Source: https://bigdomainhost.com/guide-err-connection-refused.html
+
+How to fix ERR_CONNECTION_REFUSED as a visitor or site owner
+
+The refused-connection error looks alarming but is one of the easier ones to diagnose: a server answered, and said no. This guide shows how to tell whether the fault is on your computer or on the server, and how to fix each cause.
+
+Short answer: ERR_CONNECTION_REFUSED means the server's address was reached but nothing was accepting connections on that port, so the connection was turned away. Visitors should check the URL, try another network, and disable proxies, VPNs and security software. Site owners should check that the web server is running, listening on ports 80 and 443 on a public address, and allowed through the firewall.
+
+## What ERR_CONNECTION_REFUSED means
+
+ERR_CONNECTION_REFUSED means your browser reached the server's IP address, asked to open a TCP connection on a port (80 for http, 443 for https), and the machine at that address answered with a refusal. In TCP terms, nothing was listening on that port, so the operating system sent back a reset (RST) instead of completing the handshake. Chrome and Edge show it as error -102, "This site can't be reached ... refused to connect". Firefox shows the same failure as "Unable to connect".
+
+The useful part is what the refusal tells you: the network path to the server works, and a machine replied. The problem is almost always that no program is accepting connections on that address and port, or that a firewall is actively rejecting them.
+
+## Quick-fix checklist
+
+- Check the address bar for typos, an extra port such as :8080, or http:// where the site only serves https:// (or the reverse).
+
+- Open the site from your phone on mobile data. If it loads there, the problem is on your computer or network.
+
+- Turn off any VPN, proxy or browser extension that routes traffic, then retry.
+
+- Pause the antivirus web shield or third-party firewall briefly and retry.
+
+- Flush your DNS cache so you are not connecting to an old IP address.
+
+- If you run the site: confirm the web server is running and listening on the right port, and that the firewall allows ports 80 and 443.
+
+## Refused vs timed out vs reset
+
+Three Chrome errors look alike but point to different faults. Chromium's own error list describes them as a refused connection attempt, a timed-out connection attempt, and a connection reset that corresponds to a TCP RST.
+
+Error | What happened | Usual cause
+
+ERR_CONNECTION_REFUSED | The server replied at once with a refusal | Web server stopped, wrong port, or a firewall set to reject
+ERR_CONNECTION_TIMED_OUT | No reply at all before the browser gave up | Firewall silently dropping packets, wrong IP, server or network down
+ERR_CONNECTION_RESET | A connection opened, then was cut mid-way | Crashing application, TLS problem, or a middlebox interfering
+
+A firewall rule that denies traffic usually discards it silently, which gives a timeout. A rule that rejects sends a reply back, which gives a refusal. The ufw manual describes exactly this difference between its deny and reject actions.
+
+## Visitor side vs site owner side
+
+If the site fails for you but loads on another network or device, the fix is on your side. If it fails everywhere, including on mobile data and through an online checker, the site owner has to fix it. Do not spend an hour on your router settings before trying a second network.
+
+## Fixes for visitors
+
+### Wrong URL, port or scheme
+
+A bookmark or a link may include a development port such as :3000 or :8080 that only existed on someone's test machine. Remove the port and try the plain domain. Also try switching between http:// and https://: some servers only listen on one of them.
+
+### Proxy or VPN
+
+If your system or browser sends traffic through a proxy that is no longer running, every site fails with this error, because the refusal comes from the proxy address, not the website. On Windows, check Settings > Network & internet > Proxy and switch off any manual proxy you did not set up. Disconnect the VPN client and retry.
+
+### Antivirus or firewall software
+
+Security suites with HTTPS scanning or "web protection" sit between the browser and the internet. If that component fails, connections are refused locally. Pause it for a minute to test, then update or reinstall it rather than leaving it off.
+
+### Stale DNS cache
+
+If a site has just moved hosts, your computer may still be connecting to the old server, which no longer runs the site. Clear the cache:
+
+# Windows (Command Prompt as administrator)
+ipconfig /flushdns
+
+# macOS
+sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+
+# Chrome's own cache: open chrome://net-internals/#dns and click "Clear host cache"
+
+If the problem persists, switching your network to a public resolver can help; our DNS resolver guide compares the common choices.
+
+## Fixes for site owners
+
+### The web server is not running
+
+This is the most common cause. Log in over SSH and check the service:
+
+systemctl status nginx
+systemctl status apache2      # Debian/Ubuntu; the service is httpd on RHEL-based systems
+systemctl status lsws         # OpenLiteSpeed / LiteSpeed
+
+If it shows inactive or failed, test the configuration before starting it, because a syntax error is often why it stopped:
+
+sudo nginx -t && sudo systemctl restart nginx
+sudo apachectl configtest && sudo systemctl restart apache2
+journalctl -u nginx --since "1 hour ago"
+
+### Listening on the wrong port or interface
+
+A server can be running yet listen only on 127.0.0.1, or on a port other than 80 and 443. List every listening TCP socket with the owning process:
+
+sudo ss -tlnp
+
+Here -t limits output to TCP, -l shows listening sockets, -n prints port numbers instead of service names, and -p shows the process. You want lines such as 0.0.0.0:80, 0.0.0.0:443 or [::]:443. A line like 127.0.0.1:8000 means the program only accepts connections from the server itself.
+
+In nginx the listen directive sets this; listen 80; and listen [::]:80; cover all IPv4 and IPv6 addresses. In Apache, Listen 80 binds every interface while Listen 192.0.2.1:80 binds only one, and a <VirtualHost> for port 443 is unreachable unless there is also a Listen 443. If the site has an AAAA record, make sure the server listens on IPv6 too, or visitors on IPv6 will be refused while IPv4 users get through.
+
+### Firewall or security group
+
+Check the host firewall:
+
+sudo ufw status verbose
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+
+If ufw status reports inactive, ufw is not what is blocking you. Do not run sudo ufw enable over SSH until you have also run sudo ufw allow 22/tcp (or your custom SSH port): the ufw manual warns that enabling it can drop existing SSH connections.
+
+Also check any firewall in front of the server, such as a provider's network firewall or a cloud security group. A reject rule there produces this error; a drop rule produces a timeout instead.
+
+### Test from the outside with curl
+
+From another machine, curl -v shows each stage of the connection:
+
+curl -v http://203.0.113.10/
+curl -v https://example.in/
+curl -v --resolve example.in:443:203.0.113.10 https://example.in/
+
+"Connection refused" in the output confirms that nothing accepted the connection on that port at that IP, either because no service is listening or because a firewall rejected it. The --resolve form tests a specific server directly without changing DNS, which is useful during a migration.
+
+### Behind Cloudflare
+
+When the site uses the Cloudflare proxy, visitors connect to Cloudflare, not to you, so they see Cloudflare's error 521 rather than ERR_CONNECTION_REFUSED. Cloudflare defines 521 as the origin refusing connections from Cloudflare. Check that the origin web server is up, that your firewall does not block Cloudflare's IP ranges, and that the origin listens on port 443 if your SSL/TLS mode is Full or Full (strict), or port 80 for Flexible.
+
+### localhost during development
+
+On your own computer, localhost refused to connect means the development server is not running, has crashed, or is on a different port from the one in your URL. Check the terminal where you started it for the exact address it printed. Inside Docker or a virtual machine, an app bound to 127.0.0.1 cannot be reached from outside the container; bind it to 0.0.0.0 and publish the port.
+
+## How this applies on Bigdomainhost
+
+On KVM VPS and dedicated servers you have root access and run the web server yourself, so every owner-side check above is yours to do. One point matters on a new VPS: the server firewall's default policy denies inbound traffic except SSH on port 22. After installing nginx, Apache or OpenLiteSpeed, add inbound rules for ports 80 and 443 in the panel, or visitors will not reach the site even though ss -tlnp shows it listening. Rules are set per instance and can be edited without SSH; see the networking and firewall docs. If a firewall change locks you out of SSH, the out-of-band console in the control panel still gets you in.
+
+On Web & cPanel hosting and WordPress hosting, the LiteSpeed web server runs on shared hosting servers in Mumbai that we manage, so the server-side checks are ours to do. If your site shows this error, check the URL and DNS first, then contact support on 24x7 phone or WhatsApp at +91 75994 50220 or at support@bigdomainhost.com with your domain and the time you saw the error. If you have just moved a site, our migration guide covers the DNS steps where stale records cause exactly this problem.
+
+## Sources
+- Chromium: net/base/net_error_list.h (https://chromium.googlesource.com/chromium/src/+/HEAD/net/base/net_error_list.h)
+- IETF: RFC 9293: Transmission Control Protocol (TCP) (https://www.rfc-editor.org/rfc/rfc9293.html)
+- nginx.org: Module ngx_http_core_module: listen (https://nginx.org/en/docs/http/ngx_http_core_module.html#listen)
+- Apache HTTP Server: Binding to Addresses and Ports (https://httpd.apache.org/docs/2.4/bind.html)
+- Ubuntu Manpages: ufw(8) (https://manpages.ubuntu.com/manpages/noble/en/man8/ufw.8.html)
+- Cloudflare Docs: Error 521: web server is down (https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-521/)
+
+## Frequently asked questions
+
+Is ERR_CONNECTION_REFUSED my fault or the website's?
+Open the site on another network, such as your phone on mobile data. If it loads there, the cause is on your device or network, usually a proxy, VPN, security software or stale DNS. If it fails everywhere, the site's server is not accepting connections and only the owner or their host can fix it.
+
+What is the difference between ERR_CONNECTION_REFUSED and ERR_CONNECTION_TIMED_OUT?
+Refused means the server answered immediately and turned the connection away, usually because nothing listens on that port or a firewall rejects it. Timed out means no answer came back at all, typically because a firewall silently drops the packets, the IP address is wrong, or the server is offline.
+
+Why does localhost refuse to connect?
+Your development server is either not running, has crashed, or is listening on a different port from the one in your URL. Check the terminal where you started it for the address it printed. In Docker, an app bound to 127.0.0.1 inside the container cannot be reached from the host; bind to 0.0.0.0 and publish the port.
+
+How do I check which ports my Linux server is listening on?
+Run sudo ss -tlnp. It lists listening TCP sockets with numeric ports and the process that owns each one. Look for nginx, apache2, httpd, litespeed or openlitespeed on 0.0.0.0:80 and 0.0.0.0:443, or [::]:80 and [::]:443 for IPv6. A 127.0.0.1 address means only the server itself can connect.
+
+Why do I see Cloudflare error 521 instead of connection refused?
+With the Cloudflare proxy on, visitors connect to Cloudflare, which then connects to your server. When your origin refuses that connection, Cloudflare shows error 521. Check that the web server is running, that your firewall allows Cloudflare's IP ranges, and that the origin listens on port 443 for Full SSL modes or 80 for Flexible.
+
+---
+
+# ERR_TOO_MANY_REDIRECTS: causes and fixes for redirect loops
+
+Source: https://bigdomainhost.com/guide-err-too-many-redirects.html
+
+How to fix ERR_TOO_MANY_REDIRECTS and redirect loops
+
+ERR_TOO_MANY_REDIRECTS means the browser was sent round in a circle of redirects. This guide shows how to find the loop with curl and fix each common cause on Cloudflare, Apache, LiteSpeed, Nginx and WordPress.
+
+Short answer: ERR_TOO_MANY_REDIRECTS means a redirect loop: the site keeps sending the browser between addresses, usually HTTP and HTTPS or www and non-www. Visitors can clear that site's cookies or try a private window. Owners should trace the chain with curl -sSIL, set Cloudflare to Full (strict) instead of Flexible, keep a single HTTPS rule and match WordPress's site URL.
+
+## What ERR_TOO_MANY_REDIRECTS means
+
+ERR_TOO_MANY_REDIRECTS is Chrome's message for a redirect loop. The server answered your request with a redirect (a 301, 302, 303, 307 or 308 status and a Location header), the browser followed it, and the next address redirected again, back to where it started or round a longer circle. After a set number of hops the browser gives up rather than loop for ever. Firefox reports the same fault as "The page isn't redirecting properly"; Edge and other Chromium browsers use the Chrome wording.
+
+In almost every case the fault is on the website, not your computer: two parts of the stack disagree about the correct address, such as HTTPS versus HTTP, or www versus the bare domain.
+
+## Quick-fix checklist
+
+- Visitor: open the page in a private or incognito window. If it loads there, delete the cookies for that one site and reload.
+
+- Owner: run curl -sSIL --max-redirs 10 http://example.in/ and read the Location lines to see where the loop turns back.
+
+- Owner on Cloudflare: check the SSL/TLS encryption mode. Flexible plus an HTTPS redirect on the server is the most common loop.
+
+- Owner: look for two redirect rules that fight, in .htaccess, the Nginx config, the cPanel Force HTTPS toggle and any CDN redirect rules.
+
+- WordPress owner: confirm the WordPress Address and Site Address match the address you actually want, scheme and www included.
+
+- WordPress owner: disable redirect, SSL and caching plugins one at a time, then purge every cache.
+
+## Visitor side vs site owner side
+
+Who | What you can do | What it fixes
+
+Visitor | Clear cookies for that site, try a private window, try another browser | Loops caused by a stale or corrupted cookie, or an old cached redirect
+Visitor | Check the device date and time are correct | Cookies that expire as soon as they are set because the clock is wrong
+Site owner | Fix CDN SSL mode, server rewrite rules, CMS URL settings and plugins | Every loop the server or CDN creates, which is most of them
+
+If a private window shows the same error, clearing anything on your side will not help. Tell the site owner the exact URL and the time you tried.
+
+In Chrome, click the icon to the left of the address and delete that site's cookies and site data.
+
+## How to trace the loop
+
+Ask the server what it is doing. From any terminal:
+
+curl -sSIL --max-redirs 10 http://example.in/
+
+-I asks for headers only, -s hides the progress meter while -S still shows errors such as the redirect limit, -L follows each redirect, and --max-redirs stops curl after ten hops. A loop looks like this:
+
+HTTP/1.1 301 Moved Permanently
+Location: https://example.in/
+
+HTTP/2 301
+location: http://example.in/
+
+HTTP/1.1 301 Moved Permanently
+Location: https://example.in/
+...
+curl: (47) Maximum (10) redirects followed
+
+The pattern tells you the cause. HTTPS sending you back to HTTP points at a CMS URL setting or a server rule written for plain HTTP. www and the bare domain swapping means two host rules disagree. A server: cloudflare header on every hop means the request passes through Cloudflare, so check its SSL mode first. An online redirect checker shows the same chain if you have no terminal, but curl also lets you add -H "Cookie: ..." to reproduce cookie-based loops.
+
+## Cause 1: Cloudflare Flexible SSL with an HTTPS redirect on the server
+
+In Flexible mode Cloudflare serves HTTPS to the visitor but connects to your server over plain HTTP. Your server sees an HTTP request, applies its "force HTTPS" rule and replies with a redirect to HTTPS. The browser asks for HTTPS again, Cloudflare fetches over HTTP again, and the loop never ends.
+
+The fix:
+
+- Make sure the origin has a valid certificate (a Let's Encrypt certificate is fine).
+
+- In the Cloudflare dashboard go to SSL/TLS and set the encryption mode to Full (strict), or Full if the certificate cannot yet be validated.
+
+- Keep one HTTP-to-HTTPS redirect: either your server rule or Cloudflare's Always Use HTTPS setting under Edge Certificates, not a chain of both plus a plugin.
+
+The reverse loop also happens: in Full or Full (strict) mode, an origin rule that sends HTTPS requests back to HTTP will loop. Remove that rule. If you have enabled HSTS, the browser insists on HTTPS whatever the server says, so any rule pushing visitors to HTTP must go.
+
+## Cause 2: conflicting HTTPS and www rules
+
+A common mess is one rule that adds www, a second that strips it and a third that forces HTTPS. Pick one canonical address, for example https://example.in, and send every other combination there in a single hop.
+
+### .htaccess (Apache and LiteSpeed)
+
+RewriteEngine On
+RewriteCond %{HTTPS} !=on [OR]
+RewriteCond %{HTTP_HOST} ^www\. [NC]
+RewriteRule ^ https://example.in%{REQUEST_URI} [L,R=301]
+
+This redirects only when the request is not HTTPS or uses www. A request for https://example.in/ matches neither condition, so it is served and the loop cannot start. Put it at the top of the file, above the WordPress block, and delete any older HTTPS or www rules further down. Apache's HTTPS variable reads "on" only when the connection to this server is encrypted, so behind a proxy that talks plain HTTP to the origin it is always "off" and this rule will loop. That is Cause 1 again: fix the proxy mode rather than the rule.
+
+On cPanel, also check Domains: the Force HTTPS Redirect toggle is a second HTTPS redirect. Use the toggle or the rule, not both, and look under Domains → Redirects for leftover redirects.
+
+### Nginx
+
+Nginx's own documentation recommends a separate server block per host name rather than if tests on the host:
+
+# All plain HTTP, both names: one hop to the canonical address
+server {
+    listen 80;
+    listen [::]:80;
+    server_name example.in www.example.in;
+    return 301 https://example.in$request_uri;
+}
+
+# HTTPS on www: one hop to the bare domain
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name www.example.in;
+    ssl_certificate     /etc/ssl/example.in/fullchain.pem;
+    ssl_certificate_key /etc/ssl/example.in/privkey.pem;
+    return 301 https://example.in$request_uri;
+}
+
+# The canonical site: no redirect here
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name example.in;
+    ssl_certificate     /etc/ssl/example.in/fullchain.pem;
+    ssl_certificate_key /etc/ssl/example.in/privkey.pem;
+    root /var/www/example.in;
+}
+
+The canonical block contains no return, so nothing can send a visitor back out. Test with sudo nginx -t and reload with sudo systemctl reload nginx. If Nginx proxies to an application, pass the scheme on with proxy_set_header X-Forwarded-Proto $scheme; so the application knows the visitor used HTTPS.
+
+## Cause 3: WordPress site URL mismatch
+
+WordPress redirects requests to the address stored as its Site Address. If that is http://www.example.in while the server forces https://example.in, the two bounce visitors between them. Check under Settings → General, or, if you cannot reach the dashboard, set the values in wp-config.php:
+
+define( 'WP_HOME', 'https://example.in' );
+define( 'WP_SITEURL', 'https://example.in' );
+
+Both must match your canonical address exactly. Constants in wp-config.php override the database values, so remember they are there if you change domain later.
+
+### HTTPS behind a proxy or load balancer
+
+When a proxy ends the TLS connection and talks to WordPress over HTTP, WordPress believes every request is insecure and keeps redirecting to HTTPS, especially with FORCE_SSL_ADMIN set. The WordPress documentation describes this exact loop. Add this to wp-config.php above the line that loads wp-settings.php:
+
+if ( isset( $_SERVER['HTTP_X_FORWARDED_PROTO'] )
+    && strpos( $_SERVER['HTTP_X_FORWARDED_PROTO'], 'https' ) !== false ) {
+    $_SERVER['HTTPS'] = 'on';
+}
+
+The isset check avoids a PHP warning when the header is absent. Only use this when a proxy you control sets the header, because a visitor can send it too.
+
+## Cause 4: plugin and application redirects
+
+SSL plugins, redirect managers, multilingual plugins and security plugins all issue redirects, and two of them can disagree with each other or with the server. If the curl trace shows a redirect only on certain paths, or an x-redirect-by header naming a plugin, that plugin is your suspect. If you cannot log in, rename wp-content/plugins to plugins-off through the file manager or SSH, which deactivates them all, then rename it back and reactivate one at a time. Purge the page cache and any CDN cache afterwards, since a cached 301 can keep the loop alive after the fix.
+
+## Cause 5: cookie-based loops
+
+Some redirects depend on a cookie: a login wall that sends you to the sign-in page until a session cookie exists, a language or region chooser, or a consent gate. If the cookie is never stored, because its Domain attribute names a different host, it is marked Secure on an HTTP page, or the browser blocks it, the site redirects for ever. Compare the Set-Cookie headers in the curl trace with the host and scheme of the final address.
+
+## How this applies on Bigdomainhost
+
+On Web & cPanel hosting and WordPress hosting, sites run on LiteSpeed servers in Mumbai and use .htaccess rules, so the single-rule example above applies directly. A free Let's Encrypt certificate is issued for each domain once it points to the server; you can check it under cPanel → SSL/TLS Status, as described in the SSL section of the docs. Confirm the certificate is active before switching Cloudflare to Full (strict). On WordPress hosting the HTTPS redirect and HSTS are already configured, so a second HTTPS plugin or rule only adds hops, and nothing should send visitors back to HTTP.
+
+On a KVM VPS you have root access and write the Nginx or Apache config yourself, so the separate-server-block pattern is the one to use. If you are moving a site, the migration guide explains how to check URLs and DNS before switching over. If a loop persists, call or WhatsApp +91 75994 50220 or email support@bigdomainhost.com with the curl output.
+
+## Sources
+- Cloudflare Docs: ERR_TOO_MANY_REDIRECTS (https://developers.cloudflare.com/ssl/troubleshooting/too-many-redirects/)
+- MDN Web Docs: Redirections in HTTP (https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Redirections)
+- Apache HTTP Server: Apache Module mod_rewrite (https://httpd.apache.org/docs/2.4/mod/mod_rewrite.html)
+- nginx.org: Converting rewrite rules (https://nginx.org/en/docs/http/converting_rewrite_rules.html)
+- WordPress Developer Resources: HTTPS (Advanced Administration) (https://developer.wordpress.org/advanced-administration/security/https/)
+- cPanel Docs: Domains (https://docs.cpanel.net/cpanel/domains/domains/)
+
+## Frequently asked questions
+
+How do I fix ERR_TOO_MANY_REDIRECTS in Chrome?
+Open the page in an incognito window first. If it loads there, delete the cookies stored for that site using the icon to the left of the address bar, then reload. If incognito shows the same error, the loop is on the website itself and only the site owner can fix it.
+
+Why does Cloudflare cause too many redirects?
+Usually because SSL/TLS mode is Flexible while the origin server forces HTTPS. Cloudflare reaches the origin over HTTP, the origin redirects to HTTPS, and the cycle repeats. Install a certificate on the origin and switch the mode to Full (strict), or remove the HTTPS redirect from the origin.
+
+How do I fix too many redirects in WordPress without dashboard access?
+Set WP_HOME and WP_SITEURL in wp-config.php to your exact canonical address, such as https://example.in. If that does not help, rename the wp-content/plugins folder to deactivate all plugins, purge caches and test again, then re-enable plugins one at a time to find the one issuing the conflicting redirect.
+
+Can clearing cookies fix a redirect loop?
+Sometimes. If the loop depends on a cookie, such as a stale login session or a language choice that was stored wrongly, clearing that site's cookies breaks the cycle. If the loop comes from server rules, CDN settings or WordPress URLs, clearing cookies changes nothing and the owner has to correct the configuration.
+
+How can I see where a redirect loop starts?
+Run curl -sSIL --max-redirs 10 followed by the URL. curl prints each response's status and Location header, so you can see the exact hop where the address flips, for example from https back to http or from www to the bare domain. An online redirect checker shows the same chain without a terminal.
+
+---
+
+# SSH connection refused on port 22: causes and fixes
+
+Source: https://bigdomainhost.com/guide-ssh-connection-refused.html
+
+How to fix "ssh: connect to host port 22: Connection refused"
+
+This error means your VPS answered but refused the SSH connection. Here is how to find which of six causes it is, and how to get back in when SSH is completely down.
+
+Short answer: "Connection refused" means the server was reached but nothing accepted the connection on that port: sshd is stopped, listening on another port or address, a firewall or fail2ban is rejecting you, or the IP is wrong. Log in through your provider's web console, check systemctl status ssh and ss -tlnp, run sshd -t, then review ufw or firewalld and fail2ban.
+
+## What "Connection refused" means
+
+When ssh prints ssh: connect to host 203.0.113.10 port 22: Connection refused, your packets reached a machine at that address and something answered with a firm "no". Either nothing was listening on port 22, so the kernel sent back a TCP reset, or a firewall rule rejected the connection with an error reply. Your key and password have not been checked yet, because the SSH handshake never started.
+
+So the network path is mostly fine; the problem is on the server or in the address and port you are using.
+
+## Quick-fix checklist
+
+- Confirm the address and port: ssh -v user@203.0.113.10 and read the Connecting to ... port 22 line.
+
+- Test the port without SSH: nc -zv 203.0.113.10 22.
+
+- Open the provider's web or VNC console and log in there.
+
+- Check the daemon: systemctl status ssh (Ubuntu, Debian) or systemctl status sshd (AlmaLinux, Rocky, RHEL).
+
+- See what is listening: sudo ss -tlnp | grep ssh.
+
+- Validate the config before restarting: sudo sshd -t.
+
+- Check the firewall and fail2ban for a rule or ban on your IP.
+
+## Refused vs timed out vs permission denied
+
+These three errors happen at different stages, so they point to different fixes.
+
+Error | What happened | Look at
+
+Connection refused | Host replied; port closed or connection rejected | sshd status, listening port, firewall REJECT rules, fail2ban
+
+Connection timed out | No reply at all | Firewall DROP rules, provider firewall, wrong or dead IP, server powered off
+
+Permission denied (publickey) | Connected and negotiated; authentication failed | Username, key file, authorized_keys permissions, PasswordAuthentication
+
+If you see Permission denied, stop debugging the network: port 22 is open and sshd is running.
+
+## Diagnose from your own machine first
+
+Run the client in verbose mode. Each extra v adds detail, up to three:
+
+ssh -vvv root@203.0.113.10
+debug1: Connecting to 203.0.113.10 [203.0.113.10] port 22.
+debug1: connect to address 203.0.113.10 port 22: Connection refused
+
+Check that the IP and port are the ones you expect. A Port or HostName line in ~/.ssh/config can silently change both. Then test the port directly:
+
+nc -zv 203.0.113.10 22
+nc -zv 203.0.113.10 2222
+
+If a different port succeeds, sshd was moved and you only need ssh -p 2222.
+
+## Getting in when SSH is dead
+
+Most fixes below need a shell on the server. When SSH is the thing that is broken, use the provider's out-of-band console: a web, VNC or serial console in the control panel that works like a keyboard and screen plugged into the machine. It does not depend on sshd or the network firewall, so you can log in as root (or a user with sudo) with the account password. If you only ever used keys and never set a password, many panels let you reset the root password, or you can boot a rescue image.
+
+## Cause 1: sshd is not running
+
+A failed upgrade, a bad config edit or a disabled unit leaves nothing listening on port 22.
+
+systemctl status ssh          # Ubuntu, Debian
+systemctl status sshd         # AlmaLinux, Rocky, RHEL
+systemctl status ssh.socket   # Ubuntu 22.10 and later
+sudo journalctl -u ssh -n 50 --no-pager   # -u sshd on RHEL family
+
+If the log shows a config error, test the file. sshd -t checks the configuration and host keys and prints the line it does not like; sshd -T prints the effective settings.
+
+sudo sshd -t
+sudo systemctl enable --now ssh          # Ubuntu 22.04, Debian
+sudo systemctl enable --now ssh.socket   # Ubuntu 22.10 and later
+sudo systemctl enable --now sshd         # AlmaLinux, Rocky, RHEL
+
+Run sshd -t before every restart: a config typo that stops sshd starting is the usual way people lock themselves out.
+
+## Cause 2: sshd listens on another port or address
+
+Check what is actually listening. In ss -tlnp, -t means TCP, -l listening sockets, -n numeric ports and -p the owning process:
+
+sudo ss -tlnp | grep -E 'ssh|:22'
+LISTEN 0 128 0.0.0.0:2222 0.0.0.0:* users:(("sshd",pid=812,fd=3))
+
+Here sshd is on 2222, not 22. Also look for 127.0.0.1:22, which means a ListenAddress line limits sshd to localhost. Compare with the config:
+
+sudo sshd -T | grep -Ei '^(port|listenaddress)'
+
+### Ubuntu 22.10 and later: ssh.socket
+
+From Ubuntu 22.10, OpenSSH is started by systemd socket activation: ssh.socket owns the listening port and starts sshd when a connection arrives. Two consequences matter here.
+
+- systemctl status ssh can show the service as inactive while SSH works fine. Check systemctl status ssh.socket as well.
+
+- On Ubuntu 24.04, changing Port in sshd_config and restarting ssh.service does nothing; the socket keeps listening on the old port. The socket settings are generated from sshd_config, so you must regenerate them.
+
+sudo sshd -t
+sudo systemctl daemon-reload
+sudo systemctl restart ssh.socket
+sudo ss -tlnp | grep ssh
+
+On 22.10 to 23.10, the port is set on the socket, not read from sshd_config. Upgrades moved any custom port into /etc/systemd/system/ssh.socket.d/addresses.conf, so check that file. To change it on those releases, put an empty ListenStream= line followed by ListenStream=2222 under [Socket] in a drop-in in that directory (the empty line clears port 22 instead of adding to it), then run the daemon-reload and restart ssh.socket commands above. Ubuntu 22.04 and earlier, Debian and AlmaLinux run sshd as a normal service, where editing Port and restarting ssh or sshd is enough. On AlmaLinux, Rocky and RHEL, SELinux only lets sshd bind to permitted ports, so allow a new port first with sudo semanage port -a -t ssh_port_t -p tcp 2222, or sshd fails to start. Whatever the release, confirm with ss -tlnp and a second SSH session before closing the first.
+
+## Cause 3: a firewall rejects the connection
+
+Firewalls either drop packets silently, which gives a timeout, or reject them with a reply, which gives "refused". In iptables, the REJECT target replies with ICMP port-unreachable by default; with ufw, reject tells the sender while deny ignores the traffic.
+
+# ufw (Ubuntu, Debian)
+sudo ufw status verbose
+sudo ufw allow 22/tcp          # or your custom port
+
+# firewalld (AlmaLinux, Rocky)
+sudo firewall-cmd --list-all
+sudo firewall-cmd --permanent --add-port=2222/tcp   # custom port; --add-service=ssh for 22
+sudo firewall-cmd --reload
+
+# raw rules
+sudo iptables -L INPUT -n --line-numbers
+sudo nft list ruleset
+
+If you moved SSH to a new port, open that port in the server firewall and in any firewall your provider runs in front of the server before you restart sshd. firewalld rejects packets that match no rule with an ICMP "prohibited" reply, which the client usually reports as "No route to host" rather than "Connection refused"; a plain "refused" points more to a stopped sshd, a closed port or an explicit port-unreachable reject rule.
+
+## Cause 4: fail2ban banned your IP
+
+After several failed logins, fail2ban adds a rule for your address. Its stock iptables action uses REJECT --reject-with icmp-port-unreachable (the nftables action also rejects), so a ban usually looks exactly like a closed port, while the server still works from other networks. A quick test is to try from mobile data.
+
+sudo fail2ban-client status sshd
+sudo fail2ban-client set sshd unbanip 198.51.100.7
+
+Add your office or home IP to ignoreip in /etc/fail2ban/jail.local if it changes rarely. Also note ufw's limit rule denies an address that opens six or more connections in 30 seconds, which scripts and some deploy tools can trigger.
+
+## Cause 5: wrong IP or stale DNS
+
+If you connect by hostname, the A or AAAA record may still point to an old server, or your client may prefer IPv6 where sshd only listens on IPv4. Compare:
+
+dig +short server.example.com A
+dig +short server.example.com AAAA
+ssh -4 root@server.example.com
+
+An IP that now belongs to a different machine with no SSH service also returns "refused". Copy the address from your provider's panel rather than from old notes.
+
+## Cause 6: the server is rebooting or out of memory
+
+During a reboot there is a short window when the network is up but sshd has not started, so connections are refused; wait a minute and retry. On a small VPS, the kernel's OOM killer can also end sshd when memory runs out. From the console, check:
+
+sudo journalctl -k | grep -i -E 'out of memory|killed process'
+free -h
+sudo systemctl restart ssh   # sshd on AlmaLinux, Rocky, RHEL
+
+If it keeps happening, add swap, cap the memory-hungry service, or move to a plan with more RAM.
+
+## If you do not own the server
+
+With only SSH details, you can check the address, port and username, and try another network to rule out a ban. Everything else needs root access, so send the owner your full ssh -v output, your public IP and the time you tried.
+
+## How this applies on Bigdomainhost
+
+On a Bigdomainhost KVM VPS you have full root access, a dedicated IPv4 address and an IPv6 /64. The server firewall policy is deny-inbound except SSH on port 22, with per-instance inbound rules you edit in the control panel without SSH; if you move sshd to another port, add a rule for it there first. The networking and firewall docs cover the defaults.
+
+If SSH is down, open the out-of-band console in the control panel, which keeps working after a firewall mistake or a broken fstab. If you picked an Ubuntu image, check which release you run with lsb_release -a before following the ssh.socket steps above. The same diagnosis applies to dedicated servers and to a VPS where you have installed cPanel. If you are stuck, call or WhatsApp support 24x7 on +91 75994 50220 or email support@bigdomainhost.com.
+
+## Sources
+- Ubuntu Manpages: ssh - OpenSSH remote login client (https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html)
+- OpenBSD manual pages: sshd(8) (https://man.openbsd.org/sshd)
+- Ubuntu Discourse: SSHd now uses socket-based activation (Ubuntu 22.10 and later) (https://discourse.ubuntu.com/t/sshd-now-uses-socket-based-activation-ubuntu-22-10-and-later/30189)
+- Launchpad (Ubuntu): Bug #2069041: Changing Port in sshd_config requires calling systemctl daemon-reload (https://bugs.launchpad.net/ubuntu/+source/openssh/+bug/2069041)
+- Ubuntu Manpages: ufw - program for managing a netfilter firewall (https://manpages.ubuntu.com/manpages/noble/man8/ufw.8.html)
+- man7.org: iptables-extensions(8) (https://man7.org/linux/man-pages/man8/iptables-extensions.8.html)
+- fail2ban (GitHub): action.d/iptables.conf: default blocktype (https://raw.githubusercontent.com/fail2ban/fail2ban/master/config/action.d/iptables.conf)
+- firewalld.org: Zone options: target and default reject (https://firewalld.org/documentation/zone/options.html)
+
+## Frequently asked questions
+
+What is the difference between connection refused and connection timed out in SSH?
+Refused means the server replied and actively turned the connection down, usually because sshd is not listening on that port or a firewall rule rejects it. Timed out means no reply came back at all, which points to a firewall silently dropping packets, a wrong or unreachable IP, or a server that is powered off.
+
+Why does SSH say connection refused after I changed the port on Ubuntu 24.04?
+Ubuntu 24.04 starts sshd through ssh.socket, which reads the port from sshd_config only when systemd regenerates its settings. Run sudo systemctl daemon-reload and sudo systemctl restart ssh.socket, then confirm with ss -tlnp. Also open the new port in your firewall and connect with ssh -p and the new port number.
+
+How do I get into my VPS if SSH is not working?
+Use the out-of-band console in your provider's control panel, often called a web, VNC or serial console. It behaves like a screen and keyboard attached to the server, so it works even when sshd is stopped or the firewall blocks port 22. Log in with the root or sudo user's password and fix the problem from there.
+
+Can fail2ban cause SSH connection refused?
+Yes. fail2ban's standard iptables action rejects banned addresses with an ICMP port-unreachable reply, so the ban looks like a closed port. If the server works from mobile data but not from your usual network, check sudo fail2ban-client status sshd and unban your IP with fail2ban-client set sshd unbanip.
+
+Is Permission denied (publickey) a network problem?
+No. That message means the TCP connection succeeded and the SSH handshake completed, but the server rejected your login. Check the username, that ssh is offering the right key with ssh -v, that the public key is in ~/.ssh/authorized_keys, and that the .ssh folder and file permissions are not too open.
+
+---
+
 # What Is cPanel? Meaning, Features & cPanel vs WHM
 
 Source: https://bigdomainhost.com/guide-what-is-cpanel.html

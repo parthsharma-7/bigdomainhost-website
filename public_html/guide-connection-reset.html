@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ERR_CONNECTION_RESET: causes and how to fix it</title>
+<meta name="description" content="ERR_CONNECTION_RESET means a TCP reset aborted the connection. Find out who sent it: your network, a firewall, or a crashed server, and how to fix each.">
+<meta name="keywords" content="err_connection_reset, connection reset by peer, err connection reset chrome, tcp rst, connection reset ssh, git connection reset by peer, nginx connection reset, php-fpm max_children, curl connection reset, site can&#x27;t be reached connection was reset">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.com/guide-connection-reset.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.com/guide-connection-reset.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.com/guide-connection-reset.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.com/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-15">
+<meta property="article:modified_time" content="2026-11-15">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="ERR_CONNECTION_RESET: causes and how to fix it">
+<meta property="og:description" content="ERR_CONNECTION_RESET means a TCP reset aborted the connection. Find out who sent it: your network, a firewall, or a crashed server, and how to fix each.">
+<meta property="og:url" content="https://bigdomainhost.com/guide-connection-reset.html">
+<meta property="og:image" content="https://bigdomainhost.com/assets/img/og-guide-connection-reset-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ERR_CONNECTION_RESET: causes and how to fix it">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="ERR_CONNECTION_RESET: causes and how to fix it">
+<meta name="twitter:description" content="ERR_CONNECTION_RESET means a TCP reset aborted the connection. Find out who sent it: your network, a firewall, or a crashed server, and how to fix each.">
+<meta name="twitter:image" content="https://bigdomainhost.com/assets/img/og-guide-connection-reset-v3.png">
+<meta name="twitter:image:alt" content="ERR_CONNECTION_RESET: causes and how to fix it">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the saved theme and currency before first paint, so neither flashes. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    if (localStorage.getItem('currency') === 'usd') document.documentElement.setAttribute('data-currency', 'usd');
+  } catch (e) {}
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=381d2477">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.com/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.com/",
+      "logo": "https://bigdomainhost.com/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India with 24x7 support.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026-09-28",
+      "founder": {
+        "@type": "Person",
+        "name": "Parth Sharma"
+      },
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ],
+          "hoursAvailable": {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday",
+              "Sunday"
+            ],
+            "opens": "00:00",
+            "closes": "23:59"
+          }
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.com/#website",
+      "url": "https://bigdomainhost.com/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.com",
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.com/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Connection reset error",
+          "item": "https://bigdomainhost.com/guide-connection-reset.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is ERR_CONNECTION_RESET my problem or the website's?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Open the same page on mobile data. If it loads there but not on your usual Wi-Fi, the reset comes from your side: a VPN, proxy, antivirus HTTPS scanning, router or ISP filter. If it fails for everyone on every network, the site owner needs to check the web server, firewall and logs."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What does connection reset by peer mean?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It means the remote side, or a device between you and it, sent a TCP reset packet and aborted the connection. Your program was told the connection no longer exists. It is different from a timeout, where nothing answers at all. The fix depends on who sent the reset, which curl -v, logs or tcpdump will show."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can antivirus software cause ERR_CONNECTION_RESET?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Antivirus and internet security suites that scan HTTPS traffic sit in the middle of encrypted connections, and some reset a connection they decide to block instead of showing a warning. Pause HTTPS or web scanning and retry. If the page then loads, add an exception for the site rather than switching protection off permanently."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does SSH say connection reset by peer?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Common causes are the SSH server refusing connections under MaxStartups when many unauthenticated connections are open, a firewall or fail2ban rule blocking your IP after failed logins, or an idle session dropped by a router. Run ssh -vvv to see how far you get, and check the SSH service log on the server."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why do I get a connection reset only when uploading files?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The upload is probably larger than a server limit. nginx returns 413 for bodies over client_max_body_size, which defaults to 1 MB, and nginx notes that browsers cannot display that error correctly, so visitors often see a reset instead. Raise that limit and PHP's upload_max_filesize and post_max_size together. A web application firewall rule can also reset uploads it considers suspicious."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "How to fix ERR_CONNECTION_RESET and \"connection reset by peer\"",
+      "description": "ERR_CONNECTION_RESET means a TCP reset aborted the connection. Find out who sent it: your network, a firewall, or a crashed server, and how to fix each.",
+      "url": "https://bigdomainhost.com/guide-connection-reset.html",
+      "datePublished": "2026-11-15",
+      "dateModified": "2026-11-15",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.com/guide-connection-reset.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "RFC 9293: Transmission Control Protocol (TCP)",
+          "url": "https://www.rfc-editor.org/rfc/rfc9293",
+          "publisher": {
+            "@type": "Organization",
+            "name": "IETF"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Module ngx_http_core_module",
+          "url": "https://nginx.org/en/docs/http/ngx_http_core_module.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "nginx.org"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "FPM configuration",
+          "url": "https://www.php.net/manual/en/install.fpm.configuration.php",
+          "publisher": {
+            "@type": "Organization",
+            "name": "PHP Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "sshd_config(5)",
+          "url": "https://man.openbsd.org/sshd_config",
+          "publisher": {
+            "@type": "Organization",
+            "name": "OpenBSD manual pages"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.com/assets/img/og-guide-connection-reset-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to a real engineer, 24×7 —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone, WhatsApp and email, any hour</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd>/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch between rupees and dollars">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">Connection reset error</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>How to fix ERR_CONNECTION_RESET and "connection reset by peer"</h1>
+    <p class="sec-lede">A connection reset is an abrupt abort, not a slow page. This guide shows how to work out whether your network, a firewall or the server sent it, and what to change in each case.</p>
+    <p class="short-answer"><strong>Short answer:</strong> ERR_CONNECTION_RESET means something sent a TCP reset (RST) that aborted your connection. On the visitor side, it is usually a VPN, proxy, antivirus HTTPS scanning or ISP filtering. On the server side, it is usually a crashed or OOM-killed process, exhausted PHP-FPM workers, a firewall or WAF rule, broken TLS, or a request size limit. Test on another network, then check curl -v and the server logs.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-15">15 November 2026</time> <span>·</span> 8 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>What ERR_CONNECTION_RESET means</h2>
+<p><code>ERR_CONNECTION_RESET</code> in Chrome, and <code>Connection reset by peer</code> in curl, SSH, scp or git, both mean the same thing: something on the path sent a TCP packet with the RST (reset) flag, and your connection was torn down on the spot. The other end, or a device pretending to be the other end, deliberately aborted the conversation.</p>
+<p>Under the TCP specification (RFC 9293), a reset is sent when a packet arrives for a connection that no longer exists, or when an application aborts a connection instead of closing it normally. Your browser then shows the reset page; command-line tools print the error and exit.</p>
+<p>The useful question is <strong>who sent the RST</strong>. It can be the web server, a process that died behind it, a firewall or intrusion prevention system, an ISP filter, a corporate proxy, or antivirus software on your own computer.</p>
+
+<h2>Quick-fix checklist</h2>
+<ol>
+<li>Load the same URL on mobile data instead of Wi-Fi. If it works there, the problem is on your network side, not the site.</li>
+<li>Turn off any VPN, proxy or browser extension that filters traffic, and pause HTTPS scanning in your antivirus. Retry.</li>
+<li>Run <code>curl -v https://example.com/</code> and note at which step it fails: before the TLS handshake, during it, or after the request is sent.</li>
+<li>If you own the site, check the web server error log and the system log for crashes or killed processes at the exact time of the failure.</li>
+<li>If it only fails on uploads or large forms, check request size limits.</li>
+<li>If it only fails under load, check worker limits such as PHP-FPM <code>pm.max_children</code>.</li>
+</ol>
+
+<h2>Visitor side vs site owner side</h2>
+<div class="prose-table"><table><thead><tr><th>Symptom</th><th>Likely side</th><th>First check</th></tr></thead><tbody><tr><td>Fails on one network, works on mobile data</td><td>Visitor</td><td>VPN, proxy, antivirus, router or ISP</td></tr><tr><td>Fails for everyone, every time</td><td>Site owner</td><td>Is the web server running? Firewall rules?</td></tr><tr><td>Fails only on uploads or long forms</td><td>Site owner</td><td>Request body limits, WAF rules</td></tr><tr><td>Fails only at busy times</td><td>Site owner</td><td>Worker limits, memory, OOM kills</td></tr><tr><td>Fails only during the HTTPS handshake</td><td>Either</td><td>TLS configuration, HTTPS scanning, filtering</td></tr></tbody></table></div>
+
+<h2>Visitor-side causes</h2>
+<h3>Antivirus HTTPS scanning, VPNs and proxies</h3>
+<p>Security suites that inspect encrypted traffic sit in the middle of every HTTPS connection, and many reset a connection they object to rather than show an error. VPN clients and corporate proxies do the same when a policy blocks a destination. Disable each in turn; if one fixes it, add an exception rather than leaving protection off.</p>
+<h3>ISP or network filtering</h3>
+<p>Some networks block sites by injecting a reset as soon as they see a hostname they filter. The tell-tale sign is that the site works on another network and fails instantly on the filtered one. There is nothing the site owner can change on the server to stop this.</p>
+<h3>MTU and misbehaving routers</h3>
+<p>MTU problems, common with PPPoE broadband and some VPNs, usually cause hangs, but a faulty router or firewall can answer oversized packets with a reset. Restart the router, try a wired connection, and test with the VPN off.</p>
+
+<h2>Server-side causes</h2>
+<h3>The web server or application crashed or was killed</h3>
+<p>If the process holding the socket dies mid-request with unread data waiting, the kernel answers with a reset instead of a normal close. If the process sits behind a reverse proxy such as nginx, the visitor more often gets a 502 Bad Gateway; if the front-end web server itself dies, they get a reset or a refused connection. On Linux the most common killer is the out-of-memory (OOM) killer. Check for it right after a failure:</p>
+<pre><code>sudo dmesg -T | grep -i -E "killed process|out of memory"
+sudo journalctl -k --since "1 hour ago" | grep -i oom
+sudo systemctl status nginx php8.3-fpm</code></pre>
+<p>Replace the service names with the ones you run. If your application process appears in the OOM lines, you need more RAM, fewer workers, or a fix for whatever is leaking memory.</p>
+<h3>Keep-alive connections closed by the other side</h3>
+<p>Servers close idle keep-alive connections after a timeout; in nginx, <code>keepalive_timeout</code> defaults to 75 seconds. If a client or a reverse proxy reuses a connection at the same moment the upstream closes it, the request lands on a dead socket and comes back as a reset. In a reverse-proxy set-up, make sure the upstream application keeps idle connections open longer than the proxy does, not shorter. Also check whether nginx's <code>reset_timedout_connection</code> (off by default) has been switched on: it makes nginx reset timed-out connections instead of closing them.</p>
+<h3>PHP-FPM and worker limits</h3>
+<p>In PHP-FPM, <code>pm.max_children</code> caps how many requests are served at the same time. When every child is busy, new connections wait in the pool's listen backlog (<code>listen.backlog</code>). Once that fills, new connections to PHP-FPM fail: behind nginx the visitor usually sees a 502 or 504, while other front ends or proxies may reset the connection. Look in the FPM log for a warning that the pool reached <code>pm.max_children</code>, then raise it only as far as your RAM allows. Also check <code>request_terminate_timeout</code>: when it is set, PHP-FPM kills the worker after that time, and the visitor sees the request die.</p>
+<pre><code>sudo grep -i "max_children" /var/log/php*-fpm.log
+grep -E "^pm|request_terminate_timeout" /etc/php/8.3/fpm/pool.d/www.conf</code></pre>
+<h3>Firewalls, IPS and web application firewalls</h3>
+<p>Host firewalls (nftables, iptables, ufw), intrusion prevention systems and web application firewalls can all be set to reject with a TCP reset instead of silently dropping. A rule that blocks an IP after a few failed logins, or a WAF rule triggered by a form that contains code-like text, produces exactly this error for one visitor and nobody else. Check the logs for that visitor's IP.</p>
+<pre><code>sudo nft list ruleset | grep -i reject
+sudo iptables -L -n -v | grep -i reset</code></pre>
+<h3>TLS misconfiguration</h3>
+<p>If the reset arrives during the handshake, check the certificate chain, the protocols and ciphers on offer, and that the server is actually speaking TLS on port 443. Test from outside:</p>
+<pre><code>curl -v https://example.com/
+openssl s_client -connect example.com:443 -servername example.com</code></pre>
+<p>If <code>openssl s_client</code> fails instantly but a plain TCP connection to port 443 succeeds, the TLS layer is the problem.</p>
+<h3>Request size limits</h3>
+<p>nginx rejects request bodies larger than <code>client_max_body_size</code> (1 MB by default) with a 413 error, and its own documentation notes that browsers cannot correctly display that error. In practice the visitor often sees a reset or a blank failure on the upload. Raise the limit in the relevant <code>server</code> or <code>location</code> block, and keep PHP's <code>upload_max_filesize</code> and <code>post_max_size</code> in line with it:</p>
+<pre><code>client_max_body_size 64m;</code></pre>
+
+<h2>How to diagnose it step by step</h2>
+<ol>
+<li><strong>Browser DevTools.</strong> Open the Network tab, reload, and look at the failed request. Note whether it fails on the first document or only on one asset or upload.</li>
+<li><strong>curl -v.</strong> The verbose output shows the TCP connect, the TLS handshake and the request. A reset right after the connect points at a firewall or filter; one during the handshake points at TLS, or at a filter that reads the hostname (SNI) in the TLS ClientHello; one after the request is sent points at the application or a WAF.</li>
+<li><strong>Server logs.</strong> Read the web server error log and the application log for the exact timestamp. Something usually shows a crash, a limit or a blocked IP. Run <code>dmesg -T</code> for OOM kills and segmentation faults.</li>
+<li><strong>tcpdump.</strong> If you still cannot tell who sends the reset, capture resets on the server with <code>sudo tcpdump -ni any "tcp[tcpflags] &amp; tcp-rst != 0 and port 443"</code>. If the server never sends an RST but the visitor receives one, something in between generated it.</li>
+</ol>
+
+<h2>Connection reset by peer in SSH, scp and git</h2>
+<p>The same error appears with SSH-based tools, and the causes are similar. Check these first:</p>
+<ul>
+<li><strong>Too many unauthenticated connections.</strong> OpenSSH's <code>MaxStartups</code> (default <code>10:30:100</code>) starts refusing new connections at random once ten are waiting to authenticate, which bots scanning port 22 can easily cause. OpenSSH 9.8 and later also enable <code>PerSourcePenalties</code>, which temporarily refuses an address after failed logins or connections that never authenticate.</li>
+<li><strong>A firewall or fail2ban rule</strong> has blocked your IP after failed attempts.</li>
+<li><strong>Idle sessions dropped</strong> by a NAT router or firewall. Send keepalives from the client with <code>ServerAliveInterval 30</code> in <code>~/.ssh/config</code>, or set <code>ClientAliveInterval</code> on the server.</li>
+<li><strong>Large git pushes or clones over HTTPS</strong> hitting a proxy or server request limit. Switch the remote to SSH, or raise the limit on the server.</li>
+</ul>
+<p>Run <code>ssh -vvv user@host</code> to see how far the connection gets, and read <code>journalctl -u ssh</code> (or <code>sshd</code>, depending on the distribution) on the server for the matching entry.</p>
+
+<h2>Connection resets on Bigdomainhost</h2>
+<p>On a <a href="vps-hosting.html">KVM VPS</a> you have root access, so every server-side check above is yours to run. The server firewall denies inbound traffic by default except SSH on port 22, so if a new site resets or refuses connections on ports 80 or 443, open them in the per-instance firewall rules in the panel first. If a firewall change locks you out of SSH, use the out-of-band console in the panel to get back in. The <a href="docs.html#networking">networking and firewall docs</a> explain the defaults.</p>
+<p><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a> runs on LiteSpeed and includes Imunify360, which adds a web application firewall; <a href="wordpress-hosting.html">WordPress hosting</a> also runs on LiteSpeed. If resets happen only on one form, or only from your IP after failed logins, send support the time, your IP and the URL so the block can be checked.</p>
+<p>If resets start right after moving a site, the <a href="guide-migrate-website-to-new-host.html">migration guide</a> covers the DNS and SSL checks. Support is available 24x7 on phone and WhatsApp at +91 75994 50220, or at support@bigdomainhost.com.</p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-15">15 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>IETF: <a href="https://www.rfc-editor.org/rfc/rfc9293" rel="noopener">RFC 9293: Transmission Control Protocol (TCP)</a></li>
+          <li>nginx.org: <a href="https://nginx.org/en/docs/http/ngx_http_core_module.html" rel="noopener">Module ngx_http_core_module</a></li>
+          <li>PHP Manual: <a href="https://www.php.net/manual/en/install.fpm.configuration.php" rel="noopener">FPM configuration</a></li>
+          <li>OpenBSD manual pages: <a href="https://man.openbsd.org/sshd_config" rel="noopener">sshd_config(5)</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-err-connection-refused.html">ERR_CONNECTION_REFUSED: causes and fixes</a></li>
+          <li><a href="guide-504-gateway-timeout.html">504 Gateway Timeout: causes and fixes</a></li>
+          <li><a href="docs.html#networking">VPS networking and firewall docs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">How to migrate a website to a new host</a></li>
+          <li><a href="guide-install-cpanel-on-vps.html">How to install cPanel on a VPS</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM does a VPS need?</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies, 24×7.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>Is ERR_CONNECTION_RESET my problem or the website's?</summary><p>Open the same page on mobile data. If it loads there but not on your usual Wi-Fi, the reset comes from your side: a VPN, proxy, antivirus HTTPS scanning, router or ISP filter. If it fails for everyone on every network, the site owner needs to check the web server, firewall and logs.</p></details>
+      <details><summary>What does connection reset by peer mean?</summary><p>It means the remote side, or a device between you and it, sent a TCP reset packet and aborted the connection. Your program was told the connection no longer exists. It is different from a timeout, where nothing answers at all. The fix depends on who sent the reset, which curl -v, logs or tcpdump will show.</p></details>
+      <details><summary>Can antivirus software cause ERR_CONNECTION_RESET?</summary><p>Yes. Antivirus and internet security suites that scan HTTPS traffic sit in the middle of encrypted connections, and some reset a connection they decide to block instead of showing a warning. Pause HTTPS or web scanning and retry. If the page then loads, add an exception for the site rather than switching protection off permanently.</p></details>
+      <details><summary>Why does SSH say connection reset by peer?</summary><p>Common causes are the SSH server refusing connections under MaxStartups when many unauthenticated connections are open, a firewall or fail2ban rule blocking your IP after failed logins, or an idle session dropped by a router. Run ssh -vvv to see how far you get, and check the SSH service log on the server.</p></details>
+      <details><summary>Why do I get a connection reset only when uploading files?</summary><p>The upload is probably larger than a server limit. nginx returns 413 for bodies over client_max_body_size, which defaults to 1 MB, and nginx notes that browsers cannot display that error correctly, so visitors often see a reset instead. Raise that limit and PHP's upload_max_filesize and post_max_size together. A web application firewall rule can also reset uploads it considers suspicious.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>24×7, from our office in Agra, in IST — Hindi or English. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported 24×7 by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Fastest reply, 24×7</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>A person answers, any hour</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20" /></svg>X</a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · Proprietor Parth Sharma · Agra, India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=341148a8"></script>
+</body>
+</html>

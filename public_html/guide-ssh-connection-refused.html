@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SSH connection refused on port 22: causes and fixes</title>
+<meta name="description" content="SSH &quot;Connection refused&quot; on port 22 means the server replied but nothing accepted the connection. Check sshd, its port, the firewall and fail2ban.">
+<meta name="keywords" content="ssh connection refused, ssh port 22 connection refused, connect to host port 22 connection refused, ssh connection refused vps, sshd not running, ssh connection refused vs timed out, change ssh port ubuntu 24.04, ssh.socket port change, fail2ban ssh banned, ufw allow ssh">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.com/guide-ssh-connection-refused.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.com/guide-ssh-connection-refused.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.com/guide-ssh-connection-refused.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.com/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-15">
+<meta property="article:modified_time" content="2026-11-15">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="SSH connection refused on port 22: causes and fixes">
+<meta property="og:description" content="SSH &quot;Connection refused&quot; on port 22 means the server replied but nothing accepted the connection. Check sshd, its port, the firewall and fail2ban.">
+<meta property="og:url" content="https://bigdomainhost.com/guide-ssh-connection-refused.html">
+<meta property="og:image" content="https://bigdomainhost.com/assets/img/og-guide-ssh-connection-refused-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="SSH connection refused on port 22: causes and fixes">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="SSH connection refused on port 22: causes and fixes">
+<meta name="twitter:description" content="SSH &quot;Connection refused&quot; on port 22 means the server replied but nothing accepted the connection. Check sshd, its port, the firewall and fail2ban.">
+<meta name="twitter:image" content="https://bigdomainhost.com/assets/img/og-guide-ssh-connection-refused-v3.png">
+<meta name="twitter:image:alt" content="SSH connection refused on port 22: causes and fixes">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the saved theme and currency before first paint, so neither flashes. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    if (localStorage.getItem('currency') === 'usd') document.documentElement.setAttribute('data-currency', 'usd');
+  } catch (e) {}
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=381d2477">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.com/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.com/",
+      "logo": "https://bigdomainhost.com/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India with 24x7 support.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026-09-28",
+      "founder": {
+        "@type": "Person",
+        "name": "Parth Sharma"
+      },
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ],
+          "hoursAvailable": {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday",
+              "Sunday"
+            ],
+            "opens": "00:00",
+            "closes": "23:59"
+          }
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.com/#website",
+      "url": "https://bigdomainhost.com/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.com",
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.com/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "SSH connection refused",
+          "item": "https://bigdomainhost.com/guide-ssh-connection-refused.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is the difference between connection refused and connection timed out in SSH?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Refused means the server replied and actively turned the connection down, usually because sshd is not listening on that port or a firewall rule rejects it. Timed out means no reply came back at all, which points to a firewall silently dropping packets, a wrong or unreachable IP, or a server that is powered off."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does SSH say connection refused after I changed the port on Ubuntu 24.04?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Ubuntu 24.04 starts sshd through ssh.socket, which reads the port from sshd_config only when systemd regenerates its settings. Run sudo systemctl daemon-reload and sudo systemctl restart ssh.socket, then confirm with ss -tlnp. Also open the new port in your firewall and connect with ssh -p and the new port number."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I get into my VPS if SSH is not working?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Use the out-of-band console in your provider's control panel, often called a web, VNC or serial console. It behaves like a screen and keyboard attached to the server, so it works even when sshd is stopped or the firewall blocks port 22. Log in with the root or sudo user's password and fix the problem from there."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can fail2ban cause SSH connection refused?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. fail2ban's standard iptables action rejects banned addresses with an ICMP port-unreachable reply, so the ban looks like a closed port. If the server works from mobile data but not from your usual network, check sudo fail2ban-client status sshd and unban your IP with fail2ban-client set sshd unbanip."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is Permission denied (publickey) a network problem?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. That message means the TCP connection succeeded and the SSH handshake completed, but the server rejected your login. Check the username, that ssh is offering the right key with ssh -v, that the public key is in ~/.ssh/authorized_keys, and that the .ssh folder and file permissions are not too open."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "How to fix \"ssh: connect to host port 22: Connection refused\"",
+      "description": "SSH \"Connection refused\" on port 22 means the server replied but nothing accepted the connection. Check sshd, its port, the firewall and fail2ban.",
+      "url": "https://bigdomainhost.com/guide-ssh-connection-refused.html",
+      "datePublished": "2026-11-15",
+      "dateModified": "2026-11-15",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.com/guide-ssh-connection-refused.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "ssh - OpenSSH remote login client",
+          "url": "https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Ubuntu Manpages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "sshd(8)",
+          "url": "https://man.openbsd.org/sshd",
+          "publisher": {
+            "@type": "Organization",
+            "name": "OpenBSD manual pages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "SSHd now uses socket-based activation (Ubuntu 22.10 and later)",
+          "url": "https://discourse.ubuntu.com/t/sshd-now-uses-socket-based-activation-ubuntu-22-10-and-later/30189",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Ubuntu Discourse"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Bug #2069041: Changing Port in sshd_config requires calling systemctl daemon-reload",
+          "url": "https://bugs.launchpad.net/ubuntu/+source/openssh/+bug/2069041",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Launchpad (Ubuntu)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "ufw - program for managing a netfilter firewall",
+          "url": "https://manpages.ubuntu.com/manpages/noble/man8/ufw.8.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Ubuntu Manpages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "iptables-extensions(8)",
+          "url": "https://man7.org/linux/man-pages/man8/iptables-extensions.8.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "man7.org"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "action.d/iptables.conf: default blocktype",
+          "url": "https://raw.githubusercontent.com/fail2ban/fail2ban/master/config/action.d/iptables.conf",
+          "publisher": {
+            "@type": "Organization",
+            "name": "fail2ban (GitHub)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Zone options: target and default reject",
+          "url": "https://firewalld.org/documentation/zone/options.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "firewalld.org"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.com/assets/img/og-guide-ssh-connection-refused-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to a real engineer, 24×7 —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone, WhatsApp and email, any hour</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd>/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch between rupees and dollars">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">SSH connection refused</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>How to fix "ssh: connect to host port 22: Connection refused"</h1>
+    <p class="sec-lede">This error means your VPS answered but refused the SSH connection. Here is how to find which of six causes it is, and how to get back in when SSH is completely down.</p>
+    <p class="short-answer"><strong>Short answer:</strong> "Connection refused" means the server was reached but nothing accepted the connection on that port: sshd is stopped, listening on another port or address, a firewall or fail2ban is rejecting you, or the IP is wrong. Log in through your provider's web console, check systemctl status ssh and ss -tlnp, run sshd -t, then review ufw or firewalld and fail2ban.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-15">15 November 2026</time> <span>·</span> 8 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>What "Connection refused" means</h2>
+<p>When <code>ssh</code> prints <code>ssh: connect to host 203.0.113.10 port 22: Connection refused</code>, your packets reached a machine at that address and something answered with a firm "no". Either nothing was listening on port 22, so the kernel sent back a TCP reset, or a firewall rule rejected the connection with an error reply. Your key and password have not been checked yet, because the SSH handshake never started.</p>
+<p>So the network path is mostly fine; the problem is on the server or in the address and port you are using.</p>
+
+<h2>Quick-fix checklist</h2>
+<ol>
+<li>Confirm the address and port: <code>ssh -v user@203.0.113.10</code> and read the <code>Connecting to ... port 22</code> line.</li>
+<li>Test the port without SSH: <code>nc -zv 203.0.113.10 22</code>.</li>
+<li>Open the provider's web or VNC console and log in there.</li>
+<li>Check the daemon: <code>systemctl status ssh</code> (Ubuntu, Debian) or <code>systemctl status sshd</code> (AlmaLinux, Rocky, RHEL).</li>
+<li>See what is listening: <code>sudo ss -tlnp | grep ssh</code>.</li>
+<li>Validate the config before restarting: <code>sudo sshd -t</code>.</li>
+<li>Check the firewall and fail2ban for a rule or ban on your IP.</li>
+</ol>
+
+<h2>Refused vs timed out vs permission denied</h2>
+<p>These three errors happen at different stages, so they point to different fixes.</p>
+<div class="prose-table"><table><thead><tr><th>Error</th><th>What happened</th><th>Look at</th></tr></thead><tbody>
+<tr><td><code>Connection refused</code></td><td>Host replied; port closed or connection rejected</td><td>sshd status, listening port, firewall REJECT rules, fail2ban</td></tr>
+<tr><td><code>Connection timed out</code></td><td>No reply at all</td><td>Firewall DROP rules, provider firewall, wrong or dead IP, server powered off</td></tr>
+<tr><td><code>Permission denied (publickey)</code></td><td>Connected and negotiated; authentication failed</td><td>Username, key file, <code>authorized_keys</code> permissions, <code>PasswordAuthentication</code></td></tr>
+</tbody></table></div>
+<p>If you see <code>Permission denied</code>, stop debugging the network: port 22 is open and sshd is running.</p>
+
+<h2>Diagnose from your own machine first</h2>
+<p>Run the client in verbose mode. Each extra <code>v</code> adds detail, up to three:</p>
+<pre><code>ssh -vvv root@203.0.113.10
+debug1: Connecting to 203.0.113.10 [203.0.113.10] port 22.
+debug1: connect to address 203.0.113.10 port 22: Connection refused</code></pre>
+<p>Check that the IP and port are the ones you expect. A <code>Port</code> or <code>HostName</code> line in <code>~/.ssh/config</code> can silently change both. Then test the port directly:</p>
+<pre><code>nc -zv 203.0.113.10 22
+nc -zv 203.0.113.10 2222</code></pre>
+<p>If a different port succeeds, sshd was moved and you only need <code>ssh -p 2222</code>.</p>
+
+<h2>Getting in when SSH is dead</h2>
+<p>Most fixes below need a shell on the server. When SSH is the thing that is broken, use the provider's out-of-band console: a web, VNC or serial console in the control panel that works like a keyboard and screen plugged into the machine. It does not depend on sshd or the network firewall, so you can log in as root (or a user with sudo) with the account password. If you only ever used keys and never set a password, many panels let you reset the root password, or you can boot a rescue image.</p>
+
+<h2>Cause 1: sshd is not running</h2>
+<p>A failed upgrade, a bad config edit or a disabled unit leaves nothing listening on port 22.</p>
+<pre><code>systemctl status ssh          # Ubuntu, Debian
+systemctl status sshd         # AlmaLinux, Rocky, RHEL
+systemctl status ssh.socket   # Ubuntu 22.10 and later
+sudo journalctl -u ssh -n 50 --no-pager   # -u sshd on RHEL family</code></pre>
+<p>If the log shows a config error, test the file. <code>sshd -t</code> checks the configuration and host keys and prints the line it does not like; <code>sshd -T</code> prints the effective settings.</p>
+<pre><code>sudo sshd -t
+sudo systemctl enable --now ssh          # Ubuntu 22.04, Debian
+sudo systemctl enable --now ssh.socket   # Ubuntu 22.10 and later
+sudo systemctl enable --now sshd         # AlmaLinux, Rocky, RHEL</code></pre>
+<p>Run <code>sshd -t</code> before every restart: a config typo that stops sshd starting is the usual way people lock themselves out.</p>
+
+<h2>Cause 2: sshd listens on another port or address</h2>
+<p>Check what is actually listening. In <code>ss -tlnp</code>, <code>-t</code> means TCP, <code>-l</code> listening sockets, <code>-n</code> numeric ports and <code>-p</code> the owning process:</p>
+<pre><code>sudo ss -tlnp | grep -E 'ssh|:22'
+LISTEN 0 128 0.0.0.0:2222 0.0.0.0:* users:(("sshd",pid=812,fd=3))</code></pre>
+<p>Here sshd is on 2222, not 22. Also look for <code>127.0.0.1:22</code>, which means a <code>ListenAddress</code> line limits sshd to localhost. Compare with the config:</p>
+<pre><code>sudo sshd -T | grep -Ei '^(port|listenaddress)'</code></pre>
+
+<h3>Ubuntu 22.10 and later: ssh.socket</h3>
+<p>From Ubuntu 22.10, OpenSSH is started by systemd socket activation: <code>ssh.socket</code> owns the listening port and starts sshd when a connection arrives. Two consequences matter here.</p>
+<ul>
+<li><code>systemctl status ssh</code> can show the service as inactive while SSH works fine. Check <code>systemctl status ssh.socket</code> as well.</li>
+<li>On Ubuntu 24.04, changing <code>Port</code> in <code>sshd_config</code> and restarting <code>ssh.service</code> does nothing; the socket keeps listening on the old port. The socket settings are generated from <code>sshd_config</code>, so you must regenerate them.</li>
+</ul>
+<pre><code>sudo sshd -t
+sudo systemctl daemon-reload
+sudo systemctl restart ssh.socket
+sudo ss -tlnp | grep ssh</code></pre>
+<p>On 22.10 to 23.10, the port is set on the socket, not read from <code>sshd_config</code>. Upgrades moved any custom port into <code>/etc/systemd/system/ssh.socket.d/addresses.conf</code>, so check that file. To change it on those releases, put an empty <code>ListenStream=</code> line followed by <code>ListenStream=2222</code> under <code>[Socket]</code> in a drop-in in that directory (the empty line clears port 22 instead of adding to it), then run the <code>daemon-reload</code> and <code>restart ssh.socket</code> commands above. Ubuntu 22.04 and earlier, Debian and AlmaLinux run sshd as a normal service, where editing <code>Port</code> and restarting <code>ssh</code> or <code>sshd</code> is enough. On AlmaLinux, Rocky and RHEL, SELinux only lets sshd bind to permitted ports, so allow a new port first with <code>sudo semanage port -a -t ssh_port_t -p tcp 2222</code>, or sshd fails to start. Whatever the release, confirm with <code>ss -tlnp</code> and a second SSH session before closing the first.</p>
+
+<h2>Cause 3: a firewall rejects the connection</h2>
+<p>Firewalls either drop packets silently, which gives a timeout, or reject them with a reply, which gives "refused". In iptables, the <code>REJECT</code> target replies with ICMP port-unreachable by default; with ufw, <code>reject</code> tells the sender while <code>deny</code> ignores the traffic.</p>
+<pre><code># ufw (Ubuntu, Debian)
+sudo ufw status verbose
+sudo ufw allow 22/tcp          # or your custom port
+
+# firewalld (AlmaLinux, Rocky)
+sudo firewall-cmd --list-all
+sudo firewall-cmd --permanent --add-port=2222/tcp   # custom port; --add-service=ssh for 22
+sudo firewall-cmd --reload
+
+# raw rules
+sudo iptables -L INPUT -n --line-numbers
+sudo nft list ruleset</code></pre>
+<p>If you moved SSH to a new port, open that port in the server firewall and in any firewall your provider runs in front of the server before you restart sshd. firewalld rejects packets that match no rule with an ICMP "prohibited" reply, which the client usually reports as "No route to host" rather than "Connection refused"; a plain "refused" points more to a stopped sshd, a closed port or an explicit port-unreachable reject rule.</p>
+
+<h2>Cause 4: fail2ban banned your IP</h2>
+<p>After several failed logins, fail2ban adds a rule for your address. Its stock iptables action uses <code>REJECT --reject-with icmp-port-unreachable</code> (the nftables action also rejects), so a ban usually looks exactly like a closed port, while the server still works from other networks. A quick test is to try from mobile data.</p>
+<pre><code>sudo fail2ban-client status sshd
+sudo fail2ban-client set sshd unbanip 198.51.100.7</code></pre>
+<p>Add your office or home IP to <code>ignoreip</code> in <code>/etc/fail2ban/jail.local</code> if it changes rarely. Also note ufw's <code>limit</code> rule denies an address that opens six or more connections in 30 seconds, which scripts and some deploy tools can trigger.</p>
+
+<h2>Cause 5: wrong IP or stale DNS</h2>
+<p>If you connect by hostname, the A or AAAA record may still point to an old server, or your client may prefer IPv6 where sshd only listens on IPv4. Compare:</p>
+<pre><code>dig +short server.example.com A
+dig +short server.example.com AAAA
+ssh -4 root@server.example.com</code></pre>
+<p>An IP that now belongs to a different machine with no SSH service also returns "refused". Copy the address from your provider's panel rather than from old notes.</p>
+
+<h2>Cause 6: the server is rebooting or out of memory</h2>
+<p>During a reboot there is a short window when the network is up but sshd has not started, so connections are refused; wait a minute and retry. On a small VPS, the kernel's OOM killer can also end sshd when memory runs out. From the console, check:</p>
+<pre><code>sudo journalctl -k | grep -i -E 'out of memory|killed process'
+free -h
+sudo systemctl restart ssh   # sshd on AlmaLinux, Rocky, RHEL</code></pre>
+<p>If it keeps happening, add swap, cap the memory-hungry service, or move to a plan with more RAM.</p>
+
+<h2>If you do not own the server</h2>
+<p>With only SSH details, you can check the address, port and username, and try another network to rule out a ban. Everything else needs root access, so send the owner your full <code>ssh -v</code> output, your public IP and the time you tried.</p>
+
+<h2>How this applies on Bigdomainhost</h2>
+<p>On a <a href="vps-hosting.html">Bigdomainhost KVM VPS</a> you have full root access, a dedicated IPv4 address and an IPv6 /64. The server firewall policy is deny-inbound except SSH on port 22, with per-instance inbound rules you edit in the control panel without SSH; if you move sshd to another port, add a rule for it there first. The <a href="docs.html#networking">networking and firewall docs</a> cover the defaults.</p>
+<p>If SSH is down, open the out-of-band console in the control panel, which keeps working after a firewall mistake or a broken <code>fstab</code>. If you picked an Ubuntu image, check which release you run with <code>lsb_release -a</code> before following the ssh.socket steps above. The same diagnosis applies to <a href="dedicated-servers.html">dedicated servers</a> and to a VPS where you have <a href="guide-install-cpanel-on-vps.html">installed cPanel</a>. If you are stuck, call or WhatsApp support 24x7 on +91 75994 50220 or email support@bigdomainhost.com.</p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-15">15 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>Ubuntu Manpages: <a href="https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html" rel="noopener">ssh - OpenSSH remote login client</a></li>
+          <li>OpenBSD manual pages: <a href="https://man.openbsd.org/sshd" rel="noopener">sshd(8)</a></li>
+          <li>Ubuntu Discourse: <a href="https://discourse.ubuntu.com/t/sshd-now-uses-socket-based-activation-ubuntu-22-10-and-later/30189" rel="noopener">SSHd now uses socket-based activation (Ubuntu 22.10 and later)</a></li>
+          <li>Launchpad (Ubuntu): <a href="https://bugs.launchpad.net/ubuntu/+source/openssh/+bug/2069041" rel="noopener">Bug #2069041: Changing Port in sshd_config requires calling systemctl daemon-reload</a></li>
+          <li>Ubuntu Manpages: <a href="https://manpages.ubuntu.com/manpages/noble/man8/ufw.8.html" rel="noopener">ufw - program for managing a netfilter firewall</a></li>
+          <li>man7.org: <a href="https://man7.org/linux/man-pages/man8/iptables-extensions.8.html" rel="noopener">iptables-extensions(8)</a></li>
+          <li>fail2ban (GitHub): <a href="https://raw.githubusercontent.com/fail2ban/fail2ban/master/config/action.d/iptables.conf" rel="noopener">action.d/iptables.conf: default blocktype</a></li>
+          <li>firewalld.org: <a href="https://firewalld.org/documentation/zone/options.html" rel="noopener">Zone options: target and default reject</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-err-connection-refused.html">ERR_CONNECTION_REFUSED: causes and fixes</a></li>
+          <li><a href="guide-connection-reset.html">ERR_CONNECTION_RESET and "connection reset by peer"</a></li>
+          <li><a href="docs.html#networking">Networking and firewall defaults on Bigdomainhost servers</a></li>
+          <li><a href="guide-dedicated-server-management.html">Dedicated server management guide</a></li>
+          <li><a href="guide-what-is-vps.html">What is a VPS?</a></li>
+          <li><a href="guide-email-port-numbers.html">Email port numbers explained</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies, 24×7.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>What is the difference between connection refused and connection timed out in SSH?</summary><p>Refused means the server replied and actively turned the connection down, usually because sshd is not listening on that port or a firewall rule rejects it. Timed out means no reply came back at all, which points to a firewall silently dropping packets, a wrong or unreachable IP, or a server that is powered off.</p></details>
+      <details><summary>Why does SSH say connection refused after I changed the port on Ubuntu 24.04?</summary><p>Ubuntu 24.04 starts sshd through ssh.socket, which reads the port from sshd_config only when systemd regenerates its settings. Run sudo systemctl daemon-reload and sudo systemctl restart ssh.socket, then confirm with ss -tlnp. Also open the new port in your firewall and connect with ssh -p and the new port number.</p></details>
+      <details><summary>How do I get into my VPS if SSH is not working?</summary><p>Use the out-of-band console in your provider's control panel, often called a web, VNC or serial console. It behaves like a screen and keyboard attached to the server, so it works even when sshd is stopped or the firewall blocks port 22. Log in with the root or sudo user's password and fix the problem from there.</p></details>
+      <details><summary>Can fail2ban cause SSH connection refused?</summary><p>Yes. fail2ban's standard iptables action rejects banned addresses with an ICMP port-unreachable reply, so the ban looks like a closed port. If the server works from mobile data but not from your usual network, check sudo fail2ban-client status sshd and unban your IP with fail2ban-client set sshd unbanip.</p></details>
+      <details><summary>Is Permission denied (publickey) a network problem?</summary><p>No. That message means the TCP connection succeeded and the SSH handshake completed, but the server rejected your login. Check the username, that ssh is offering the right key with ssh -v, that the public key is in ~/.ssh/authorized_keys, and that the .ssh folder and file permissions are not too open.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>24×7, from our office in Agra, in IST — Hindi or English. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported 24×7 by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Fastest reply, 24×7</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>A person answers, any hour</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20" /></svg>X</a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · Proprietor Parth Sharma · Agra, India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=341148a8"></script>
+</body>
+</html>
