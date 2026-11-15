@@ -37,7 +37,7 @@ TOPICS = {
     'minecraft-server-hosting': ('Game servers', 'Minecraft server hosting in India'),
     'post-disk-resize-without-reboot': ('Engineering note', 'Disk resize without a reboot'),
     'post-fast-provisioning': ('Engineering note', 'Why a new server is ready in seconds, not minutes'),
-    'post-hourly-billing-monthly-cap': ('Engineering note', 'Why we bill by the hour but cap by the month'),
+    'post-how-we-bill-cloud-servers': ('Engineering note', 'How we bill cloud servers: 30-day prepaid periods'),
     'post-incremental-snapshots': ('Engineering note', 'How incremental snapshots work'),
     'post-third-region-latency-south-india': ('Engineering note', 'What hosting in the south actually costs you'),
     'post-when-an-ip-pool-runs-dry': ('Engineering note', 'What happens when an IP pool runs dry'),

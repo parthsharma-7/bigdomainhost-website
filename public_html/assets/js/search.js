@@ -6,7 +6,7 @@
 
 const INDEX = [
   // --- landing sections ---
-  { title: 'Features', desc: 'KVM, NVMe, hourly billing and the API', kind: 'Section', href: 'index.html#features', keys: 'kvm nvme ssd api root access security ddos deploy' },
+  { title: 'Features', desc: 'KVM, NVMe, 30-day billing and the API', kind: 'Section', href: 'index.html#features', keys: 'kvm nvme ssd api root access security ddos deploy' },
   { title: 'Which service is right for you?', desc: 'What each product is for, in one line each', kind: 'Section', href: 'pricing.html#which-service', keys: 'which plan choose compare difference shared vps reseller dedicated wordpress need help decide' },
   { title: 'Plans', desc: 'Every hosting, VPS and dedicated plan at a glance', kind: 'Section', href: 'pricing.html', keys: 'price cost cheap plan tier catalogue gst' },
   { title: 'Regions', desc: 'Mumbai and Delhi NCR, with latency', kind: 'Section', href: 'locations.html', keys: 'mumbai delhi bangalore bom del blr latency ping location datacentre data center map globe' },
@@ -66,7 +66,7 @@ const INDEX = [
 
   // --- docs sections ---
   { title: 'Quickstart', desc: 'Create your first server in about two minutes', kind: 'Docs', href: 'docs.html#quickstart', keys: 'getting started install setup first begin ubuntu debian image os ssh key' },
-  { title: 'Servers', desc: 'How hourly billing, refunds and suspension work', kind: 'Docs', href: 'docs.html#servers', keys: 'vm instance hourly refund destroy suspend wallet' },
+  { title: 'Servers', desc: 'How 30-day billing, renewals and suspension work', kind: 'Docs', href: 'docs.html#servers', keys: 'vm instance billing 30-day renew auto-renew refund destroy suspend wallet' },
   { title: 'CLI reference', desc: 'Every command, flag and exit code', kind: 'Docs', href: 'docs.html#cli', keys: 'command line terminal flags create resize destroy' },
   { title: 'REST API', desc: 'Authentication, endpoints and rate limits', kind: 'Docs', href: 'docs.html#api', keys: 'rest http endpoint token auth bearer curl json metrics' },
   { title: 'Snapshots & backups', desc: 'Manual snapshots and scheduled backups', kind: 'Docs', href: 'docs.html#backups', keys: 'snapshot backup restore recover image retention' },
@@ -76,7 +76,7 @@ const INDEX = [
   // --- pricing sections ---
   { title: 'Plan comparison', desc: 'Side-by-side table of what each plan includes', kind: 'Pricing', href: 'pricing.html#compare', keys: 'table compare difference features included' },
   { title: 'Add-ons', desc: 'Extra storage, transfer, IPs and managed support', kind: 'Pricing', href: 'pricing.html#addons', keys: 'extras storage bandwidth transfer ip support managed' },
-  { title: 'Billing FAQ', desc: 'Proration, refunds, invoices and GST', kind: 'Pricing', href: 'pricing.html#faq', keys: 'faq questions refund invoice gst tax cancel trial renew' },
+  { title: 'Billing FAQ', desc: 'Renewals, upgrades, refunds, invoices and GST', kind: 'Pricing', href: 'pricing.html#faq', keys: 'faq questions refund invoice gst tax cancel trial renew' },
 ];
 
 function score(entry, q) {
