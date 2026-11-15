@@ -86,7 +86,8 @@ function mailtoFallback(form) {
 /**
  * Preselect the plan the visitor clicked Enquire on.
  *
- * The pricing table puts the plan in the query string using exactly the
+ * The pricing table puts the plan in the URL fragment (#plan=...; older links
+ * used the query string, ?plan=...) using exactly the
  * wording of the matching <option>, so this is a lookup rather than a guess.
  * An unrecognised value — a hand-edited URL, or a plan renamed in pricing.json
  * after someone bookmarked the link — leaves the dropdown on its placeholder
@@ -118,7 +119,11 @@ function preselectPlan(form) {
     form.elements.plan.focus();
   });
 
-  const wanted = new URLSearchParams(location.search).get('plan');
+  // #plan= keeps every plan link on the one URL crawlers see; ?plan= is still read for old links and bookmarks.
+  let wanted = new URLSearchParams(location.search).get('plan');
+  if (!wanted && location.hash.startsWith('#plan=')) {
+    try { wanted = decodeURIComponent(location.hash.slice(6)); } catch { wanted = null; }
+  }
   if (wanted) applyPlan(form, wanted);
 
   // Same-page "Get a quote" buttons carry the plan in data-enq-plan and link to

@@ -253,7 +253,7 @@ $renderRows = static function (string $indent, bool $withCta) use ($rows, $e, $i
             // Order opens the cloud panel's deploy page on this exact plan; Enquire keeps the form for anyone who wants to
             // talk first. A row whose link names no plan (VDS: the deploy page cannot preselect a size) gets an inert Order
             // button and Enquire, so no Order button ever opens a different machine from the one in the row.
-            $enq = 'href="enquiry.html?plan=' . rawurlencode($l) . '" data-plan="' . $e($l) . '">Enquire</a>';
+            $enq = 'href="enquiry.html#plan=' . rawurlencode($l) . '" data-plan="' . $e($l) . '">Enquire</a>';
             $cta = str_contains($r['url'], 'plan=')
                 ? '<td class="plan-cta"><a class="btn btn--row" href="' . $e($r['url']) . '" aria-label="Order ' . $e($r['name']) . '">Order</a>'
                     . ' <a class="btn btn--row btn--row-ghost" ' . $enq . '</td>'
@@ -819,9 +819,9 @@ $edits = static function (string $file, string $s) use ($renderRows, $fromInr, $
         return $m[0];   // no live plan of that size: leave as is
     }, $s);
 
-    // links that preselect an enquiry-form plan, enquiry.html?plan=<rawurlencoded label>: re-price the label like the
+    // links that preselect an enquiry-form plan, enquiry.html#plan=<rawurlencoded label> (older pages: ?plan=): re-price the label like the
     // <option> values above, so the link keeps matching an option (enquiry.js looks the value up exactly)
-    $s = preg_replace_callback('/(enquiry\.html\?plan=)([^"\'&#\s<>]+)/u', static function ($m) use ($rows, $rowFor, $inr) {
+    $s = preg_replace_callback('/(enquiry\.html[?#]plan=)([^"\'&#\s<>]+)/u', static function ($m) use ($rows, $rowFor, $inr) {
         $old = rawurldecode($m[2]);
         $new = preg_replace_callback('/^(VDS - (\d+) dedicated cores — )(' . AMOUNT . ')(\/mo)$/u',
             static fn ($n) => $n[1] . (($r = $rowFor('vds', (int) $n[2])) ? $inr($r['inr']) : $n[3]) . $n[4], $old);

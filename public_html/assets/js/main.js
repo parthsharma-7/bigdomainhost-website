@@ -269,7 +269,7 @@ document.querySelectorAll('[data-currency-toggle]').forEach((btn) => {
 /* ---- enquiry form ------------------------------------------------------- */
 
 // Only on the pages that carry a form, which is three of fifty-six.
-if (document.querySelector('.enq__form')) import('./enquiry.js?v=ff2e80db');
+if (document.querySelector('.enq__form')) import('./enquiry.js?v=03766f10');
 
 /* ---- floating contact buttons ------------------------------------------- */
 
@@ -360,7 +360,9 @@ if (floatbar) {
     try { fetch(ENDPOINT, { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }); } catch {}
   };
   const qs = new URLSearchParams(location.search);
-  const path = location.pathname + (location.pathname.endsWith('enquiry.html') && qs.get('plan') ? '?plan=' + qs.get('plan') : '');
+  let enqPlan = qs.get('plan');
+  if (!enqPlan && location.hash.startsWith('#plan=')) { try { enqPlan = decodeURIComponent(location.hash.slice(6)); } catch {} }
+  const path = location.pathname + (location.pathname.endsWith('enquiry.html') && enqPlan ? '?plan=' + enqPlan : '');
   let internal = false;
   try { internal = !!document.referrer && new URL(document.referrer).hostname.replace(/^www\./, '') === location.hostname.replace(/^www\./, ''); } catch {}
   send({
