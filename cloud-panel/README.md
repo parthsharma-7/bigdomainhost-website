@@ -13,13 +13,32 @@ The panel's code is **weby-dev/cloud-resell** (private; only the parthsharma-7 G
 ## Where it lives
 - Server: `~/cloud.bigdomainhost.com` (document root `public/`). Cron: `0,30 * * * * php ~/cloud.bigdomainhost.com/cron.php`.
 - The server folder is a git clone of cloud-resell, but it is pinned at an old commit (6aded45). Later updates were copied in from a zip, so `git status` there shows upstream changes as "modified". That is expected; don't commit on the server.
+- **Live version:** cloud-resell `main` at **0cfea26** (15 Nov 2026), database schema 31. Before that: bcddefc (12 Nov), schema 28. Each update's backup (files.tgz plus a db.sql.gz database dump) is in `~/deploy-backups/cloud-panel-<date>`. The 15 Nov one is `cloud-panel-20261115-150735`.
+- To find which upstream commit is live, compare md5s of the live files (excluding `.git`, `storage`, `config.php` and `error_log`) against `git archive <commit>`. Only `public/.htaccess`, `.user.ini` and `php.ini` should differ.
 
 ## Updating the panel to a new cloud-resell version
-1. Download `main.zip` of weby-dev/cloud-resell (browser signed in as parthsharma-7) and unpack it to `~/tmp/cloud-stage` on the server.
+1. Get the code into `~/tmp/cloud-stage-<commit>` on the server. Either route works:
+   - Clone weby-dev/cloud-resell on this PC; its git login can read the repo. Run `git config core.autocrlf false` in the clone, or `git archive` writes CRLF line endings. Then run `git archive --format=tar main | ssh … 'tar -x -C ~/tmp/cloud-stage-<commit>'`.
+   - Or download `main.zip` (browser signed in as parthsharma-7) and unpack it there.
 2. Copy in `config.php` from the live folder, plus `public/.user.ini` and `public/php.ini` from `overlay/`.
 3. Merge `public/.htaccess`: take upstream's file and re-add our blocks from `overlay/public/.htaccess` (HTTPS, installer IP lock, X-Robots noindex, HSTS, private files).
-4. `php -l` the PHP files, back up the live folder to `~/deploy-backups/cloud-panel-<date>`, then `rsync -a --delete` the stage into place, excluding `.git`, `config.php`, `storage` and `error_log`.
-5. Open the admin panel once so database migrations run, and check `storage/logs/error.log`.
+4. Lint the PHP files with `find … -name '*.php' -exec php -l {} \;`. The jailed shell has no `<(...)`.
+5. Back up the live folder and the database (`mysqldump --single-transaction --no-tablespaces`) to `~/deploy-backups/cloud-panel-<date>`.
+6. `rsync -a --delete` the stage into place, excluding `.git`, `/config.php`, `/storage` and `error_log`.
+7. Migrations run on the first request. Check that `schema_version` in `settings` matches `DB::SCHEMA_VERSION`, and check `storage/logs/error.log` and `cron.log`.
+8. Check that `public/robots.txt` is still `Disallow: /`, that `/login` sends `X-Robots-Tag: noindex`, and that `~/cloud-pricing/render.php` still reads the catalogue ("no change" in render.log).
+
+## What 0cfea26 added (deployed 15 Nov 2026)
+- **Sync with provider** (Admin): compares every server, disk and IPv4 address with the provider, offers fixes, keeps a history and runs a daily check.
+- **Renewal at the provider:** new servers, and servers imported by staff, renew there only when the customer has paid here.
+- **Out of Stock switch per location** (Admin > OS & apps): customers still see the location but can't order there. Staff can set it too.
+- **Part refunds:** an invoice can be refunded in part, and a refund e-mails the customer.
+- **Owner-only changes:** only the owner can change pricing, plans and catalogue; staff have a money limit.
+- **Saved ticket replies, Notifications page, full e-mail/SMS log.**
+- **Provider outages:** staff get one "Provider not reachable" e-mail after 10 minutes, not one per customer action.
+- **WHM reseller login at its account limit:** shown as such, and that server is skipped for a while.
+- **New setting** `balance_due_reminders` = 0: weekly balance-due e-mails are off until the owner turns them on.
+- **Unchanged:** server billing is still 30 days in advance (`Billing::PERIOD_DAYS = 30`). The website's "billed hourly" wording is still wrong; see Billing cycle below.
 
 ## How the panel is set up (database, as of 14 Nov 2026)
 - **Hosting categories:** `shared` (Web & cPanel), `wordpress` and `reseller`. Website Order buttons use `/hosting/order?plan=<id>` (plans 1–12), so keep these ids.
