@@ -473,7 +473,7 @@ function gtag(){dataLayer.push(arguments);}
     <span class="eyebrow">Guide</span>
     <h1>How to install cPanel and WHM on a VPS</h1>
     <p class="sec-lede">Installing cPanel yourself takes one command, but only on a server that is set up the way cPanel expects. Here are the requirements, the supported operating systems, each step from a clean VPS to a working WHM, and the problems cPanel's documentation warns can stop an install.</p>
-    <p class="short-answer"><strong>Short answer:</strong> To install cPanel on a VPS, start with a fresh AlmaLinux, CloudLinux, Rocky Linux or Ubuntu 24.04 server with at least 2 GB of RAM, log in as root and run <code>cd /home &amp;&amp; curl -o latest -L https://securedownloads.cpanel.net/latest &amp;&amp; sh latest</code>. When it finishes, open WHM at <code>https://&lt;server-IP&gt;:2087</code>, log in as root and activate the 15-day trial licence.</p>
+    <p class="short-answer"><strong>Short answer:</strong> To install cPanel on a VPS, start with a fresh AlmaLinux, CloudLinux or Ubuntu 24.04 server with at least 2 GB of RAM, log in as root and run <code>cd /home &amp;&amp; curl -o latest -L https://securedownloads.cpanel.net/latest &amp;&amp; sh latest</code>. When it finishes, open WHM at <code>https://&lt;server-IP&gt;:2087</code>, log in as root and activate the 15-day trial licence.</p>
     <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-15">15 November 2026</time> <span>·</span> 7 min read <span>·</span> Bigdomainhost</p>
   </div>
 
@@ -495,13 +495,13 @@ function gtag(){dataLayer.push(arguments);}
         <p>Memory is a hard limit: the installer exits if there is too little. IPv6-only servers are not supported, and each server needs its own licence.</p>
 
         <h2>Which operating system to choose for cPanel</h2>
-        <p>cPanel &amp; WHM runs on AlmaLinux OS, CloudLinux, Rocky Linux and Ubuntu, and the requirements differ a little between them. Debian and other distributions are not on the list, so a VPS running them has to be reinstalled first.</p>
+        <p>cPanel &amp; WHM runs on AlmaLinux OS, CloudLinux and Ubuntu, and the requirements differ a little between them. Rocky Linux used to be supported, but cPanel's documentation now says new installs on Rocky Linux are no longer possible, so older tutorials that recommend it are out of date. Debian and other distributions are not on the list, so a VPS running them has to be reinstalled first.</p>
         <div class="prose-table"><table>
           <thead><tr><th>Operating system</th><th>Supported versions</th><th>Worth knowing</th></tr></thead>
           <tbody>
             <tr><td>AlmaLinux OS</td><td>8 (cPanel 110+), 9 (114+), 10 (132+)</td><td>The usual choice. Disable the firewall and SELinux before installing.</td></tr>
-            <tr><td>CloudLinux</td><td>7, 8, 9, 10 (10 needs cPanel 134+)</td><td>Version 7 is not recommended. Minimum 2 GB RAM and 20 GB disk.</td></tr>
-            <tr><td>Rocky Linux</td><td>Supported</td><td>Check cPanel's documentation for current versions.</td></tr>
+            <tr><td>CloudLinux</td><td>7, 8, 9, 10 (10 needs cPanel 134+)</td><td>Version 7 cannot take cPanel 112 or later and is not recommended. Minimum 2 GB RAM and 20 GB disk.</td></tr>
+            <tr><td>Rocky Linux</td><td>None for new installs</td><td>cPanel no longer installs on Rocky Linux. Choose AlmaLinux instead.</td></tr>
             <tr><td>Ubuntu</td><td>24.04 LTS only</td><td>Only PowerDNS is supported for DNS. AppArmor can stay enabled.</td></tr>
           </tbody>
         </table></div>
@@ -514,7 +514,7 @@ function gtag(){dataLayer.push(arguments);}
 <pre><code>hostnamectl set-hostname server.example.com
 hostname -f</code></pre>
         <p><strong>Disable the OS firewall.</strong> cPanel's requirements say to turn off the operating system's firewall before installing and add a firewall such as CSF or APF afterwards. On AlmaLinux that is usually firewalld; on Ubuntu, UFW, where cPanel's Ubuntu page has you save the current rules first.</p>
-<pre><code># AlmaLinux / Rocky / CloudLinux
+<pre><code># AlmaLinux / CloudLinux
 systemctl stop firewalld
 systemctl disable firewalld
 
@@ -522,7 +522,7 @@ systemctl disable firewalld
 iptables-save &gt; ~/firewall.rules
 systemctl stop ufw.service
 systemctl disable ufw.service</code></pre>
-        <p><strong>Disable SELinux</strong> on AlmaLinux, Rocky or CloudLinux. Set <code>SELINUX=disabled</code> in <code>/etc/selinux/config</code> and reboot, then check with <code>sestatus</code> that SELinux is disabled (cPanel says enforcing mode does not work, and permissive is not recommended). Ubuntu uses AppArmor instead, which can stay on.</p>
+        <p><strong>Disable SELinux</strong> on AlmaLinux or CloudLinux. Set <code>SELINUX=disabled</code> in <code>/etc/selinux/config</code> and reboot, then check with <code>sestatus</code> that SELinux is disabled (cPanel says enforcing mode does not work; permissive can work but is not recommended). Ubuntu uses AppArmor instead, which can stay on.</p>
         <p><strong>Leave networking to the installer.</strong> The IP must be static, not assigned by DHCP. On AlmaLinux 8 the installer disables NetworkManager for you; on version 9 and later that is not needed. Perl must be present, but the installer tries to add it if it is missing.</p>
 
         <h2>Step 2: run the cPanel installation command</h2>
@@ -536,7 +536,7 @@ systemctl disable ufw.service</code></pre>
         <p>Open <code>https://&lt;your-server-IP&gt;:2087</code> in a browser. Then follow cPanel's own walkthrough:</p>
         <ol>
           <li>Log in as <code>root</code> with the server's root password.</li>
-          <li>Read the licence terms and click <strong>Agree to All</strong>.</li>
+          <li>Read the legal agreements, tick the box to accept them and click <strong>Continue</strong>.</li>
           <li>Activate a licence. A new install can get a free 15-day trial, which needs a cPanel Store account with a verified email address.</li>
           <li>Complete <strong>Server Setup</strong>: a contact email address for server alerts, and the nameservers the server will use.</li>
           <li>You land on <strong>WHM Home</strong>. From here you create cPanel accounts for each website.</li>
