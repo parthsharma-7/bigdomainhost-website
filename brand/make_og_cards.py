@@ -30,6 +30,7 @@ TOPICS = {
     'guide-how-much-ram-does-a-vps-need': ('Guide', 'How much RAM does a VPS actually need?'),
     'guide-migrate-website-to-new-host': ('Guide', 'How to migrate a website to a new host without downtime'),
     'guide-vps-vs-shared-hosting': ('Guide', 'VPS vs shared hosting: which one do you actually need?'),
+    'guide-pay-for-web-hosting-india': ('Guide', 'How to pay for web hosting in India'),
     'guide-what-is-cpanel': ('Guide', 'What is cPanel, and do you need it?'),
     'guide-wordpress-speed-optimization-india': ('Guide', 'WordPress speed optimization for an Indian audience'),
     'locations': ('Data centres', 'Our data centres in Mumbai and Delhi NCR'),
