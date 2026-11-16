@@ -27,7 +27,7 @@ If the site's colours change, update `custom.css` and paste it into the panel ag
 ## Where it lives
 - Server: `~/cloud.bigdomainhost.com` (document root `public/`). Cron: `0,30 * * * * php ~/cloud.bigdomainhost.com/cron.php`.
 - The server folder is a git clone of cloud-resell, but it is pinned at an old commit (6aded45). Later updates were copied in from a zip, so `git status` there shows upstream changes as "modified". That is expected; don't commit on the server.
-- **Live version:** cloud-resell `main` at **0cfea26** (15 Nov 2026), database schema 31. Before that: bcddefc (12 Nov), schema 28. Each update's backup (files.tgz plus a db.sql.gz database dump) is in `~/deploy-backups/cloud-panel-<date>`. The 15 Nov one is `cloud-panel-20261115-150735`.
+- **Live version:** cloud-resell `main` at **5386d09** (17 Nov 2026), database schema 32. Before that: 0cfea26 (15 Nov), schema 31; bcddefc (12 Nov), schema 28. Each update's backup (files.tgz plus a db.sql.gz database dump) is in `~/deploy-backups/cloud-panel-<date>`. The 15 Nov one is `cloud-panel-20261115-150735`.
 - To find which upstream commit is live, compare md5s of the live files (excluding `.git`, `storage`, `config.php` and `error_log`) against `git archive <commit>`. Only `public/.htaccess`, `.user.ini` and `php.ini` should differ.
 
 ## Updating the panel to a new cloud-resell version
@@ -38,9 +38,15 @@ If the site's colours change, update `custom.css` and paste it into the panel ag
 3. Merge `public/.htaccess`: take upstream's file and re-add our blocks from `overlay/public/.htaccess` (HTTPS, installer IP lock, X-Robots noindex, HSTS, private files).
 4. Lint the PHP files with `find … -name '*.php' -exec php -l {} \;`. The jailed shell has no `<(...)`.
 5. Back up the live folder and the database (`mysqldump --single-transaction --no-tablespaces`) to `~/deploy-backups/cloud-panel-<date>`.
-6. `rsync -a --delete` the stage into place, excluding `.git`, `/config.php`, `/storage` and `error_log`.
+6. `rsync -a --delete` the stage into place, excluding `.git`, `/config.php`, `/storage`, `/public/.well-known` and `error_log`.
 7. Migrations run on the first request. Check that `schema_version` in `settings` matches `DB::SCHEMA_VERSION`, and check `storage/logs/error.log` and `cron.log`.
 8. Check that `public/robots.txt` is still `Disallow: /`, that `/login` sends `X-Robots-Tag: noindex`, and that `~/cloud-pricing/render.php` still reads the catalogue ("no change" in render.log).
+
+## What 5386d09 added (deployed 17 Nov 2026)
+- **Sign in with Google** (Admin > Settings > Sign-up & accounts): **off** until the box is ticked and a Google OAuth client ID (type Web application, authorised JavaScript origin `https://cloud.bigdomainhost.com`) is added. It shows Google's button and One Tap on sign-in and sign-up.
+- An existing account is linked only for Gmail/Workspace addresses and only after its password is given once. A new password or e-mail ends the link.
+- Customers who sign up with Google are not asked for a phone number, even though `require_phone` is on here.
+- Schema 32 adds `users.google_sub` (unique) and `users.google_link_fp`. Backup before the update: `~/deploy-backups/cloud-panel-20261117-005949`. `public/.well-known` exists only on the live server; keep it out of `rsync --delete`.
 
 ## What 0cfea26 added (deployed 15 Nov 2026)
 - **Sync with provider** (Admin): compares every server, disk and IPv4 address with the provider, offers fixes, keeps a history and runs a daily check.
