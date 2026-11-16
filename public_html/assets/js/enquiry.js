@@ -206,7 +206,7 @@ function wire(form) {
       status(
         'We could not reach our server just now. '
         + `<a href="${mailtoFallback(form)}">Send this as an email instead</a>, `
-        + `or call <a href="tel:${SUPPORT_TEL.replace(/\s/g, '')}">${SUPPORT_TEL}</a> — we are on 24×7.`,
+        + `or call <a href="tel:${SUPPORT_TEL.replace(/\s/g, '')}">${SUPPORT_TEL}</a> in IST hours, or WhatsApp the same number any time.`,
         'bad',
       );
       return;

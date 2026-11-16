@@ -16,7 +16,7 @@ if (searchRoot && searchInput) {
   const loadSearch = () => {
     if (!searchLoad) {
       document.removeEventListener('keydown', onSearchKey);
-      searchLoad = import('./search.js?v=187646ac').then(({ initSearch }) => {
+      searchLoad = import('./search.js?v=8649ff9a').then(({ initSearch }) => {
         initSearch(searchRoot);
         // Typed before the module arrived: show the results now.
         if (searchInput.value.trim()) searchInput.dispatchEvent(new Event('input'));
@@ -269,7 +269,7 @@ document.querySelectorAll('[data-currency-toggle]').forEach((btn) => {
 /* ---- enquiry form ------------------------------------------------------- */
 
 // Only on the pages that carry a form, which is three of fifty-six.
-if (document.querySelector('.enq__form')) import('./enquiry.js?v=03766f10');
+if (document.querySelector('.enq__form')) import('./enquiry.js?v=b3d4347a');
 
 /* ---- floating contact buttons ------------------------------------------- */
 

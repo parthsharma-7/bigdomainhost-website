@@ -29,7 +29,7 @@ const INDEX = [
   { title: 'Dedicated servers', desc: 'Bare metal, Linux or Windows; see current prices', kind: 'Page', href: 'dedicated-servers.html', keys: 'dedicated bare metal server windows linux ipmi unmetered price india dedicated server india cheap dedicated server linux dedicated server windows dedicated server ubuntu debian rocky almalinux rdp' },
   { title: 'Data centre locations', desc: 'Mumbai and Delhi NCR, with latency', kind: 'Page', href: 'locations.html', keys: 'location region mumbai delhi bangalore bom del blr latency data centre residency' },
   { title: 'Contact us', desc: 'Phone, WhatsApp, email and our office address', kind: 'Page', href: 'contact.html', keys: 'contact support phone number email whatsapp address help call 7599450220 agra' },
-  { title: 'About us', desc: 'Who runs Bigdomainhost, and how', kind: 'Page', href: 'about.html', keys: 'about company owner parth sharma agra indian hosting who' },
+  { title: 'About us', desc: 'Who runs Bigdomainhost, and how', kind: 'Page', href: 'about.html', keys: 'about company indian hosting who' },
 
   // --- applications ---
   { title: 'Tally on Cloud', desc: 'Tally Prime on a Windows server; see current prices', kind: 'Page', href: 'tally-on-cloud.html', keys: 'tally prime cloud accounting rdp windows multi user gold silver ca books gst tally on cloud price tally cloud price tally server hosting tally on aws aws mac' },

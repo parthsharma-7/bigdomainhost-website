@@ -124,7 +124,7 @@ def make(name, eyebrow, topic):
     # footer band
     d.line([X, 452, X + 120, 452], fill=ACCENT, width=3)
     d.text((X, 478), 'Mumbai BOM-1  ·  Delhi NCR DEL-1', font=f('inter-500', 28), fill=MUTED)
-    d.text((X, 524), '24x7 on 7599450220', font=f('inter-500', 28), fill=MUTED)
+    d.text((X, 524), 'NOC, IST hours: 7599450220', font=f('inter-500', 28), fill=MUTED)
     d.text((X, 570), 'bigdomainhost.com', font=f('inter-600', 28), fill=INK)
     out = IMG / f'og-{name}-v3.png'
     im.save(out, optimize=True)
