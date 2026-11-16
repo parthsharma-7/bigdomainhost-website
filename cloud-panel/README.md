@@ -27,7 +27,7 @@ If the site's colours change, update `custom.css` and paste it into the panel ag
 ## Where it lives
 - Server: `~/cloud.bigdomainhost.com` (document root `public/`). Cron: `0,30 * * * * php ~/cloud.bigdomainhost.com/cron.php`.
 - The server folder is a git clone of cloud-resell, but it is pinned at an old commit (6aded45). Later updates were copied in from a zip, so `git status` there shows upstream changes as "modified". That is expected; don't commit on the server.
-- **Live version:** cloud-resell `main` at **00f63fe** (17 Nov 2026: 5386d09 plus the Google button following light/dark mode), database schema 32. Before that: 0cfea26 (15 Nov), schema 31; bcddefc (12 Nov), schema 28. Each update's backup (files.tgz plus a db.sql.gz database dump) is in `~/deploy-backups/cloud-panel-<date>`. The 15 Nov one is `cloud-panel-20261115-150735`.
+- **Live version:** cloud-resell `main` at **4a43999** (17 Nov 2026: Sign in with Google, button follows light/dark mode, "Ask Google sign-ups for their mobile number" box, ticked here), database schema 32. Before that: 0cfea26 (15 Nov), schema 31; bcddefc (12 Nov), schema 28. Each update's backup (files.tgz plus a db.sql.gz database dump) is in `~/deploy-backups/cloud-panel-<date>`. The 15 Nov one is `cloud-panel-20261115-150735`.
 - To find which upstream commit is live, compare md5s of the live files (excluding `.git`, `storage`, `config.php` and `error_log`) against `git archive <commit>`. Only `public/.htaccess`, `.user.ini` and `php.ini` should differ.
 
 ## Updating the panel to a new cloud-resell version
