@@ -116,10 +116,14 @@ RedirectMatch 404 ^/\.?bdh-enquiries(/|$)
 </IfModule>
 
 # HTML: browsers keep a page 5 minutes, Cloudflare 15, so the hourly price
-# rewrite (cloud-pricing/render.php) shows within about 20 minutes.
+# rewrite (cloud-pricing/render.php) shows within about 20 minutes. After that,
+# Cloudflare (only Cloudflare: its own header) hands out its copy while it
+# fetches a fresh one (stale-while-revalidate), so visitors and crawlers far
+# from India never wait on the origin.
 <IfModule mod_headers.c>
   <FilesMatch "\.html$">
     Header set Cache-Control "public, max-age=300, s-maxage=900"
+    Header set Cloudflare-CDN-Cache-Control "public, s-maxage=900, stale-while-revalidate=86400, stale-if-error=86400"
   </FilesMatch>
 </IfModule>
 
