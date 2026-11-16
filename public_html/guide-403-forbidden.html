@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>403 Forbidden error: what it means and how to fix it</title>
+<meta name="description" content="403 Forbidden means the server understood the request but refuses it. Read the error log, then fix permissions, index files, .htaccess, WAF or Cloudflare.">
+<meta name="keywords" content="403 forbidden, 403 forbidden error, 403 forbidden meaning, how to fix 403 forbidden, 403 forbidden nginx, 403 forbidden apache, client denied by server configuration, cannot serve directory no matching directoryindex, cloudflare 403 forbidden, 403 vs 401, htaccess 403 forbidden">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.com/guide-403-forbidden.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.com/guide-403-forbidden.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.com/guide-403-forbidden.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.com/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-16">
+<meta property="article:modified_time" content="2026-11-16">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="403 Forbidden error: what it means and how to fix it">
+<meta property="og:description" content="403 Forbidden means the server understood the request but refuses it. Read the error log, then fix permissions, index files, .htaccess, WAF or Cloudflare.">
+<meta property="og:url" content="https://bigdomainhost.com/guide-403-forbidden.html">
+<meta property="og:image" content="https://bigdomainhost.com/assets/img/og-guide-403-forbidden-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="403 Forbidden error: what it means and how to fix it">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="403 Forbidden error: what it means and how to fix it">
+<meta name="twitter:description" content="403 Forbidden means the server understood the request but refuses it. Read the error log, then fix permissions, index files, .htaccess, WAF or Cloudflare.">
+<meta name="twitter:image" content="https://bigdomainhost.com/assets/img/og-guide-403-forbidden-v3.png">
+<meta name="twitter:image:alt" content="403 Forbidden error: what it means and how to fix it">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the saved theme and currency before first paint, so neither flashes. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    if (localStorage.getItem('currency') === 'usd') document.documentElement.setAttribute('data-currency', 'usd');
+  } catch (e) {}
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=07e27439">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.com/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.com/",
+      "logo": "https://bigdomainhost.com/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026-09-28",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.com/#website",
+      "url": "https://bigdomainhost.com/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.com",
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.com/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "403 Forbidden",
+          "item": "https://bigdomainhost.com/guide-403-forbidden.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What does 403 Forbidden mean?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It means the server received and understood your request but refuses to serve it. The refusal comes from something on the server or in front of it, such as file permissions, an access rule in .htaccess, an IP block, a web application firewall or a Cloudflare rule. Repeating the same request usually gets the same answer until that rule or setting changes."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the difference between 401 and 403?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A 401 Unauthorized means you have not authenticated or your credentials are invalid, and the server sends a WWW-Authenticate header saying how to log in. A 403 Forbidden means the server will not serve the resource; if you did send credentials, it considers them insufficient, so logging in again with the same account will not help."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I fix 403 Forbidden on my website?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Read the web server error log first. Then check that every folder is 755 and every file 644 with the right owner, that the folder has an index file, and that .htaccess has no Require all denied or Deny from all rule. If the error page carries Cloudflare branding, check the Security Events view in Cloudflare instead."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why do I get 403 Forbidden on a folder with no index file?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "When a URL ends in a slash, the server looks for an index file such as index.php or index.html. If none exists and directory listing is disabled with Options -Indexes on Apache or autoindex off on Nginx, it returns 403. Upload the index file, or correct the DirectoryIndex or index directive."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is a 403 Forbidden error my fault as a visitor?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sometimes. Check the address, sign in if the page needs an account, and turn off any VPN or proxy, because shared VPN addresses are often blocked. If the error remains while other people can open the page, the site is blocking your IP or network, and only the site owner can change that."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "How to fix a 403 Forbidden error",
+      "description": "403 Forbidden means the server understood the request but refuses it. Read the error log, then fix permissions, index files, .htaccess, WAF or Cloudflare.",
+      "url": "https://bigdomainhost.com/guide-403-forbidden.html",
+      "datePublished": "2026-11-16",
+      "dateModified": "2026-11-16",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.com/guide-403-forbidden.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "RFC 9110: HTTP Semantics, section 15.5.4 403 Forbidden",
+          "url": "https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.4",
+          "publisher": {
+            "@type": "Organization",
+            "name": "IETF"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Upgrading to 2.4 from 2.2: access control",
+          "url": "https://httpd.apache.org/docs/2.4/upgrading.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Apache HTTP Server"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "mod_authz_core",
+          "url": "https://httpd.apache.org/docs/2.4/mod/mod_authz_core.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Apache HTTP Server"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Module ngx_http_autoindex_module",
+          "url": "https://nginx.org/en/docs/http/ngx_http_autoindex_module.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "nginx.org"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Error 403",
+          "url": "https://developers.cloudflare.com/support/troubleshooting/http-status-codes/4xx-client-error/error-403/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Cloudflare Docs"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "403 Forbidden",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MDN Web Docs"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.com/assets/img/og-guide-403-forbidden-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd>/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch between rupees and dollars">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">403 Forbidden</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>How to fix a 403 Forbidden error</h1>
+    <p class="sec-lede">A 403 Forbidden is the server telling you it understood the request and is refusing it on purpose. This guide shows how to find which rule, permission or filter is responsible and how to fix it.</p>
+    <p class="short-answer"><strong>Short answer:</strong> A 403 Forbidden means the server understood the request but refuses to serve it. On your own site the usual causes are wrong file or folder permissions, a missing index file with directory listing off, a deny rule in .htaccess, an IP block, a WAF or Cloudflare rule, hotlink protection, a wrong document root or SELinux labels. The error log names the cause.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-16">16 November 2026</time> <span>·</span> 8 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>What a 403 Forbidden error means</h2>
+<p>A 403 Forbidden means the server received and understood the request but will not serve it. RFC 9110 defines it in those terms and adds that, if the request carried credentials, the server considers them insufficient. The block comes from a rule, permission or filter on the server or in front of it.</p>
+<p>It is easy to confuse with two neighbouring codes:</p>
+<div class="prose-table"><table><thead><tr><th>Code</th><th>What the server is saying</th><th>Typical fix</th></tr></thead><tbody>
+<tr><td><code>401 Unauthorized</code></td><td>You have not authenticated, or your credentials are invalid. The response must include a <code>WWW-Authenticate</code> header saying how to log in.</td><td>Supply valid credentials</td></tr>
+<tr><td><code>403 Forbidden</code></td><td>I know what you want and I refuse to serve it.</td><td>Change the permission, rule or filter that blocks it</td></tr>
+<tr><td><code>404 Not Found</code></td><td>Nothing exists at this URL, or the server prefers not to say.</td><td>Fix the path or the link</td></tr>
+</tbody></table></div>
+<p>RFC 9110 also allows a server to answer 404 instead of 403 when it wants to hide that a forbidden resource exists, so a 404 on a private area can be a disguised 403.</p>
+
+<h2>Quick-fix checklist for site owners</h2>
+<ol>
+<li>Check who sent the 403: <code>curl -I https://example.com/page</code>. The <code>server: cloudflare</code> header appears on every proxied response, so judge by the error page: Cloudflare branding means Cloudflare blocked it, no branding means your origin did.</li>
+<li>Read the web server error log at the time of the request: <code>sudo tail -n 50 /var/log/apache2/error.log</code> (Ubuntu and Debian), <code>/var/log/httpd/error_log</code> (AlmaLinux and Rocky) or <code>/var/log/nginx/error.log</code>.</li>
+<li>If the URL ends in a slash, confirm the folder has an index file such as <code>index.php</code> or <code>index.html</code>.</li>
+<li>Check permissions: folders <code>755</code>, files <code>644</code>, owned by the right user.</li>
+<li>Rename <code>.htaccess</code> to <code>.htaccess.bak</code> for a minute. If the page loads, the problem is a rule in that file. Rename it back straight away, because it usually holds your rewrite and redirect rules.</li>
+<li>Undo the last change: a security plugin, a new firewall rule, a migration or a moved document root.</li>
+</ol>
+
+<h2>Reading the error log</h2>
+<p>Apache 2.4 tags messages with an AH code. These are the ones that go with a 403:</p>
+<div class="prose-table"><table><thead><tr><th>Log message (shortened)</th><th>Cause</th></tr></thead><tbody>
+<tr><td><code>AH01630: client denied by server configuration: /var/www/...</code></td><td>A <code>Require</code> rule denies the request</td></tr>
+<tr><td><code>AH01797: client denied by server configuration</code></td><td>Old-style <code>Order</code>/<code>Deny</code> rules from <code>mod_access_compat</code></td></tr>
+<tr><td><code>AH01276: Cannot serve directory /var/www/html/: No matching DirectoryIndex (index.html,index.php) found, and server-generated directory index forbidden by Options directive</code></td><td>No index file and directory listing is off</td></tr>
+<tr><td><code>AH00035: access to /page denied (filesystem path '...') because search permissions are missing on a component of the path</code></td><td>A parent folder lacks execute permission</td></tr>
+<tr><td><code>Symbolic link not allowed or link target not accessible</code></td><td>A symlink is not allowed by <code>Options</code>, or its target is unreadable</td></tr>
+<tr><td><code>ModSecurity: Access denied with code 403</code></td><td>A ModSecurity WAF rule matched</td></tr>
+</tbody></table></div>
+<p>On Nginx, a missing index file with listing off logs <code>directory index of "/var/www/html/" is forbidden</code>, and a permission problem logs <code>open() "..." failed (13: Permission denied)</code>.</p>
+
+<h2>Cause 1: file and folder permissions or ownership</h2>
+<p>The web server user (<code>www-data</code> on Ubuntu and Debian, <code>apache</code> or <code>nginx</code> on AlmaLinux) must be able to read each file and pass through every folder above it. One folder at <code>700</code> anywhere in the path is enough to block the whole site. Show the permissions of every component of the path:</p>
+<pre><code>namei -l /var/www/example.com/public/index.php</code></pre>
+<p>Then reset to the usual values and fix ownership:</p>
+<pre><code>sudo find /var/www/example.com -type d -exec chmod 755 {} \;
+sudo find /var/www/example.com -type f -exec chmod 644 {} \;
+sudo chown -R deploy:www-data /var/www/example.com</code></pre>
+<p>These commands are recursive, so run them on one site's folder only, never on <code>/var/www</code> or <code>/</code>. Replace <code>deploy</code> with the user who uploads your files, and <code>www-data</code> with <code>apache</code> or <code>nginx</code> on AlmaLinux and Rocky. Do not use <code>777</code>; it makes files writable by every process on the server.</p>
+
+<h2>Cause 2: no index file and directory listing disabled</h2>
+<p>When a URL ends in a slash, the server looks for the files named in <code>DirectoryIndex</code> (Apache) or <code>index</code> (Nginx). If none exists and directory listing is off, the answer is 403. Listing is off in Apache when <code>Options -Indexes</code> is set, and in Nginx <code>autoindex</code> defaults to <code>off</code>.</p>
+<p>The right fix is almost always to upload the missing <code>index.php</code> or <code>index.html</code>, or to correct the index list:</p>
+<pre><code># Apache
+DirectoryIndex index.php index.html
+
+# Nginx
+index index.php index.html;</code></pre>
+<p>Turn listing on (<code>Options +Indexes</code> or <code>autoindex on;</code>) only for a folder you deliberately want to publish as a file list, since it exposes every file in it.</p>
+
+<h2>Cause 3: deny rules in .htaccess or the server config</h2>
+<p>Apache 2.4 uses <code>Require</code>. A leftover <code>Require all denied</code>, or an old <code>Deny from all</code>, in <code>.htaccess</code> or a <code>&lt;Directory&gt;</code> block blocks everyone. Allow access explicitly:</p>
+<pre><code>&lt;Directory "/var/www/example.com/public"&gt;
+    Require all granted
+&lt;/Directory&gt;</code></pre>
+<p>Apache's upgrade notes advise against mixing old <code>Order</code>/<code>Allow</code>/<code>Deny</code> lines with <code>Require</code> in the same scope, because the results are hard to predict. Convert them all to <code>Require</code>. Test and reload with <code>sudo apachectl configtest &amp;&amp; sudo systemctl reload apache2</code> (<code>httpd</code> on AlmaLinux). In Nginx, look for <code>deny all;</code> in the matching <code>location</code>.</p>
+
+<h2>Cause 4: IP blocks</h2>
+<p>A rule such as <code>Require not ip 203.0.113.0/24</code> inside <code>&lt;RequireAll&gt;</code>, an Nginx <code>deny</code> line or a security plugin's block list will forbid matching visitors. If your site sits behind Cloudflare, requests reach your server from Cloudflare addresses, so blocking a Cloudflare range at the origin produces a 403 for many unrelated visitors. Allow the published Cloudflare ranges and restore the real visitor IP with Apache <code>mod_remoteip</code> or the Nginx <code>ngx_http_realip_module</code> before writing IP rules.</p>
+
+<h2>Cause 5: ModSecurity or another WAF rule</h2>
+<p>A web application firewall returns 403 when a request looks like an attack, which can catch harmless form posts, admin actions or API calls. Find the rule ID in the error log or the ModSecurity audit log, then exclude that one rule for that one URL rather than turning the WAF off. On shared hosting you usually cannot edit WAF rules; send your host the URL, the time and your IP address.</p>
+
+<h2>Cause 6: Cloudflare 403 vs origin 403</h2>
+<p>Cloudflare's documentation draws the line on the error page itself. A 403 page without Cloudflare branding came from your origin server, so work through the causes on this page. A Cloudflare-branded 403 comes from Cloudflare's own features, such as WAF custom or managed rules, the security level, DDoS protection or Browser Integrity Check. Look up the request in Security Events (Analytics, then the Events tab, in the Cloudflare dashboard) to see which rule matched, then adjust or skip that rule.</p>
+
+<h2>Cause 7: hotlink protection</h2>
+<p>Hotlink protection refuses image or file requests whose <code>Referer</code> header names another site. A typical Apache rule ends in <code>RewriteRule \.(jpe?g|png|gif|webp)$ - [F]</code>, where the <code>[F]</code> flag returns 403. If your own pages, a CDN subdomain or a new domain lose their images, add those hosts to the allowed list, and allow an empty <code>Referer</code> so direct visits and some apps still work.</p>
+
+<h2>Cause 8: wrong document root</h2>
+<p>If the <code>DocumentRoot</code> (Apache) or <code>root</code> (Nginx) points at an empty folder, a folder outside the allowed <code>&lt;Directory&gt;</code> blocks, or the project root instead of its <code>public</code> folder, you get a 403 even though the files are on disk. On Apache, <code>sudo apachectl -S</code> shows which virtual host file answers for your domain; check the <code>DocumentRoot</code> line in that file. On Nginx, run <code>sudo nginx -T | grep -E "server_name|root"</code>.</p>
+
+<h2>Cause 9: SELinux on AlmaLinux and Rocky</h2>
+<p>With SELinux enforcing, the web server may only read files labelled for web content. Files moved (rather than copied) from a home folder, or a site placed in a custom path such as <code>/data/www</code>, keep the wrong label (the default policy already labels <code>/var/www</code> and <code>/srv/www</code> for web content), so permissions look correct but the server is still refused. Confirm and fix the label:</p>
+<pre><code>ls -Z /data/www/example.com
+sudo ausearch -m avc -ts recent
+sudo semanage fcontext -a -t httpd_sys_content_t "/data/www(/.*)?"
+sudo restorecon -Rv /data/www</code></pre>
+<p>If <code>semanage</code> is missing, install it with <code>sudo dnf install policycoreutils-python-utils</code>. Folders the site must write to, such as an uploads folder, need <code>httpd_sys_rw_content_t</code> instead. Do not disable SELinux; relabelling is the narrow fix.</p>
+
+<h2>Visitor side vs site owner side</h2>
+<p>As a visitor, check the address, sign in if the page needs an account and turn off any VPN. If a Cloudflare page shows a Ray ID, send it to the site owner.</p>
+<p>As the owner, start with the log line and the error page branding; together they tell you which of the causes above you have. After <a href="guide-migrate-website-to-new-host.html">moving to a new host</a>, check the document root, ownership and <code>.htaccess</code> first. If you see a redirect loop instead, read the <a href="guide-err-too-many-redirects.html">ERR_TOO_MANY_REDIRECTS guide</a>.</p>
+
+<h2>Fixing a 403 on Bigdomainhost</h2>
+<p>On <a href="cpanel-hosting.html">Web &amp; cPanel hosting</a> and <a href="wordpress-hosting.html">WordPress hosting</a>, sites run on LiteSpeed in Mumbai, which reads Apache-style <code>.htaccess</code> rules, so the index file, permission and <code>.htaccess</code> checks above apply. Use the cPanel file manager to check them. These servers also run Imunify360 with a web application firewall; if you think it has blocked a legitimate request, call or WhatsApp +91 75994 50220 or email support@bigdomainhost.com with the URL, the time and your IP address.</p>
+<p>On a <a href="vps-hosting.html">Bigdomainhost KVM VPS</a> you have full root access, so every command on this page works on the Ubuntu, Debian and AlmaLinux images, including the SELinux steps on AlmaLinux. The <a href="docs.html">VPS documentation</a> covers the console and firewall rules.</p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-16">16 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>IETF: <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.4" rel="noopener">RFC 9110: HTTP Semantics, section 15.5.4 403 Forbidden</a></li>
+          <li>Apache HTTP Server: <a href="https://httpd.apache.org/docs/2.4/upgrading.html" rel="noopener">Upgrading to 2.4 from 2.2: access control</a></li>
+          <li>Apache HTTP Server: <a href="https://httpd.apache.org/docs/2.4/mod/mod_authz_core.html" rel="noopener">mod_authz_core</a></li>
+          <li>nginx.org: <a href="https://nginx.org/en/docs/http/ngx_http_autoindex_module.html" rel="noopener">Module ngx_http_autoindex_module</a></li>
+          <li>Cloudflare Docs: <a href="https://developers.cloudflare.com/support/troubleshooting/http-status-codes/4xx-client-error/error-403/" rel="noopener">Error 403</a></li>
+          <li>MDN Web Docs: <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403" rel="noopener">403 Forbidden</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-502-bad-gateway.html">502 Bad Gateway: causes and fixes</a></li>
+          <li><a href="guide-err-too-many-redirects.html">ERR_TOO_MANY_REDIRECTS: causes and fixes</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">How to migrate a website to a new host</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="vps-hosting.html">KVM VPS hosting with root access</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>What does 403 Forbidden mean?</summary><p>It means the server received and understood your request but refuses to serve it. The refusal comes from something on the server or in front of it, such as file permissions, an access rule in .htaccess, an IP block, a web application firewall or a Cloudflare rule. Repeating the same request usually gets the same answer until that rule or setting changes.</p></details>
+      <details><summary>What is the difference between 401 and 403?</summary><p>A 401 Unauthorized means you have not authenticated or your credentials are invalid, and the server sends a WWW-Authenticate header saying how to log in. A 403 Forbidden means the server will not serve the resource; if you did send credentials, it considers them insufficient, so logging in again with the same account will not help.</p></details>
+      <details><summary>How do I fix 403 Forbidden on my website?</summary><p>Read the web server error log first. Then check that every folder is 755 and every file 644 with the right owner, that the folder has an index file, and that .htaccess has no Require all denied or Deny from all rule. If the error page carries Cloudflare branding, check the Security Events view in Cloudflare instead.</p></details>
+      <details><summary>Why do I get 403 Forbidden on a folder with no index file?</summary><p>When a URL ends in a slash, the server looks for an index file such as index.php or index.html. If none exists and directory listing is disabled with Options -Indexes on Apache or autoindex off on Nginx, it returns 403. Upload the index file, or correct the DirectoryIndex or index directive.</p></details>
+      <details><summary>Is a 403 Forbidden error my fault as a visitor?</summary><p>Sometimes. Check the address, sign in if the page needs an account, and turn off any VPN or proxy, because shared VPN addresses are often blocked. If the error remains while other people can open the page, the site is blocking your IP or network, and only the site owner can change that.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Fastest reply, 24×7</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20" /></svg>X</a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=524b94ba"></script>
+</body>
+</html>

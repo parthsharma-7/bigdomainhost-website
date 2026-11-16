@@ -9221,6 +9221,1388 @@ No. That message means the TCP connection succeeded and the SSH handshake comple
 
 ---
 
+# 403 Forbidden error: what it means and how to fix it
+
+Source: https://bigdomainhost.com/guide-403-forbidden.html
+
+How to fix a 403 Forbidden error
+
+A 403 Forbidden is the server telling you it understood the request and is refusing it on purpose. This guide shows how to find which rule, permission or filter is responsible and how to fix it.
+
+Short answer: A 403 Forbidden means the server understood the request but refuses to serve it. On your own site the usual causes are wrong file or folder permissions, a missing index file with directory listing off, a deny rule in .htaccess, an IP block, a WAF or Cloudflare rule, hotlink protection, a wrong document root or SELinux labels. The error log names the cause.
+
+## What a 403 Forbidden error means
+
+A 403 Forbidden means the server received and understood the request but will not serve it. RFC 9110 defines it in those terms and adds that, if the request carried credentials, the server considers them insufficient. The block comes from a rule, permission or filter on the server or in front of it.
+
+It is easy to confuse with two neighbouring codes:
+
+Code | What the server is saying | Typical fix
+
+401 Unauthorized | You have not authenticated, or your credentials are invalid. The response must include a WWW-Authenticate header saying how to log in. | Supply valid credentials
+
+403 Forbidden | I know what you want and I refuse to serve it. | Change the permission, rule or filter that blocks it
+
+404 Not Found | Nothing exists at this URL, or the server prefers not to say. | Fix the path or the link
+
+RFC 9110 also allows a server to answer 404 instead of 403 when it wants to hide that a forbidden resource exists, so a 404 on a private area can be a disguised 403.
+
+## Quick-fix checklist for site owners
+
+- Check who sent the 403: curl -I https://example.com/page. The server: cloudflare header appears on every proxied response, so judge by the error page: Cloudflare branding means Cloudflare blocked it, no branding means your origin did.
+
+- Read the web server error log at the time of the request: sudo tail -n 50 /var/log/apache2/error.log (Ubuntu and Debian), /var/log/httpd/error_log (AlmaLinux and Rocky) or /var/log/nginx/error.log.
+
+- If the URL ends in a slash, confirm the folder has an index file such as index.php or index.html.
+
+- Check permissions: folders 755, files 644, owned by the right user.
+
+- Rename .htaccess to .htaccess.bak for a minute. If the page loads, the problem is a rule in that file. Rename it back straight away, because it usually holds your rewrite and redirect rules.
+
+- Undo the last change: a security plugin, a new firewall rule, a migration or a moved document root.
+
+## Reading the error log
+
+Apache 2.4 tags messages with an AH code. These are the ones that go with a 403:
+
+Log message (shortened) | Cause
+
+AH01630: client denied by server configuration: /var/www/... | A Require rule denies the request
+
+AH01797: client denied by server configuration | Old-style Order/Deny rules from mod_access_compat
+
+AH01276: Cannot serve directory /var/www/html/: No matching DirectoryIndex (index.html,index.php) found, and server-generated directory index forbidden by Options directive | No index file and directory listing is off
+
+AH00035: access to /page denied (filesystem path '...') because search permissions are missing on a component of the path | A parent folder lacks execute permission
+
+Symbolic link not allowed or link target not accessible | A symlink is not allowed by Options, or its target is unreadable
+
+ModSecurity: Access denied with code 403 | A ModSecurity WAF rule matched
+
+On Nginx, a missing index file with listing off logs directory index of "/var/www/html/" is forbidden, and a permission problem logs open() "..." failed (13: Permission denied).
+
+## Cause 1: file and folder permissions or ownership
+
+The web server user (www-data on Ubuntu and Debian, apache or nginx on AlmaLinux) must be able to read each file and pass through every folder above it. One folder at 700 anywhere in the path is enough to block the whole site. Show the permissions of every component of the path:
+
+namei -l /var/www/example.com/public/index.php
+
+Then reset to the usual values and fix ownership:
+
+sudo find /var/www/example.com -type d -exec chmod 755 {} \;
+sudo find /var/www/example.com -type f -exec chmod 644 {} \;
+sudo chown -R deploy:www-data /var/www/example.com
+
+These commands are recursive, so run them on one site's folder only, never on /var/www or /. Replace deploy with the user who uploads your files, and www-data with apache or nginx on AlmaLinux and Rocky. Do not use 777; it makes files writable by every process on the server.
+
+## Cause 2: no index file and directory listing disabled
+
+When a URL ends in a slash, the server looks for the files named in DirectoryIndex (Apache) or index (Nginx). If none exists and directory listing is off, the answer is 403. Listing is off in Apache when Options -Indexes is set, and in Nginx autoindex defaults to off.
+
+The right fix is almost always to upload the missing index.php or index.html, or to correct the index list:
+
+# Apache
+DirectoryIndex index.php index.html
+
+# Nginx
+index index.php index.html;
+
+Turn listing on (Options +Indexes or autoindex on;) only for a folder you deliberately want to publish as a file list, since it exposes every file in it.
+
+## Cause 3: deny rules in .htaccess or the server config
+
+Apache 2.4 uses Require. A leftover Require all denied, or an old Deny from all, in .htaccess or a <Directory> block blocks everyone. Allow access explicitly:
+
+    Require all granted
+
+Apache's upgrade notes advise against mixing old Order/Allow/Deny lines with Require in the same scope, because the results are hard to predict. Convert them all to Require. Test and reload with sudo apachectl configtest && sudo systemctl reload apache2 (httpd on AlmaLinux). In Nginx, look for deny all; in the matching location.
+
+## Cause 4: IP blocks
+
+A rule such as Require not ip 203.0.113.0/24 inside <RequireAll>, an Nginx deny line or a security plugin's block list will forbid matching visitors. If your site sits behind Cloudflare, requests reach your server from Cloudflare addresses, so blocking a Cloudflare range at the origin produces a 403 for many unrelated visitors. Allow the published Cloudflare ranges and restore the real visitor IP with Apache mod_remoteip or the Nginx ngx_http_realip_module before writing IP rules.
+
+## Cause 5: ModSecurity or another WAF rule
+
+A web application firewall returns 403 when a request looks like an attack, which can catch harmless form posts, admin actions or API calls. Find the rule ID in the error log or the ModSecurity audit log, then exclude that one rule for that one URL rather than turning the WAF off. On shared hosting you usually cannot edit WAF rules; send your host the URL, the time and your IP address.
+
+## Cause 6: Cloudflare 403 vs origin 403
+
+Cloudflare's documentation draws the line on the error page itself. A 403 page without Cloudflare branding came from your origin server, so work through the causes on this page. A Cloudflare-branded 403 comes from Cloudflare's own features, such as WAF custom or managed rules, the security level, DDoS protection or Browser Integrity Check. Look up the request in Security Events (Analytics, then the Events tab, in the Cloudflare dashboard) to see which rule matched, then adjust or skip that rule.
+
+## Cause 7: hotlink protection
+
+Hotlink protection refuses image or file requests whose Referer header names another site. A typical Apache rule ends in RewriteRule \.(jpe?g|png|gif|webp)$ - [F], where the [F] flag returns 403. If your own pages, a CDN subdomain or a new domain lose their images, add those hosts to the allowed list, and allow an empty Referer so direct visits and some apps still work.
+
+## Cause 8: wrong document root
+
+If the DocumentRoot (Apache) or root (Nginx) points at an empty folder, a folder outside the allowed <Directory> blocks, or the project root instead of its public folder, you get a 403 even though the files are on disk. On Apache, sudo apachectl -S shows which virtual host file answers for your domain; check the DocumentRoot line in that file. On Nginx, run sudo nginx -T | grep -E "server_name|root".
+
+## Cause 9: SELinux on AlmaLinux and Rocky
+
+With SELinux enforcing, the web server may only read files labelled for web content. Files moved (rather than copied) from a home folder, or a site placed in a custom path such as /data/www, keep the wrong label (the default policy already labels /var/www and /srv/www for web content), so permissions look correct but the server is still refused. Confirm and fix the label:
+
+ls -Z /data/www/example.com
+sudo ausearch -m avc -ts recent
+sudo semanage fcontext -a -t httpd_sys_content_t "/data/www(/.*)?"
+sudo restorecon -Rv /data/www
+
+If semanage is missing, install it with sudo dnf install policycoreutils-python-utils. Folders the site must write to, such as an uploads folder, need httpd_sys_rw_content_t instead. Do not disable SELinux; relabelling is the narrow fix.
+
+## Visitor side vs site owner side
+
+As a visitor, check the address, sign in if the page needs an account and turn off any VPN. If a Cloudflare page shows a Ray ID, send it to the site owner.
+
+As the owner, start with the log line and the error page branding; together they tell you which of the causes above you have. After moving to a new host, check the document root, ownership and .htaccess first. If you see a redirect loop instead, read the ERR_TOO_MANY_REDIRECTS guide.
+
+## Fixing a 403 on Bigdomainhost
+
+On Web & cPanel hosting and WordPress hosting, sites run on LiteSpeed in Mumbai, which reads Apache-style .htaccess rules, so the index file, permission and .htaccess checks above apply. Use the cPanel file manager to check them. These servers also run Imunify360 with a web application firewall; if you think it has blocked a legitimate request, call or WhatsApp +91 75994 50220 or email support@bigdomainhost.com with the URL, the time and your IP address.
+
+On a Bigdomainhost KVM VPS you have full root access, so every command on this page works on the Ubuntu, Debian and AlmaLinux images, including the SELinux steps on AlmaLinux. The VPS documentation covers the console and firewall rules.
+
+## Sources
+- IETF: RFC 9110: HTTP Semantics, section 15.5.4 403 Forbidden (https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.4)
+- Apache HTTP Server: Upgrading to 2.4 from 2.2: access control (https://httpd.apache.org/docs/2.4/upgrading.html)
+- Apache HTTP Server: mod_authz_core (https://httpd.apache.org/docs/2.4/mod/mod_authz_core.html)
+- nginx.org: Module ngx_http_autoindex_module (https://nginx.org/en/docs/http/ngx_http_autoindex_module.html)
+- Cloudflare Docs: Error 403 (https://developers.cloudflare.com/support/troubleshooting/http-status-codes/4xx-client-error/error-403/)
+- MDN Web Docs: 403 Forbidden (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403)
+
+## Frequently asked questions
+
+What does 403 Forbidden mean?
+It means the server received and understood your request but refuses to serve it. The refusal comes from something on the server or in front of it, such as file permissions, an access rule in .htaccess, an IP block, a web application firewall or a Cloudflare rule. Repeating the same request usually gets the same answer until that rule or setting changes.
+
+What is the difference between 401 and 403?
+A 401 Unauthorized means you have not authenticated or your credentials are invalid, and the server sends a WWW-Authenticate header saying how to log in. A 403 Forbidden means the server will not serve the resource; if you did send credentials, it considers them insufficient, so logging in again with the same account will not help.
+
+How do I fix 403 Forbidden on my website?
+Read the web server error log first. Then check that every folder is 755 and every file 644 with the right owner, that the folder has an index file, and that .htaccess has no Require all denied or Deny from all rule. If the error page carries Cloudflare branding, check the Security Events view in Cloudflare instead.
+
+Why do I get 403 Forbidden on a folder with no index file?
+When a URL ends in a slash, the server looks for an index file such as index.php or index.html. If none exists and directory listing is disabled with Options -Indexes on Apache or autoindex off on Nginx, it returns 403. Upload the index file, or correct the DirectoryIndex or index directive.
+
+Is a 403 Forbidden error my fault as a visitor?
+Sometimes. Check the address, sign in if the page needs an account, and turn off any VPN or proxy, because shared VPN addresses are often blocked. If the error remains while other people can open the page, the site is blocking your IP or network, and only the site owner can change that.
+
+---
+
+# 500 Internal Server Error: causes and how to fix it
+
+Source: https://bigdomainhost.com/guide-500-internal-server-error.html
+
+How to fix a 500 Internal Server Error
+
+A 500 Internal Server Error tells you the server failed but not why. This guide shows where to find the real message in the error log and how to fix the six causes behind most 500s.
+
+Short answer: A 500 Internal Server Error is the generic code a server returns when an unexpected condition stops it completing a request. The browser page never shows the cause; the server error log does. The usual culprits are a broken .htaccess line, a PHP fatal error or memory limit, 777 permissions or wrong ownership, the wrong PHP version or a missing extension, and failing CGI scripts.
+
+## What a 500 Internal Server Error means
+
+A 500 Internal Server Error means the server hit an unexpected condition that stopped it from completing the request. RFC 9110 defines it that way, and it is the generic catch-all for server-side failures: the server knows something went wrong but has no more specific 5xx code to send. The browser page tells you almost nothing. The real cause is written to a log on the server.
+
+Each common cause leaves a different message in the error log, so read the log before you change anything.
+
+## Quick-fix checklist for site owners
+
+- Note the exact time and URL of the error, then reload once. A 500 that clears straight away was often a deploy or restart in progress.
+
+- Read the error log for that time. In cPanel, open Metrics and then Errors. On a VPS, run sudo tail -n 50 on the Apache, Nginx or PHP-FPM log listed below.
+
+- Undo your last change: a plugin or theme update, an edit to .htaccess, a PHP version switch or a code deploy.
+
+- Rename .htaccess to .htaccess.bak and test again. If the site loads, the problem is in that file.
+
+- Check permissions: files 644, folders 755, and nothing set to 777.
+
+- Check the PHP version selected for the domain matches what your application supports, and that its required extensions are enabled.
+
+## Where to find the real error
+
+Server | Where the log is
+
+cPanel shared hosting (Apache or LiteSpeed) | Metrics > Errors in cPanel shows the latest web server errors for your account; PHP may also write an error_log file in the folder of the script that failed
+
+Apache on Ubuntu or Debian | /var/log/apache2/error.log
+
+Apache on AlmaLinux or Rocky | /var/log/httpd/error_log
+
+Nginx | /var/log/nginx/error.log in the standard Linux packages, set by the error_log directive
+
+PHP-FPM | The error_log setting in the FPM configuration, for example /var/log/php8.3-fpm.log on Ubuntu
+
+Applications | Their own logs, for example storage/logs/laravel.log in Laravel or wp-content/debug.log in WordPress once debug logging is on
+
+To watch errors as they happen while you reload the page:
+
+sudo tail -f /var/log/nginx/error.log /var/log/php8.3-fpm.log
+
+Do not turn on display_errors on a live site to see the message. It shows file paths and sometimes credentials to every visitor. Log the error instead.
+
+## Cause 1: a broken .htaccess directive
+
+Apache and LiteSpeed read .htaccess on every request. The Apache documentation says a directive with a syntax error, or one that is not permitted in .htaccess by the server's AllowOverride setting, produces a 500. The log line names the file and the problem:
+
+/home/user/public_html/.htaccess: Invalid command 'RewriteEngin', perhaps misspelled or defined by a module not included in the server configuration
+/home/user/public_html/.htaccess: Options not allowed here
+
+Fix the line or remove it. A common trigger is pasting rules that need a module the server does not load, such as php_value lines on Apache where PHP runs through PHP-FPM or CGI rather than as an Apache module (LiteSpeed does accept them). Change PHP settings from the hosting panel or a .user.ini file instead. Nginx does not read .htaccess at all, so on Nginx those rules must be rewritten in the server block.
+
+## Cause 2: PHP fatal error or memory exhaustion
+
+When PHP stops on a fatal error before sending any output and display_errors is off, the server returns a 500. Typical log lines:
+
+PHP Fatal error:  Allowed memory size of 134217728 bytes exhausted (tried to allocate 20480 bytes)
+PHP Fatal error:  Uncaught Error: Call to undefined function mysql_connect()
+PHP Fatal error:  Maximum execution time of 30 seconds exceeded
+
+- Memory exhausted. The script needed more than memory_limit (134217728 bytes is 128M). Raise it moderately, for example to 256M, and find out what is using the memory; a loop or an import that loads everything at once is the usual reason.
+
+- Undefined function or class. Code written for an older PHP version, or a missing extension. See cause 4.
+
+- Execution time exceeded. The script ran past max_execution_time. Move long jobs such as imports and backups out of the web request, for example to a cron job.
+
+## Cause 3: wrong file permissions or ownership
+
+On hosting where PHP and CGI scripts run as your own user, the server checks permissions before it runs anything. Apache's suEXEC documentation lists the checks: the script and its directory must not be writable by anyone except the owner, and the owner must match the user the script runs as. A file set to 777, or one owned by root after an upload over SSH, fails those checks and returns a 500.
+
+Set the standard permissions from the site's root folder. These commands are recursive and cannot be undone, so first check with pwd that you are in the site's own folder (for example public_html), never / or your whole home directory:
+
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+chmod 600 wp-config.php   # or 640 if your setup needs group read
+
+The file command removes the execute bit from everything, so set any CGI scripts back to 755 afterwards (see cause 5).
+
+On a VPS you manage yourself, fix ownership too, replacing the user and group with the account that runs PHP. Do not run this on cPanel hosting, where the panel sets ownership for you:
+
+sudo chown -R siteuser:siteuser /home/siteuser/public_html
+
+Never use 777 to make an error go away: any process on the server could then change your files.
+
+## Cause 4: wrong PHP version or a missing extension
+
+A PHP upgrade removes old functions, and an older application may stop with an undefined function error. The reverse also happens: a new plugin needs PHP 8 and the domain still runs 7.4. Errors such as Call to undefined function curl_init() or Class "ZipArchive" not found mean the extension that provides that function is not enabled.
+
+On cPanel hosting, change the PHP version and tick the extension for that domain in the panel. On a VPS, install the package, for example on Ubuntu:
+
+sudo apt install php8.3-curl php8.3-zip php8.3-mbstring php8.3-intl
+sudo systemctl restart php8.3-fpm
+
+Check what is loaded with php -m, remembering that command-line PHP can be a different version from the one serving the site.
+
+## Cause 5: CGI scripts and suEXEC
+
+Perl, Python or shell scripts run through CGI return a 500 if they print anything before the HTTP headers, have Windows line endings, name a wrong interpreter path on the first line, or are not executable. Apache 2.4 typically logs End of script output before headers. Make the script executable with chmod 755, convert line endings with dos2unix script.cgi, and check the first line, for example #!/usr/bin/perl. On suEXEC servers the ownership rules in cause 3 apply as well.
+
+## Cause 6: Nginx configuration and timeouts
+
+Nginx itself returns a 500 for some configuration mistakes. A common one is a rewrite loop, logged as rewrite or internal redirection cycle while internally redirecting, usually from a try_files line whose last fallback leads back to itself. Test changes before reloading:
+
+sudo nginx -t && sudo systemctl reload nginx
+
+If the backend is down or too slow rather than failing, you will usually see a 502 Bad Gateway or 504 Gateway Timeout instead of a 500.
+
+## WordPress checks
+
+In WordPress, a 500 is nearly always a plugin, a theme, memory or .htaccess. Work through these in order:
+
+- Turn on logging in wp-config.php, above the line that says to stop editing: define( 'WP_DEBUG', true );, define( 'WP_DEBUG_LOG', true ); and define( 'WP_DEBUG_DISPLAY', false );. Reload the page and read wp-content/debug.log. The file can be opened by anyone who knows its address, so when you are done set these back to false and delete debug.log.
+
+- Rename wp-content/plugins to plugins-off. If the site returns, log in and open the Plugins screen so WordPress deactivates the missing plugins, rename the folder back, then reactivate plugins one at a time until the error returns.
+
+- Switch to a default theme by renaming the active theme's folder. WordPress falls back to a default theme such as Twenty Twenty-Five only if one is installed in wp-content/themes.
+
+- Regenerate .htaccess by saving Settings > Permalinks once the dashboard loads.
+
+- If the log shows memory exhaustion, raise WP_MEMORY_LIMIT in wp-config.php and the PHP memory_limit.
+
+## Visitor side vs site owner side
+
+As a visitor, nothing on your device causes a 500. Reload after a minute or two, and if it persists, tell the site owner the page address and the time.
+
+As the owner, the log is the starting point every time. If the error began after moving to a new host, compare PHP versions, extensions, file ownership and .htaccess rules between the old and new servers.
+
+## Fixing a 500 error on Bigdomainhost
+
+Web & cPanel hosting and WordPress hosting run on LiteSpeed in Mumbai with cPanel, so the error log is under Metrics > Errors, and PHP 5.6 to 8.4 is selectable per domain with the common extensions available as checkboxes. Every plan includes 30 days of free backups, which helps if you need to roll back a change that broke the site.
+
+On a KVM VPS you have full root access, so the commands above work as written on the Ubuntu, Debian, Rocky and AlmaLinux images, and the out-of-band console in the control panel still gets you in if a change locks you out. The VPS documentation covers access and networking. If you cannot find the cause, call or WhatsApp +91 75994 50220 or email support@bigdomainhost.com with the URL and the time of the error.
+
+## Sources
+- IETF: RFC 9110: HTTP Semantics, section 15.6.1 500 Internal Server Error (https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6.1)
+- Apache HTTP Server: Apache HTTP Server Tutorial: .htaccess files (https://httpd.apache.org/docs/2.4/howto/htaccess.html)
+- Apache HTTP Server: suEXEC Support (https://httpd.apache.org/docs/2.4/suexec.html)
+- nginx.org: Core functionality: error_log (https://nginx.org/en/docs/ngx_core_module.html#error_log)
+- PHP Manual: Description of core php.ini directives (https://www.php.net/manual/en/ini.core.php)
+- WordPress Developer Resources: Debugging in WordPress (https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/)
+
+## Frequently asked questions
+
+What does 500 Internal Server Error mean?
+It means the server ran into an unexpected condition that stopped it from completing the request. It is a generic server-side error, used when no more specific 5xx code fits. The browser page does not say what went wrong; the server's error log records the actual cause, such as a PHP fatal error or a bad .htaccess line.
+
+Is a 500 Internal Server Error my fault as a visitor?
+No. A 500 is caused on the server, not by your browser, device or connection. Reload after a minute or two, and if it keeps happening, let the site owner know the page address and the time. Clearing cookies only helps in the rare case where a broken session cookie triggers the error for you alone.
+
+How do I find the cause of a 500 error in cPanel?
+Open Metrics and then Errors in cPanel to see the latest web server errors for your account, and check for an error_log file in the folder of the script that failed. Match the entries to the time you saw the error. The message usually names the file and line, or the .htaccess directive at fault.
+
+Can file permissions cause a 500 Internal Server Error?
+Yes. Where scripts run as your own user, as with suEXEC, the server refuses to run a file or folder that others can write to, or one owned by a different user. Set folders to 755 and files to 644, fix ownership, and never use 777, which causes the error instead of fixing it.
+
+How do I fix a 500 error in WordPress?
+Turn on WP_DEBUG and WP_DEBUG_LOG with display off in wp-config.php and read wp-content/debug.log. Then rename the plugins folder to rule out plugins, switch to a default theme, regenerate .htaccess from the Permalinks screen, and raise WP_MEMORY_LIMIT if the log shows memory exhaustion. Turn debugging off and delete debug.log afterwards.
+
+---
+
+# ERR_SSL_PROTOCOL_ERROR: causes and how to fix it
+
+Source: https://bigdomainhost.com/guide-err-ssl-protocol-error.html
+
+How to fix ERR_SSL_PROTOCOL_ERROR in Chrome and Edge
+
+ERR_SSL_PROTOCOL_ERROR shows when the browser and the server cannot set up an encrypted connection. This guide shows how to tell whether the fault is on your device or the server, and how to fix each cause.
+
+Short answer: ERR_SSL_PROTOCOL_ERROR means the TLS handshake between the browser and the server failed. On the visitor side, check the system clock, antivirus HTTPS scanning, VPN or proxy and browser version. On the server, the usual causes are port 443 serving plain HTTP, no certificate for the hostname, only TLS 1.0 or 1.1 enabled, or a Cloudflare origin problem. Test with openssl s_client.
+
+## What ERR_SSL_PROTOCOL_ERROR means
+
+ERR_SSL_PROTOCOL_ERROR means Chrome or Edge opened a connection to the site on HTTPS, but the TLS handshake that sets up encryption failed before any page was requested. The browser and the server could not agree on how to talk securely, or the server did not reply in TLS at all. Firefox reports the same family of problems with codes such as SSL_ERROR_RX_RECORD_TOO_LONG or PR_END_OF_FILE_ERROR.
+
+The most common cause is on the server: port 443 answers in plain HTTP, has no certificate for that hostname, or only allows old protocol versions. If only one visitor sees the error and others do not, the cause is usually on that visitor's device.
+
+## Quick-fix checklist
+
+- Open the site in another browser and on mobile data. If it fails everywhere, the problem is on the server.
+
+- As a visitor, check that your device's date, time and time zone are set automatically.
+
+- Turn off any VPN or proxy, and pause HTTPS or web scanning in your antivirus, then retry.
+
+- As the owner, test the handshake from a terminal: openssl s_client -connect example.com:443 -servername example.com.
+
+- Read the web server error log for TLS messages, fix the configuration, test it with sudo nginx -t and reload.
+
+- Confirm a valid certificate is installed for every hostname you serve, including www.
+
+## Visitor side vs site owner side
+
+If the same site works for other people, start on your own device. If no one can open it, the owner has to fix it.
+
+Where | Cause | Quick test
+
+Visitor | Wrong system clock | Set date and time to automatic, retry
+
+Visitor | Antivirus HTTPS scanning | Pause web or HTTPS scanning, retry
+
+Visitor | VPN, proxy or office firewall | Retry on mobile data with the VPN off
+
+Visitor | Outdated browser | Update Chrome, Edge or Firefox
+
+Owner | Plain HTTP on port 443 | openssl s_client shows wrong version number
+
+Owner | No certificate for the hostname | Handshake closes with no certificate shown
+
+Owner | Only TLS 1.0 or 1.1 enabled | SSL Labs test lists the protocols offered
+
+Owner | Cloudflare origin problem | Cloudflare shows error 525
+
+## Visitor causes and fixes
+
+### System clock is wrong
+
+Certificates are valid only between two dates, so a device clock that is months out can break secure connections. Chrome usually shows a clock or certificate date error in this case, but fix the clock first anyway: on Windows go to Settings, Time and language, Date and time, and turn on Set time automatically; on Android and macOS use the automatic date and time setting.
+
+### Antivirus or security software scanning HTTPS
+
+Some antivirus and parental-control products intercept HTTPS to inspect it. If their proxy mishandles a connection, the handshake fails. Google's Chrome help advises making sure firewall or antivirus software is not blocking your connection. Pause the web shield or HTTPS scanning feature, retry, and update the product if that fixes it.
+
+### VPN, proxy or network filtering
+
+A VPN, a system proxy or a filtering firewall on an office or college network can interfere with TLS. Disconnect the VPN, check the proxy setting in your operating system, and try mobile data. If the site loads there, the network is the cause.
+
+### Old browser, extensions and QUIC
+
+Update the browser and restart it. Try an incognito or private window, which turns off most extensions, and clear the cached data for the site. Some guides also suggest turning off the Experimental QUIC protocol in chrome://flags if your Chrome version still offers that flag; treat it as a test, not a permanent setting.
+
+## Site owner causes and fixes
+
+### Port 443 is serving plain HTTP
+
+This is the classic cause. The browser sends a TLS greeting and the server replies with an ordinary HTTP response, which the browser cannot parse as TLS. In Nginx it happens when the server block says listen 443; without the ssl parameter. The nginx.org documentation says the ssl parameter must be enabled on the listening socket and the certificate and key files specified:
+
+server {
+    listen 443 ssl;
+    server_name example.com www.example.com;
+    ssl_certificate     /etc/letsencrypt/live/example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
+}
+
+The old standalone ssl on; directive was removed in Nginx 1.25.1, so use the listen parameter. In Apache the equivalent mistake is a <VirtualHost *:443> block without SSLEngine on and the certificate lines, or a stray Listen 443 with no SSL virtual host behind it.
+
+### No certificate for that hostname
+
+Browsers send the hostname during the handshake through SNI, and the server uses it to pick a certificate. If no HTTPS server block matches, Nginx uses the default server for that address and port. If that server sends a certificate for a different name, Chrome shows ERR_CERT_COMMON_NAME_INVALID instead. If it has no usable certificate, or is set to ssl_reject_handshake on; (Nginx 1.19.4 and later), the handshake is aborted and the visitor sees a protocol error; the Nginx error log usually says no "ssl_certificate" is defined when a certificate is missing. Check that every name you serve, including www and any subdomain, appears in a server_name on a listen 443 ssl block with a certificate that covers it.
+
+### Only TLS 1.0 or 1.1 enabled
+
+Chrome removed TLS 1.0 and 1.1 in version 84, and other current browsers have done the same. A server that offers nothing newer fails the handshake; Chrome may show ERR_SSL_VERSION_OR_CIPHER_MISMATCH for this. Recent Nginx releases default to TLS 1.2 and 1.3, so an old ssl_protocols line copied from a tutorial is the usual culprit. Mozilla's intermediate profile, now maintained by the TLSRef project, uses:
+
+ssl_protocols TLSv1.2 TLSv1.3;
+
+On Apache, set SSLProtocol -all +TLSv1.2 +TLSv1.3. TLS 1.3 needs OpenSSL 1.1.1 or later on the server; after changing either file, test with sudo nginx -t or sudo apachectl configtest before reloading.
+
+### Cloudflare SSL mode or origin certificate
+
+With Cloudflare in front, there are two connections: visitor to Cloudflare, and Cloudflare to your origin. In Full and Full (strict) modes Cloudflare connects to your origin over HTTPS for HTTPS requests, and Full (strict) also requires a certificate from a public authority such as Let's Encrypt or a Cloudflare Origin CA certificate. If the origin handshake fails, Cloudflare shows error 525; its documentation lists a missing certificate, a closed port 443, no SNI support and mismatched cipher suites as causes. Install a proper certificate on the origin rather than dropping to Flexible mode, which leaves the origin leg unencrypted and can cause a redirect loop.
+
+## How to diagnose the handshake
+
+Run these from your own computer or another server, not from the site's server itself:
+
+openssl s_client -connect example.com:443 -servername example.com The </dev/null makes s_client exit after the handshake instead of waiting for input.
+
+- Certificate chain shown and Verify return code: 0 (ok): the handshake works; the problem is likely on the visitor's side.
+
+- wrong version number (some OpenSSL versions say packet length too long) in OpenSSL or curl: port 443 is answering in plain HTTP.
+
+- Connection closes with no peer certificate available: no certificate is configured for that hostname, or the server rejects the handshake.
+
+- Connection refused or a timeout: nothing is listening on 443 or a firewall blocks it, which is a connection refused problem rather than a TLS one.
+
+The -servername option sets the SNI name; OpenSSL 1.1.1 and later send the -connect hostname by default, but setting it explicitly avoids surprises. For a full external report, run the free Qualys SSL Labs Server Test, which lists the protocols, certificate chain and handshake results per client. Tick Do not show the results on the boards if you want the result kept off its public lists.
+
+## Installing a free certificate
+
+On a VPS or dedicated server with Nginx, Certbot gets and installs a Let's Encrypt certificate in one step:
+
+sudo certbot --nginx -d example.com -d www.example.com
+sudo certbot certificates
+sudo certbot renew --dry-run
+
+Certbot stores certificates under /etc/letsencrypt/live/ and its documentation recommends pointing the web server at those files rather than copying them. Most installs set up automatic renewal through a systemd timer or cron job; systemctl list-timers shows it. Port 80 must be reachable for the default HTTP challenge.
+
+On cPanel, open SSL/TLS Status to see each domain's certificate and any AutoSSL errors. AutoSSL cannot issue a certificate for a domain that does not resolve to the server, so fix DNS first.
+
+## Fixing ERR_SSL_PROTOCOL_ERROR on Bigdomainhost
+
+On Web & cPanel hosting and WordPress hosting, Let's Encrypt certificates are issued automatically for every domain and subdomain and renew without any action from you. A certificate cannot be issued until the domain resolves to the server, and a CAA record that omits the issuer blocks it, so after pointing DNS at us, check cPanel, SSL/TLS Status. The SSL documentation covers this.
+
+On a KVM VPS you have root access, so the Nginx, Certbot and OpenSSL steps above work as written on the Ubuntu, Debian and AlmaLinux images. The server firewall denies inbound traffic by default except SSH on port 22, so allow inbound ports 80 and 443 before requesting a certificate. If a change locks you out, the out-of-band console in the panel still gets you in. For help, call +91 75994 50220 during IST hours, WhatsApp the same number any time, or email support@bigdomainhost.com with the hostname and the exact error.
+
+## Sources
+- nginx.org: Configuring HTTPS servers (https://nginx.org/en/docs/http/configuring_https_servers.html)
+- OpenSSL: openssl-s_client manual (https://docs.openssl.org/3.0/man1/openssl-s_client/)
+- EFF Certbot: Certbot User Guide (https://eff-certbot.readthedocs.io/en/stable/using.html)
+- Chrome for Developers: Deprecations and removals in Chrome 84 (https://developer.chrome.com/blog/chrome-84-deps-rems/)
+- Cloudflare Docs: Encryption modes (https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/)
+- Cloudflare Docs: Error 525: SSL handshake failed (https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-525/)
+
+## Frequently asked questions
+
+What does ERR_SSL_PROTOCOL_ERROR mean?
+It means Chrome or Edge reached the server on HTTPS but the TLS handshake that sets up encryption failed, so no page was loaded. Either the server did not reply in TLS, had no usable certificate for that name, offered only outdated protocol versions, or something on your device or network interfered with the connection.
+
+How do I fix ERR_SSL_PROTOCOL_ERROR as a visitor?
+Set your device's date and time to automatic, update the browser, and try a private window. Turn off any VPN or proxy and pause HTTPS scanning in your antivirus, then retry. If the site still fails on mobile data and in other browsers, the problem is on the website's server and only its owner can fix it.
+
+What is SSL_ERROR_RX_RECORD_TOO_LONG in Firefox?
+It is Firefox's usual error when a server answers an HTTPS request with something that is not TLS, most often plain HTTP on port 443. In Nginx this happens when the server block uses listen 443 without the ssl parameter. Add ssl to the listen line, set the certificate and key paths, and reload Nginx.
+
+How do I check whether my server's SSL is working?
+Run openssl s_client -connect example.com:443 -servername example.com from another machine. A certificate chain and verify return code 0 means the handshake works. A wrong version number message means port 443 is serving plain HTTP. For a full report on protocols and the certificate chain, use the Qualys SSL Labs Server Test.
+
+Can Cloudflare cause ERR_SSL_PROTOCOL_ERROR?
+Problems between Cloudflare and your origin usually appear as error 525, SSL handshake failed, in Full or Full (strict) mode. Cloudflare lists a missing origin certificate, port 443 closed, no SNI support and mismatched cipher suites as causes. Install a Let's Encrypt or Cloudflare Origin CA certificate on the origin instead of switching to Flexible.
+
+---
+
+# Error establishing a database connection: WordPress fix
+
+Source: https://bigdomainhost.com/guide-error-establishing-database-connection.html
+
+How to fix “Error establishing a database connection” in WordPress
+
+This WordPress error means PHP could not connect to the site's MySQL or MariaDB database. This guide shows how to test the credentials, read the error code and fix each of the six usual causes.
+
+Short answer: WordPress shows “Error establishing a database connection” when it cannot log in to its MySQL or MariaDB database. The usual causes are wrong DB_NAME, DB_USER, DB_PASSWORD or DB_HOST values in wp-config.php, a stopped or out-of-memory database server, a user without privileges, a connection limit, or the wrong host after a migration. Test the credentials with a small PHP file to find which.
+
+## What "Error establishing a database connection" means
+
+WordPress shows "Error establishing a database connection" when PHP cannot open a working connection to the MySQL or MariaDB database named in wp-config.php. Every page needs the database, so the whole site, wp-admin included, shows the same short message.
+
+Every cause looks the same to visitors. WordPress shows the underlying MySQL error only when WP_DEBUG is true and errors are displayed, so your job is to find which of these you have:
+
+- Wrong credentials in DB_NAME, DB_USER, DB_PASSWORD or DB_HOST.
+
+- The database server is down, often killed for lack of memory.
+
+- The user exists but has no privileges on that database.
+
+- Too many connections, either server-wide or for your account.
+
+- The wrong host after a migration: localhost, 127.0.0.1 and a socket path are not interchangeable.
+
+- Corrupted tables, which usually break wp-admin or single pages rather than the whole connection.
+
+## Quick-fix checklist
+
+- Open wp-config.php and copy the four values: DB_NAME, DB_USER, DB_PASSWORD, DB_HOST. Look for stray spaces and smart quotes.
+
+- Test those exact values outside WordPress with the small PHP file or the mysql command below. The error code tells you which cause you have.
+
+- If you have root, check the database service: systemctl status mariadb or systemctl status mysql.
+
+- If the server stopped, look for out-of-memory kills: sudo dmesg -T | grep -i -E "killed process|out of memory".
+
+- On cPanel, open MySQL Databases, check the user is listed under Privileged Users for the database, and reset its password if unsure.
+
+- Only if the connection works but tables are damaged, use the WordPress repair page, then remove the setting that enables it.
+
+## Test the credentials with a small PHP file
+
+This separates a WordPress problem from a database problem. Create a file with a hard-to-guess name, such as dbtest-7f3k.php, in the same folder as wp-config.php, paste in your four values (use your DB_HOST value in place of localhost if it differs) and open it in the browser:
+
+server_info;
+} catch (mysqli_sql_exception $e) {
+    echo 'Failed (' . $e->getCode() . '): ' . $e->getMessage();
+}
+
+Since PHP 8.1, mysqli throws a mysqli_sql_exception on failure by default; the mysqli_report() line makes older PHP versions behave the same way. Delete the file as soon as you have the result. It holds your database password in plain text.
+
+What the code means:
+
+Code | Message (shortened) | Likely cause
+
+1045 | Access denied for user ... (using password: YES) | Wrong username or password, or the user is defined for a different host
+
+1044 | Access denied for user ... to database ... | Login works, but the user has no privileges on that database
+
+1049 | Unknown database | Wrong DB_NAME, often a missing cPanel prefix
+
+2002 | No such file or directory / Connection refused | From PHP: server stopped, wrong socket path, or nothing listening on that IP and port
+
+2002 / 2003 | Can't connect to local server through socket / Can't connect to server on '127.0.0.1' | The same failures as reported by the mysql command-line client
+
+1040 / 1203 / 1226 | Too many connections / max_user_connections | Server-wide or per-user connection limit reached
+
+If the test connects but WordPress still fails, the values in wp-config.php differ from what you typed, or a duplicate define() earlier in the file is the one in effect (PHP keeps the first definition of a constant).
+
+## Check from the command line
+
+With SSH access, the mysql client (mariadb on newer MariaDB) gives the same answer faster:
+
+mysql -u DB_USER -p -h localhost DB_NAME -e "SELECT 1;"
+mysql -u DB_USER -p -h localhost -e "SHOW GRANTS FOR CURRENT_USER();"
+
+The second command lists what the user is allowed to do. You want a line granting privileges on `DB_NAME`.*, not only USAGE, which means no rights at all. On cPanel the underscore appears escaped, as `cpuser\_wpdb`.*.
+
+## Cause 1: wrong values in wp-config.php
+
+The four settings must match an existing database user exactly:
+
+define( 'DB_NAME', 'cpuser_wpdb' );
+define( 'DB_USER', 'cpuser_wpuser' );
+define( 'DB_PASSWORD', 'your-password' );
+define( 'DB_HOST', 'localhost' );
+
+On cPanel, database prefixing adds your account username and an underscore to every database and user name, so wpdb becomes cpuser_wpdb. Leaving the prefix off gives error 1049 or 1045. Inside the single quotes, a password containing ' must be written as \' and a backslash as \\, or WordPress reads a different password or the line breaks.
+
+## Cause 2: wrong host after a migration
+
+DB_HOST defaults to localhost, which is right on most servers. But the hosts mean different things. On Unix, MySQL and MariaDB clients treat localhost as "use the Unix socket file", while 127.0.0.1 forces a TCP connection, to port 3306 unless you give another. A site moved from a server where the socket was in the default place to one where it is not, or where MySQL listens only on TCP, can fail on one form and work with the other.
+
+WordPress accepts a port or socket after a colon:
+
+define( 'DB_HOST', '127.0.0.1:3307' );
+define( 'DB_HOST', 'localhost:/run/mysqld/mysqld.sock' );
+
+Find the real socket path with SELECT @@socket; and the port with SELECT @@port; from a working mysql session. Database users are also tied to a host: 'wpuser'@'localhost' is a different account from 'wpuser'@'127.0.0.1', so switching DB_HOST can turn a working login into error 1045. Our website migration guide covers the other steps to check after a move.
+
+## Cause 3: the database server is down or out of memory
+
+On a VPS or dedicated server, check the service first. MariaDB's unit is mariadb; MySQL on Ubuntu and Debian uses mysql, and on AlmaLinux mysqld:
+
+sudo systemctl status mariadb
+sudo journalctl -u mariadb -n 50 --no-pager
+sudo systemctl start mariadb
+
+If it is stopped, find out why before restarting it again and again. The journal shows startup errors such as a bad option in my.cnf or a full disk (df -h). Once it is up, SELECT @@log_error; shows where the server writes its own error log.
+
+The most common reason a database stops by itself on a small server is the kernel's out-of-memory killer, which usually picks the process using the most memory. If dmesg shows mysqld or mariadbd was killed, lower innodb_buffer_pool_size, reduce PHP worker counts, add swap or move to a bigger plan. Our guide on how much RAM a VPS needs helps with sizing.
+
+## Cause 4: the user lacks privileges
+
+A user that can log in but gets error 1044 has not been added to the database. In cPanel, open MySQL Databases, go to Add User To Database, choose the user and database, click Add, tick ALL PRIVILEGES and click Make Changes. On your own server, as the database root user (here the database is wordpress and the user wpuser; the host part must match how WordPress connects):
+
+GRANT ALL PRIVILEGES ON `wordpress`.* TO 'wpuser'@'localhost';
+
+To reset a forgotten password in cPanel, find the user under Current Users, choose Change Password, then put the same new password in wp-config.php. On your own server, use ALTER USER 'wpuser'@'localhost' IDENTIFIED BY 'new-password'; and update wp-config.php to match.
+
+## Cause 5: too many connections
+
+MySQL and MariaDB refuse new clients with Too many connections once max_connections is reached. On shared hosting a per-user limit usually applies first. Raising the limit is rarely the real fix: connections pile up because queries are slow, a plugin opens extra connections, or bots flood uncached pages. Check what is running with SHOW FULL PROCESSLIST;, then fix slow queries, enable page caching and block abusive crawlers.
+
+## Cause 6: corrupted tables
+
+A crashed table more often breaks part of the site than the connection itself, but it can stop WordPress loading, sometimes with the message "One or more database tables are unavailable". Back up the database first (for example with mysqldump or phpMyAdmin's Export), then add this line to wp-config.php above the "stop editing" comment:
+
+define( 'WP_ALLOW_REPAIR', true );
+
+Open https://yoursite/wp-admin/maint/repair.php and run the repair. The page works without logging in, so remove the line as soon as you are done. cPanel's Check Database and Repair Database tools, or mariadb-check -u DB_USER -p --auto-repair DB_NAME (mysqlcheck on MySQL), do the same job. Note that REPAIR TABLE, which all of these use, works on MyISAM, Aria, ARCHIVE and CSV tables, not InnoDB, the default engine for WordPress tables today, so a damaged InnoDB table usually means restoring from a backup.
+
+## Fixing this on Bigdomainhost
+
+On Web & cPanel hosting and WordPress hosting, databases are MySQL or MariaDB, managed in cPanel and phpMyAdmin, and DB_HOST stays localhost. Remote database access is off by default and is enabled per IP. Web & cPanel plans allow 25 concurrent MySQL connections, so a "too many connections" error there usually points to slow queries or uncached traffic. Daily backups let you restore a database yourself from the panel if tables are beyond repair.
+
+On a KVM VPS you have root access, so every systemctl, journalctl and mysql command above works as written, and the out-of-band console in the panel gets you in even if SSH is down. Take a snapshot before repairing tables; the snapshots and backups docs explain how. If you are stuck, call +91 75994 50220 during IST hours, WhatsApp the same number any time, or email support@bigdomainhost.com with your domain and the error code from the test file.
+
+## Sources
+- WordPress Developer Resources: Common WordPress errors: Error establishing database connection (https://developer.wordpress.org/advanced-administration/wordpress/common-errors/)
+- WordPress Developer Resources: wp-config.php: database settings, DB_HOST and WP_ALLOW_REPAIR (https://developer.wordpress.org/apis/wp-config-php/)
+- PHP Manual: mysqli_driver::$report_mode (https://www.php.net/manual/en/mysqli-driver.report-mode.php)
+- cPanel Docs: MySQL Databases (https://docs.cpanel.net/cpanel/databases/mysql-databases/)
+- MySQL Reference Manual: Connecting to the server: localhost, socket and TCP (https://dev.mysql.com/doc/refman/8.4/en/connecting.html)
+- MySQL Reference Manual: Troubleshooting problems connecting to MySQL (https://dev.mysql.com/doc/refman/8.4/en/problems-connecting.html)
+- MySQL Reference Manual: Too many connections (https://dev.mysql.com/doc/refman/8.4/en/too-many-connections.html)
+- MySQL Reference Manual: REPAIR TABLE: supported storage engines (https://dev.mysql.com/doc/refman/8.4/en/repair-table.html)
+
+## Frequently asked questions
+
+What does “Error establishing a database connection” mean?
+It means WordPress could not connect to the MySQL or MariaDB database listed in wp-config.php. Either the database name, username, password or host is wrong, the user lacks rights on the database, the database server is stopped or overloaded, or the connection limit has been reached. Your files and content are usually still intact.
+
+Is this error my fault as a visitor?
+No. The website cannot reach its own database, which is a problem on the server side. Clearing your browser cache, switching browser or changing network will not fix it. Try again later, and if the site matters to you, let the owner know the time you saw the error.
+
+Should DB_HOST be localhost or 127.0.0.1?
+Use whatever your host specifies; on most servers, including cPanel hosting, it is localhost. On Linux, localhost makes the client use the Unix socket file, while 127.0.0.1 forces a TCP connection. If one fails after a migration, try the other, or add the correct port or socket path after a colon.
+
+Is it safe to leave WP_ALLOW_REPAIR on?
+No. The repair page at /wp-admin/maint/repair.php can be opened by anyone without logging in while the setting is active, and WordPress documentation says to disable it once the issue is solved. Back up the database, run the repair, then delete the define line from wp-config.php straight away.
+
+How do I reset the WordPress database password in cPanel?
+Open MySQL Databases in cPanel, find the user under Current Users and choose Change Password. Set a new password, then update DB_PASSWORD in wp-config.php to match exactly. While there, check the user is listed under Privileged Users for the right database, and add it with ALL PRIVILEGES if it is not.
+
+---
+
+# NET::ERR_CERT_DATE_INVALID: causes and how to fix it
+
+Source: https://bigdomainhost.com/guide-net-err-cert-date-invalid.html
+
+How to fix NET::ERR_CERT_DATE_INVALID in Chrome
+
+NET::ERR_CERT_DATE_INVALID appears when a site's certificate dates do not match your device's clock. This guide shows how to tell an expired certificate from a wrong clock, and how to fix each.
+
+Short answer: NET::ERR_CERT_DATE_INVALID means the site's SSL certificate is outside its validity dates as your device sees them: either it has expired or your device clock is wrong. If many HTTPS sites fail, set your date and time automatically. If one site fails on every device, the owner must renew the certificate, for example with certbot renew, and reload the web server.
+
+## What NET::ERR_CERT_DATE_INVALID means
+
+Chrome shows NET::ERR_CERT_DATE_INVALID under "Your connection is not private" when the site's SSL certificate is not valid for the date your device thinks it is. Almost always one of two things causes that: the certificate really has expired (or is not valid yet), or your device clock is wrong. Chrome's own help says an inaccurate date or time on your device can trigger it and tells you to correct the clock.
+
+The fix depends on which one you have, so check that first. If many HTTPS sites fail on one device, suspect your clock. If one site fails on every device, the certificate has expired and only the site owner can fix it.
+
+## Quick-fix checklist
+
+- Look at your device's date, time and time zone. If any is wrong, turn on automatic date and time and reload the page.
+
+- Open the same site on another device or on mobile data. If it fails everywhere, the certificate is the problem, not your device.
+
+- Click Not secure in the address bar, open the certificate details and read the validity dates (issued on and expires on).
+
+- If you own the site, check the live certificate from a terminal: echo | openssl s_client -connect example.com:443 -servername example.com 2>/dev/null | openssl x509 -noout -dates
+
+- Owners on a VPS: run sudo certbot renew --dry-run, then reload the web server. Owners on cPanel: check SSL/TLS Status for AutoSSL errors.
+
+## How to tell an expired certificate from a wrong clock
+
+Every certificate carries two dates, notBefore and notAfter. Your browser compares them with the device clock. Compare them yourself:
+
+What you see | Likely cause | Who fixes it
+
+Chrome says "Your clock is behind" or "Your clock is ahead" | Device date or time is wrong | Visitor
+
+Many unrelated HTTPS sites fail on one device | Device clock, an outdated root certificate store, or antivirus or proxy software that scans HTTPS | Visitor
+
+One site fails on every device and network | The site's certificate has expired | Site owner
+
+Expires-on date is in the past and your clock is right | Expired certificate | Site owner
+
+Issued-on date is later than your device's date | Device clock is behind | Visitor
+
+On the visitor side, the usual culprits are a clock reset by a flat motherboard battery, a phone restored with the wrong time, or a manually set time zone.
+
+## Visitor side: fix your device
+
+### Set the clock automatically
+
+- Windows 11: Settings > Time & language > Date & time. Turn on Set time automatically and Set time zone automatically, then click Sync now.
+
+- macOS: System Settings > General > Date & Time. Turn on automatic date and time.
+
+- Android: Settings > System > Date & time. Turn on automatic time and time zone (menu names vary by maker).
+
+- iPhone: Settings > General > Date & Time. Turn on Set Automatically.
+
+Reload the page after the clock changes. If a desktop loses the time after every restart, replace the motherboard battery.
+
+### Update the operating system
+
+Browsers trust certificates through root certificates stored on the device. Let's Encrypt lists the minimum versions that trust its ISRG Root X1 root, including Android 7.1.1, iOS 10 and macOS 10.12.1, and notes that Windows needs automatic root certificate updates turned on. Older devices may reject current certificates even with the right time. Install system updates and use a current browser.
+
+Do not click through the warning on a site where you log in or pay. Chrome's help also warns that installing a certificate on your own is usually a security risk.
+
+## Site owner side: renew the certificate
+
+### Confirm what the server is sending
+
+Check the certificate your server actually serves, not just the file on disk:
+
+echo | openssl s_client -connect example.com:443 -servername example.com 2>/dev/null \
+  | openssl x509 -noout -dates -subject -issuer
+
+notAfter is the expiry date. If it is in the past, renew. If the file on disk is newer than what is served, the renewal worked but the web server was never reloaded.
+
+### Let's Encrypt with Certbot
+
+List the certificates Certbot manages with their expiry dates, then test renewal without issuing anything:
+
+sudo certbot certificates
+sudo certbot renew --dry-run
+
+If the dry run fails, the message names the problem: usually port 80 blocked for the HTTP-01 challenge, DNS no longer pointing at this server, or a changed web root. Fix that, then run sudo certbot renew.
+
+Most Certbot installs come with a scheduled task that runs certbot renew on its own. Check it exists:
+
+systemctl list-timers --all | grep -i certbot
+grep -r certbot /etc/cron.d /etc/crontab 2>/dev/null
+
+Depending on how Certbot was installed, the timer is usually certbot.timer or snap.certbot.renew.timer. If you find neither, add a cron entry that runs twice a day, as Certbot's documentation suggests. This line includes the root user field, so put it in a file such as /etc/cron.d/certbot or in /etc/crontab, not in crontab -e. Our guide to cron jobs explains the syntax:
+
+17 3,15 * * * root certbot renew -q
+
+Pick your own minute rather than 17 so that renewals from many servers do not all arrive at once; Let's Encrypt asks clients to renew at random times.
+
+### Reload the web server after renewal
+
+Nginx and Apache read certificate files when they start or reload, so a renewed file is ignored until then. Add a deploy hook, which Certbot runs only after a certificate is successfully issued or renewed. A --dry-run skips deploy hooks unless you add --run-deploy-hooks. Any executable in /etc/letsencrypt/renewal-hooks/deploy/ is run as one:
+
+sudo tee /etc/letsencrypt/renewal-hooks/deploy/reload-web.sh >/dev/null For Apache, use systemctl reload apache2 on Ubuntu and Debian or systemctl reload httpd on AlmaLinux. Reload any other service that uses the certificate, such as a mail server, in the same script.
+
+### Serve the full chain
+
+Point the server at fullchain.pem, not cert.pem. Certbot's documentation says fullchain.pem holds the server certificate followed by the intermediates, while cert.pem holds the server certificate alone. Also check the config points at the files under /etc/letsencrypt/live/: a copy made by hand elsewhere never gets renewed. In Nginx:
+
+ssl_certificate     /etc/letsencrypt/live/example.com/fullchain.pem;
+ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
+
+Then run openssl s_client -connect example.com:443 -servername example.com -showcerts and look for Verify return code: 0 (ok) near the end of the output.
+
+### cPanel and AutoSSL
+
+In cPanel, open SSL/TLS Status. cPanel's documentation says this page shows when AutoSSL last ran for each domain and any AutoSSL errors, and lets you filter for expired or expiring certificates. The common errors are a domain that does not resolve to the server and a CAA record that does not allow the issuer.
+
+With WHM access, go to Manage AutoSSL. The Logs tab holds the AutoSSL logs, Run AutoSSL for all users starts a run straight away, and the Manage Users tab lets you check a single account. On shared hosting you do not have WHM, so send your host the domain and the error shown in SSL/TLS Status.
+
+## How long Let's Encrypt certificates last
+
+Let's Encrypt's FAQ says its default certificates are valid for 90 days, with optional six-day certificates. It has announced shorter lifetimes: an opt-in 45-day profile from 13 May 2026, then the default profile moving to 64 days on 10 February 2027 and to 45 days on 16 February 2028. Each change applies to certificates issued after that date, so you get the shorter lifetime at your next renewal. Let's Encrypt warns that renewing on a fixed 60-day interval will not be enough, discourages manual renewal and recommends ACME Renewal Information (ARI) where your client supports it.
+
+Certbot 4.0 and later treats a certificate as due for renewal when less than a third of its lifetime remains (half for certificates shorter than 10 days), so it adapts to shorter certificates. Older versions used a fixed 30 days. From Certbot 4.1, certbot renew also checks ARI and may renew earlier when Let's Encrypt suggests it. Check yours with certbot --version.
+
+## Monitor expiry so it does not happen again
+
+- Run the openssl date check above from a daily cron job on a different machine and alert when fewer than 14 days remain.
+
+- Add -checkend 1209600 to the openssl x509 command; it exits with a non-zero status if the certificate expires within 14 days, which is easy to script.
+
+- Use an external monitor that checks certificate expiry, so a broken server cannot hide its own failure.
+
+- Recheck the renewal timer and deploy hook after every OS upgrade or move to a new host.
+
+## SSL expiry on Bigdomainhost
+
+On Web & cPanel hosting and WordPress hosting, Let's Encrypt certificates are issued automatically for every domain and subdomain and renew without any action from you. Renewal happens 30 days before expiry, and if it fails it retries daily and we are alerted. You can check the status under cPanel > SSL/TLS Status. A certificate can be issued only while the domain resolves to our server, and a CAA record that omits the issuer blocks it, so check your DNS at your own registrar first. The SSL documentation covers this.
+
+On a KVM VPS you have full root access, so you run Certbot and the commands above yourself. The firewall's default policy denies inbound traffic except SSH on port 22, so add rules for ports 80 and 443 in the panel or HTTP-01 renewals will fail. For help, call +91 75994 50220 (answered by the NOC in IST hours), WhatsApp the same number any time, or email support@bigdomainhost.com.
+
+## Sources
+- Google Chrome Help: Get help with common error messages in Chrome (https://support.google.com/chrome/answer/95669?hl=en)
+- Let's Encrypt: FAQ (https://letsencrypt.org/docs/faq/)
+- Let's Encrypt: Decreasing Certificate Lifetimes to 45 Days (https://letsencrypt.org/2025/12/02/from-90-to-45)
+- Let's Encrypt: Certificate Compatibility (https://letsencrypt.org/docs/certificate-compatibility/)
+- Certbot: User Guide (https://eff-certbot.readthedocs.io/en/stable/using.html)
+- cPanel Docs: Manage AutoSSL (https://docs.cpanel.net/whm/ssl-tls/manage-autossl/)
+
+## Frequently asked questions
+
+What does NET::ERR_CERT_DATE_INVALID mean?
+It means the browser checked the site's SSL certificate against your device's date and found it outside the certificate's validity period. Either the certificate has expired, or your device clock is set to a date before it was issued or after it expires. Chrome stops the connection because it cannot confirm the site is genuine.
+
+How do I fix Your clock is behind in Chrome?
+Open your device's date and time settings and turn on automatic date, time and time zone. On Windows, also click Sync now. Then reload the page. If the clock resets after every restart on a desktop computer, the motherboard battery is probably flat and needs replacing.
+
+Can a visitor fix an expired SSL certificate?
+No. If the certificate itself has expired, only the site owner can renew it. You can confirm it by opening the site on another device or network: if it fails everywhere, the certificate is the problem. Avoid entering passwords or payment details on the site until the owner fixes it.
+
+Why did my Let's Encrypt certificate expire when auto-renewal is set up?
+The usual reasons are a missing or disabled Certbot timer or cron job, a failed HTTP-01 challenge because port 80 is blocked or DNS has moved, or a successful renewal the web server never loaded. Run certbot renew --dry-run, check systemctl list-timers --all, and add a deploy hook that reloads Nginx or Apache.
+
+How long is a Let's Encrypt certificate valid?
+Let's Encrypt's default certificates are valid for 90 days, and optional six-day certificates are available. Let's Encrypt has announced that the default will move to 64 days on 10 February 2027 and to 45 days on 16 February 2028, so renewal should be automated rather than done by hand.
+
+---
+
+# Point a domain to a VPS: A records, DNS checks and SSL
+
+Source: https://bigdomainhost.com/guide-point-domain-to-vps.html
+
+How to point your domain at a VPS, step by step
+
+Pointing a domain at a VPS takes a few DNS records at your registrar or DNS provider and a little configuration on the server. This guide covers the records, TTL, checking with dig, Nginx, HTTPS and Cloudflare.
+
+Short answer: At the registrar or DNS provider that hosts your domain's DNS, create an A record for @ and for www with the VPS public IPv4 address, or make www a CNAME to the root name. Add AAAA records only if the server serves IPv6, and delete parking records. Then set the Nginx server_name, open ports 80 and 443, and run Certbot.
+
+## How to point a domain to a VPS
+
+To point a domain to a VPS, open the DNS settings wherever your domain's DNS is hosted (your registrar, or a DNS provider such as Cloudflare). Create an A record for the root name @ and for www with the server's public IPv4 address, add AAAA records only if the server answers on IPv6, and delete any old parking records. Then configure the web server on the VPS for that name and issue an HTTPS certificate.
+
+DNS only tells browsers which IP to use; the VPS must still accept ports 80 and 443 and know which site to serve.
+
+## Quick checklist
+
+- Note the VPS public IPv4 and IPv6 addresses.
+
+- Find where your DNS is hosted and edit records there.
+
+- A day ahead, lower the TTL on records you will change to 300 seconds.
+
+- Create @ and www records; add AAAA only if IPv6 works.
+
+- Remove parking, forwarding or old host records for the same names.
+
+- Check the authoritative nameserver and a public resolver.
+
+- Open ports 80 and 443, set the Nginx server_name, then run Certbot.
+
+## Step 1: get the server's IP addresses
+
+Your control panel shows the public IP. To confirm it from the server:
+
+ip -4 addr show scope global
+ip -6 addr show scope global
+curl -4 https://ifconfig.co
+curl -6 https://ifconfig.co
+
+Use the public address, not a private one such as 10.x.x.x. If curl -6 fails, do not publish an AAAA record yet.
+
+## Step 2: find where your DNS is actually hosted
+
+Records only take effect at the DNS host your domain is delegated to. If the nameservers belong to your registrar, edit records in the registrar's DNS panel. If they belong to Cloudflare or another DNS provider, edit them there; records you add at the registrar will be ignored.
+
+dig NS example.com +short
+whois example.com | grep -i "name server"
+
+If you only need the site on a new server, keep your nameservers and change the records; a nameserver change is cached longer. Moving a live site with its files and databases is a bigger job, covered in how to migrate a website to a new host.
+
+## Step 3: create the records
+
+Most DNS panels use @ for the root name (example.com) and a bare label such as www for subdomains. A typical setup looks like this, with documentation addresses standing in for yours:
+
+Type | Name | Value | TTL
+
+A | @ | 203.0.113.10 | 300 during the change, 3600 after
+
+A | www | 203.0.113.10 | Same as above
+
+AAAA | @ | 2001:db8::10 | Only if the server serves IPv6
+
+AAAA | www | 2001:db8::10 | Only if the server serves IPv6
+
+Instead of a second A record, you can make www a CNAME to example.com, so it follows the root name if the IP changes. Two rules apply:
+
+- A name with a CNAME should hold no other record. RFC 1034 says no other data should be present at that name, so delete any A, AAAA or TXT record on www before adding the CNAME.
+
+- Do not put a CNAME on the root name. The root always carries SOA and NS records, so a CNAME there breaks the rule above. Use A and AAAA records at @; some providers, Cloudflare among them, offer CNAME flattening as a workaround.
+
+### Remove conflicting records
+
+New domains often come with the registrar's parking page: an A record pointing at a parking IP, a URL-forwarding entry, or a wildcard * record. Left in place, it sends some visitors there. Delete every A, AAAA and forwarding entry for @ and www that is not yours.
+
+A stale AAAA record is the most common hidden fault. Devices with IPv6 will usually try that address first, and Let's Encrypt's documentation says its validation always prefers IPv6 when both A and AAAA records exist. If the AAAA record points at an old host or a server that answers on IPv6 without serving your site, validation fails even though IPv4 works.
+
+## Step 4: TTL and propagation
+
+TTL (time to live) is how many seconds a resolver may cache a record before asking again. "Propagation" is really caches expiring: until the old TTL runs out, some resolvers keep handing out the old IP.
+
+- Lower the TTL a day before. Set the existing records to 300 seconds, then wait at least as long as their old TTL (24 hours covers most setups) before the switch.
+
+- Make the change. Resolvers pick up the new IP as caches expire.
+
+- Raise the TTL afterwards to 3600 or higher once stable for a day.
+
+Negative answers are cached too: if a resolver looked the name up before the record existed, it caches "does not exist" for a period set in the SOA record. So a brand-new name can show DNS_PROBE_FINISHED_NXDOMAIN for a while on one network and work on another.
+
+## Step 5: check the records
+
+Ask the authoritative nameserver first; it shows exactly what you published:
+
+dig NS example.com +short
+dig @ns1.your-dns-host.example example.com A +short
+dig @ns1.your-dns-host.example www.example.com A +short
+dig @ns1.your-dns-host.example example.com AAAA +short
+
+Then ask a public resolver, which shows what most visitors will see:
+
+dig @1.1.1.1 example.com A +short
+dig @1.1.1.1 www.example.com +short
+nslookup example.com 1.1.1.1
+
+On a Windows PC, clear the local cache with ipconfig /flushdns. If the authoritative server shows the right IP but the public resolver does not, wait for the old TTL to run out. If the authoritative server is wrong, the record is wrong or you edited it in the wrong place. Which resolver your own machine uses is a separate choice, covered in the fastest DNS resolvers for India.
+
+## Step 6: configure Nginx for the domain
+
+Nginx picks a server block by matching the request's hostname against server_name. If nothing matches, it uses the default server for that port, which is why a freshly pointed domain often shows the "Welcome to nginx" page.
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name example.com www.example.com;
+    root /var/www/example.com/public;
+    index index.html;
+}
+
+Add index.php and a PHP-FPM location block only once PHP is installed; without a PHP handler, Nginx would serve .php files as plain text and expose their source.
+
+Save it as /etc/nginx/sites-available/example.com on Ubuntu or Debian, link it into sites-enabled, then test, reload and open the firewall:
+
+sudo ln -s /etc/nginx/sites-available/example.com /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+sudo ufw allow 'Nginx Full'
+sudo ufw status
+
+If ufw status shows the firewall as inactive and you decide to enable it, run sudo ufw allow OpenSSH first, or sudo ufw enable will cut off your SSH session.
+
+On AlmaLinux, put the file in /etc/nginx/conf.d/example.com.conf and open the ports with sudo firewall-cmd --permanent --add-service=http --add-service=https followed by sudo firewall-cmd --reload. Also open 80 and 443 in any firewall your provider runs in front of the server.
+
+## Step 7: add HTTPS with Certbot
+
+Install Certbot with its Nginx plugin first. On Ubuntu or Debian, sudo apt install certbot python3-certbot-nginx works, or follow the snap install on certbot.eff.org; on AlmaLinux, enable EPEL with sudo dnf install epel-release, then run sudo dnf install certbot python3-certbot-nginx. Once both names resolve to the server and port 80 is open, request one certificate covering both:
+
+sudo certbot --nginx -d example.com -d www.example.com
+sudo certbot renew --dry-run
+
+The HTTP-01 challenge Certbot uses here works only on port 80, and Let's Encrypt must reach your VPS through the DNS records you published. If issuance fails, check in this order: the A and AAAA records from Step 5, the firewall, and that server_name lists every name you requested. The dry run tests renewal against the Let's Encrypt staging server.
+
+## Using Cloudflare DNS
+
+If your nameservers are Cloudflare's, each A, AAAA or CNAME record has a proxy status:
+
+- Proxied (orange cloud): DNS returns Cloudflare's addresses, not your VPS IP, and web traffic passes through Cloudflare. The TTL is fixed at Auto (300 seconds). SSH to the hostname will not reach your server; connect to the IP or use a separate DNS-only name.
+
+- DNS only (grey cloud): DNS returns your VPS IP and traffic goes straight to the server.
+
+The simplest order: DNS only first, issue the certificate, then switch to proxied. Under SSL/TLS, set the encryption mode to Full (strict). That mode requires a valid, unexpired certificate on the server, issued by a public CA or by Cloudflare's Origin CA, that matches the hostname. Avoid Flexible: Cloudflare then talks to your server over plain HTTP, and if Nginx redirects HTTP to HTTPS you get a redirect loop, explained in ERR_TOO_MANY_REDIRECTS.
+
+## Pointing a domain at a Bigdomainhost VPS
+
+Bigdomainhost does not sell or manage domains, so you create the records at your own registrar or DNS provider, as above. On the server side:
+
+- Every KVM VPS has a dedicated IPv4 address and an IPv6 /64, and the control panel shows the IP as soon as provisioning finishes. Servers run in Mumbai (BOM-1) and Delhi NCR (DEL-1).
+
+- The instance firewall denies inbound traffic except SSH on port 22 by default, so add rules for ports 80 and 443 in the instance view before running Certbot.
+
+- You can set reverse DNS (PTR) for your IP from the instance view once the forward A record resolves to it. The networking and firewall documentation has the details.
+
+- Out-of-band console access in the control panel gets you back in if a firewall rule locks you out of SSH.
+
+For help, call +91 75994 50220 (answered by the NOC in IST hours), message the same number on WhatsApp at any time, or email support@bigdomainhost.com.
+
+## Sources
+- RFC Editor: RFC 1034: Domain names, concepts and facilities (https://www.rfc-editor.org/rfc/rfc1034.html)
+- nginx.org: Server names (https://nginx.org/en/docs/http/server_names.html)
+- Certbot documentation: User guide (https://eff-certbot.readthedocs.io/en/stable/using.html)
+- Let's Encrypt: IPv6 support (https://letsencrypt.org/docs/ipv6-support/)
+- Cloudflare Docs: Proxy status (https://developers.cloudflare.com/dns/proxy-status/)
+- Cloudflare Docs: Full (strict) encryption mode (https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/full-strict/)
+
+## Frequently asked questions
+
+Which DNS record points a domain to a VPS?
+An A record maps a name to an IPv4 address, so create one for the root name (@) and one for www with the VPS public IPv4 address. If the server is reachable over IPv6, add matching AAAA records with its IPv6 address. You can also make www a CNAME to the root name instead of a second A record.
+
+How long does it take for a domain to point to a new server?
+It depends on the TTL of the records you changed. Resolvers keep the old answer until their cached copy expires, so a record with a 3600-second TTL can take up to an hour to change everywhere. Lower the TTL to 300 seconds a day before the switch to make the move quick.
+
+Should www be an A record or a CNAME?
+Either works. A CNAME from www to the root name means you only change one IP when the server moves. An A record avoids one extra lookup. Do not mix them: a name with a CNAME should have no other records, and the root name itself should never be a CNAME.
+
+Why does my domain show the Welcome to nginx page?
+DNS is working, but Nginx has no server block whose server_name matches your domain, so it serves the default site. Add a server block with server_name example.com www.example.com, test the configuration with nginx -t, and reload Nginx. Remove or disable the default site if you do not need it.
+
+Which Cloudflare SSL mode should I use for a VPS?
+Use Full (strict). It needs a valid, unexpired certificate on the server that matches the hostname, from a public CA such as Let's Encrypt or from Cloudflare's Origin CA. Flexible sends traffic to your server over plain HTTP and causes a redirect loop when Nginx redirects HTTP to HTTPS.
+
+---
+
+# Ubuntu VPS initial setup: secure a 24.04 server
+
+Source: https://bigdomainhost.com/guide-ubuntu-vps-initial-setup.html
+
+How to set up and secure a new Ubuntu 24.04 VPS
+
+A fresh Ubuntu 24.04 VPS needs a short round of setup before it is safe to use. This guide walks through each step in order, with the exact commands and a check after every change so you never lose access.
+
+Short answer: Log in as root with your SSH key, run apt update and apt upgrade, create a sudo user and copy your key to it, then add an sshd_config.d drop-in that disables root login and password authentication. Allow OpenSSH in ufw before enabling it, confirm unattended-upgrades is on, set the timezone, hostname and swap, check ports with ss -tlnp and take a snapshot.
+
+## What initial setup on an Ubuntu 24.04 VPS involves
+
+A new Ubuntu 24.04 LTS VPS gives you a root login and little else. Before you put anything on it, update the packages, create a normal user with sudo rights, make SSH key-only with root login turned off, switch on a firewall, confirm automatic security updates are running, and take a snapshot. The whole job takes about fifteen minutes, and every step below uses commands that ship with Ubuntu Server 24.04.
+
+Steps 1 and 2 run as root. From Step 3 on, the commands are run as your new user with sudo, which is called deploy here. Swap in your own name.
+
+## Quick checklist
+
+- Log in as root with your SSH key and run apt update and apt upgrade.
+
+- Create a user, add it to the sudo group and copy your key to it.
+
+- Test a login as that user in a second terminal.
+
+- Add an sshd_config.d drop-in that disables root login and passwords, test it with sshd -t, restart ssh and test again.
+
+- Allow OpenSSH in ufw, then enable it.
+
+- Check unattended-upgrades, set the timezone and hostname, add swap if RAM is small.
+
+- Check listening ports with ss -tlnp and take a snapshot.
+
+## Don't lock yourself out
+
+Three steps here can cut off your own access: the SSH changes, the firewall and a wrong key. Keep your first root session open until you have opened a second terminal and logged in successfully with the new settings. If that second login fails, fix the problem from the session you still have. Make one change at a time and test after each. If you do get locked out, you need a console that does not depend on SSH, which most VPS panels provide.
+
+## Step 1: first login and package updates
+
+Connect as root with the key you added when you ordered the server:
+
+ssh root@203.0.113.10
+
+Then refresh the package lists and install pending updates:
+
+apt update
+apt upgrade -y
+
+If the upgrade pulls in a new kernel, the file /var/run/reboot-required will exist. Reboot with reboot once the rest of the setup is done, rather than in the middle of it.
+
+## Step 2: create a sudo user and copy your key
+
+Working as root all the time means one mistyped command can damage the whole system. Create a normal user and give it sudo rights:
+
+adduser deploy
+usermod -aG sudo deploy
+
+adduser asks for a password. Set a strong one: you will not use it to log in over SSH, but sudo asks for it. Now copy root's authorised keys to the new user and set the ownership and permissions SSH insists on:
+
+mkdir -p /home/deploy/.ssh
+cp /root/.ssh/authorized_keys /home/deploy/.ssh/
+chown -R deploy:deploy /home/deploy/.ssh
+chmod 700 /home/deploy/.ssh
+chmod 600 /home/deploy/.ssh/authorized_keys
+
+From your own computer, open a new terminal and test: ssh deploy@203.0.113.10, then sudo whoami, which should print root. Do not continue until both work.
+
+## Step 3: disable root login and password authentication
+
+On Ubuntu, /etc/ssh/sshd_config starts with Include /etc/ssh/sshd_config.d/*.conf, and for most settings OpenSSH uses the first value it reads. So a drop-in file overrides the main file, and a file whose name sorts first wins over other drop-ins, including any a cloud image may have added. Create /etc/ssh/sshd_config.d/00-hardening.conf:
+
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+
+Test the syntax, restart the service, then check the values sshd will actually use:
+
+sudo sshd -t
+sudo systemctl restart ssh
+sudo sshd -T | grep -Ei '^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication)'
+
+All three should read no. If sshd -t prints an error, fix it before restarting. Restarting does not drop your existing session.
+
+### The ssh.socket change in Ubuntu 24.04
+
+Since Ubuntu 22.10, the SSH server is socket-activated by default: systemd's ssh.socket holds port 22 and starts ssh.service when a connection arrives. Check with systemctl is-active ssh.socket. This matters in two ways:
+
+- For settings such as PermitRootLogin and PasswordAuthentication, sudo systemctl restart ssh is enough, as above.
+
+- If you change Port or ListenAddress, restarting ssh is not enough, because the socket decides where to listen. Run sudo systemctl daemon-reload and then sudo systemctl restart ssh.socket, and confirm with systemctl status ssh.socket. Open the new port in every firewall first.
+
+Now repeat the test from a second terminal: ssh deploy@203.0.113.10 should work, and ssh root@203.0.113.10 should be refused with Permission denied (publickey). If you get connection refused instead, see SSH connection refused: causes and fixes.
+
+## Step 4: turn on the ufw firewall
+
+Ubuntu ships ufw but leaves it disabled. Its default policy denies incoming connections, so allow SSH before you enable it:
+
+sudo ufw app list
+sudo ufw allow OpenSSH
+sudo ufw enable
+sudo ufw status verbose
+
+ufw enable warns that the command may disrupt existing SSH connections; answer y only after the allow rule is in place. OpenSSH is the profile the openssh-server package installs; it opens port 22. If you moved SSH to another port, allow that port number instead. Add web ports only when you run a web server: sudo ufw allow 80,443/tcp.
+
+## Step 5: automatic security updates
+
+On Ubuntu Server the unattended-upgrades package is installed and switched on by default, and it applies security updates only. Confirm rather than assume:
+
+cat /etc/apt/apt.conf.d/20auto-upgrades
+systemctl status unattended-upgrades
+
+Both APT::Periodic lines should be "1" (daily). If the file is missing, run sudo apt install unattended-upgrades and then sudo dpkg-reconfigure -plow unattended-upgrades. Settings live in /etc/apt/apt.conf.d/50unattended-upgrades; automatic reboots are off by default, so check for /var/run/reboot-required now and then and reboot at a quiet time.
+
+## Step 6: timezone and hostname
+
+Servers default to UTC. Setting Indian time makes logs and cron schedules easier to read:
+
+sudo timedatectl set-timezone Asia/Kolkata
+timedatectl
+
+Give the server a name you will recognise in your prompt and in logs:
+
+sudo hostnamectl set-hostname web1
+
+Add the same name to /etc/hosts on the 127.0.1.1 line so sudo does not warn that it cannot resolve the host. If the old name comes back after a reboot, cloud-init is managing it: set preserve_hostname: true in a file such as /etc/cloud/cloud.cfg.d/99-hostname.cfg, which a package upgrade will not replace the way it can /etc/cloud/cloud.cfg.
+
+## Step 7: add a swap file on small plans
+
+With 1 or 2 GB of RAM, a swap file gives the kernel somewhere to put idle memory and makes out-of-memory kills during an apt run or a build less likely. It is not a substitute for enough RAM; how much RAM a VPS needs covers sizing. Check first with swapon --show; if a swap file already exists, skip this step. On the default ext4 filesystem, create a 2 GB file:
+
+sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+free -h
+
+Run the tee -a line only once, or the entry is duplicated. A typo in /etc/fstab can stop the server booting, so check the file with sudo findmnt --verify before you reboot.
+
+## Step 8: fail2ban (optional)
+
+With passwords disabled, brute-force attempts against SSH cannot succeed, but they still fill your logs. fail2ban bans IPs that fail repeatedly:
+
+sudo apt install fail2ban
+sudo fail2ban-client status sshd
+
+Ubuntu's package enables the sshd jail out of the box. Put your own changes in /etc/fail2ban/jail.local, not in jail.conf, which package updates can replace. If you use a fixed office IP, add it to ignoreip so you never ban yourself.
+
+## Step 9: check what is listening
+
+Before you install anything else, see which TCP ports are open and which process owns each:
+
+sudo ss -tlnp
+
+On a fresh server you should see port 22 (owned by systemd and sshd because of socket activation) and the local DNS resolver on 127.0.0.53 and 127.0.0.54. Anything bound to 0.0.0.0 or [::] is reachable from outside unless a firewall blocks it. Run the same check after every new service you install.
+
+## Step 10: snapshot and backups
+
+Once the base system is clean, take a snapshot. If a later change goes wrong you can roll back to a hardened, updated server instead of starting over. A snapshot sits on the same platform as the server, so also keep an off-server copy of your data and configuration, and test restoring it.
+
+From here you can install your stack; deploying a Python app on a VPS picks up where this guide ends.
+
+## Setting up an Ubuntu VPS on Bigdomainhost
+
+A Bigdomainhost KVM VPS offers Ubuntu 20.04, 22.04 and 24.04 images with full root access, in Mumbai (BOM-1) or Delhi NCR (DEL-1). Paste your SSH public key at order time: the VPS quickstart notes this disables password login from the first boot, so you log in as root with your key straight away.
+
+The panel has its own per-instance firewall in front of ufw. Its default denies inbound traffic except SSH on port 22, so a new web or custom SSH port has to be opened in both places. If an SSH or firewall change locks you out, the out-of-band console in the control panel still gets you in. Snapshots are taken and restored from the instance view and billed by the space they use; scheduled off-server backups are an add-on, and the snapshots and backups docs explain the difference. If you would rather go through the setup with someone, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
+
+## Sources
+- Ubuntu Server documentation: OpenSSH server (https://ubuntu.com/server/docs/how-to/security/openssh-server/)
+- Ubuntu release notes: Ubuntu 22.10 release notes: socket-activated SSHd (https://documentation.ubuntu.com/release-notes/22.10/)
+- Ubuntu Manpages: sshd_config(5), Ubuntu 24.04 (https://manpages.ubuntu.com/manpages/noble/man5/sshd_config.5.html)
+- Ubuntu Server documentation: Firewalls (ufw) (https://ubuntu.com/server/docs/how-to/security/firewalls/)
+- Ubuntu Server documentation: Automatic updates (https://ubuntu.com/server/docs/how-to/software/automatic-updates/)
+
+## Frequently asked questions
+
+What should I do first on a new Ubuntu VPS?
+Update the packages with apt update and apt upgrade, then create a normal user with sudo rights and copy your SSH key to it. After that, disable root login and password authentication, enable the ufw firewall with OpenSSH allowed, and check that automatic security updates are running. Take a snapshot once the base system is clean.
+
+How do I restart SSH on Ubuntu 24.04?
+Run sudo sshd -t to test the configuration, then sudo systemctl restart ssh. That applies settings such as PermitRootLogin and PasswordAuthentication. Because Ubuntu 24.04 uses socket activation, a change to Port or ListenAddress also needs sudo systemctl daemon-reload followed by sudo systemctl restart ssh.socket before the new port takes effect.
+
+Why should I use sshd_config.d instead of editing sshd_config?
+Ubuntu's sshd_config includes every .conf file in /etc/ssh/sshd_config.d at the top, and OpenSSH keeps the first value it reads for most settings. A drop-in therefore overrides the main file, keeps your changes separate from the packaged defaults and survives package upgrades that replace sshd_config. Name it so it sorts before other drop-ins.
+
+Will enabling ufw disconnect my SSH session?
+It can, if SSH is not allowed first. ufw denies incoming connections by default once enabled, so run sudo ufw allow OpenSSH, or allow your custom SSH port, before sudo ufw enable. Then confirm with sudo ufw status verbose and test a new login from a second terminal before closing your current one.
+
+Do I need swap on a VPS?
+On a plan with 1 or 2 GB of RAM, a small swap file is worth adding because it reduces the chance of the kernel killing processes during upgrades or builds. It is much slower than RAM, so it is a safety margin, not extra capacity. If the server swaps constantly, move to a plan with more memory.
+
+---
+
+# WordPress white screen of death: causes and fixes
+
+Source: https://bigdomainhost.com/guide-wordpress-white-screen-of-death.html
+
+How to fix the WordPress white screen of death
+
+A blank page or a critical error message means WordPress hit a PHP fatal error. This guide shows how to find the plugin, theme or setting behind it and get the site back, with or without dashboard access.
+
+Short answer: The WordPress white screen of death, or the message "There has been a critical error on this website", is a PHP fatal error, usually from a plugin, theme, memory limit or PHP version change. Use the recovery mode link WordPress emails to the admin, or enable WP_DEBUG_LOG, read wp-content/debug.log, and disable the plugin or theme it names by renaming its folder.
+
+## Why WordPress shows a white screen or a critical error
+
+A blank white page, or the message "There has been a critical error on this website", almost always means PHP hit a fatal error while WordPress was loading. The usual culprit is a plugin or theme, often straight after an update, followed by PHP running out of memory and code that does not work on the site's PHP version. The fix is to find the file named in the error, then disable or replace the code that caused it.
+
+Since WordPress 5.2, the fatal error handler shows visitors a critical error message instead of a bare white page and emails the site administrator a recovery mode link. A truly blank page today usually means the error happened before the handler loaded, the handler was switched off with WP_DISABLE_FATAL_ERROR_HANDLER, or PHP is not running at all.
+
+## Quick-fix checklist
+
+- Check the administrator inbox and spam folder for the recovery mode email, which names the plugin or theme.
+
+- Think about what changed last: a plugin or theme update, a new plugin, a PHP version change or an edit to functions.php. Undo that first.
+
+- Turn on debug logging in wp-config.php, reload the page, then read wp-content/debug.log.
+
+- If you cannot log in, rename the plugin or theme folder the log names.
+
+- If the log says Allowed memory size ... exhausted, raise the memory limit; if it says Call to undefined function after a PHP upgrade, switch PHP back or update the code.
+
+- Still nothing? Check the server's PHP error log and the file permissions.
+
+## Use recovery mode first
+
+When WordPress catches a fatal error, it emails the address in Settings > General > Administration Email Address, or the RECOVERY_MODE_EMAIL constant if you define one in wp-config.php. Click the link, log in, and WordPress pauses the faulty plugin or theme for your session only. The dashboard shows a notice naming the broken component, so go to Plugins or Appearance > Themes, deactivate it, then choose Exit Recovery Mode in the admin toolbar.
+
+Three points catch people out:
+
+- Pausing applies only to the browser in recovery mode. Visitors keep seeing the error until you deactivate or fix the component.
+
+- By default WordPress sends this email at most once a day, and the link stays valid for the same period, so a second failure on the same day may not produce a new email.
+
+- If the error strikes before an SMTP plugin loads, the email goes through the server's own mail and may be rejected. If nothing arrives, use the methods below.
+
+## Turn on WP_DEBUG and read debug.log
+
+Debug logging tells you the exact file and line. Edit wp-config.php in the site's root folder and add these lines above the comment that says That's all, stop editing!:
+
+define( 'WP_DEBUG', true );
+define( 'WP_DEBUG_LOG', true );
+define( 'WP_DEBUG_DISPLAY', false );
+@ini_set( 'display_errors', 0 );
+
+WP_DEBUG_LOG writes to wp-content/debug.log; you can give it a file path instead to keep the log outside the web root. Setting WP_DEBUG_DISPLAY to false keeps errors off the public page, which matters on a live site. Reload the broken page, then open the log in File Manager, or over SSH from the WordPress folder:
+
+tail -n 30 wp-content/debug.log
+
+Look for the line beginning PHP Fatal error or PHP Parse error. The path after it, for example wp-content/plugins/some-plugin/ or wp-content/themes/your-theme/functions.php, tells you what to disable. When you have finished, set WP_DEBUG and WP_DEBUG_LOG back to false and delete debug.log, because on many servers anyone can open that file in a browser.
+
+## Deactivate plugins without the dashboard
+
+WordPress cannot load a plugin whose folder it cannot find, so renaming folders deactivates plugins without logging in.
+
+### All plugins via File Manager or SFTP
+
+- Open wp-content in cPanel File Manager or an SFTP client.
+
+- Rename plugins to plugins-off and reload the site.
+
+- If the site returns, log in and open Plugins in the dashboard. WordPress shows a notice for each plugin it can no longer find and deactivates it.
+
+- Only then rename the folder back to plugins. The plugins now show as inactive; reactivate them one at a time until the error comes back.
+
+Do not rename the folder back before visiting the Plugins screen. Until that screen runs, WordPress still lists every plugin as active, so restoring the folder loads them all again, including the broken one.
+
+### One plugin
+
+If the log names a plugin, rename only its folder, for example wp-content/plugins/some-plugin to some-plugin-off, then open the Plugins screen so WordPress deactivates it. Then update it, replace it or contact its developer before switching it back on.
+
+### With WP-CLI
+
+Over SSH, from the WordPress folder:
+
+wp plugin deactivate --all --skip-plugins --skip-themes
+wp plugin deactivate some-plugin --skip-plugins --skip-themes
+
+The --skip-plugins and --skip-themes global options stop WP-CLI from loading the broken code itself, so the command runs even when the site cannot. Must-use plugins in wp-content/mu-plugins still load; if the log points there, move that file out by hand.
+
+## Switch to a default theme
+
+A fatal error in functions.php, often from a pasted snippet, is a classic cause. Rename the active theme's folder in wp-content/themes, log in, and open Appearance > Themes. WordPress reports that the active theme is broken and reverts to the default theme, Twenty Twenty-Five on current versions, or the newest core default theme that is installed. The front end can stay blank until you visit that screen. With WP-CLI:
+
+wp theme list --skip-plugins --skip-themes
+wp theme activate twentytwentyfive --skip-plugins --skip-themes
+
+If no default theme is installed, upload one first.
+
+## PHP memory limit
+
+A log line such as Allowed memory size of 41943040 bytes exhausted means PHP hit its memory limit, here 40 MB, the WordPress default for a single site. Add this to wp-config.php:
+
+define( 'WP_MEMORY_LIMIT', '256M' );
+
+WordPress cannot push this past a cap the host enforces, so you may also need to raise PHP's memory_limit in the server's PHP settings. If a site keeps exhausting memory at a generous limit, find the plugin or task responsible rather than raising the number again.
+
+## PHP version incompatibility
+
+Changing PHP version can break older plugins and themes. PHP 8.0 removed functions such as create_function() and each(), so old code fails with Call to undefined function. Code written for newer PHP fails the other way on an old version. WordPress recommends PHP 8.3 or later, but during an outage the right move is to switch back to the version that worked, update the plugin or theme, and then move forward again.
+
+## Check the server PHP error log
+
+If debug.log stays empty, the error may happen before WordPress reads wp-config.php, or PHP may not be able to write the file. Look at the server's own logs:
+
+- cPanel: the Errors page under Metrics shows the latest web server error log entries for your domains. Many servers also write PHP errors to a file named error_log in the folder of the script that failed, such as public_html or wp-admin.
+
+- VPS with Nginx and PHP-FPM: check /var/log/nginx/error.log and the PHP-FPM log, for example /var/log/php8.3-fpm.log on Ubuntu.
+
+A parse error in wp-config.php itself, often a missing quote or semicolon after a manual edit, shows up here.
+
+## File permissions and ownership
+
+If PHP cannot read a core file, the site can go blank. WordPress's guidance for typical shared hosting is 755 or 750 for folders, 644 or 640 for files, and 440 or 400 for wp-config.php; nothing should be 777. Over SSH, cd into the WordPress folder first (running these from your home folder or / would change far more than the site), then reset the usual values:
+
+find . -type d -exec chmod 755 {} +
+find . -type f -exec chmod 644 {} +
+chmod 640 wp-config.php
+
+The last line tightens wp-config.php again after the second command sets it to 644. 640 works when PHP runs as the file's owner or group; if the site goes blank after this step, set it back to 644 and fix the ownership.
+
+On a VPS, also check that the files belong to the user PHP runs as, especially after copying a site between servers.
+
+## Visitor side vs site owner side
+
+As a visitor, a white screen is the site's problem, not your browser's, so try again later. As the owner, check whether the whole site is down or only some pages: a blank wp-admin with a working front end points to an admin-only plugin, and an error on one page often traces back to a shortcode or block on it. After moving to a new host, check the PHP version and file ownership first.
+
+## Fixing it on Bigdomainhost
+
+WordPress hosting and Web & cPanel hosting run on LiteSpeed in Mumbai and include full cPanel, so File Manager is there for renaming folders and editing wp-config.php, and you can select PHP 5.6 to 8.4 per domain if a PHP change caused the error. WordPress plans take daily backups with restore points you can restore yourself, and one-click staging on Advanced and above lets you test a plugin update before it reaches the live site. SSH access is available on request on Web & cPanel hosting plans. On a KVM VPS you have root access, so the WP-CLI and log commands above work once WP-CLI is installed; the documentation covers first login and access. For help, call +91 75994 50220 in IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com with the site address and the error line from the log.
+
+## Sources
+- WordPress.org: Recovery Mode (https://wordpress.org/documentation/article/recovery-mode/)
+- WordPress Developer Resources: Debugging in WordPress (https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/)
+- WordPress Developer Resources: Editing wp-config.php (https://developer.wordpress.org/advanced-administration/wordpress/wp-config/)
+- WordPress Developer Resources: Changing file permissions (https://developer.wordpress.org/advanced-administration/server/file-permissions/)
+- WP-CLI: wp plugin deactivate (https://developer.wordpress.org/cli/commands/plugin/deactivate/)
+- Make WordPress Core: Fatal error recovery mode in 5.2 (https://make.wordpress.org/core/2019/04/16/fatal-error-recovery-mode-in-5-2/)
+
+## Frequently asked questions
+
+What causes the WordPress white screen of death?
+It is a PHP fatal error that stops WordPress loading. The most common causes are a plugin or theme update, a code snippet added to functions.php, PHP running out of memory, and plugins that do not work on the site's PHP version. The debug log or server error log names the file responsible.
+
+What does "There has been a critical error on this website" mean?
+It is the message current WordPress versions show visitors when the fatal error handler, added in version 5.2, catches a PHP fatal error. WordPress also emails the site administrator details of the error and a recovery mode link that lets you log in with the faulty plugin or theme paused.
+
+What if the recovery mode email never arrives?
+Check spam first. The email may go out through the web server's own mail if the error happens before an SMTP plugin loads, so it can be filtered or rejected, and WordPress sends it at most once a day by default. Enable WP_DEBUG_LOG and rename the plugin or theme folder instead.
+
+How do I deactivate all plugins without logging in to WordPress?
+Rename wp-content/plugins to something like plugins-off using cPanel File Manager or SFTP and check the site loads. Log in and open the Plugins screen so WordPress deactivates them, then rename the folder back and reactivate plugins one by one. With SSH and WP-CLI, run wp plugin deactivate --all --skip-plugins --skip-themes from the WordPress folder.
+
+Where is the WordPress debug log?
+When WP_DEBUG and WP_DEBUG_LOG are both set to true in wp-config.php, WordPress writes errors to wp-content/debug.log by default. You can set WP_DEBUG_LOG to a file path to store it elsewhere. Set WP_DEBUG_DISPLAY to false on a live site, and turn logging off and delete the log once you have fixed the problem.
+
+---
+
 # What Is cPanel? Meaning, Features & cPanel vs WHM
 
 Source: https://bigdomainhost.com/guide-what-is-cpanel.html

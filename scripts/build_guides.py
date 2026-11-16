@@ -109,7 +109,7 @@ def build_page(sp):
     <div class="sec-head reveal">
       <span class="eyebrow">Answers</span>
       <h2 class="sec-title">Frequently asked questions</h2>
-      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies, 24×7.</p>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
     </div>
     <div class="faq reveal">
 {faqs}
