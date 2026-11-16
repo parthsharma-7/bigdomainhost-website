@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How to fix slow MySQL queries: slow log, EXPLAIN, indexes</title>
+<meta name="description" content="How to fix slow MySQL queries: enable the slow query log, read EXPLAIN plans, add the right indexes, size the InnoDB buffer pool and speed up imports.">
+<meta name="keywords" content="how to fix slow mysql queries, mysql slow query log, mysql explain, why is import into mysql taking so long, optimize mysql queries, slow mysql">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.com/guide-fix-slow-mysql-queries.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.com/guide-fix-slow-mysql-queries.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.com/guide-fix-slow-mysql-queries.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.com/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-17">
+<meta property="article:modified_time" content="2026-11-17">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="How to fix slow MySQL queries: slow log, EXPLAIN, indexes">
+<meta property="og:description" content="How to fix slow MySQL queries: enable the slow query log, read EXPLAIN plans, add the right indexes, size the InnoDB buffer pool and speed up imports.">
+<meta property="og:url" content="https://bigdomainhost.com/guide-fix-slow-mysql-queries.html">
+<meta property="og:image" content="https://bigdomainhost.com/assets/img/og-guide-fix-slow-mysql-queries-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="How to fix slow MySQL queries: slow log, EXPLAIN, indexes">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="How to fix slow MySQL queries: slow log, EXPLAIN, indexes">
+<meta name="twitter:description" content="How to fix slow MySQL queries: enable the slow query log, read EXPLAIN plans, add the right indexes, size the InnoDB buffer pool and speed up imports.">
+<meta name="twitter:image" content="https://bigdomainhost.com/assets/img/og-guide-fix-slow-mysql-queries-v3.png">
+<meta name="twitter:image:alt" content="How to fix slow MySQL queries: slow log, EXPLAIN, indexes">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the saved theme and currency before first paint, so neither flashes. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    if (localStorage.getItem('currency') === 'usd') document.documentElement.setAttribute('data-currency', 'usd');
+  } catch (e) {}
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=07e27439">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.com/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.com/",
+      "logo": "https://bigdomainhost.com/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026-09-28",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.com/#website",
+      "url": "https://bigdomainhost.com/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.com",
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.com/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Fix slow MySQL queries",
+          "item": "https://bigdomainhost.com/guide-fix-slow-mysql-queries.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Why is import into MySQL taking so long?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Usually because every row is committed separately. With autocommit on, each INSERT forces a log flush, and single-row inserts add a round trip per row. Dump with mysqldump's default multi-row inserts, import from the command line, and wrap the load in SET autocommit = 0 and COMMIT. Switching off unique and foreign key checks during a trusted import also helps."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I enable the MySQL slow query log?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Run SET GLOBAL slow_query_log = 'ON' and SET GLOBAL long_query_time = 1 as an admin user, then SHOW VARIABLES LIKE 'slow_query_log_file' to find the file. The new threshold applies to new connections. Add slow_query_log and long_query_time under [mysqld] in the server config so the settings survive a restart."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What does MySQL EXPLAIN show?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "EXPLAIN shows the plan the optimiser chose without running the query: the access type for each table, the index used, the estimated rows examined and extra work such as filesorts or temporary tables. A type of ALL with key NULL means a full table scan. EXPLAIN ANALYZE, from MySQL 8.0.18, runs the query and adds real timings."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I optimize MySQL queries without changing server settings?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Select only the columns you need, add composite indexes that match your WHERE and ORDER BY clauses, and keep indexed columns free of functions. Replace leading-wildcard LIKE searches with a FULLTEXT index, and replace loops of small queries with one JOIN or IN query. Then confirm each change with EXPLAIN and the slow log."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How much RAM should the InnoDB buffer pool use?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "On a server that runs only MySQL, 50 to 70 percent of RAM is a safe start, and the manual allows up to 80 percent. InnoDB uses about 10 percent more than the value you set. If the web server and PHP share the machine, set it lower so the server never starts swapping."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "Find and fix slow MySQL queries, step by step",
+      "description": "How to fix slow MySQL queries: enable the slow query log, read EXPLAIN plans, add the right indexes, size the InnoDB buffer pool and speed up imports.",
+      "url": "https://bigdomainhost.com/guide-fix-slow-mysql-queries.html",
+      "datePublished": "2026-11-17",
+      "dateModified": "2026-11-17",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.com/guide-fix-slow-mysql-queries.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "The slow query log",
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/slow-query-log.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MySQL 8.4 Reference Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "mysqldumpslow: summarise slow query log files",
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/mysqldumpslow.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MySQL 8.4 Reference Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "EXPLAIN statement",
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/explain.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MySQL 8.4 Reference Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Multiple-column indexes",
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/multiple-column-indexes.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MySQL 8.4 Reference Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Bulk data loading for InnoDB tables",
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/optimizing-innodb-bulk-data-loading.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MySQL 8.4 Reference Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Configuring InnoDB buffer pool size",
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/innodb-buffer-pool-resize.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MySQL 8.4 Reference Manual"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.com/assets/img/og-guide-fix-slow-mysql-queries-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd>/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch between rupees and dollars">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">Fix slow MySQL queries</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>Find and fix slow MySQL queries, step by step</h1>
+    <p class="sec-lede">Slow pages are often slow queries. This guide shows how to find the queries that cost the most time, read their plans and fix them with indexes, rewrites and the right server settings.</p>
+    <p class="short-answer"><strong>Short answer:</strong> To fix slow MySQL queries, enable the slow query log with long_query_time set to one second, summarise it with mysqldumpslow, and run EXPLAIN or EXPLAIN ANALYZE on the worst queries. Add composite or covering indexes, avoid functions on indexed columns and leading-wildcard LIKE, run ANALYZE TABLE, then check the InnoDB buffer pool size.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-17">17 November 2026</time> <span>·</span> 8 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>How to fix slow MySQL queries</h2>
+<p>To fix slow MySQL queries, find out which queries are slow before you change anything. Switch on the slow query log, let it collect real traffic, summarise it with <code>mysqldumpslow</code>, then run <code>EXPLAIN</code> on the worst statements. Most fixes turn out to be a missing index, a <code>WHERE</code> clause that stops an index being used, or an application sending hundreds of small queries. Server settings such as the InnoDB buffer pool come after that, once the queries themselves are sound.</p>
+<p>The commands follow the MySQL 8.4 manual and also work on 8.0; MariaDB differences are noted.</p>
+
+<h2>Quick checklist</h2>
+<ol>
+<li>Enable the slow query log with a threshold of one second or less.</li>
+<li>Summarise the log with <code>mysqldumpslow</code> or <code>pt-query-digest</code> and pick the queries with the highest total time.</li>
+<li>Run <code>EXPLAIN</code> and <code>EXPLAIN ANALYZE</code> on each one.</li>
+<li>Add or reorder indexes, and rewrite conditions that cannot use an index.</li>
+<li>Run <code>ANALYZE TABLE</code> after large data changes.</li>
+<li>Check the InnoDB buffer pool size and disk I/O.</li>
+</ol>
+
+<h2>Step 1: turn on the MySQL slow query log</h2>
+<p>The slow query log is off by default, and <code>long_query_time</code> defaults to 10 seconds, which is far too high for a website. You can switch it on without a restart:</p>
+<pre><code>SET GLOBAL slow_query_log = 'ON';
+SET GLOBAL long_query_time = 1;
+SET GLOBAL log_queries_not_using_indexes = 'ON';
+SHOW VARIABLES LIKE 'slow_query_log_file';</code></pre>
+<p>The threshold accepts fractions such as <code>0.5</code>. <code>slow_query_log</code> takes effect at once, but a new global <code>long_query_time</code> applies only to connections opened after the change. <code>log_queries_not_using_indexes</code> also records fast queries that scan without an index, which can be noisy.</p>
+<p>To keep the settings after a restart, add them to the server configuration. On Ubuntu the MySQL package reads <code>/etc/mysql/mysql.conf.d/mysqld.cnf</code>; the MariaDB package uses <code>/etc/mysql/mariadb.conf.d/50-server.cnf</code>:</p>
+<pre><code>[mysqld]
+slow_query_log = 1
+slow_query_log_file = /var/log/mysql/mysql-slow.log
+long_query_time = 1</code></pre>
+
+<h2>Step 2: summarise the log with mysqldumpslow or pt-query-digest</h2>
+<p><code>mysqldumpslow</code> ships with MySQL and groups similar statements by replacing numbers with <code>N</code> and strings with <code>'S'</code>:</p>
+<pre><code>sudo mysqldumpslow -s t -t 10 /var/log/mysql/mysql-slow.log</code></pre>
+<p><code>-s t</code> sorts by total query time and <code>-t 10</code> shows the top ten. Total time matters more than the average: a query run 50,000 times a day costs more than a rare slow report. For a fuller report, <code>pt-query-digest</code> from Percona Toolkit ranks query fingerprints by total response time:</p>
+<pre><code>pt-query-digest /var/log/mysql/mysql-slow.log &gt; digest.txt</code></pre>
+
+<h2>Step 3: read the plan with MySQL EXPLAIN</h2>
+<p>Put <code>EXPLAIN</code> in front of a slow <code>SELECT</code> to see how the optimiser plans to run it, without running it:</p>
+<pre><code>EXPLAIN SELECT id, total, created_at FROM orders
+WHERE customer_id = 42 AND status = 'paid'
+ORDER BY created_at DESC LIMIT 20;</code></pre>
+<div class="prose-table"><table>
+<thead><tr><th>Column</th><th>What to look for</th></tr></thead>
+<tbody>
+<tr><td><code>type</code></td><td><code>ALL</code> means a full table scan; <code>ref</code>, <code>range</code> or <code>const</code> mean an index is used.</td></tr>
+<tr><td><code>key</code></td><td>The index chosen. <code>NULL</code> means none.</td></tr>
+<tr><td><code>rows</code></td><td>Estimated rows examined. Compare it with the rows you actually need.</td></tr>
+<tr><td><code>Extra</code></td><td><code>Using filesort</code> or <code>Using temporary</code> point to extra sorting work; <code>Using index</code> means the index alone answered the query.</td></tr>
+</tbody>
+</table></div>
+<h3>EXPLAIN ANALYZE in MySQL 8.0.18 and later</h3>
+<p><code>EXPLAIN ANALYZE</code> actually runs the statement and prints a tree with estimated cost and rows next to the real time, rows and loops for each step. A large gap between estimated and actual rows usually means stale statistics or a poor index. Because it executes the statement, keep it away from <code>UPDATE</code> and <code>DELETE</code> on live data. On MariaDB, the equivalent is the <code>ANALYZE</code> statement, for example <code>ANALYZE FORMAT=JSON SELECT ...</code>, which adds real row counts and timings to the plan.</p>
+
+<h2>Step 4: add the right indexes</h2>
+<p>For the query above, one composite index serves both the filter and the sort:</p>
+<pre><code>CREATE INDEX idx_cust_status_created
+  ON orders (customer_id, status, created_at);</code></pre>
+<p><strong>Column order matters.</strong> MySQL can use any leftmost prefix of a composite index, so this index also helps <code>WHERE customer_id = 42</code> on its own, but not <code>WHERE status = 'paid'</code> on its own. Put columns tested with <code>=</code> first and the range or <code>ORDER BY</code> column last.</p>
+<p>A <strong>covering index</strong> holds every column the query reads, so MySQL never touches the table rows and <code>EXPLAIN</code> shows <code>Using index</code>. InnoDB secondary indexes already carry the primary key, so if <code>id</code> is the primary key, only <code>total</code> is missing here; adding it to the end of the index would make the query covered. Do not index every column: each index slows inserts and updates.</p>
+
+<h2>Step 5: optimize MySQL queries that cannot use an index</h2>
+<ul>
+<li><strong>Avoid <code>SELECT *</code>.</strong> Name the columns you need. It moves less data and makes covering indexes possible.</li>
+<li><strong>No functions on indexed columns.</strong> <code>WHERE DATE(created_at) = '2026-11-01'</code> forces a scan. Use a range instead: <code>WHERE created_at &gt;= '2026-11-01' AND created_at &lt; '2026-11-02'</code>. The same applies to <code>LOWER()</code>, <code>YEAR()</code> and comparing a string column with a number.</li>
+<li><strong>No leading wildcard.</strong> <code>LIKE 'shoe%'</code> can use an index; <code>LIKE '%shoe'</code> cannot. For word searches, use a <code>FULLTEXT</code> index with <code>MATCH ... AGAINST</code>.</li>
+<li><strong>Remove N+1 queries.</strong> Code that loads 50 posts and then runs one query per post for its author sends 51 queries. Each is fast, so none reaches the slow log, but together they are slow. Fetch the related rows with a <code>JOIN</code> or one <code>WHERE id IN (...)</code> query.</li>
+</ul>
+
+<h2>Step 6: refresh statistics with ANALYZE TABLE</h2>
+<p>The optimiser chooses a plan from index statistics. InnoDB recalculates them after about 10% of a table changes, but after a bulk import or large delete, refresh them by hand:</p>
+<pre><code>ANALYZE TABLE orders;</code></pre>
+
+<h2>Step 7: size the InnoDB buffer pool and check disk I/O</h2>
+<p>InnoDB keeps table and index pages in the buffer pool, which defaults to only 128 MB. When the working data does not fit, every query waits on disk. Check the size and how often reads miss memory:</p>
+<pre><code>SELECT @@innodb_buffer_pool_size / 1024 / 1024 AS pool_mb;
+SHOW GLOBAL STATUS LIKE 'Innodb_buffer_pool_read%';</code></pre>
+<p><code>Innodb_buffer_pool_reads</code> counts reads that had to go to disk; <code>Innodb_buffer_pool_read_requests</code> counts all reads. If disk reads are more than a small fraction of requests, the pool is too small. On a server that runs only the database, 50&ndash;70% of RAM is a safe starting point; the manual allows up to 80%, and InnoDB uses about 10% more than the figure you set. If the same VPS also runs the web server and PHP, set it lower so the server never swaps. <a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a> covers the sizing. The pool can be resized online:</p>
+<pre><code>SET GLOBAL innodb_buffer_pool_size = 4294967296;</code></pre>
+<p>That example is 4 GB. MySQL rounds it to a multiple of <code>innodb_buffer_pool_chunk_size</code> &times; <code>innodb_buffer_pool_instances</code>; add the same value to the config file so it survives a restart. To check disk I/O, run <code>iostat -x 1</code> (package <code>sysstat</code>) during the slow period and watch <code>%util</code>, <code>r_await</code> and <code>w_await</code>.</p>
+
+<h2>Why is import into MySQL taking so long?</h2>
+<p>With autocommit on, each <code>INSERT</code> is its own transaction and forces a log flush to disk; single-row inserts add a round trip per row; and unique and foreign key checks run on every row. When you create the dump, keep <code>mysqldump</code>'s default <code>--opt</code> group, which writes multi-row <code>INSERT</code> statements, and add <code>--single-transaction</code> for a consistent InnoDB dump without locking tables:</p>
+<pre><code>mysqldump -u root -p --single-transaction --routines shop &gt; shop.sql</code></pre>
+<p>Import from the command line rather than phpMyAdmin, which can time out on large files, and turn off autocommit so rows are committed in large batches instead of one at a time:</p>
+<pre><code>mysql -u root -p shop
+SET autocommit = 0;
+SET unique_checks = 0;
+SET foreign_key_checks = 0;
+SOURCE /root/shop.sql;
+COMMIT;
+SET unique_checks = 1;
+SET foreign_key_checks = 1;</code></pre>
+<p>Files made by <code>mysqldump</code> already switch off unique and foreign key checks in their header, so those two lines matter most for hand-made or third-party SQL files. Switch the checks off only for data you trust, because duplicate keys and broken references are not caught while they are off.</p>
+
+<h2>Slow MySQL on WordPress: autoloaded options and Query Monitor</h2>
+<p>On WordPress, install the free <strong>Query Monitor</strong> plugin. It lists every query on a page with its time, the plugin or theme that ran it, and duplicates, which exposes N+1 patterns quickly. Then check the autoloaded options, which WordPress loads on every request:</p>
+<pre><code>SELECT option_name, LENGTH(option_value) AS bytes
+FROM wp_options
+WHERE autoload IN ('yes', 'on', 'auto-on', 'auto')
+ORDER BY bytes DESC LIMIT 20;</code></pre>
+<p>Change <code>wp_</code> if your table prefix differs. Large entries often belong to removed plugins; back up before deleting any. If slow queries pile up until the server refuses new connections, WordPress shows <a href="guide-error-establishing-database-connection.html">Error establishing a database connection</a>; that guide covers the connection side. Caching, covered in <a href="guide-wordpress-speed-optimization-india.html">WordPress speed optimisation</a>, cuts how many queries run at all.</p>
+
+<h2>Fixing slow MySQL queries on Bigdomainhost</h2>
+<p>On <a href="cpanel-hosting.html">Web &amp; cPanel</a> and <a href="wordpress-hosting.html">WordPress hosting</a>, databases are MySQL or MariaDB managed in phpMyAdmin, where you can run <code>EXPLAIN</code>, <code>ANALYZE TABLE</code> and <code>CREATE INDEX</code> from the SQL tab. Server-wide settings such as the slow log cannot be changed on shared hosting, so use Query Monitor and <code>EXPLAIN</code> instead.</p>
+<p>On a <a href="vps-hosting.html">KVM VPS</a> you have full root access and reserved NVMe storage, so every step in this guide applies. Take a snapshot before a large index change or a config edit; the out-of-band console in the control panel gets you in if a change stops the server responding. For help reading a plan, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.</p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-17">17 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>MySQL 8.4 Reference Manual: <a href="https://dev.mysql.com/doc/refman/8.4/en/slow-query-log.html" rel="noopener">The slow query log</a></li>
+          <li>MySQL 8.4 Reference Manual: <a href="https://dev.mysql.com/doc/refman/8.4/en/mysqldumpslow.html" rel="noopener">mysqldumpslow: summarise slow query log files</a></li>
+          <li>MySQL 8.4 Reference Manual: <a href="https://dev.mysql.com/doc/refman/8.4/en/explain.html" rel="noopener">EXPLAIN statement</a></li>
+          <li>MySQL 8.4 Reference Manual: <a href="https://dev.mysql.com/doc/refman/8.4/en/multiple-column-indexes.html" rel="noopener">Multiple-column indexes</a></li>
+          <li>MySQL 8.4 Reference Manual: <a href="https://dev.mysql.com/doc/refman/8.4/en/optimizing-innodb-bulk-data-loading.html" rel="noopener">Bulk data loading for InnoDB tables</a></li>
+          <li>MySQL 8.4 Reference Manual: <a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-buffer-pool-resize.html" rel="noopener">Configuring InnoDB buffer pool size</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-ssh-tunnel.html">What is an SSH tunnel</a></li>
+          <li><a href="guide-error-establishing-database-connection.html">Error establishing a database connection: fixes</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM does a VPS need?</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed optimisation</a></li>
+          <li><a href="vps-hosting.html">KVM VPS hosting with root access</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>Why is import into MySQL taking so long?</summary><p>Usually because every row is committed separately. With autocommit on, each INSERT forces a log flush, and single-row inserts add a round trip per row. Dump with mysqldump's default multi-row inserts, import from the command line, and wrap the load in SET autocommit = 0 and COMMIT. Switching off unique and foreign key checks during a trusted import also helps.</p></details>
+      <details><summary>How do I enable the MySQL slow query log?</summary><p>Run SET GLOBAL slow_query_log = 'ON' and SET GLOBAL long_query_time = 1 as an admin user, then SHOW VARIABLES LIKE 'slow_query_log_file' to find the file. The new threshold applies to new connections. Add slow_query_log and long_query_time under [mysqld] in the server config so the settings survive a restart.</p></details>
+      <details><summary>What does MySQL EXPLAIN show?</summary><p>EXPLAIN shows the plan the optimiser chose without running the query: the access type for each table, the index used, the estimated rows examined and extra work such as filesorts or temporary tables. A type of ALL with key NULL means a full table scan. EXPLAIN ANALYZE, from MySQL 8.0.18, runs the query and adds real timings.</p></details>
+      <details><summary>How do I optimize MySQL queries without changing server settings?</summary><p>Select only the columns you need, add composite indexes that match your WHERE and ORDER BY clauses, and keep indexed columns free of functions. Replace leading-wildcard LIKE searches with a FULLTEXT index, and replace loops of small queries with one JOIN or IN query. Then confirm each change with EXPLAIN and the slow log.</p></details>
+      <details><summary>How much RAM should the InnoDB buffer pool use?</summary><p>On a server that runs only MySQL, 50 to 70 percent of RAM is a safe start, and the manual allows up to 80 percent. InnoDB uses about 10 percent more than the value you set. If the web server and PHP share the machine, set it lower so the server never starts swapping.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Fastest reply, 24×7</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20" /></svg>X</a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=524b94ba"></script>
+</body>
+</html>

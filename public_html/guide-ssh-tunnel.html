@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What is an SSH tunnel? Local, remote and dynamic forwarding</title>
+<meta name="description" content="What is an SSH tunnel? Learn SSH port forwarding with -L, -R and -D, reach a private database on a VPS, keep tunnels alive and lock down sshd_config.">
+<meta name="keywords" content="what is an ssh tunnel, ssh tunnel, ssh port forwarding, ssh local port forwarding, ssh reverse tunnel, how to create an ssh tunnel">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.com/guide-ssh-tunnel.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.com/guide-ssh-tunnel.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.com/guide-ssh-tunnel.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.com/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-17">
+<meta property="article:modified_time" content="2026-11-17">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="What is an SSH tunnel? Local, remote and dynamic forwarding">
+<meta property="og:description" content="What is an SSH tunnel? Learn SSH port forwarding with -L, -R and -D, reach a private database on a VPS, keep tunnels alive and lock down sshd_config.">
+<meta property="og:url" content="https://bigdomainhost.com/guide-ssh-tunnel.html">
+<meta property="og:image" content="https://bigdomainhost.com/assets/img/og-guide-ssh-tunnel-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="What is an SSH tunnel? Local, remote and dynamic forwarding">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="What is an SSH tunnel? Local, remote and dynamic forwarding">
+<meta name="twitter:description" content="What is an SSH tunnel? Learn SSH port forwarding with -L, -R and -D, reach a private database on a VPS, keep tunnels alive and lock down sshd_config.">
+<meta name="twitter:image" content="https://bigdomainhost.com/assets/img/og-guide-ssh-tunnel-v3.png">
+<meta name="twitter:image:alt" content="What is an SSH tunnel? Local, remote and dynamic forwarding">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the saved theme and currency before first paint, so neither flashes. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    if (localStorage.getItem('currency') === 'usd') document.documentElement.setAttribute('data-currency', 'usd');
+  } catch (e) {}
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=07e27439">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.com/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.com/",
+      "logo": "https://bigdomainhost.com/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026-09-28",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.com/#website",
+      "url": "https://bigdomainhost.com/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.com",
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.com/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "SSH tunnels",
+          "item": "https://bigdomainhost.com/guide-ssh-tunnel.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is an SSH tunnel used for?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "An SSH tunnel carries other traffic through an encrypted SSH session. The most common use is reaching a service that listens only on the server, such as MySQL or PostgreSQL on 127.0.0.1, from your own computer. It is also used to expose a local development server to a remote machine, or to browse through a server with a SOCKS proxy."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I create an SSH tunnel to MySQL?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Run ssh -N -L 13306:127.0.0.1:3306 user@server and leave it open. Then connect your client to host 127.0.0.1 on port 13306, not localhost, because the MySQL client treats localhost as the Unix socket. The database sees the connection coming from 127.0.0.1 on the server, so the MySQL user must be allowed from localhost or 127.0.0.1, not from your home IP."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is an SSH reverse tunnel?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "An SSH reverse tunnel uses remote forwarding, the -R option. The server listens on a port and sends connections back through the SSH session to a host and port reachable from your machine. By default the server binds that port to loopback only, so it is not public unless GatewayPorts is changed in sshd_config."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is an SSH tunnel the same as a VPN?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. An SSH tunnel forwards individual TCP ports, or acts as a SOCKS proxy, for one SSH session, and it carries no UDP. A VPN such as WireGuard connects whole networks, carries any IP traffic and usually stays up permanently. A tunnel suits occasional admin access; a VPN suits teams or many services."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does my SSH tunnel keep disconnecting?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Idle connections are often dropped by home routers or mobile networks. Add ServerAliveInterval 30 and ServerAliveCountMax 3 to the host entry in ~/.ssh/config so the client sends regular checks and closes a dead session cleanly. For a tunnel that must restart by itself, run it under autossh with -M 0 and those ServerAlive settings."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "SSH tunnels explained: what an SSH tunnel is and how to create one",
+      "description": "What is an SSH tunnel? Learn SSH port forwarding with -L, -R and -D, reach a private database on a VPS, keep tunnels alive and lock down sshd_config.",
+      "url": "https://bigdomainhost.com/guide-ssh-tunnel.html",
+      "datePublished": "2026-11-17",
+      "dateModified": "2026-11-17",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.com/guide-ssh-tunnel.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "ssh(1): OpenSSH remote login client",
+          "url": "https://man.openbsd.org/ssh.1",
+          "publisher": {
+            "@type": "Organization",
+            "name": "OpenBSD manual pages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "ssh_config(5): OpenSSH client configuration",
+          "url": "https://man.openbsd.org/ssh_config.5",
+          "publisher": {
+            "@type": "Organization",
+            "name": "OpenBSD manual pages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "sshd_config(5): OpenSSH daemon configuration",
+          "url": "https://man.openbsd.org/sshd_config.5",
+          "publisher": {
+            "@type": "Organization",
+            "name": "OpenBSD manual pages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "The Tunnels panel",
+          "url": "https://the.earth.li/~sgtatham/putty/0.85/htmldoc/Chapter4.html#config-ssh-portfwd",
+          "publisher": {
+            "@type": "Organization",
+            "name": "PuTTY documentation"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Win32-OpenSSH wiki",
+          "url": "https://github.com/PowerShell/Win32-OpenSSH/wiki",
+          "publisher": {
+            "@type": "Organization",
+            "name": "PowerShell team on GitHub"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.com/assets/img/og-guide-ssh-tunnel-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd>/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch between rupees and dollars">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">SSH tunnels</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>SSH tunnels explained: what an SSH tunnel is and how to create one</h1>
+    <p class="sec-lede">An SSH tunnel lets you reach a service on your server, such as a database bound to 127.0.0.1, without opening a single extra firewall port. This guide covers local, remote and dynamic forwarding with exact commands, plus the server settings that keep forwarding safe.</p>
+    <p class="short-answer"><strong>Short answer:</strong> An SSH tunnel is an encrypted channel inside an SSH connection that carries other traffic. With local forwarding, ssh -N -L 13306:127.0.0.1:3306 user@server lets your laptop reach a database that listens only on the server. Remote forwarding (-R) exposes a local port to the server, and dynamic forwarding (-D) gives you a SOCKS proxy.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-17">17 November 2026</time> <span>·</span> 8 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>What is an SSH tunnel?</h2>
+<p>An SSH tunnel is an encrypted path for other network traffic, carried inside an ordinary SSH connection. You log in to a server as usual, and the SSH client also listens on a port you choose. Anything sent to that port travels through the encrypted session and comes out on the other side, where it is delivered to a host and port you named. The official term is <strong>SSH port forwarding</strong>, and OpenSSH offers three kinds: local (<code>-L</code>), remote (<code>-R</code>) and dynamic (<code>-D</code>).</p>
+<p>The classic use is a database on a VPS that listens only on <code>127.0.0.1</code>. It is not reachable from the internet, which is how it should be, yet with one command you can open it from your laptop as if it were running locally. No firewall port is opened and nothing new is exposed. Use tunnels only on servers you own or are authorised to manage.</p>
+
+<h2>SSH port forwarding: quick checklist</h2>
+<ol>
+<li>Confirm you can log in normally: <code>ssh deploy@203.0.113.10</code>.</li>
+<li>Pick the direction: <code>-L</code> to reach something on the server, <code>-R</code> to expose something on your machine to the server, <code>-D</code> for a SOCKS proxy.</li>
+<li>Use a free local port above 1024, such as <code>13306</code>, so you do not need admin rights or clash with a local service.</li>
+<li>Add <code>-N</code> so no remote shell is started, and <code>-f</code> if you want it in the background.</li>
+<li>Test with the real client (for example <code>mysql -h 127.0.0.1 -P 13306</code>), not just by checking that the port is open.</li>
+<li>Move tunnels you use often into <code>~/.ssh/config</code> with <code>LocalForward</code> and <code>ServerAliveInterval</code>.</li>
+<li>On the server, keep <code>GatewayPorts</code> at its default of <code>no</code> and restrict <code>AllowTcpForwarding</code> for accounts that do not need it.</li>
+</ol>
+
+<h2>How to create an SSH tunnel with local port forwarding (-L)</h2>
+<p>SSH local port forwarding is the one you will use most. The syntax is <code>-L [bind_address:]port:host:hostport</code>. The first port is on your computer; <code>host:hostport</code> is the destination, resolved from the <em>server's</em> point of view. So <code>127.0.0.1</code> on the right-hand side means the server itself, not your laptop.</p>
+<h3>Reach MySQL or MariaDB bound to 127.0.0.1</h3>
+<pre><code>ssh -N -L 13306:127.0.0.1:3306 deploy@203.0.113.10</code></pre>
+<p>Leave that running, and in a second terminal connect to the local end:</p>
+<pre><code>mysql -h 127.0.0.1 -P 13306 -u appuser -p</code></pre>
+<p>Use <code>127.0.0.1</code> rather than <code>localhost</code> here: the MySQL client treats <code>localhost</code> as a request for the local Unix socket and ignores the port. To MySQL on the server, the connection arrives from <code>127.0.0.1</code>, so the database user must be allowed from <code>localhost</code> or <code>127.0.0.1</code>, not from your home IP.</p>
+<h3>Reach PostgreSQL the same way</h3>
+<pre><code>ssh -N -L 15432:127.0.0.1:5432 deploy@203.0.113.10
+psql -h 127.0.0.1 -p 15432 -U appuser appdb</code></pre>
+<p>PostgreSQL sees a TCP connection from <code>127.0.0.1</code>, so the matching <code>host</code> line in <code>pg_hba.conf</code> applies, not the <code>local</code> (socket) line.</p>
+<h3>Run it in the background with -N and -f</h3>
+<p><code>-N</code> tells ssh not to run a remote command, which is what you want for a tunnel-only session. <code>-f</code> sends ssh to the background after you have authenticated. Add <code>-o ExitOnForwardFailure=yes</code> so ssh quits with an error if the port cannot be bound, rather than going to the background with no working tunnel:</p>
+<pre><code>ssh -f -N -o ExitOnForwardFailure=yes -L 13306:127.0.0.1:3306 deploy@203.0.113.10</code></pre>
+<p>To stop it, find the process with <code>pgrep -af "ssh -f -N"</code> and end it with <code>kill</code>.</p>
+<p>The local port is bound to loopback by default, so only your own computer can use it. The client option <code>-g</code> (or <code>GatewayPorts yes</code> in <code>ssh_config</code>) would let other machines on your network connect to it too; leave it off unless you mean to share the tunnel.</p>
+
+<h2>Remote forwarding: the SSH reverse tunnel (-R)</h2>
+<p>An SSH reverse tunnel works the other way round. The server listens on a port, and connections to it are carried back to your machine and delivered to a destination you can reach from there. A typical case is showing a web app running on your laptop to the server, or reaching a machine behind NAT that can make outbound connections but accept none:</p>
+<pre><code>ssh -N -R 8080:127.0.0.1:3000 deploy@203.0.113.10</code></pre>
+<p>Now <code>curl http://127.0.0.1:8080</code> run <em>on the server</em> reaches port 3000 on your laptop. By default sshd binds remote forwards to the server's loopback address only, so the internet cannot see port 8080.</p>
+
+<h2>Dynamic forwarding: a SOCKS proxy (-D)</h2>
+<p>With <code>-D</code>, ssh runs a SOCKS 4 and SOCKS 5 server on your machine. Each program that uses it can ask for any destination, and the connection is opened from the server:</p>
+<pre><code>ssh -N -D 1080 deploy@203.0.113.10</code></pre>
+<p>Set a browser's SOCKS5 proxy to <code>127.0.0.1</code> port <code>1080</code> and its traffic leaves through the server. Only TCP is carried, not UDP. Respect the terms of the networks you connect through.</p>
+
+<h2>Save tunnels in ~/.ssh/config</h2>
+<p>Put tunnels you use often in your client config:</p>
+<pre><code>Host db-tunnel
+    HostName 203.0.113.10
+    User deploy
+    LocalForward 13306 127.0.0.1:3306
+    LocalForward 15432 127.0.0.1:5432
+    ServerAliveInterval 30
+    ServerAliveCountMax 3
+    ExitOnForwardFailure yes</code></pre>
+<p>Then <code>ssh -N db-tunnel</code> opens both forwards. <code>RemoteForward</code> and <code>DynamicForward</code> work the same way. <code>ServerAliveInterval 30</code> makes the client send a check through the encrypted channel after 30 idle seconds; after three unanswered checks it disconnects, rather than leaving a silently dead tunnel.</p>
+<h3>Keep a tunnel up with autossh</h3>
+<p>For a tunnel that should restart itself after a network drop, <code>autossh</code> (in the Ubuntu and Debian repositories) wraps ssh and relaunches it. A common pattern is <code>autossh -M 0 -N db-tunnel</code>, where <code>-M 0</code> turns off autossh's own monitoring port and relies on the <code>ServerAlive</code> settings to detect a dead link.</p>
+
+<h2>Server side: AllowTcpForwarding and GatewayPorts</h2>
+<p>Forwarding is controlled in <code>/etc/ssh/sshd_config</code>, or better a drop-in under <code>/etc/ssh/sshd_config.d/</code>. The defaults in OpenSSH are permissive for forwarding but safe for exposure:</p>
+<div class="prose-table"><table>
+<thead><tr><th>Setting</th><th>Default</th><th>What it controls</th></tr></thead>
+<tbody>
+<tr><td><code>AllowTcpForwarding</code></td><td><code>yes</code></td><td>Whether users may forward TCP at all; also takes <code>no</code>, <code>local</code> or <code>remote</code></td></tr>
+<tr><td><code>GatewayPorts</code></td><td><code>no</code></td><td>Whether remote forwards (<code>-R</code>) can listen on public addresses, not only loopback; also <code>yes</code> or <code>clientspecified</code></td></tr>
+<tr><td><code>PermitOpen</code></td><td>any</td><td>Which destinations <code>-L</code> forwards may reach</td></tr>
+<tr><td><code>PermitListen</code></td><td>any</td><td>Which ports <code>-R</code> forwards may listen on</td></tr>
+<tr><td><code>DisableForwarding</code></td><td><code>no</code></td><td>Turns off all forwarding: TCP, agent, X11 and Unix sockets</td></tr>
+</tbody></table></div>
+<p>The security point is simple. Anyone who can log in can, by default, forward ports, so an account meant only for SFTP or backups can also be used to reach services on <code>127.0.0.1</code> or your private network. Turn forwarding off for those accounts with a <code>Match</code> block. Put it at the very end of <code>/etc/ssh/sshd_config</code>, because every line after a <code>Match</code> line belongs to that block until the next <code>Match</code> or the end of the file:</p>
+<pre><code>Match User sftpuser
+    AllowTcpForwarding no
+    PermitTTY no
+    ForceCommand internal-sftp</code></pre>
+<p>The OpenSSH manual notes that turning off TCP forwarding does not improve security on its own if the user still has a shell, because they can run their own forwarding tools. That is why the example also forces SFTP only; do not add <code>ForceCommand internal-sftp</code> to an account that needs rsync or a shell.</p>
+<p>Setting <code>GatewayPorts yes</code> publishes every reverse tunnel on the server's public IP, often by accident. Leave it at <code>no</code>; if you truly need one public forward, <code>clientspecified</code> with <code>PermitListen</code> limits the damage. Run <code>sudo sshd -t</code> before restarting SSH, and keep your current session open, as the <a href="guide-ubuntu-vps-initial-setup.html">Ubuntu VPS initial setup guide</a> explains.</p>
+
+<h2>SSH tunnels on Windows</h2>
+<p>Windows 10 (version 1809 and later) and Windows 11 include the OpenSSH client as an optional feature that is usually already installed; if <code>ssh</code> is not found, add it under Settings, Optional features. Once it is installed, the same <code>ssh -N -L ...</code> commands work in PowerShell or Windows Terminal, and the config file lives at <code>%USERPROFILE%\.ssh\config</code>. In PuTTY, open <strong>Connection &gt; SSH &gt; Tunnels</strong>, enter the source port (for example <code>13306</code>) and destination (<code>127.0.0.1:3306</code>), choose Local, Remote or Dynamic, click <strong>Add</strong>, then save the session before you open it. Leave "Local ports accept connections from other hosts" unticked.</p>
+
+<h2>SSH tunnel, open firewall port or VPN?</h2>
+<div class="prose-table"><table>
+<thead><tr><th>Option</th><th>Best for</th><th>Trade-off</th></tr></thead>
+<tbody>
+<tr><td>SSH tunnel</td><td>One person reaching a database or admin page now and then</td><td>Per-user and per-port; ends when the session ends</td></tr>
+<tr><td>Open firewall port</td><td>Public services such as HTTPS</td><td>Exposes the service to scans; avoid for databases</td></tr>
+<tr><td>VPN (WireGuard, OpenVPN)</td><td>Teams or many services, always on</td><td>More setup; carries UDP and whole subnets</td></tr>
+</tbody></table></div>
+<p>If a database must be opened to the internet, restrict it to known IPs and require TLS. For occasional admin access, a tunnel is simpler and exposes nothing new. If the tunnel itself will not connect, work through <a href="guide-ssh-connection-refused.html">SSH connection refused: causes and fixes</a> first, since every forward depends on a working SSH login.</p>
+
+<h2>Using SSH tunnels on a Bigdomainhost VPS</h2>
+<p>A <a href="vps-hosting.html">Bigdomainhost KVM VPS</a> comes with full root access and Ubuntu, Debian, AlmaLinux and other Linux images, in Mumbai (BOM-1) or Delhi NCR (DEL-1). The per-instance firewall described in the <a href="docs.html#networking">networking and firewall docs</a> denies inbound traffic except SSH on port 22 by default, so an SSH tunnel to a database on <code>127.0.0.1</code> works without opening any other port. Each server also has a private interface, and private traffic between your own servers in the same region stays on the internal network, so you can keep databases off public addresses. If an SSH change locks you out, the out-of-band console in the control panel still gets you in. For help, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.</p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-17">17 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>OpenBSD manual pages: <a href="https://man.openbsd.org/ssh.1" rel="noopener">ssh(1): OpenSSH remote login client</a></li>
+          <li>OpenBSD manual pages: <a href="https://man.openbsd.org/ssh_config.5" rel="noopener">ssh_config(5): OpenSSH client configuration</a></li>
+          <li>OpenBSD manual pages: <a href="https://man.openbsd.org/sshd_config.5" rel="noopener">sshd_config(5): OpenSSH daemon configuration</a></li>
+          <li>PuTTY documentation: <a href="https://the.earth.li/~sgtatham/putty/0.85/htmldoc/Chapter4.html#config-ssh-portfwd" rel="noopener">The Tunnels panel</a></li>
+          <li>PowerShell team on GitHub: <a href="https://github.com/PowerShell/Win32-OpenSSH/wiki" rel="noopener">Win32-OpenSSH wiki</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-ssh-keys.html">What is an SSH key?</a></li>
+          <li><a href="guide-fix-slow-mysql-queries.html">Fix slow MySQL queries</a></li>
+          <li><a href="guide-ssh-connection-refused.html">SSH connection refused: causes and fixes</a></li>
+          <li><a href="guide-ubuntu-vps-initial-setup.html">Ubuntu VPS initial setup: secure a 24.04 server</a></li>
+          <li><a href="guide-error-establishing-database-connection.html">Error establishing a database connection</a></li>
+          <li><a href="vps-hosting.html">KVM VPS hosting with root access</a></li>
+          <li><a href="docs.html">VPS documentation: networking and firewall</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>What is an SSH tunnel used for?</summary><p>An SSH tunnel carries other traffic through an encrypted SSH session. The most common use is reaching a service that listens only on the server, such as MySQL or PostgreSQL on 127.0.0.1, from your own computer. It is also used to expose a local development server to a remote machine, or to browse through a server with a SOCKS proxy.</p></details>
+      <details><summary>How do I create an SSH tunnel to MySQL?</summary><p>Run ssh -N -L 13306:127.0.0.1:3306 user@server and leave it open. Then connect your client to host 127.0.0.1 on port 13306, not localhost, because the MySQL client treats localhost as the Unix socket. The database sees the connection coming from 127.0.0.1 on the server, so the MySQL user must be allowed from localhost or 127.0.0.1, not from your home IP.</p></details>
+      <details><summary>What is an SSH reverse tunnel?</summary><p>An SSH reverse tunnel uses remote forwarding, the -R option. The server listens on a port and sends connections back through the SSH session to a host and port reachable from your machine. By default the server binds that port to loopback only, so it is not public unless GatewayPorts is changed in sshd_config.</p></details>
+      <details><summary>Is an SSH tunnel the same as a VPN?</summary><p>No. An SSH tunnel forwards individual TCP ports, or acts as a SOCKS proxy, for one SSH session, and it carries no UDP. A VPN such as WireGuard connects whole networks, carries any IP traffic and usually stays up permanently. A tunnel suits occasional admin access; a VPN suits teams or many services.</p></details>
+      <details><summary>Why does my SSH tunnel keep disconnecting?</summary><p>Idle connections are often dropped by home routers or mobile networks. Add ServerAliveInterval 30 and ServerAliveCountMax 3 to the host entry in ~/.ssh/config so the client sends regular checks and closes a dead session cleanly. For a tunnel that must restart by itself, run it under autossh with -M 0 and those ServerAlive settings.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Fastest reply, 24×7</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20" /></svg>X</a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=524b94ba"></script>
+</body>
+</html>

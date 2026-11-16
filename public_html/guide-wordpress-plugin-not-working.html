@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plugin not working in WordPress: diagnose and fix it</title>
+<meta name="description" content="Plugin not working in WordPress? Purge caches, check PHP requirements, test for conflicts, read debug.log and the console, then roll back a bad update.">
+<meta name="keywords" content="plugin not working in wordpress, wordpress plugin not working, wordpress plugin conflict, how to fix wordpress plugin errors, plugin not working after update">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.com/guide-wordpress-plugin-not-working.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.com/guide-wordpress-plugin-not-working.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.com/guide-wordpress-plugin-not-working.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.com/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-17">
+<meta property="article:modified_time" content="2026-11-17">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="Plugin not working in WordPress: diagnose and fix it">
+<meta property="og:description" content="Plugin not working in WordPress? Purge caches, check PHP requirements, test for conflicts, read debug.log and the console, then roll back a bad update.">
+<meta property="og:url" content="https://bigdomainhost.com/guide-wordpress-plugin-not-working.html">
+<meta property="og:image" content="https://bigdomainhost.com/assets/img/og-guide-wordpress-plugin-not-working-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Plugin not working in WordPress: diagnose and fix it">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="Plugin not working in WordPress: diagnose and fix it">
+<meta name="twitter:description" content="Plugin not working in WordPress? Purge caches, check PHP requirements, test for conflicts, read debug.log and the console, then roll back a bad update.">
+<meta name="twitter:image" content="https://bigdomainhost.com/assets/img/og-guide-wordpress-plugin-not-working-v3.png">
+<meta name="twitter:image:alt" content="Plugin not working in WordPress: diagnose and fix it">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the saved theme and currency before first paint, so neither flashes. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    if (localStorage.getItem('currency') === 'usd') document.documentElement.setAttribute('data-currency', 'usd');
+  } catch (e) {}
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=07e27439">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.com/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.com/",
+      "logo": "https://bigdomainhost.com/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026-09-28",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.com/#website",
+      "url": "https://bigdomainhost.com/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.com",
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.com/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "WordPress plugin not working",
+          "item": "https://bigdomainhost.com/guide-wordpress-plugin-not-working.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Why is my WordPress plugin not working?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The usual causes are a cached page hiding the change, a PHP or WordPress version below the plugin's minimum, a conflict with another plugin or the theme, a JavaScript error, stale permalinks, or a server limit such as memory or file permissions. Purge caches first, then test with other plugins disabled and a default theme active."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I find a WordPress plugin conflict?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Deactivate every plugin except the one that is failing and test it. If it works, reactivate the others one at a time until it breaks again; the last one enabled is the conflict. The Health Check and Troubleshooting plugin does this for your session only, so visitors keep seeing the normal site while you test."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How to fix WordPress plugin errors after a fatal error?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Use the recovery mode link WordPress emails to the admin address, or rename the plugin's folder in wp-content/plugins over FTP or the File Manager. Then enable WP_DEBUG_LOG, reproduce the problem and read wp-content/debug.log. The error line names the file and plugin at fault, which tells you whether to update, roll back or report it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What should I do if a plugin is not working after an update?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Roll back to the previous version. The WP Rollback plugin does this for plugins from WordPress.org, or with WP-CLI you run wp plugin install with the plugin slug, the --version option and --force. Turn off auto-updates for that plugin, report the bug to its author and update again only once the changelog shows a fix."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does my shortcode show as plain text?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "WordPress prints a shortcode as text when no active plugin has registered it. Check that the plugin is activated, that the shortcode name matches its documentation exactly, and that you placed it in a Shortcode or Paragraph block rather than a Code block. If it is still text, a fatal error may have stopped the plugin loading, so check debug.log."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "How to fix a WordPress plugin that is not working",
+      "description": "Plugin not working in WordPress? Purge caches, check PHP requirements, test for conflicts, read debug.log and the console, then roll back a bad update.",
+      "url": "https://bigdomainhost.com/guide-wordpress-plugin-not-working.html",
+      "datePublished": "2026-11-17",
+      "dateModified": "2026-11-17",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.com/guide-wordpress-plugin-not-working.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "Debugging in WordPress",
+          "url": "https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "WordPress Developer Resources"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Editing wp-config.php",
+          "url": "https://developer.wordpress.org/advanced-administration/wordpress/wp-config/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "WordPress Developer Resources"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Health Check & Troubleshooting",
+          "url": "https://wordpress.org/plugins/health-check/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "WordPress.org Plugins"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "wp plugin install",
+          "url": "https://developer.wordpress.org/cli/commands/plugin/install/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "WP-CLI documentation"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Recovery Mode",
+          "url": "https://wordpress.org/documentation/article/recovery-mode/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "WordPress.org Documentation"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.com/assets/img/og-guide-wordpress-plugin-not-working-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd>/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch between rupees and dollars">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">WordPress plugin not working</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>How to fix a WordPress plugin that is not working</h1>
+    <p class="sec-lede">A plugin that silently does nothing, refuses to save or crashes the site after an update usually has an ordinary cause. This guide takes you through the checks in order, from caches to rollback, with the exact commands for each.</p>
+    <p class="short-answer"><strong>Short answer:</strong> A plugin not working in WordPress is usually fixed by purging the LiteSpeed, Cloudflare and browser caches and confirming your PHP and WordPress versions meet its requirements. Then disable other plugins and switch to a default theme to find a conflict, read wp-content/debug.log and the browser console, flush permalinks, check permissions and memory, and roll back if an update caused it.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-17">17 November 2026</time> <span>·</span> 8 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>Plugin not working in WordPress: the usual causes</h2>
+<p>A plugin not working in WordPress almost always comes down to one of six things: a cached copy of the page hiding your change, a PHP version the plugin does not support, a clash with another plugin or your theme, a JavaScript error in the browser, stale rewrite rules, or a server limit such as memory or file permissions. Work through the checks below in order, because the cheap ones fix most cases, and take a backup before you change anything.</p>
+<p>The symptoms look different but share these causes:</p>
+<ul>
+<li>Settings do not save, or revert after you click <strong>Save Changes</strong>.</li>
+<li>A shortcode such as <code>[contact-form-7 id="12"]</code> appears on the page as plain text.</li>
+<li>The plugin is active but its feature does nothing: no form, no slider, no button.</li>
+<li>Two plugins fight, so one stops working the moment the other is activated.</li>
+<li>A fatal error or "critical error" message after an update.</li>
+</ul>
+
+<h2>Quick checklist</h2>
+<ol>
+<li>Purge every cache: LiteSpeed Cache, Cloudflare (if you use it) and your browser.</li>
+<li>Compare the plugin's minimum PHP and WordPress versions with your site.</li>
+<li>Run a conflict test with all other plugins off, or use troubleshooting mode.</li>
+<li>Switch to a default theme such as Twenty Twenty-Five.</li>
+<li>Turn on <code>WP_DEBUG_LOG</code> and read <code>wp-content/debug.log</code>.</li>
+<li>Open the browser console and look for red JavaScript errors.</li>
+<li>Flush permalinks, then check file permissions and the memory limit.</li>
+<li>Roll back to the previous plugin version if the problem began after an update.</li>
+</ol>
+
+<h2>Step 1: purge the caches</h2>
+<p>A page cache can keep serving the old version of a page for hours, so a plugin you have just configured looks as if it does nothing. Clear caches from the server outwards:</p>
+<ul>
+<li><strong>LiteSpeed Cache</strong>: in the admin toolbar, open the LiteSpeed menu and choose <strong>Purge All</strong>.</li>
+<li><strong>Cloudflare</strong>: in the dashboard, go to <strong>Caching</strong>, then <strong>Configuration</strong>, and use <strong>Purge Everything</strong>, or purge the single URL.</li>
+<li><strong>Browser</strong>: press <code>Ctrl+Shift+R</code> (<code>Cmd+Shift+R</code> on a Mac), or test in a private window.</li>
+</ul>
+<p>Minify and combine options in caching or optimisation plugins also break other plugins' scripts. If a feature works with optimisation off, add that plugin's script to the exclusion list rather than leaving optimisation off for the whole site.</p>
+
+<h2>Step 2: check the PHP and WordPress requirements</h2>
+<p>Every plugin page on WordPress.org shows, in the sidebar, the minimum WordPress version and PHP version the plugin needs. WordPress blocks activation when your site is below the stated minimums, but premium ZIP plugins may not declare them. A plugin written for PHP 8 can throw a fatal error on PHP 7.4, and an old, unmaintained plugin can fail on PHP 8 because functions it relies on, such as <code>create_function()</code> and <code>each()</code>, were removed in PHP 8.0. Check your versions under <strong>Tools &gt; Site Health &gt; Info</strong>, or with WP-CLI:</p>
+<pre><code>wp --info
+wp core version
+wp plugin list --fields=name,status,version,update</code></pre>
+
+<h2>Step 3: run a WordPress plugin conflict test</h2>
+<p>A WordPress plugin conflict happens when two plugins load the same library, hook the same action or ship clashing JavaScript. To find it, leave only the problem plugin active and test again. If it now works, reactivate the others one at a time until it breaks; the last one you switched on is the culprit.</p>
+<p>On a live site, do this without visitors noticing. The <strong>Health Check &amp; Troubleshooting</strong> plugin from WordPress.org has a troubleshooting mode that disables all plugins and switches to a default theme for your logged-in session only, while visitors see the normal site. You then enable plugins one by one from its admin bar menu. Disabling troubleshooting mode, logging out or clearing your cookies ends it.</p>
+<p>With SSH and WP-CLI the same test is quick, but unlike troubleshooting mode it changes the live site for every visitor, so use a staging copy or a quiet hour and take a backup first. Save the list of active plugins so you can restore them:</p>
+<pre><code>wp plugin list --status=active --field=name &gt; active-plugins.txt
+wp plugin deactivate --all
+wp plugin activate problem-plugin
+# test, then bring the others back one at a time
+wp plugin activate other-plugin
+# when you finish, restore the original set
+wp plugin activate $(cat active-plugins.txt)</code></pre>
+<p>If you cannot reach wp-admin at all, rename the <code>wp-content/plugins</code> folder over FTP or the File Manager, as our <a href="guide-wordpress-white-screen-of-death.html">white screen of death guide</a> explains.</p>
+
+<h2>Step 4: switch to a default theme</h2>
+<p>Themes bundle their own scripts and sometimes override plugin templates. Activate a default theme from <strong>Appearance &gt; Themes</strong>, or with <code>wp theme activate twentytwentyfive</code> (if it is not installed, run <code>wp theme install twentytwentyfive --activate</code>), and test again. This also changes the theme for visitors, so prefer troubleshooting mode or staging on a live site. If the plugin now works, the theme is at fault: update it, or report it to the theme's developer.</p>
+
+<h2>Step 5: how to fix WordPress plugin errors with WP_DEBUG_LOG</h2>
+<p>You need the actual error message. Add these lines to <code>wp-config.php</code>, above the comment that begins <code>/* That's all, stop editing!</code>, and replace any existing <code>WP_DEBUG</code> line rather than defining it twice:</p>
+<pre><code>define( 'WP_DEBUG', true );
+define( 'WP_DEBUG_LOG', true );
+define( 'WP_DEBUG_DISPLAY', false );</code></pre>
+<p>Reproduce the problem, then open <code>wp-content/debug.log</code>. The file path in each line, such as <code>wp-content/plugins/some-plugin/includes/class-api.php</code>, names the plugin responsible. <code>Call to undefined function</code> usually means a missing dependency or the wrong PHP version, and <code>Allowed memory size of ... bytes exhausted</code> means the memory limit in Step 7. When you finish, set <code>WP_DEBUG</code> and <code>WP_DEBUG_LOG</code> back to <code>false</code> and delete <code>debug.log</code>, because a log in <code>wp-content</code> can be downloaded by anyone who guesses its URL.</p>
+
+<h2>Step 6: look for JavaScript errors in the browser console</h2>
+<p>When settings will not save or a button does nothing, the fault is often in JavaScript rather than PHP, so <code>debug.log</code> stays empty. Press <code>F12</code>, open the <strong>Console</strong> tab and reload. A red error naming a plugin's <code>.js</code> file points at the cause. The <strong>Network</strong> tab shows failed requests: a <code>403</code> on <code>admin-ajax.php</code> or <code>/wp-json/</code> often means a security plugin or firewall rule is blocking the save, while a <code>500</code> sends you to the server log and our <a href="guide-500-internal-server-error.html">500 Internal Server Error guide</a>.</p>
+
+<h2>Step 7: permalinks, file permissions and memory</h2>
+<h3>Flush permalinks</h3>
+<p>Plugins that add custom post types or endpoints, such as shops, events or membership pages, return 404 errors until the rewrite rules are rebuilt. Open <strong>Settings &gt; Permalinks</strong> and click <strong>Save Changes</strong> without editing anything, or run <code>wp rewrite flush</code>.</p>
+<h3>File permissions</h3>
+<p>If a plugin cannot write its cache, uploads or log files, it often fails quietly. The usual WordPress setting is <code>755</code> for folders and <code>644</code> for files, owned by your hosting account user. Never use <code>777</code>, which lets any process on the server change your files:</p>
+<pre><code>find wp-content/plugins -type d -exec chmod 755 {} \;
+find wp-content/plugins -type f -exec chmod 644 {} \;</code></pre>
+<h3>PHP memory limit</h3>
+<p>By default WordPress tries to raise PHP memory to 40 MB on a single site. Page builders, backup tools and WooCommerce extensions often need more. Raise it in <code>wp-config.php</code>, within the limit your hosting allows:</p>
+<pre><code>define( 'WP_MEMORY_LIMIT', '256M' );</code></pre>
+
+<h2>Plugin not working after update: roll back</h2>
+<p>If the plugin stopped working after an update, the fastest fix is usually to return to the previous version while the author fixes the bug. Since WordPress 5.2, a fatal error during a normal page load shows visitors a "There has been a critical error on this website" message and WordPress emails the admin address a recovery mode link, which lets you log in with the faulty plugin paused for your session only.</p>
+<p>For plugins hosted on WordPress.org, the <strong>WP Rollback</strong> plugin adds a Rollback link that installs an earlier release. With WP-CLI, install a specific version over the current one:</p>
+<pre><code>wp plugin install plugin-slug --version=2.4.1 --force</code></pre>
+<p>Turn off auto-updates for that plugin until a fixed release appears, and read its changelog before updating again.</p>
+
+<h2>When to contact the plugin author</h2>
+<p>Contact the developer when the problem remains with every other plugin disabled, a default theme active and a supported PHP version, because then the fault lies in the plugin itself. Use the plugin's support forum on WordPress.org, or the vendor's helpdesk for premium plugins. Include your WordPress, PHP and plugin versions, the exact lines from <code>debug.log</code> or the console, and the steps that reproduce the problem, with any private paths or keys removed.</p>
+
+<h2>WordPress plugin not working on Bigdomainhost</h2>
+<p><a href="wordpress-hosting.html">Bigdomainhost WordPress hosting</a> runs on LiteSpeed with LSCache in our Mumbai data centre, with the LiteSpeed Cache plugin installed and configured, so <strong>Purge All</strong> is the first thing to try. Every plan runs cPanel as well, so you can use its File Manager to rename a plugin folder when wp-admin will not load. Nothing is blocked or force-installed; we only disable plugins that duplicate server-level caching, and we tell you before doing it.</p>
+<p>Before a risky plugin update, take an on-demand backup; daily backups with self-service restore are kept for 30 days. On Advanced, Master and Elite, one-click staging lets you clone the site, test the update and push it back once it works. SSH access for WP-CLI is available on request on web and cPanel plans. If you are stuck, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.</p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-17">17 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>WordPress Developer Resources: <a href="https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/" rel="noopener">Debugging in WordPress</a></li>
+          <li>WordPress Developer Resources: <a href="https://developer.wordpress.org/advanced-administration/wordpress/wp-config/" rel="noopener">Editing wp-config.php</a></li>
+          <li>WordPress.org Plugins: <a href="https://wordpress.org/plugins/health-check/" rel="noopener">Health Check &amp; Troubleshooting</a></li>
+          <li>WP-CLI documentation: <a href="https://developer.wordpress.org/cli/commands/plugin/install/" rel="noopener">wp plugin install</a></li>
+          <li>WordPress.org Documentation: <a href="https://wordpress.org/documentation/article/recovery-mode/" rel="noopener">Recovery Mode</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-fix-slow-mysql-queries.html">Fix slow MySQL queries</a></li>
+          <li><a href="guide-wordpress-white-screen-of-death.html">WordPress white screen of death: how to fix it</a></li>
+          <li><a href="guide-500-internal-server-error.html">500 Internal Server Error: causes and fixes</a></li>
+          <li><a href="guide-error-establishing-database-connection.html">Error establishing a database connection</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed optimisation for Indian visitors</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting on LiteSpeed in Mumbai</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>Why is my WordPress plugin not working?</summary><p>The usual causes are a cached page hiding the change, a PHP or WordPress version below the plugin's minimum, a conflict with another plugin or the theme, a JavaScript error, stale permalinks, or a server limit such as memory or file permissions. Purge caches first, then test with other plugins disabled and a default theme active.</p></details>
+      <details><summary>How do I find a WordPress plugin conflict?</summary><p>Deactivate every plugin except the one that is failing and test it. If it works, reactivate the others one at a time until it breaks again; the last one enabled is the conflict. The Health Check and Troubleshooting plugin does this for your session only, so visitors keep seeing the normal site while you test.</p></details>
+      <details><summary>How to fix WordPress plugin errors after a fatal error?</summary><p>Use the recovery mode link WordPress emails to the admin address, or rename the plugin's folder in wp-content/plugins over FTP or the File Manager. Then enable WP_DEBUG_LOG, reproduce the problem and read wp-content/debug.log. The error line names the file and plugin at fault, which tells you whether to update, roll back or report it.</p></details>
+      <details><summary>What should I do if a plugin is not working after an update?</summary><p>Roll back to the previous version. The WP Rollback plugin does this for plugins from WordPress.org, or with WP-CLI you run wp plugin install with the plugin slug, the --version option and --force. Turn off auto-updates for that plugin, report the bug to its author and update again only once the changelog shows a fix.</p></details>
+      <details><summary>Why does my shortcode show as plain text?</summary><p>WordPress prints a shortcode as text when no active plugin has registered it. Check that the plugin is activated, that the shortcode name matches its documentation exactly, and that you placed it in a Shortcode or Paragraph block rather than a Code block. If it is still text, a fatal error may have stopped the plugin loading, so check debug.log.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Fastest reply, 24×7</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20" /></svg>X</a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=524b94ba"></script>
+</body>
+</html>
