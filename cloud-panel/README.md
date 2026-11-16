@@ -9,6 +9,20 @@ The panel's code is **weby-dev/cloud-resell** (private; only the parthsharma-7 G
 | `overlay/public/robots.txt` | `Disallow: /`. The panel must stay out of search engines. |
 | `config.example.php` | Shape of `config.php`. The real file (app key, DB password) stays on the server only. |
 | `settings-snapshot.json` | Redacted export of the panel's settings and plan tables (`tools/export-settings.php`) |
+| `custom.css` | The look that matches bigdomainhost.com (16 Nov 2026). It lives in the panel's database, not in code, so panel updates keep it. |
+
+## Look (matches the website)
+Set in Admin → Settings:
+- **Themes:** Mono.
+- **Branding:** brand colour `#0891B2`, accent `#06B6D4`, and Custom CSS set to the contents of `custom.css`.
+
+The CSS copies the site's tokens from `public_html/assets/css/app.css`:
+- fonts: Inter, with Space Grotesk headings and JetBrains Mono
+- slate light mode and pure-black dark mode
+- slate primary buttons in light mode and cyan in dark mode
+- flatter sign-in tiles
+
+If the site's colours change, update `custom.css` and paste it into the panel again. To undo: theme Ocean, brand colour `#0284C7`, Custom CSS empty.
 
 ## Where it lives
 - Server: `~/cloud.bigdomainhost.com` (document root `public/`). Cron: `0,30 * * * * php ~/cloud.bigdomainhost.com/cron.php`.
