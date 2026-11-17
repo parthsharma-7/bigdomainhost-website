@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What does 99.9% uptime mean? Downtime table and SLAs</title>
+<meta name="description" content="What does 99.9% uptime mean? Allowed downtime per month, week and year from 99% to 99.999%, how uptime SLAs and credits work, and how to monitor it.">
+<meta name="keywords" content="what does 99.9 uptime mean, 99.9 uptime downtime per month, 99.9 vs 99.99 uptime, uptime sla, hosting uptime guarantee, how to calculate uptime">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.com/guide-what-does-99-9-uptime-mean.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.com/guide-what-does-99-9-uptime-mean.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.com/guide-what-does-99-9-uptime-mean.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.com/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-17">
+<meta property="article:modified_time" content="2026-11-17">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="What does 99.9% uptime mean? Downtime table and SLAs">
+<meta property="og:description" content="What does 99.9% uptime mean? Allowed downtime per month, week and year from 99% to 99.999%, how uptime SLAs and credits work, and how to monitor it.">
+<meta property="og:url" content="https://bigdomainhost.com/guide-what-does-99-9-uptime-mean.html">
+<meta property="og:image" content="https://bigdomainhost.com/assets/img/og-guide-what-does-99-9-uptime-mean-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="What does 99.9% uptime mean? Downtime table and SLAs">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="What does 99.9% uptime mean? Downtime table and SLAs">
+<meta name="twitter:description" content="What does 99.9% uptime mean? Allowed downtime per month, week and year from 99% to 99.999%, how uptime SLAs and credits work, and how to monitor it.">
+<meta name="twitter:image" content="https://bigdomainhost.com/assets/img/og-guide-what-does-99-9-uptime-mean-v3.png">
+<meta name="twitter:image:alt" content="What does 99.9% uptime mean? Downtime table and SLAs">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the saved theme and currency before first paint, so neither flashes. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    if (localStorage.getItem('currency') === 'usd') document.documentElement.setAttribute('data-currency', 'usd');
+  } catch (e) {}
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=751358b5">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.com/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.com/",
+      "logo": "https://bigdomainhost.com/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026-09-28",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.com/#website",
+      "url": "https://bigdomainhost.com/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.com",
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.com/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "99.9% uptime explained",
+          "item": "https://bigdomainhost.com/guide-what-does-99-9-uptime-mean.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What does 99.9 uptime mean?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It means the service can be unavailable for 0.1% of the measured period and still meet its guarantee. Over a 30-day month that is 43 minutes 12 seconds; over a 365-day year it is 8 hours 45 minutes 36 seconds. Whether maintenance windows count depends on the provider's SLA, so read its exclusions."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How much is 99.9 uptime downtime per month?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In a 30-day month, 99.9% uptime allows 43 minutes 12 seconds of downtime, because 0.1% of 43,200 minutes is 43.2 minutes. In a 31-day calendar month the allowance rises to about 44 minutes 38 seconds. A provider's SLA states which month length it uses."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the difference between 99.9 vs 99.99 uptime?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "99.9% allows about 43 minutes of downtime a month, while 99.99% allows about 4 minutes 19 seconds, ten times less. Four nines leaves no time for a person to diagnose and fix a fault by hand, so it needs redundant servers and automatic failover rather than a single machine."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is an uptime SLA?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "An uptime SLA is the part of a hosting contract that sets an availability target, defines what counts as downtime and what is excluded, and states the remedy when the target is missed. The remedy is usually a service credit on a future bill, which you normally have to claim within a set time."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do you calculate uptime?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Divide the time the service was available by the total time in the period and multiply by 100. For example, 50 minutes of downtime in a 30-day month gives (43,200 minus 50) divided by 43,200, which is 99.884%. For chained services, multiply each one's availability to get the combined figure."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "What 99.9% uptime means: downtime allowed, SLAs and credits",
+      "description": "What does 99.9% uptime mean? Allowed downtime per month, week and year from 99% to 99.999%, how uptime SLAs and credits work, and how to monitor it.",
+      "url": "https://bigdomainhost.com/guide-what-does-99-9-uptime-mean.html",
+      "datePublished": "2026-11-17",
+      "dateModified": "2026-11-17",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.com/guide-what-does-99-9-uptime-mean.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "Site Reliability Engineering, chapter 3: Embracing Risk",
+          "url": "https://sre.google/sre-book/embracing-risk/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Google SRE"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Site Reliability Engineering, Appendix A: Availability Table",
+          "url": "https://sre.google/sre-book/availability-table/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Google SRE"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "AWS Well-Architected reliability pillar: Availability",
+          "url": "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/availability.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Amazon Web Services"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Amazon Compute Service Level Agreement",
+          "url": "https://aws.amazon.com/compute/sla/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Amazon Web Services"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.com/assets/img/og-guide-what-does-99-9-uptime-mean-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd>/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch between rupees and dollars">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">99.9% uptime explained</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>What 99.9% uptime means: downtime allowed, SLAs and credits</h1>
+    <p class="sec-lede">An uptime percentage is a downtime budget. This guide turns each level from 99% to 99.999% into minutes and seconds, and explains how SLAs, credits and composite availability really work.</p>
+    <p class="short-answer"><strong>Short answer:</strong> 99.9% uptime means a service can be down for 0.1% of the time and still meet its guarantee: 43 minutes 12 seconds in a 30-day month, 8 hours 45 minutes 36 seconds in a 365-day year, or about 1 minute 26 seconds a day. 99.99% allows about 4 minutes 19 seconds a month.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-17">17 November 2026</time> <span>·</span> 7 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>What does 99.9% uptime mean?</h2>
+<p>99.9% uptime means a service may be unavailable for 0.1% of the time without breaking its promise: about 43 minutes in a 30-day month, or 8 hours 45 minutes in a 365-day year. So when you ask what does 99.9 uptime mean in practice, the honest answer is that a short outage every month is still inside the guarantee. Each extra nine cuts the allowed downtime by a factor of ten, and usually raises the cost of running the service by much more.</p>
+<p>An uptime figure only means something together with its rules: what counts as down, how it is measured, what is excluded, and what you get when the target is missed. That is the job of the service level agreement (SLA).</p>
+
+<h2>Quick checklist before you trust an uptime guarantee</h2>
+<ol>
+<li>Is the percentage measured per calendar month, per year, or per service?</li>
+<li>What exactly counts as downtime: no network, no power, or your website returning errors?</li>
+<li>How much scheduled maintenance is excluded, and how much notice is given?</li>
+<li>What is the credit for each band of missed uptime, and is it capped?</li>
+<li>Do you have to claim the credit, and by when?</li>
+<li>Do you run your own external monitor, so you have evidence if you need to claim?</li>
+</ol>
+
+<h2>99.9 uptime downtime per month, week, day and year</h2>
+<p>The table shows the maximum downtime each availability level allows, calculated with a 30-day month (2,592,000 seconds), a 7-day week and a 365-day year (31,536,000 seconds), and no excluded maintenance.</p>
+<div class="prose-table"><table>
+<thead><tr><th>Uptime</th><th>Per year (365 days)</th><th>Per 30-day month</th><th>Per week</th><th>Per day</th></tr></thead>
+<tbody>
+<tr><td>99%</td><td>3 days 15 h 36 min</td><td>7 h 12 min</td><td>1 h 40 min 48 s</td><td>14 min 24 s</td></tr>
+<tr><td>99.5%</td><td>1 day 19 h 48 min</td><td>3 h 36 min</td><td>50 min 24 s</td><td>7 min 12 s</td></tr>
+<tr><td>99.9%</td><td>8 h 45 min 36 s</td><td>43 min 12 s</td><td>10 min 4.8 s</td><td>1 min 26.4 s</td></tr>
+<tr><td>99.95%</td><td>4 h 22 min 48 s</td><td>21 min 36 s</td><td>5 min 2.4 s</td><td>43.2 s</td></tr>
+<tr><td>99.99%</td><td>52 min 33.6 s</td><td>4 min 19.2 s</td><td>1 min 0.5 s</td><td>8.6 s</td></tr>
+<tr><td>99.999%</td><td>5 min 15.4 s</td><td>25.9 s</td><td>6.0 s</td><td>0.86 s</td></tr>
+</tbody>
+</table></div>
+<p>A 31-day month allows slightly more (44 min 38 s at 99.9%), so check whether an SLA uses calendar months or a fixed 30 days. The AWS Well-Architected reliability guidance publishes the same yearly figures, rounded.</p>
+
+<h3>99.9 vs 99.99 uptime</h3>
+<p>The gap between three nines and four nines is 43 minutes against about 4 minutes a month. At 99.9% a single server reboot after a kernel update, plus a slow disk check, can use the whole month's allowance. At 99.99% there is no room for manual recovery: a person cannot even log in and diagnose a fault in four minutes. Four nines therefore needs redundancy, automatic failover and no single server in the path. For most business websites, 99.9% on the platform is a sensible baseline; four or five nines is a design goal for payment, telecom and similar systems.</p>
+
+<h2>How to calculate uptime</h2>
+<p>Uptime is the time a service was available divided by the total time in the period, expressed as a percentage.</p>
+<pre><code>uptime % = (total minutes - downtime minutes) / total minutes x 100
+
+30-day month = 43,200 minutes
+50 minutes down: (43,200 - 50) / 43,200 x 100 = 99.884%</code></pre>
+<p>To go the other way, multiply the period by the unavailable fraction: a 30-day month at 99.9% allows <code>43,200 x 0.001 = 43.2</code> minutes. Google's Site Reliability Engineering book describes this time-based formula, and also a request-based one, where availability is successful requests divided by all requests over a window. The request-based view suits large services that are rarely fully down but fail some requests.</p>
+
+<h2>How an uptime SLA works</h2>
+<p>An uptime SLA is a contract term that sets an availability target and the remedy, normally a service credit, when the provider misses it.</p>
+<ul>
+<li><strong>Definition of downtime.</strong> Most SLAs count only what the provider controls. The Amazon EC2 SLA, for example, treats an instance as unavailable when it has no external connectivity, and excludes problems caused by your own software or by the internet beyond its network.</li>
+<li><strong>Scheduled maintenance.</strong> Many SLAs exclude announced maintenance windows from downtime. That makes the headline number look better than what your visitors experience, which is why AWS advises against excluding planned downtime when you measure your own availability.</li>
+<li><strong>Measurement.</strong> The provider usually measures from its own monitoring, with rules such as several failed checks in a row before a service counts as down. Short blips may never register.</li>
+<li><strong>Credits, not compensation.</strong> A credit is a percentage of that service's fee for the month, applied to a future bill. It does not cover lost sales or staff time, and SLAs usually call credits the sole and exclusive remedy.</li>
+<li><strong>You must claim.</strong> Credits are rarely automatic. AWS, for instance, requires a support case with logs by the end of the second billing cycle after the incident.</li>
+</ul>
+
+<h2>Hosting uptime guarantee: why 100% is a marketing claim</h2>
+<p>A 100% uptime guarantee is not achievable in engineering terms, so treat it as marketing. Hardware fails, kernels need security patches, and carriers have outages that no single host controls. Google's SRE book argues that past a certain point more reliability is worse for a service and its users, because each extra nine costs far more and users rarely notice the difference behind their own network. When a host promises 100%, read the SLA: the exclusions and the credit scheme tell you what is actually guaranteed.</p>
+
+<h2>How to monitor your own uptime</h2>
+<p>Run an external monitor that checks your site from several locations, because the provider's figure and your visitors' experience are not the same thing.</p>
+<ul>
+<li>Use a monitoring service, or a small server outside your host, that requests a real page every one to five minutes from at least two regions. Count an outage only when several locations fail, so a single bad route does not raise an alert.</li>
+<li>Check a page that touches your application and database, not only a home page served from cache.</li>
+<li>Publish a status page so your customers see incidents without phoning you, and keep the monitor's history as evidence for SLA claims.</li>
+</ul>
+<p>A minimal check you can run from cron on another machine:</p>
+<pre><code>curl -s -o /dev/null -m 10 -w "%{http_code} %{time_total}\n" https://example.com/health</code></pre>
+<p>Anything other than <code>200</code> is a failed check; on a timeout or connection error curl prints <code>000</code>. Log the time and result, and alert after two or three failures in a row. Latency matters too: a site that answers slowly from far away feels down to visitors, which is why <a href="latency-test.html">testing round-trip time to a server</a> is worth doing before you choose a location.</p>
+
+<h2>Composite availability when you chain services</h2>
+<p>When your site depends on several services in series, multiply their availabilities: the total is always lower than the weakest part.</p>
+<div class="prose-table"><table>
+<thead><tr><th>Setup</th><th>Calculation</th><th>Result</th><th>Downtime per 30-day month</th></tr></thead>
+<tbody>
+<tr><td>Server alone</td><td>99.9%</td><td>99.9%</td><td>43 min</td></tr>
+<tr><td>Server + DNS provider</td><td>0.999 x 0.999</td><td>99.80%</td><td>about 86 min</td></tr>
+<tr><td>Server + DNS + payment API</td><td>0.999 x 0.999 x 0.999</td><td>99.70%</td><td>about 2 h 9 min</td></tr>
+<tr><td>Two independent servers in parallel</td><td>1 - (0.001 x 0.001)</td><td>99.9999%</td><td>under 3 s</td></tr>
+</tbody>
+</table></div>
+<p>The AWS Well-Architected reliability pillar uses the same two rules: hard dependencies multiply, and independent redundant components combine as one minus the product of their failure rates. The parallel figure assumes truly independent failures and instant failover, which real systems only approach.</p>
+
+<h2>How 99.9% uptime applies on Bigdomainhost</h2>
+<p>The Bigdomainhost <a href="sla.html">service level agreement</a> commits to 99.9% availability on network and power, measured per calendar month and per service, and lists the allowance as 43 minutes 12 seconds of downtime (the 30-day-month figure). It covers web &amp; cPanel, WordPress, reseller, VPS, VDS and dedicated server accounts in good standing.</p>
+<ul>
+<li>A service counts as down after three consecutive failed checks, 60 seconds apart, from at least two independent monitoring locations.</li>
+<li>Credits are 10% of the monthly fee from 99.0% to below 99.9%, 25% from 98.0%, 50% from 95.0%, and 100% below 95.0%, capped at the monthly fee and applied to the next invoice.</li>
+<li>Scheduled maintenance announced 48 hours ahead, between 00:00 and 05:00 IST and up to 4 hours a month, is excluded, as are emergency patches for actively exploited vulnerabilities, faults in your own software, configuration or plugins, resource-limit overruns or suspensions, and connectivity problems outside the network, such as your ISP.</li>
+<li>To claim, email support@bigdomainhost.com with the subject "SLA CREDIT CLAIM" within 30 days of the incident.</li>
+</ul>
+<p>The commitment covers the platform, not your application. On a <a href="vps-hosting.html">KVM VPS</a> you run the operating system and software, so monitoring and redundancy for your site are yours to set up; <a href="guide-dedicated-server-management.html">managed vs unmanaged server management</a> explains who does what, and <a href="guide-best-vps-hosting-india.html">comparing VPS hosts in India</a> shows what to check in other providers' SLAs. For questions, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email the support address above.</p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-17">17 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>Google SRE: <a href="https://sre.google/sre-book/embracing-risk/" rel="noopener">Site Reliability Engineering, chapter 3: Embracing Risk</a></li>
+          <li>Google SRE: <a href="https://sre.google/sre-book/availability-table/" rel="noopener">Site Reliability Engineering, Appendix A: Availability Table</a></li>
+          <li>Amazon Web Services: <a href="https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/availability.html" rel="noopener">AWS Well-Architected reliability pillar: Availability</a></li>
+          <li>Amazon Web Services: <a href="https://aws.amazon.com/compute/sla/" rel="noopener">Amazon Compute Service Level Agreement</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="sla.html">Bigdomainhost service level agreement: 99.9% network and power</a></li>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India: an honest comparison</a></li>
+          <li><a href="guide-dedicated-server-management.html">Dedicated server management: managed vs unmanaged</a></li>
+          <li><a href="guide-best-dedicated-server-india.html">Best dedicated server in India: providers compared</a></li>
+          <li><a href="latency-test.html">Latency test: ping the Mumbai server from your browser</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>What does 99.9 uptime mean?</summary><p>It means the service can be unavailable for 0.1% of the measured period and still meet its guarantee. Over a 30-day month that is 43 minutes 12 seconds; over a 365-day year it is 8 hours 45 minutes 36 seconds. Whether maintenance windows count depends on the provider's SLA, so read its exclusions.</p></details>
+      <details><summary>How much is 99.9 uptime downtime per month?</summary><p>In a 30-day month, 99.9% uptime allows 43 minutes 12 seconds of downtime, because 0.1% of 43,200 minutes is 43.2 minutes. In a 31-day calendar month the allowance rises to about 44 minutes 38 seconds. A provider's SLA states which month length it uses.</p></details>
+      <details><summary>What is the difference between 99.9 vs 99.99 uptime?</summary><p>99.9% allows about 43 minutes of downtime a month, while 99.99% allows about 4 minutes 19 seconds, ten times less. Four nines leaves no time for a person to diagnose and fix a fault by hand, so it needs redundant servers and automatic failover rather than a single machine.</p></details>
+      <details><summary>What is an uptime SLA?</summary><p>An uptime SLA is the part of a hosting contract that sets an availability target, defines what counts as downtime and what is excluded, and states the remedy when the target is missed. The remedy is usually a service credit on a future bill, which you normally have to claim within a set time.</p></details>
+      <details><summary>How do you calculate uptime?</summary><p>Divide the time the service was available by the total time in the period and multiply by 100. For example, 50 minutes of downtime in a 30-day month gives (43,200 minus 50) divided by 43,200, which is 99.884%. For chained services, multiply each one's availability to get the combined figure.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Fastest reply, 24×7</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20" /></svg>X</a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=524b94ba"></script>
+</body>
+</html>
