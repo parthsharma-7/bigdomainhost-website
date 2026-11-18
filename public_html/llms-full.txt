@@ -8218,7 +8218,7 @@ Web & cPanel hosting runs on LiteSpeed and includes Imunify360, which adds a web
 If resets start right after moving a site, the migration guide covers the DNS and SSL checks. Support is available at +91 75994 50220 by phone in IST hours and on WhatsApp at any time, or at support@bigdomainhost.com.
 
 ## Sources
-- IETF: RFC 9293: Transmission Control Protocol (TCP) (https://www.rfc-editor.org/rfc/rfc9293)
+- IETF: RFC 9293: Transmission Control Protocol (TCP) (https://www.rfc-editor.org/rfc/rfc9293.html)
 - nginx.org: Module ngx_http_core_module (https://nginx.org/en/docs/http/ngx_http_core_module.html)
 - PHP Manual: FPM configuration (https://www.php.net/manual/en/install.fpm.configuration.php)
 - OpenBSD manual pages: sshd_config(5) (https://man.openbsd.org/sshd_config)
@@ -8816,7 +8816,7 @@ On Web & cPanel hosting and WordPress hosting, the LiteSpeed web server runs on 
 - IETF: RFC 9293: Transmission Control Protocol (TCP) (https://www.rfc-editor.org/rfc/rfc9293.html)
 - nginx.org: Module ngx_http_core_module: listen (https://nginx.org/en/docs/http/ngx_http_core_module.html#listen)
 - Apache HTTP Server: Binding to Addresses and Ports (https://httpd.apache.org/docs/2.4/bind.html)
-- Ubuntu Manpages: ufw(8) (https://manpages.ubuntu.com/manpages/noble/en/man8/ufw.8.html)
+- Ubuntu Manpages: ufw(8) (https://manpages.ubuntu.com/manpages/noble/man8/ufw.8.html)
 - Cloudflare Docs: Error 521: web server is down (https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-521/)
 
 ## Frequently asked questions
@@ -14650,6 +14650,2214 @@ Get a brand domain, choose a reseller plan sized by the number of cPanel account
 
 Is overselling allowed on reseller hosting?
 It depends on the provider. WHM has an Allow Overselling option for disk space and bandwidth that lets the quotas you sell add up to more than your plan's total. That works while clients use less than they bought, but if usage grows you reach the plan's real disk limit and accounts start failing, so monitor usage closely.
+
+---
+
+# 503 Service Unavailable: what it means and how to fix it
+
+Source: https://bigdomainhost.com/guide-503-service-unavailable.html
+
+How to fix 503 Service Unavailable
+
+A 503 is the server saying "not right now", not "never". This guide explains what the code means, what you can do as a visitor, and how a site owner traces it to overload, limits, maintenance mode or a backend that has stopped.
+
+Short answer: 503 Service Unavailable means the web server received your request but cannot handle it at the moment, usually because it is overloaded, has hit a resource limit, is in maintenance mode, or cannot reach the application behind it. It is meant to be temporary, and the server may send a Retry-After header saying when to try again. Visitors can only wait and reload; site owners should check PHP-FPM or worker limits, hosting resource limits, maintenance files and backend services.
+
+## What 503 Service Unavailable means
+
+503 Service Unavailable is an HTTP status code. RFC 9110, the current HTTP specification, defines it as the server being unable to handle the request right now because of a temporary overload or scheduled maintenance, which will probably clear after some delay. The server may include a Retry-After header giving a number of seconds, or a date, after which it is worth trying again.
+
+Two things follow from that definition:
+
+- Your connection worked. Unlike DNS or connection errors, a 503 is a reply. Your browser found the server, connected, and got an answer back. The answer was simply "I cannot serve this now".
+
+- It is supposed to be temporary. A 503 that lasts for hours is not a capacity blip any more; it is a fault that someone has to fix.
+
+You may see it worded as HTTP Error 503, 503 Service Temporarily Unavailable, Service Unavailable: the server is temporarily unable to service your request, or, on WordPress, Briefly unavailable for scheduled maintenance. They are all the same status code with different default pages.
+
+## 503 vs 502 vs 504
+
+These three are often confused because they all appear when something behind the web server goes wrong. The difference is in what the front server experienced.
+
+Code | What happened | Typical cause
+
+503 Service Unavailable | The server chose not to serve the request, or could not hand it on | Overload, resource or rate limits, maintenance mode, backend refused
+502 Bad Gateway | A proxy got an invalid or no response from the backend | Backend crashed or closed the connection
+504 Gateway Timeout | A proxy waited for the backend and gave up | Slow queries, long scripts, backend hung
+
+The lines blur in practice: nginx usually reports an unreachable PHP-FPM as 502, while Apache's mod_proxy reports the same failure as 503. So treat the code as a strong hint, then read the logs. Our guides to 502 Bad Gateway and 504 Gateway Timeout cover those two in depth.
+
+## If you are a visitor
+
+A 503 almost always comes from the website's side, so there is little you can break or fix. Work through these in order; most 503s clear at step one or two.
+
+- Wait a minute and reload. Short overloads and WordPress updates usually clear within a minute or two. In Chrome on Windows press F5, on a Mac press Cmd + R, and on Android tap the three-dot menu and then the reload arrow.
+
+- Check whether it is down for everyone. Look at the site's status page or social accounts, or ask someone on a different network to open it. If it is down for them too, only the owner can fix it.
+
+- Do a hard reload. A cached error page can stick around after the site recovers. In Chrome on Windows press Ctrl + Shift + R (or Ctrl + F5); on a Mac press Cmd + Shift + R. On Android, open the page in an Incognito tab to bypass the cache.
+
+- Turn off your VPN or proxy. Some sites rate-limit by IP address and answer with 503 when one address sends too many requests. VPN exit addresses are shared by many people, so you may be paying for someone else's traffic. Corporate proxies can also generate their own 503 pages.
+
+- Try another network. Switch between Wi-Fi and mobile data (Jio, Airtel, Vi or BSNL). Mobile carriers in India commonly put many users behind shared public addresses (carrier-grade NAT), so a per-IP limit on the site can trip for reasons that have nothing to do with you. If one network works and the other does not, a rate limit or a proxy is the likely cause.
+
+- Come back later. If the site is in planned maintenance, the page may say when it will be back. Repeatedly reloading a struggling server does not help it recover.
+
+Changing your DNS server, clearing all cookies or reinstalling Chrome will not fix a 503. Those help with errors like This site can't be reached, where the connection itself fails.
+
+## If you run the website
+
+Start by confirming the code and who is sending it. From any machine with curl:
+
+curl -sI https://example.com/ | grep -iE "^(HTTP|server|retry-after|cf-ray|x-cache)"
+
+The server header tells you which layer answered: a CDN such as Cloudflare, nginx, Apache, LiteSpeed or your application. A cf-ray header means the response passed through Cloudflare; whether Cloudflare generated it or passed on your origin's 503 is shown on the error page itself, so compare it with a request made straight to the origin. Then work through the causes below.
+
+### 1. PHP-FPM or application workers are exhausted
+
+PHP-FPM serves at most pm.max_children requests at once. When all children are busy, new requests queue, and once the queue is full they fail. Behind Apache with proxy_fcgi this commonly shows as 503; behind nginx it is more often 502 or 504. Check the pool log and settings:
+
+sudo grep -i "max_children" /var/log/php*-fpm.log
+grep -E "^pm" /etc/php/8.3/fpm/pool.d/www.conf
+sudo systemctl status php8.3-fpm
+
+A warning that the pool "reached pm.max_children setting" confirms it. Raise the limit only as far as memory allows: divide the RAM you can spare by the average size of one PHP process (check with ps -o rss -C php-fpm8.3). If workers are busy because pages are slow, fix the slow pages, or every extra child just queues more slow work. The same logic applies to Node, Python or Java application servers with a fixed worker or thread pool.
+
+### 2. Resource limits on shared hosting
+
+Shared hosting accounts have per-account limits on CPU, memory, processes and entry processes, the number of PHP scripts that can run at the same moment for your account. When you hit one, the server refuses extra requests. Depending on the platform, visitors see either a 503 or a 508 Resource Limit Is Reached page. In cPanel, open the Resource Usage page if your host provides it, and look for faults at the times the errors happened.
+
+Common triggers are bot traffic hammering search or login pages, uncached WordPress pages during a traffic spike, wp-cron running heavy jobs on every visit, and a plugin making slow external API calls. Turn on full-page caching, block abusive bots, and move cron to a real scheduled job before deciding you need a bigger plan.
+
+### 3. Maintenance mode is stuck
+
+During core, plugin or theme updates, WordPress writes a file called .maintenance to the site root and serves a 503 with the "Briefly unavailable" message. If an update is interrupted, the file can be left behind. WordPress stops honouring it after ten minutes, but a failing auto-update can keep recreating it. Check and remove it:
+
+ls -la /path/to/site/.maintenance
+rm /path/to/site/.maintenance
+wp maintenance-mode status
+
+Then re-run the update that failed, because a half-finished update can leave the plugin in a broken state. Our WordPress plugin troubleshooting guide covers disabling a plugin from the file manager. Maintenance plugins, Laravel's php artisan down and Magento's maintenance flag also return 503 on purpose, so check whether one was left switched on.
+
+### 4. The backend behind a proxy is down
+
+If Apache proxies to an application or to PHP-FPM and cannot connect, it returns 503 and logs the reason. Look for it:
+
+sudo grep -E "AH01079|AH00957|AH01114" /var/log/apache2/error.log | tail
+sudo tail -n 50 /var/log/nginx/error.log
+sudo ss -ltnp
+
+ss -ltnp shows whether the backend is actually listening on the port or socket the proxy expects. Restart the backend, then find out why it stopped: sudo journalctl -u yourapp --since "1 hour ago" and sudo dmesg -T | grep -i "killed process" will show crashes and out-of-memory kills. Load balancers such as HAProxy also return 503 when every backend server has failed its health checks.
+
+### 5. Rate limits you set yourself
+
+nginx's limit_req and limit_conn modules reject excess requests with 503 by default. If real visitors are being caught, look for these lines in the error log:
+
+sudo grep -E "limiting requests|limiting connections" /var/log/nginx/error.log | tail
+
+Raise the burst value, apply the limit only to expensive paths such as login and search, or change the response with limit_req_status 429;, which tells clients clearly that they are being throttled rather than that the server is unwell. Web application firewalls and DDoS protection can also answer with 503, so check their logs for the visitor's IP.
+
+### 6. The whole server is overloaded
+
+When load is far above the number of CPU cores, or the server is swapping, everything slows down and worker pools fill. Check quickly:
+
+uptime
+free -m
+top -o %CPU
+
+Find the process using the resources. If it is genuine traffic, add caching and a CDN first, then more CPU or RAM. Our guide on how much RAM a VPS needs helps with sizing.
+
+## How to tell which side the problem is on
+
+- Fails for everyone, on every network: the website. Start with the server checks above.
+
+- Fails on one network or only through a VPN: most likely a per-IP rate limit or firewall rule on the site, or a proxy on your network producing its own 503. Compare the server header on both networks.
+
+- Fails only at busy times: worker pools, entry process limits or server capacity.
+
+- Fails only on logged-in pages, checkout or search: uncached dynamic pages using up workers, or a rate limit on those paths.
+
+- Error page carries CDN branding: read it carefully. It usually says whether the CDN or your origin is at fault; then test the origin directly with curl -sI --resolve example.com:443:ORIGIN_IP https://example.com/.
+
+## 503 and SEO: the right way to take a site down
+
+A 503 is the correct response for planned maintenance. Google treats 5xx responses as a signal to slow down crawling and keeps already indexed pages for a while; pages that keep returning errors for an extended period are eventually dropped. Serving a normal 200 page that says "down for maintenance" is worse, because that text can be indexed in place of your content.
+
+Keep maintenance windows short, a few hours rather than days, and send Retry-After. Make sure robots.txt does not return 503 for long, because Google pauses crawling of the whole site while it cannot fetch that file. A simple nginx maintenance block:
+
+error_page 503 /maintenance.html;
+location = /maintenance.html {
+    root /var/www/maintenance;
+    add_header Retry-After 3600 always;
+    internal;
+}
+location / {
+    return 503;
+}
+
+On Apache or LiteSpeed with .htaccess:
+
+ErrorDocument 503 /maintenance.html
+Header always set Retry-After "3600"
+RewriteEngine On
+RewriteCond %{REQUEST_URI} !^/maintenance\.html$
+RewriteRule ^ - [R=503,L]
+
+Remove the block as soon as the work is done, then fetch a few pages with curl to confirm they return 200.
+
+## 503 errors on Bigdomainhost
+
+On cPanel hosting, sites run on LiteSpeed with LSCache, which takes most page views off PHP and keeps you clear of entry process limits; the exact account limits are printed in the Terms of Service. On a KVM VPS you have root access, so every command above is yours to run. If you cannot find the cause, send support the URL, the time and the response headers: phone in IST business hours, or WhatsApp +91 75994 50220 at any time.
+
+## Sources
+- IETF: RFC 9110: HTTP Semantics (503 Service Unavailable, Retry-After) (https://www.rfc-editor.org/rfc/rfc9110.html)
+- MDN Web Docs: 503 Service Unavailable (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/503)
+- Google Search Central: How HTTP status codes, and network and DNS errors affect Google Search (https://developers.google.com/crawling/docs/troubleshooting/http-status-codes)
+- nginx.org: Module ngx_http_limit_req_module (https://nginx.org/en/docs/http/ngx_http_limit_req_module.html)
+- PHP Manual: FPM configuration (https://www.php.net/manual/en/install.fpm.configuration.php)
+
+## Frequently asked questions
+
+What does 503 Service Unavailable mean?
+It means the server received your request but cannot handle it at the moment, usually because it is overloaded, has hit a resource limit, is in maintenance or cannot reach the application behind it. The code is meant to be temporary, and the server may send a Retry-After header saying when to try again.
+
+Is a 503 error my fault?
+Almost never. A 503 is a reply from the website's server, so your connection worked. The exceptions are a VPN or shared mobile IP address that has hit the site's rate limit, or a proxy on your own network that produces its own 503 page. Try mobile data or switch the VPN off; if it still fails, the site owner has to fix it.
+
+How long does a 503 error last?
+Short overloads and WordPress updates usually clear within a minute or two. Planned maintenance lasts as long as the owner needs, and the page or the Retry-After header may say when. A 503 that lasts hours is a fault such as a stopped backend or a stuck maintenance file, not normal behaviour.
+
+How do I fix a 503 error in WordPress?
+First check the site root for a leftover .maintenance file from an interrupted update and delete it. If there is none, look for exhausted PHP workers or hosting resource limits at the time of the errors, disable recently updated or heavy plugins, and turn on page caching so fewer requests need PHP.
+
+What is the difference between 503 and 502?
+A 503 means the server could not or would not serve the request right now, typically because of overload, limits or maintenance. A 502 means a proxy or gateway got an invalid or empty response from the server behind it, usually because that backend crashed. Some servers use the codes differently, so the logs give the final answer.
+
+Does a 503 error hurt SEO?
+A short 503 does not. Google slows down crawling and keeps indexed pages while it sees 5xx responses, which is why 503 with Retry-After is the right code for planned maintenance. Pages that keep returning 503 for an extended period are eventually dropped, so keep downtime short and do not let robots.txt return 503.
+
+---
+
+# ERR_ADDRESS_UNREACHABLE: what it means and how to fix it
+
+Source: https://bigdomainhost.com/guide-err-address-unreachable.html
+
+How to fix ERR_ADDRESS_UNREACHABLE in Chrome and Android
+
+This error usually appears when you try to open a router page, a device on your home network or a site with broken IPv6. It means your device found the address but had no way to get packets to it. Here is how to work out why, and fix it from either side.
+
+Short answer: ERR_ADDRESS_UNREACHABLE (Chrome error -109) means your device had no network route to the IP address, or a router reported the host unreachable. It most often happens when opening a private address such as 192.168.1.1 from the wrong network, behind a VPN, or when a site's IPv6 path is broken. Join the right network, disconnect the VPN and check the gateway address; site owners should check A and AAAA records, IPv6 setup, routing and firewall rules.
+
+## What ERR_ADDRESS_UNREACHABLE means
+
+ERR_ADDRESS_UNREACHABLE (error -109 in Chrome, Edge and other Chromium browsers) means your device could not find a network route to the IP address it was trying to reach. Chromium's own error list describes it as an unreachable IP address, which usually means there is no route to the specified host or network. The page is shown as "This site can't be reached" with ERR_ADDRESS_UNREACHABLE underneath. In Android apps that use a WebView, and in developer consoles, the same failure appears as net::ERR_ADDRESS_UNREACHABLE.
+
+The important detail is that the name lookup already worked, or you typed an IP address directly. The browser had an address, tried to send packets to it, and either your own operating system had no route for that address, or a router along the way sent back an ICMP "destination unreachable" message. That makes this error different from a refusal or a timeout:
+
+Error | What happened | Typical cause
+
+ERR_ADDRESS_UNREACHABLE | No route to the IP, or a router reported the host unreachable | Private LAN address from the wrong network, VPN routing, broken IPv6, host offline on its local network
+
+ERR_CONNECTION_REFUSED | The host replied and turned the connection away | Nothing listening on the port, or a firewall rejecting
+
+ERR_CONNECTION_TIMED_OUT | No reply at all before the browser gave up | Packets silently dropped, server down, wrong IP
+
+ERR_NAME_NOT_RESOLVED | The domain could not be turned into an IP address | DNS failure or a domain with no records
+
+If you are seeing one of the others, the connection refused guide and the connection timed out guide cover them in detail.
+
+## The most common situations
+
+- Opening a router or device admin page such as 192.168.1.1, 192.168.0.1 or 10.0.0.1 while you are not connected to that router's network, or using the wrong gateway address for your router.
+
+- Reaching a LAN device (a NAS, printer, CCTV recorder or a development server on another computer) from mobile data, a guest Wi-Fi network or a different subnet.
+
+- A VPN that sends all traffic through its tunnel, or that blocks access to the local network while connected.
+
+- IPv6 problems: the site resolves to an IPv6 address, but your network or the server has no working IPv6 path.
+
+- A site whose DNS points to a private address such as 192.168.x.x or 10.x.x.x, which can never be reached from the public internet.
+
+Addresses in 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16 are reserved for private networks by RFC 1918. They only mean something inside the network that uses them, so 192.168.1.1 at home and 192.168.1.1 in an office are completely different devices.
+
+## If you are a visitor
+
+Work through these in order. The first few fix the large majority of cases.
+
+### 1. Check you are on the right network
+
+If the address starts with 192.168., 10. or 172.16. to 172.31., you must be connected to the same network as the device. On a phone, turn off mobile data and join the home or office Wi-Fi. Guest networks often isolate clients from each other and from the router's admin page, so use the main network.
+
+### 2. Use the correct gateway address
+
+Routers do not all use 192.168.1.1. Find the real address of your router instead of guessing:
+
+- Windows: open Command Prompt, run ipconfig and read the "Default Gateway" line under your active adapter.
+
+- Mac: System Settings > Network > Wi-Fi > Details > TCP/IP, and read "Router".
+
+- Android: Settings > Network & internet (or Connections) > Wi-Fi, tap the connected network and look for "Gateway" or "Router" (on some phones under Advanced). The wording differs by manufacturer.
+
+Fibre routers supplied by Indian ISPs frequently use addresses other than 192.168.1.1, and some mesh systems use a 10.x or 192.168.0.x range, so always check the gateway shown by your device. The sticker on the router usually lists the admin address too.
+
+### 3. Disconnect the VPN
+
+Many VPN apps either route everything through the tunnel or block local network access as a leak-protection feature. Disconnect it and retry. If you need the VPN on, look in its settings for an option such as "Allow LAN access" or "local network sharing". On Android, also check Settings > Network & internet > VPN for an "Always-on VPN" or "Block connections without VPN" setting, which stops traffic whenever the VPN drops.
+
+### 4. On a Mac, allow Chrome local network access
+
+Recent macOS versions ask before an app can talk to devices on your local network. If you dismissed that prompt, Chrome cannot reach 192.168.x.x addresses and shows this error even though Safari works. Go to System Settings > Privacy & Security > Local Network, switch Google Chrome on, then quit and reopen Chrome.
+
+### 5. Switch networks to test
+
+For a public website, try the same URL on mobile data and on Wi-Fi. If it works on Jio or Airtel mobile data but not on your broadband, or the other way round, the problem is a routing or IPv6 issue on one network rather than with the site. Restart the router and the device, then retry.
+
+### 6. Rule out a broken IPv6 path
+
+Some networks hand out IPv6 addresses without delivering working IPv6 routing, often after a router firmware update or an ISP-side change. Chrome normally falls back to IPv4 when IPv6 fails, but a site that only has an IPv6 address has nothing to fall back to. To test on Windows, run:
+
+ping -4 example.com
+ping -6 example.com
+tracert -6 example.com
+
+If IPv4 works and IPv6 fails with "Destination host unreachable" or "General failure", the issue is your network's IPv6. Restarting the router often fixes it. As a temporary workaround on Windows you can untick "Internet Protocol Version 6 (TCP/IPv6)" in the adapter's properties (press Windows+R and run ncpa.cpl to open Network Connections), but re-enable it once your ISP has fixed the fault.
+
+### 7. Clear Chrome's cached data and DNS
+
+If a site recently changed servers, your device may be trying an old address. Clear the caches:
+
+# Windows (Command Prompt as administrator)
+ipconfig /flushdns
+
+# macOS
+sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+
+# Chrome: open chrome://net-internals/#dns and click "Clear host cache"
+# then chrome://net-internals/#sockets and click "Flush socket pools"
+
+On Android, toggling aeroplane mode on and off clears the network state. If you use Private DNS (Settings > Network & internet > Private DNS), try "Automatic" to rule it out. Our guide to DNS resolvers in India compares the public options.
+
+### 8. Check proxies and security software
+
+On Windows, check Settings > Network & internet > Proxy and turn off any manual proxy you did not set up. Briefly pause third-party firewalls or antivirus "network protection" to test, then update them rather than leaving them off.
+
+## If you run the website
+
+If visitors on several networks report ERR_ADDRESS_UNREACHABLE, the problem is usually one of the following. Run the checks from a machine outside your server's network.
+
+### Check the DNS records point to a public address
+
+dig +short A example.in
+dig +short AAAA example.in
+
+Every address returned must be a public IP that belongs to your server. A record pointing to a private address (for example the server's internal 10.x or 192.168.x address copied from a control panel or a NAT setup) is unreachable for everyone outside that network. Also look for an old IP left over from a previous host.
+
+### Check IPv6: a broken AAAA record is a classic cause
+
+If the site publishes an AAAA record, every visitor with IPv6 will try it. When the server's IPv6 address is not configured, has no default route, or the web server is not listening on IPv6, those visitors may fail while IPv4 users are fine. Test each path separately:
+
+curl -4 -sI https://example.in/
+curl -6 -sI https://example.in/
+
+If -6 fails, check on the server:
+
+ip -6 addr show
+ip -6 route show default
+ping -6 -c 3 2606:4700:4700::1111
+sudo ss -tlnp | grep -E ':(80|443)'
+
+You need a global IPv6 address, a default IPv6 route, and listeners such as [::]:443. In nginx, add listen [::]:80; and listen [::]:443 ssl; next to the IPv4 lines. If you cannot get IPv6 working quickly, remove the AAAA record until you can: a site with only an A record works for everyone, while a broken AAAA record hurts IPv6 users.
+
+### Is the server up and routed?
+
+A host that is powered off, has lost its network configuration or its gateway, can make the last router reply "host unreachable". From outside, trace the path:
+
+traceroute example.in        # Linux / macOS
+tracert example.in           # Windows
+mtr -rwc 50 example.in       # if mtr is installed
+
+If the trace stops at your provider's network with !H (host unreachable) or !N (network unreachable) markers, the server itself or its network link is the problem. Use your provider's out-of-band console to log in and check the interface with ip addr and ip route. A wrong gateway or a netplan or network-scripts change made just before the outage is a common culprit.
+
+### Firewall rules that reply "host prohibited"
+
+Firewalls can reject traffic with an ICMP unreachable message instead of silently dropping it. On RHEL-family systems, firewalld's default zone rejects unwanted IPv4 traffic this way, as do iptables rules ending in REJECT --reject-with icmp-host-prohibited, Chrome on Linux and Android often reports this as ERR_ADDRESS_UNREACHABLE rather than refused. Check the rules:
+
+sudo firewall-cmd --list-all
+sudo iptables -L INPUT -n -v --line-numbers
+sudo nft list ruleset
+sudo ufw status verbose
+
+Make sure ports 80 and 443 are allowed, for example sudo firewall-cmd --permanent --add-service=http --add-service=https && sudo firewall-cmd --reload. Check any network firewall or security group in front of the server as well.
+
+### Behind a CDN or proxy
+
+If the site sits behind Cloudflare or another proxy, visitors connect to the proxy, so they will see the proxy's own error page rather than this one when your origin fails. If you still see ERR_ADDRESS_UNREACHABLE, the domain's DNS is probably not proxied for that hostname, or a subdomain such as www points straight at an unreachable IP. Our CDN explainer covers how proxied DNS works.
+
+## How to tell which side the problem is on
+
+- Look at the address. A private IP (192.168.x.x, 10.x.x.x, 172.16.x.x to 172.31.x.x) means the fix is on the visitor's network: be on the right network or VPN.
+
+- Try a second network. If the site loads on mobile data but not on your Wi-Fi, or with the VPN off but not on, it is your side.
+
+- Compare IPv4 and IPv6. If curl -4 works and curl -6 fails from several networks, the site's IPv6 is broken. If it fails only on your network, your ISP or router's IPv6 is broken.
+
+- Check from outside. If the site fails from every network and from an external checker, the server, its routing or its DNS records need fixing by the site owner or host.
+
+For the broader family of "This site can't be reached" messages, see our overview of every variant.
+
+## On Bigdomainhost servers
+
+On a KVM VPS you manage the network stack and firewall yourself. The server firewall's default policy denies inbound traffic except SSH on port 22, so open ports 80 and 443 in the instance's own firewall rules after installing a web server; the networking and firewall docs explain the defaults. If a routing or firewall change cuts off SSH, the out-of-band console in the control panel still lets you in to fix it.
+
+## Sources
+- Chromium: net/base/net_error_list.h (https://chromium.googlesource.com/chromium/src/+/HEAD/net/base/net_error_list.h)
+- IETF: RFC 1918: Address Allocation for Private Internets (https://www.rfc-editor.org/rfc/rfc1918.html)
+- IETF: RFC 792: Internet Control Message Protocol (https://www.rfc-editor.org/rfc/rfc792.html)
+- IETF: RFC 4443: ICMPv6 for IPv6 (https://www.rfc-editor.org/rfc/rfc4443.html)
+- IETF: RFC 8305: Happy Eyeballs Version 2 (https://www.rfc-editor.org/rfc/rfc8305.html)
+
+## Frequently asked questions
+
+What does ERR_ADDRESS_UNREACHABLE mean?
+It means Chrome had an IP address for the site or device but your system had no route to it, or a router along the way replied that the host or network was unreachable. Unlike a refused or timed-out connection, the packets could not even be delivered to the destination.
+
+Why do I get ERR_ADDRESS_UNREACHABLE on 192.168.1.1?
+Either you are not connected to that router's network (for example you are on mobile data, a guest Wi-Fi or a VPN), or your router uses a different address. Run ipconfig on Windows or check the Wi-Fi network details on your phone to find the real default gateway, and open that address instead.
+
+How do I fix ERR_ADDRESS_UNREACHABLE on Android?
+Connect to the same Wi-Fi as the device you are trying to reach, turn off mobile data while testing, disconnect any VPN and check that Always-on VPN is not blocking traffic, set Private DNS to Automatic, and toggle aeroplane mode to reset the network. For a public site, try both Wi-Fi and mobile data.
+
+Can IPv6 cause ERR_ADDRESS_UNREACHABLE?
+Yes. If your network hands out IPv6 addresses without working IPv6 routing, or a website publishes an AAAA record its server cannot actually serve, connections over IPv6 can fail with this error. Compare ping -4 and ping -6, or curl -4 and curl -6, to see which path is broken.
+
+Is ERR_ADDRESS_UNREACHABLE a problem with the website?
+Usually not. Most cases are on the visitor's side: wrong network, a VPN or a private address. If the site fails from several different networks and from an external checker, then the owner should check the DNS records, IPv6 setup, server routing and firewall rules.
+
+Why does Chrome on my Mac show this error but Safari works?
+Recent macOS versions require each app to be given Local Network permission before it can reach devices such as routers and NAS boxes. Open System Settings, Privacy and Security, Local Network, switch Google Chrome on, then quit and reopen Chrome.
+
+---
+
+# ERR_CERT_AUTHORITY_INVALID: what it means and fixes
+
+Source: https://bigdomainhost.com/guide-err-cert-authority-invalid.html
+
+How to fix NET::ERR_CERT_AUTHORITY_INVALID as a visitor or site owner
+
+"Your connection is not private" with ERR_CERT_AUTHORITY_INVALID means the browser could not trace the site's certificate back to a trusted authority. This guide shows how to find out whether your device or the website is at fault, and how to fix each cause.
+
+Short answer: NET::ERR_CERT_AUTHORITY_INVALID means the browser could not link the site's certificate to a certificate authority it trusts, usually because the certificate is self-signed, the server omits its intermediate certificate, or antivirus, a proxy or a Wi-Fi login page is intercepting HTTPS. Visitors should log in to public Wi-Fi, check the clock and pause HTTPS scanning; site owners should install a public certificate and serve the full chain, checked with openssl s_client -showcerts.
+
+## What ERR_CERT_AUTHORITY_INVALID means
+
+NET::ERR_CERT_AUTHORITY_INVALID appears on Chrome's and Edge's "Your connection is not private" page when the browser cannot link the site's certificate to a certificate authority (CA) it trusts. Chromium's error list (code -202) describes it as a certificate signed by an authority the browser does not trust. The encryption itself may be fine; what failed is the proof of identity.
+
+Every HTTPS certificate is signed by an intermediate CA, which is in turn signed by a root CA that ships with your browser or operating system. The browser checks that chain link by link. If any link is missing, unknown or signed by itself, verification stops and you get this error. Firefox reports the same failure as SEC_ERROR_UNKNOWN_ISSUER or MOZILLA_PKIX_ERROR_SELF_SIGNED_CERT, and Safari says "This connection is not private".
+
+The usual causes, roughly in order of how often they turn up:
+
+- Self-signed certificate: a server default, router admin page, test server or development tool that signed its own certificate.
+
+- Missing intermediate certificate: the server sends only its own certificate, not the full chain.
+
+- Private or origin-only CA: a company's internal CA, or a Cloudflare Origin CA certificate that only Cloudflare trusts.
+
+- HTTPS interception: antivirus "HTTPS scanning", a corporate proxy, a parental-control filter or a public Wi-Fi login page replacing the real certificate with its own.
+
+- An outdated device: an old phone or operating system whose list of trusted roots no longer matches the roots CAs use today. A badly wrong clock usually shows ERR_CERT_DATE_INVALID instead, but can also break chain checks.
+
+## Quick checklist
+
+- Open the same site on mobile data instead of Wi-Fi, on another device. If it loads there, the problem is on your side.
+
+- If you are on hotel, station, airport or office Wi-Fi, open http://neverssl.com or any plain-http page to bring up the login page, then retry.
+
+- Check the date, time and time zone on your device.
+
+- Pause antivirus web or HTTPS scanning and retry.
+
+- Update the browser and the operating system.
+
+- If you own the site, run openssl s_client -showcerts against it and fix the chain on the server.
+
+## If you are a visitor
+
+Do not click "Proceed" on a site where you log in, pay or type personal details. The warning exists because, from the browser's point of view, anyone could be on the other end. Work through these fixes instead, most likely first.
+
+### 1. Sign in to public Wi-Fi first
+
+Paid and free Wi-Fi at railway stations, airports, hotels and cafés often intercepts your first HTTPS request to show a login or OTP page. Because that page cannot present the real site's certificate, Chrome shows a certificate warning instead. Open a plain http:// address, complete the login, then reload the original site. Chrome may also show its own "Connect to Wi-Fi" prompt for these networks.
+
+### 2. Check the date and time
+
+- Windows: Settings > Time & language > Date & time. Turn on "Set time automatically" and "Set time zone automatically", then click "Sync now". India should be on UTC+05:30.
+
+- Android: Settings > System > Date & time (the path varies by brand). Turn on automatic date and time, which uses network-provided time.
+
+- Mac: System Settings > General > Date & Time. Turn on "Set time and date automatically".
+
+A phone whose battery ran flat, or a PC with a dead CMOS battery, can boot with a date years in the past. Fix the clock and restart the browser.
+
+### 3. Pause antivirus HTTPS scanning, VPNs and filters
+
+Security suites that scan encrypted traffic install their own root certificate and re-sign every site you visit. If that root is missing from the store your browser uses, or the product is half-uninstalled or out of date, every HTTPS site shows ERR_CERT_AUTHORITY_INVALID. On Chrome's warning page, click the NET::ERR_CERT_AUTHORITY_INVALID text to show the certificate (or click "Not secure" in the address bar, then the certificate details) and look at the "Issued by" field. If it names your antivirus, VPN, school, office or a filtering product rather than a public CA such as Let's Encrypt, DigiCert, Sectigo or Google Trust Services, the interception is the cause. Turn off the HTTPS or web scanning feature, update the product, or reinstall it. On an office laptop, tell IT: the company root may need to be redeployed.
+
+### 4. Update Chrome and the operating system
+
+Trusted roots change over time. Android versions older than 7.1.1 do not trust ISRG Root X1, the root behind Let's Encrypt certificates, so very old phones fail on many sites. In Chrome, open Menu > Help > About Google Chrome on Windows and Mac to update, or update Chrome from the Play Store on Android. Install pending Windows Update, macOS or Android system updates too. If the phone can no longer be updated, Firefox for Android ships its own root list and may still work.
+
+### 5. Clear the SSL state and cached data
+
+On Windows, open Internet Options from the Start menu, go to the Content tab and click "Clear SSL state". In Chrome on any platform, clear cached images and files for the last hour, then restart the browser. This rarely fixes a real chain problem but removes stale state after you have fixed one of the causes above.
+
+### 6. Try another network
+
+If it works on Jio or Airtel mobile data but not on your home or office broadband, something on that network is intercepting HTTPS: a router with a filtering feature, an office proxy, or a provider-level filter. If it fails everywhere, on every device, the website itself is misconfigured and only its owner can fix it.
+
+## If you run the website
+
+Start by seeing exactly what your server sends. From any Linux or Mac machine:
+
+openssl s_client -connect example.in:443 -servername example.in -showcerts The -servername flag sends SNI so you get the certificate for that hostname, not the server default. -showcerts prints every certificate the server sends. Read the s: (subject) and i: (issuer) lines for each one, then the final line:
+
+Verify return code | What it means | Fix
+
+0 (ok) | The chain verifies from this machine | Test from the failing device or network instead
+21 (unable to verify the first certificate) | Intermediate certificate missing | Serve the full chain
+20 (unable to get local issuer certificate) | Issuer unknown to this client | Serve the chain, or replace a private-CA certificate
+18 (self-signed certificate) | The leaf signed itself | Install a certificate from a public CA
+19 (self-signed certificate in certificate chain) | The chain ends at an untrusted private root | Use a public CA for public sites
+
+Online SSL checkers give the same information from outside your network, which helps if you suspect your own connection is being intercepted.
+
+### Serve the full chain
+
+Some browsers fetch a missing intermediate on their own, so a broken chain can look fine in desktop Chrome while failing in curl, apps, payment gateways, webhooks and some phones. Always send the leaf certificate followed by its intermediates. With Certbot, point the server at fullchain.pem, never cert.pem:
+
+# nginx
+ssl_certificate     /etc/letsencrypt/live/example.in/fullchain.pem;
+ssl_certificate_key /etc/letsencrypt/live/example.in/privkey.pem;
+
+# Apache 2.4.8 and later
+SSLCertificateFile    /etc/letsencrypt/live/example.in/fullchain.pem
+SSLCertificateKeyFile /etc/letsencrypt/live/example.in/privkey.pem
+
+For a certificate bought from a CA, build the bundle yourself with the leaf first: cat example_in.crt intermediate.crt > fullchain.crt. Do not include the root. Then test and reload: sudo nginx -t && sudo systemctl reload nginx, or sudo apachectl configtest && sudo systemctl reload apache2.
+
+### Replace self-signed and default certificates
+
+A fresh server often answers HTTPS with a placeholder such as Ubuntu's ssl-cert-snakeoil or a panel's self-signed default. You also see the default when DNS has moved to a new server before a certificate was issued there, or when no virtual host matches the requested name. Issue a free certificate from a public CA:
+
+sudo certbot --nginx -d example.in -d www.example.in
+sudo certbot renew --dry-run
+
+On cPanel, open SSL/TLS Status and run AutoSSL for the domain, after the domain's A records point to the server so validation can succeed. Our guide to free vs paid SSL explains when a paid certificate is worth having; for browser trust, a free Let's Encrypt certificate is just as good.
+
+### Cloudflare Origin CA certificates
+
+A Cloudflare Origin CA certificate is trusted only by Cloudflare, not by browsers. It works while the DNS record is proxied (orange cloud). If you switch the record to "DNS only", pause Cloudflare or move away from it, visitors connect straight to your server and see ERR_CERT_AUTHORITY_INVALID. Either keep the proxy on, or install a publicly trusted certificate on the origin.
+
+### Private CAs, internal tools and localhost
+
+A certificate from a company CA only works on devices that have that CA's root installed, which is fine for an intranet and wrong for a public site. For local development, tools such as mkcert create a local CA and add it to your own machine's trust store, so https://localhost works without warnings on that machine only.
+
+### Clients that are not browsers
+
+If only an app, a server-side script or an old device fails, check its CA bundle. On Debian and Ubuntu, sudo apt install --only-upgrade ca-certificates refreshes it. A Java or Python application may use its own trust store rather than the system's.
+
+## How to tell which side the problem is on
+
+What you see | Likely side | First check
+
+Every HTTPS site shows the error | Visitor | Clock, antivirus scanning, proxy, Wi-Fi login page
+One site fails on one network only | Visitor's network | Router or office filtering, captive portal
+One site fails everywhere, on all devices | Site owner | Self-signed, private-CA or Origin CA certificate
+Works in desktop Chrome, fails in apps, curl or some phones | Site owner | Missing intermediate: serve fullchain
+Fails only on a very old phone | Visitor's device | Outdated root store: update or use another browser
+
+The quickest single test is the "Issued by" field in Chrome's certificate viewer. A public CA name means the site's chain or your device's root store is the issue. Your antivirus, router or employer's name means the certificate is being swapped on your side. "Issued by" equal to "Issued to" means a self-signed certificate on the server. If the page fails before any certificate appears at all, see This site can't be reached; for expired certificates, see NET::ERR_CERT_DATE_INVALID; and for how the browser and server agree on a certificate in the first place, see our TLS handshake guide.
+
+## SSL certificates on Bigdomainhost
+
+On Web & cPanel hosting, Let's Encrypt certificates are issued automatically for every domain and subdomain and renew without any action from you, so a public site should not show this error once its DNS points to the server. On a KVM VPS you install and renew certificates yourself, and the full-chain steps above apply. If you are stuck, support answers by phone in IST business hours and on WhatsApp at any time on +91 75994 50220.
+
+## Sources
+- Chromium: net/base/net_error_list.h (https://chromium.googlesource.com/chromium/src/+/HEAD/net/base/net_error_list.h)
+- IETF: RFC 5280: Internet X.509 Public Key Infrastructure Certificate and CRL Profile (https://www.rfc-editor.org/rfc/rfc5280.html)
+- nginx.org: Configuring HTTPS servers (https://nginx.org/en/docs/http/configuring_https_servers.html)
+- Let's Encrypt: Chains of Trust (https://letsencrypt.org/certificates/)
+- Cloudflare Docs: Origin CA certificates (https://developers.cloudflare.com/ssl/origin-configuration/origin-ca/)
+
+## Frequently asked questions
+
+Is it safe to click Proceed on an ERR_CERT_AUTHORITY_INVALID warning?
+Only on a device you control talking to something you own, such as your own router admin page or a test server. On any site where you log in, pay or enter personal details, do not proceed: the browser cannot confirm who is on the other end. Sites that use HSTS do not offer a Proceed option at all.
+
+Why does every HTTPS site show ERR_CERT_AUTHORITY_INVALID?
+When every site fails, the cause is on your device or network. The usual culprits are antivirus HTTPS scanning, a corporate or school proxy, a public Wi-Fi login page you have not completed, or a badly wrong system clock. Check the Issued by field of the certificate: if it names your antivirus, router or employer, that product is intercepting your traffic.
+
+Why does my site work on desktop Chrome but not on phones or in curl?
+The server is almost certainly missing its intermediate certificate. Some browsers fetch the missing intermediate themselves, but many apps, scripts and phones do not. Run openssl s_client with -showcerts; a verify return code of 21 confirms it. Point your web server at the full chain file, such as fullchain.pem with Certbot.
+
+How do I fix ERR_CERT_AUTHORITY_INVALID on Android?
+Turn on automatic date and time, log in to any public Wi-Fi first, update Chrome from the Play Store and install system updates. Android versions older than 7.1.1 do not trust the root behind Let's Encrypt certificates, so on a phone that cannot be updated, Firefox for Android, which carries its own root list, may still work.
+
+Can a Cloudflare origin certificate cause this error?
+Yes. A Cloudflare Origin CA certificate is trusted only by Cloudflare. It works while the DNS record is proxied, but if you switch the record to DNS only or stop using Cloudflare, visitors reach your server directly and see ERR_CERT_AUTHORITY_INVALID. Install a publicly trusted certificate such as Let's Encrypt on the origin.
+
+What is the difference between ERR_CERT_AUTHORITY_INVALID and ERR_CERT_DATE_INVALID?
+Authority invalid means the browser does not trust whoever signed the certificate. Date invalid means the certificate is expired or not yet valid, or your device clock is wrong. The first is fixed by installing a trusted certificate and full chain, the second by renewing the certificate or correcting the clock.
+
+---
+
+# ERR_CONNECTION_CLOSED: what it means and how to fix it
+
+Source: https://bigdomainhost.com/guide-err-connection-closed.html
+
+How to fix ERR_CONNECTION_CLOSED in Chrome and on your server
+
+"Unexpectedly closed the connection" means a connection was made and then ended too early. This guide explains what closed it, the quick fixes visitors should try first, and the server checks for site owners.
+
+Short answer: ERR_CONNECTION_CLOSED means Chrome connected to the site but the connection was closed normally (a TCP FIN) before a usable response arrived, often during the HTTPS handshake. For visitors it is usually a VPN, proxy, antivirus HTTPS scanning or the network; try mobile data and Incognito first. For site owners it usually points to TLS or virtual host misconfiguration, a crashed web server, or exhausted connection limits.
+
+## What ERR_CONNECTION_CLOSED means
+
+Chrome shows ERR_CONNECTION_CLOSED, usually under the heading "This site can't be reached" with the line "example.com unexpectedly closed the connection", when the connection to the website was closed before Chrome got what it was waiting for. In the Chromium source (net_error_list.h) it is error code -100, described as a connection closed in the way that corresponds to a TCP FIN: an orderly close, not an abort.
+
+In plain terms, the browser connected, and then the other end (or something in between) politely hung up too early. That usually happens in one of two places: during the HTTPS handshake, before any page data is exchanged, or after the request was sent but before a usable response came back. You will also see it in developer tools and logs as net::ERR_CONNECTION_CLOSED, which is the same error with Chrome's internal prefix.
+
+### How it differs from similar errors
+
+Error | What happened
+
+ERR_CONNECTION_CLOSED | The connection was opened, then closed normally (FIN) at an unexpected moment, often mid-handshake.
+
+ERR_CONNECTION_RESET | The connection was aborted with a TCP reset (RST).
+
+ERR_EMPTY_RESPONSE | The request was sent and the server closed without returning a single byte of HTTP response.
+
+ERR_CONNECTION_REFUSED | Nothing accepted the connection on that port at all.
+
+ERR_CONNECTION_TIMED_OUT | Nothing answered within the time limit.
+
+The difference matters because a clean close is something software chose to do. A server, proxy or filter decided to end the conversation, so the fix is usually to find which one and why.
+
+## If you are a visitor: quick fixes in order of likelihood
+
+Try these in order. Most people are fixed by one of the first three.
+
+- Reload, then try another network. Press Ctrl+R (Cmd+R on Mac). If it still fails, switch from Wi-Fi to mobile data, or the other way round. On Jio, Airtel, Vi or BSNL the route to a site can differ between broadband and mobile data, so this one test tells you a lot. If the site loads on one network and not the other, the website is fine and the problem is on your connection.
+
+- Turn off VPNs, proxies and "secure browsing" apps. These sit in the middle of every connection and close ones they cannot handle or decide to block. Disconnect any VPN app, then check proxy settings:
+
+- Windows: Settings > Network & internet > Proxy. Switch off "Use a proxy server" unless your workplace requires it.
+
+- Mac: System Settings > Network > select your connection > Details > Proxies. Turn off any proxy you did not set up.
+
+- Android: Settings > Network & internet (or Connections) > VPN, and disconnect any active VPN. Also open the settings for your Wi-Fi network and make sure Proxy is set to None.
+
+- Pause antivirus HTTPS or web scanning. Security suites that inspect encrypted traffic re-do the HTTPS handshake on your behalf. If they cannot negotiate with the site, Chrome sees the connection close. Pause the web shield or HTTPS scanning for a minute and retry; if that fixes it, add an exception for the site instead of leaving protection off.
+
+- Try Incognito, then disable extensions. Open an Incognito window (Ctrl+Shift+N, or Cmd+Shift+N on Mac). If the site works there, an extension is the likely cause. Go to chrome://extensions and switch extensions off one at a time, starting with ad blockers, privacy tools and VPN extensions.
+
+- Flush Chrome's open connections. Chrome reuses connections, and a stale one can fail. Visit chrome://net-internals/#sockets and click "Flush socket pools", then reload.
+
+- Clear cached data for the site. On a computer, click the icon to the left of the address bar, open site settings and choose to delete data. On Android, open Chrome, tap the three dots > Delete browsing data, select "Cached images and files" and confirm.
+
+- Reset the network stack on Windows. Open Command Prompt as administrator and run:
+
+netsh winsock reset
+netsh int ip reset
+ipconfig /flushdns
+
+Restart the computer afterwards. This clears damaged network settings left behind by old VPN or security software.
+
+- Check date, time and updates. A badly wrong clock can break HTTPS. Set date and time to automatic, and update Chrome (and Android System WebView on phones) from the Play Store or chrome://settings/help.
+
+- Restart the router. Power it off for 30 seconds. Routers with built-in "security" or parental filtering can close connections to sites they classify as risky; check those settings if the problem is only on home Wi-Fi.
+
+If none of this helps and the site fails on every network and device, the problem is almost certainly on the website's side. Let the owner know, with the time it happened and the exact error.
+
+## If you run the website: server-side checks
+
+When visitors on many networks report the error, work through the server from the outside in.
+
+### 1. Reproduce it from outside
+
+From a machine that is not on the server's network:
+
+curl -v https://example.com/
+openssl s_client -connect example.com:443 -servername example.com
+
+Note where curl stops. If the TCP connect succeeds and the output ends during the TLS handshake (for example with "unexpected eof" from OpenSSL or an SSL error from curl), the problem is TLS. If the handshake completes and the connection closes after the request, the problem is in the web server or application.
+
+### 2. TLS configuration and SNI
+
+A closed connection during the handshake usually means the server would not complete TLS for that hostname. Common reasons:
+
+- No server block or virtual host matches the hostname, so the request falls to a default that has no valid certificate. In nginx, a default server with ssl_reject_handshake on; closes handshakes for unknown names on purpose; make sure your real hostname has its own block with server_name, ssl_certificate and ssl_certificate_key.
+
+- The protocols or ciphers on offer do not overlap with modern browsers. Keep ssl_protocols TLSv1.2 TLSv1.3; as a sensible baseline.
+
+- The certificate or key file is missing or unreadable after a renewal. Test and reload: sudo nginx -t && sudo systemctl reload nginx.
+
+Look in the error log for handshake failures:
+
+sudo grep -i -E "SSL_do_handshake|ssl_reject|no \"ssl_certificate\"" /var/log/nginx/error.log | tail -20
+
+Related handshake problems have their own guides: ERR_SSL_PROTOCOL_ERROR and ERR_SSL_VERSION_OR_CIPHER_MISMATCH.
+
+### 3. Crashes and killed processes
+
+When a process holding open connections exits, the operating system closes them. If there was no unread data, that close is a FIN, which Chrome reports as closed; if there was unread data, it becomes a reset. Check for crashes and out-of-memory kills at the time of the reports:
+
+sudo dmesg -T | grep -i -E "killed process|out of memory|segfault"
+sudo journalctl -u nginx --since "1 hour ago"
+sudo systemctl status nginx
+
+Swap in apache2, httpd, lsws or your application service as needed.
+
+### 4. Connection and worker limits
+
+When the web server runs out of connection slots it drops new ones. nginx writes "worker_connections are not enough" to the error log; Apache logs that it reached MaxRequestWorkers. Check and raise limits only as far as memory and the file descriptor limit allow:
+
+sudo grep -i "worker_connections are not enough" /var/log/nginx/error.log | tail
+grep -E "worker_processes|worker_connections|worker_rlimit_nofile" /etc/nginx/nginx.conf
+ss -s
+
+Rate limiting, connection limiting (limit_conn) and DDoS protection rules can also close connections from busy IPs. Mobile networks in India often put many users behind one carrier-grade NAT address, so a per-IP limit that looks generous can still hit real visitors.
+
+### 5. Keep-alive and proxy timeouts
+
+Every hop closes idle keep-alive connections after its own timeout (nginx's keepalive_timeout defaults to 75 seconds). Trouble starts when a load balancer or reverse proxy keeps an idle connection open longer than the server behind it: the proxy reuses a connection the backend has just closed. Set each backend's idle timeout longer than the proxy in front of it. Behind nginx, an upstream closing early usually reaches the visitor as a 502 Bad Gateway, with "upstream prematurely closed connection" in the error log.
+
+### 6. Firewalls and the network path
+
+Host firewalls, intrusion prevention and web application firewalls can close or abort connections they flag. Check whether reports come from one region, ISP or IP range, then search firewall and WAF logs for those addresses. If you use fail2ban or similar, check its ban list.
+
+### 7. Cloudflare or another CDN in front
+
+With a proxying CDN, the visitor's connection ends at the CDN edge, not at your server. Origin failures normally appear as branded 52x error pages, not as ERR_CONNECTION_CLOSED. So if visitors see a bare Chrome error on a proxied site, look at the visitor-to-edge leg first: is the hostname actually proxied, and is it covered by the edge certificate? Cloudflare's free Universal SSL, for example, covers the apex and first-level subdomains, not deeper names such as a.b.example.com. Pause the CDN briefly and test the origin directly to separate the two. Background on how CDNs sit in the path is in what is a CDN.
+
+## How to tell which side the problem is on
+
+What you observe | Most likely side
+
+Fails on one network or device, works on mobile data or another phone | Visitor: VPN, proxy, antivirus, router or ISP
+
+Works in Incognito, fails in a normal window | Visitor: extension or cached data
+
+Fails for everyone, on every network | Website: TLS, web server or firewall
+
+Fails only at busy times | Website: worker or connection limits, memory
+
+openssl s_client fails from several outside networks | Website: TLS or virtual host configuration
+
+Fails only on one ISP across several users | Network path or ISP-level filtering
+
+A quick independent check is to run curl -v from a server elsewhere, or to ask someone on a different ISP to open the page. If several unrelated networks fail in the same way, stop troubleshooting your own computer. If you only want a general picture of connectivity, the This site can't be reached guide covers the whole family of these errors.
+
+### A note on ISP blocks in India
+
+Indian ISPs enforce blocking orders in different ways. Some show a notice page; others interrupt the connection once they see the hostname, which can surface as a closed or reset connection. If one specific site fails only on one provider and works on others, a block or filter on that network is a possibility. A site owner cannot fix that from the server.
+
+## Running your own server on Bigdomainhost
+
+On a Bigdomainhost VPS you have root access, so every check above, from openssl s_client to dmesg, is yours to run, and the out-of-band console in the control panel still gets you in if a firewall change locks you out. On cPanel hosting, if visitors report closed connections there, send support the time, the URL and the visitor's network. Phone support is available in IST business hours, and WhatsApp at any time.
+
+## Sources
+- Chromium: net/base/net_error_list.h (https://chromium.googlesource.com/chromium/src/+/HEAD/net/base/net_error_list.h)
+- Google Chrome Help: Fix connection errors (https://support.google.com/chrome/answer/6098869)
+- IETF: RFC 9293: Transmission Control Protocol (TCP) (https://www.rfc-editor.org/rfc/rfc9293.html)
+- nginx.org: Module ngx_http_ssl_module (https://nginx.org/en/docs/http/ngx_http_ssl_module.html)
+- nginx.org: Module ngx_http_core_module (https://nginx.org/en/docs/http/ngx_http_core_module.html)
+
+## Frequently asked questions
+
+What does ERR_CONNECTION_CLOSED mean?
+It means Chrome opened a connection to the website, but the connection was closed normally before a usable response arrived. It often happens during the HTTPS handshake. Something chose to end the conversation: the server, a proxy, a VPN, antivirus software or a network filter.
+
+What is the difference between ERR_CONNECTION_CLOSED and ERR_CONNECTION_RESET?
+A closed connection ended with an orderly close (a TCP FIN), while a reset was aborted with a TCP RST packet. Both mean the connection ended early, and the causes overlap, but a close usually means software deliberately hung up, often during TLS, while a reset is a forced abort.
+
+How do I fix ERR_CONNECTION_CLOSED on Android?
+Switch between Wi-Fi and mobile data, disconnect any VPN app, check that your Wi-Fi proxy is set to None, clear Chrome's cached images and files, and update Chrome and Android System WebView from the Play Store. If the site still fails on every network, the problem is on the website's side.
+
+Is net::err_connection_closed different from err_connection_closed?
+No. net::ERR_CONNECTION_CLOSED is the same error with Chrome's internal net:: prefix, which appears in developer tools, console logs and apps built on Chromium. The causes and fixes are identical.
+
+Can a website owner cause ERR_CONNECTION_CLOSED?
+Yes. Common server-side causes are a hostname without a matching virtual host or valid certificate, TLS settings that do not match modern browsers, a web server process that crashed or was killed for running out of memory, exhausted worker or connection limits, and firewall or rate-limit rules. Testing with curl -v and openssl s_client shows where it fails.
+
+Why does a site give ERR_CONNECTION_CLOSED only on my Wi-Fi?
+If the site works on mobile data but not on your Wi-Fi, the cause is on that network: a router with security filtering, a proxy, a VPN, antivirus HTTPS scanning on your device, or filtering by the broadband provider. Restart the router and check its filtering settings, then test with the VPN and antivirus web scanning paused.
+
+---
+
+# ERR_CONNECTION_TIMED_OUT: what it means and how to fix it
+
+Source: https://bigdomainhost.com/guide-err-connection-timed-out.html
+
+How to fix ERR_CONNECTION_TIMED_OUT as a visitor or site owner
+
+A timeout is the browser's way of saying it knocked and nobody answered. This guide explains why that happens, the fixes to try on your own device first, and the checks a site owner should run on the server and firewall.
+
+Short answer: ERR_CONNECTION_TIMED_OUT means your browser asked the website's server to open a connection and got no reply before it gave up, usually because a firewall silently dropped the packets, the IP address is wrong, or the server or network is down or overloaded. Visitors should try mobile data, restart the router, and turn off VPNs and proxies. Site owners should open ports 80 and 443 in every firewall and test with nc, curl -v and mtr.
+
+## What ERR_CONNECTION_TIMED_OUT means
+
+ERR_CONNECTION_TIMED_OUT means your browser tried to open a connection to the website's server and got no reply at all before it gave up. Chromium lists it internally as error -118 ("A connection attempt timed out"), and Chrome and Edge show it under the message "This site can't be reached ... took too long to respond". Firefox calls the same failure "The connection has timed out".
+
+To open a connection, the browser sends a TCP SYN packet to the server's IP address on port 443 (or 80 for http) and waits for a SYN-ACK. If nothing comes back, it resends a few times, then stops. Silence is the key difference from other errors: a server that is up but has nothing listening would answer with a refusal, and a connection that opens and is then cut produces a reset. A timeout means the packets were lost somewhere, or something deliberately ignored them.
+
+The usual reasons, from most to least common:
+
+- A firewall drops the packets. A rule set to DROP (ufw calls it deny) discards traffic without answering, so the browser waits until it times out.
+
+- The IP address is wrong. DNS, your hosts file or a stale cache points to a server that no longer exists or no longer hosts the site.
+
+- The server or its network is down or overloaded. A powered-off machine, a failed network link, or a server too busy to accept new connections all look the same from outside.
+
+- Something on your side blocks the path. A dead proxy, a VPN, security software, a router fault, or a network-level block.
+
+## If you are a visitor
+
+Try these in order. The first two settle most cases in under a minute.
+
+### 1. Test from a different network
+
+Open the same address on your phone using mobile data with Wi-Fi switched off. If it loads there, the website is fine and the problem is your computer, router or broadband connection. If it times out on Jio, Airtel and your home broadband alike, the site itself is down or blocking traffic, and only its owner can fix that.
+
+### 2. Reload, then restart your router
+
+Brief packet loss on the path can cause a one-off timeout, so reload the page once. If several sites time out, switch the router off for 30 seconds and back on. This clears a hung router and often gets you a fresh session from the ISP.
+
+### 3. Turn off VPN, proxy and extensions
+
+A VPN or proxy that has stopped responding makes every site time out, because the browser is waiting on the proxy, not the website.
+
+- Windows: Settings > Network & internet > Proxy. Switch off "Use a proxy server" unless your workplace set it, and leave "Automatically detect settings" on.
+
+- Mac: System Settings > Network, choose your connection, click Details > Proxies, and turn off any proxy you did not set up.
+
+- Android: Settings > Network & internet > Internet, tap the gear next to your Wi-Fi network, and check that Proxy is set to None (on some phones it sits under Advanced or Edit network).
+
+Then disconnect any VPN app and try Chrome in an Incognito window, which runs with most extensions disabled.
+
+### 4. Clear stale DNS
+
+If a website has just moved to a new host, your device may still connect to the old IP address, which now ignores the request. Clear the caches:
+
+# Windows (Command Prompt as administrator)
+ipconfig /flushdns
+
+# macOS
+sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+
+# Chrome on any system: open this page and click "Clear host cache"
+chrome://net-internals/#dns
+
+On Android, toggle Aeroplane mode on and off to drop cached lookups. If timeouts keep happening with your ISP's DNS, a public resolver can help; our DNS resolver guide for India compares the common choices, and Android's Private DNS setting (usually under Settings > Network & internet, though the menu path varies by phone maker) applies one to both Wi-Fi and mobile data.
+
+### 5. Check security software and the hosts file
+
+Antivirus suites with a "web shield" or their own firewall can silently drop connections. Pause it for a minute to test, then update it rather than leaving it off. On Windows, also open C:\Windows\System32\drivers\etc\hosts in Notepad as administrator: a line that maps the site to an old IP address overrides DNS completely. On a Mac the file is /etc/hosts.
+
+### 6. Consider a network-level block
+
+Offices, colleges and public Wi-Fi often filter sites, and Indian ISPs are sometimes required to block specific URLs. A block may show a notice page, but it can also look like a plain timeout. If the site loads on mobile data but never on one particular network, ask that network's administrator or ISP.
+
+## If you run the website
+
+Start from outside the server, then work inwards. Replace example.in and 203.0.113.10 with your domain and server IP.
+
+### Confirm what the outside world sees
+
+dig +short example.in A
+nc -vz -w 5 example.in 443
+curl -v --connect-timeout 10 https://example.in/
+
+First check that dig returns the IP you expect. Then nc attempts a bare TCP connection with a 5 second limit: "succeeded" or "open" means the port answers, "Connection refused" means the host replied but nothing listens there (see our connection refused guide), and a timeout reproduces the visitor's problem. curl -v shows the same with more detail; if it hangs at "Trying 203.0.113.10:443..." the SYN is going unanswered.
+
+### Trace where packets stop
+
+sudo traceroute -T -p 443 example.in   # Linux, TCP mode
+mtr -T -P 443 -c 50 -r example.in      # TCP mode, report after 50 cycles
+
+Plain traceroute uses UDP or ICMP, which many networks filter, so TCP mode on port 443 gives a more honest picture. Stars on a few middle hops are normal. What matters is the end: if replies stop at your provider's network edge or at the server's own address, the drop is at or near your server. If mtr shows heavy loss starting at one hop and continuing to the end, the problem is on that part of the route.
+
+### Firewall: DROP versus REJECT
+
+This is the most common server-side cause. A DROP rule throws the packet away and sends nothing, so clients wait and time out. A REJECT rule replies with a TCP reset or an ICMP error, so clients fail at once with "refused". The ufw manual describes the same split between its deny and reject actions. Check the host firewall:
+
+sudo ufw status verbose
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+
+# without ufw
+sudo nft list ruleset
+sudo iptables -L -n -v --line-numbers
+
+A Default: deny (incoming) policy with no rule for 80 and 443 explains a timeout exactly. Before running sudo ufw enable over SSH, allow your SSH port first or you will lock yourself out.
+
+Then check every firewall in front of the server: a cloud or provider firewall, a security group, or a hardware firewall. These usually drop rather than reject, so a missing rule there also looks like a timeout, and nothing appears in the server's own logs because the packets never arrive.
+
+### See whether packets reach the server
+
+sudo tcpdump -ni any 'tcp port 443 and tcp[tcpflags] & tcp-syn != 0'
+
+Load the site from another network while this runs. No output means the SYN never reaches the machine, so look at DNS, upstream firewalls or routing. SYNs arriving with no replies going out means the host itself is dropping them: its firewall, a blocklist, or an overloaded listen queue.
+
+### Blocked visitor IPs
+
+If only some people get the timeout, their IP may be banned. Fail2ban, CSF and similar tools add drop rules for addresses that trip a limit, which can catch a whole office behind one public IP, or many mobile users sharing a carrier's NAT address. Check with sudo fail2ban-client status and the relevant jail, and unban with sudo fail2ban-client set <jail> unbanip <address>.
+
+### Overloaded server
+
+When a server is short of CPU or memory, or its accept queue is full, new SYNs can be ignored even though the firewall is open. Look at load and memory with uptime and free -h, check dmesg -T | tail for out-of-memory kills, and run nstat -az TcpExtListenOverflows: a rising count means connections arrive faster than the web server accepts them. Tune worker counts, add caching, block abusive bots, or move to a larger plan.
+
+### Slow upstream is a different error
+
+If the TCP connection opens but the application takes too long to answer, visitors usually see a gateway error instead. nginx in front of a slow PHP-FPM or Node app returns a 504 Gateway Timeout, and Cloudflare returns error 524. With the Cloudflare proxy on, a firewall dropping Cloudflare's own connections shows as error 522 (connection timed out), not as ERR_CONNECTION_TIMED_OUT, so allow Cloudflare's IP ranges on ports 80 and 443.
+
+## How to tell which side the problem is on
+
+What you observe | Most likely side
+
+Site loads on mobile data but not on your Wi-Fi | Your device, router, ISP or network filter
+Every site times out, not just one | Your device or connection (proxy, VPN, router)
+Site times out from every network and from online checkers | The server, its firewall or its DNS
+Works for most people, fails for one office or user | An IP ban on the server, or that user's network
+nc says refused rather than timing out | Server reachable, web service not listening
+Page starts loading, then shows 504 or 524 | Slow application behind a proxy, not a connection timeout
+
+The quickest single test is the phone on mobile data. To check the route from your connection to our Mumbai location, the browser latency test shows round-trip times without installing anything. If the connection opens and then drops, see ERR_CONNECTION_RESET instead.
+
+## Timeouts on a Bigdomainhost VPS
+
+On a KVM VPS the server firewall's default policy denies inbound traffic except SSH on port 22. A new site on a fresh VPS can therefore time out until you add inbound rules for ports 80 and 443 in the panel, even when ss -tlnp shows nginx listening. The networking and firewall docs explain the rules, and the out-of-band console gets you back in if a firewall change blocks SSH. On Web & cPanel hosting the server side is managed for you: send support your domain, your public IP and the time of the error on WhatsApp (any time) or by phone during IST business hours.
+
+## Sources
+- Chromium: net/base/net_error_list.h (https://chromium.googlesource.com/chromium/src/+/HEAD/net/base/net_error_list.h)
+- Google Chrome Help: Fix connection and loading errors in Chrome (https://support.google.com/chrome/answer/6098869)
+- IETF: RFC 9293: Transmission Control Protocol (TCP) (https://www.rfc-editor.org/rfc/rfc9293.html)
+- Ubuntu Manpages: ufw(8) (https://manpages.ubuntu.com/manpages/noble/man8/ufw.8.html)
+- Cloudflare Docs: Error 522: connection timed out (https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-522/)
+
+## Frequently asked questions
+
+What does ERR_CONNECTION_TIMED_OUT mean?
+It means your browser asked the website's server to open a connection and heard nothing back before it gave up. The request was lost on the way, silently dropped by a firewall, sent to a wrong or dead IP address, or ignored by a server that was down or overloaded.
+
+Is ERR_CONNECTION_TIMED_OUT my problem or the website's?
+Open the site on your phone using mobile data with Wi-Fi off. If it loads, the cause is on your device or network, such as a proxy, VPN, security software, stale DNS or a router fault. If it times out on every network, the website's server or firewall is the problem and only the owner or their host can fix it.
+
+What is the difference between timed out and refused?
+Refused means the server answered at once and turned the connection away, usually because nothing listens on that port or a firewall rule rejects it. Timed out means no answer came back at all, which usually points to a firewall rule that drops packets, a wrong IP address, or a server or network that is down.
+
+Why does a site time out only on my Wi-Fi?
+Something on that network is blocking or losing the traffic: a router that needs restarting, a proxy or DNS setting, security software, or a filter applied by the office, college or ISP. Restart the router, flush DNS, turn off any VPN or proxy, and if it still fails only on that network, contact its administrator or ISP.
+
+How do I fix ERR_CONNECTION_TIMED_OUT on my own server?
+Check that the domain points to the right IP, then test from outside with nc -vz -w 5 yourdomain 443. If it times out, allow TCP ports 80 and 443 in the host firewall such as ufw and in any cloud or provider firewall in front of the server, check fail2ban for banned visitor IPs, and confirm the server is not overloaded.
+
+Why do I see Cloudflare error 522 instead?
+With the Cloudflare proxy on, visitors connect to Cloudflare, and Cloudflare connects to your server. If your server or firewall does not answer Cloudflare in time, Cloudflare shows error 522. Make sure the origin is up and that your firewall allows Cloudflare's IP ranges on ports 80 and 443.
+
+---
+
+# ERR_EMPTY_RESPONSE: what it means and how to fix it
+
+Source: https://bigdomainhost.com/guide-err-empty-response.html
+
+How to fix ERR_EMPTY_RESPONSE as a visitor or site owner
+
+ERR_EMPTY_RESPONSE is Chrome telling you that a server took your request and then hung up without a word. This guide explains what that silence means, how to find out whether the fault is on your device or the server, and how to fix each cause.
+
+Short answer: ERR_EMPTY_RESPONSE means the browser connected to the server and sent its request, but the connection closed without any data coming back. Visitors should reload, try mobile data, open an incognito window, clear the site's cookies and turn off VPNs, proxies and antivirus web shields. Site owners should check their logs for crashed web server or PHP processes, out-of-memory kills and rules that close connections without replying.
+
+## What ERR_EMPTY_RESPONSE means
+
+ERR_EMPTY_RESPONSE means your browser opened a connection to the server, sent its request, and the connection was then closed without a single byte of reply coming back. No status line, no headers, no page. Chromium lists it as error -324 and describes it as the server closing the connection without sending any data. Chrome shows it as "This page isn't working" followed by "example.com didn't send any data". Older versions of Chrome called the same thing "No data received", which is why both phrases still turn up in searches, and the DevTools console may show it as net::ERR_EMPTY_RESPONSE.
+
+That detail narrows things down a lot. DNS worked, because the browser found an address. The connection worked, because the request was sent. Something at the other end, or in between, then hung up instead of answering. A normal error page such as a 500 or 502 is still a response; an empty response is the absence of one. Seen from the command line, the same failure is curl's error 52, "Empty reply from server".
+
+## Quick checklist
+
+- Reload the page once. A single empty response can be a one-off restart on the server.
+
+- Open the site from your phone on mobile data. If it loads there, the cause is on your device or network.
+
+- Try an incognito window. If that works, an extension or the site's stored cookies are the likely cause.
+
+- Turn off any VPN, proxy or antivirus web shield and retry.
+
+- If you run the site, check the web server and PHP logs at the exact time of the failure, and look for crashed processes.
+
+## Common causes
+
+Cause | Who it affects | Typical sign
+
+Web server or application process crashed while handling the request | Everyone, often only on certain pages | Segmentation fault or out-of-memory kill in the logs
+
+Proxy, VPN or antivirus HTTPS scanning dropping the reply | One device or one network | Site works on mobile data or another device
+
+Plain HTTP sent to an HTTPS port, or the reverse | Anyone using that URL or proxy setting | URL contains a port such as :443 or :8443
+
+Oversized cookies or request headers | One browser profile | Works in incognito, fails in the normal window
+
+Firewall, WAF or a deliberate "close without reply" rule | Certain IPs, networks or requests | Fails from one network, or after many requests
+
+Port forwarding to a service that is not listening | Everyone, often in Docker setups | Connection accepted on the host, then closed
+
+A PHP fatal error on its own usually produces a 500 error or a blank white page, and both of those are responses. You get an empty response when the process handling the request dies outright, for example a crash in a PHP extension or the Linux out-of-memory killer ending it, and nothing in front of it is left to write an error page.
+
+## If you are a visitor
+
+Work through these in order. The first ones are the most likely and the quickest.
+
+### 1. Reload, then test another network
+
+Press Ctrl+Shift+R on Windows or Cmd+Shift+R on a Mac for a hard reload. If it still fails, switch your phone from Wi-Fi to mobile data (Jio, Airtel or Vi) and open the same address. If it loads on mobile data but not on your broadband, the problem lies on that network: the router, an office proxy or firewall, or the ISP's route to that server. If it fails on every network, the site itself is at fault and only its owner can fix it.
+
+### 2. Try incognito, then clear the site's cookies
+
+An incognito window starts without extensions or stored cookies. If the site loads there, one of those is the cause. Very large cookies make the request headers too big, and some servers and proxies drop the connection rather than return an error.
+
+- Chrome on Windows or Mac: open chrome://settings/content/all, search for the site's domain, and click the bin icon to delete its stored data. Then reload.
+
+- Chrome on Android: tap the three-dot menu, then Settings, Site settings, All sites. Find the domain and use the option to delete its data and reset its permissions.
+
+If cookies were not the cause, go to chrome://extensions and turn extensions off one at a time, starting with ad blockers, privacy tools and anything that rewrites pages.
+
+### 3. Turn off VPN, proxy and antivirus web protection
+
+Anything that sits between Chrome and the internet can accept the connection and then fail to pass the reply back. Disconnect the VPN app first. On Windows, open Settings, then Network & internet, then Proxy, and turn off any manual proxy you did not set up yourself. On a Mac, check System Settings, then Network, then your connection's Details, then Proxies. If your antivirus has HTTPS scanning or "web protection", pause it for a minute to test, then update it or add an exception rather than leaving it switched off.
+
+### 4. Flush DNS and reset the network stack
+
+If a site has recently moved, you might still be connecting to its old server, which may accept connections and close them. Clear the caches:
+
+# Windows (Command Prompt as administrator)
+ipconfig /flushdns
+
+# macOS
+sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+
+# Chrome's own host cache: open chrome://net-internals/#dns
+# and click "Clear host cache"
+
+As a last resort on Windows, run netsh winsock reset in an administrator Command Prompt and restart. It clears network settings that broken VPN or security software can leave behind. On Android, switching flight mode on and off gives you a fresh mobile data connection.
+
+### 5. Check the URL for a port
+
+A link such as http://example.in:443/ sends plain HTTP to a port that expects encrypted HTTPS. Depending on the server, that gives an error page or an empty response. Remove the port number and use https:// with the bare domain.
+
+## If you run the website
+
+### Reproduce it with curl
+
+Start by confirming the symptom from a machine outside your own network:
+
+curl -v https://example.in/
+curl -v https://example.in/the-failing-page
+curl -v --resolve example.in:443:203.0.113.10 https://example.in/
+
+If curl prints Empty reply from server after sending the request, the server, or something in front of it, is closing the connection without replying. The --resolve form sends the request straight to one IP address, so you can test the origin directly and bypass a CDN or load balancer. If only one URL fails, the application is crashing on that page. If every URL fails, look at the web server or the network in front of it.
+
+### Look for crashed processes
+
+Check the logs at the exact time of a failure. These are the giveaways:
+
+# Apache: a worker died mid-request
+# (log is /var/log/httpd/error_log on RHEL-based systems)
+sudo grep -i "segmentation fault" /var/log/apache2/error.log
+
+# PHP-FPM: a child exited on a signal
+sudo journalctl -u 'php*-fpm' --since "1 hour ago" | grep -i signal
+
+# Kernel out-of-memory killer
+sudo dmesg -T | grep -i -E "out of memory|killed process"
+
+A PHP-FPM line such as child 1234 exited on signal 11 (SIGSEGV) points to a crash, often in an extension, the opcode cache or a recently updated plugin. Behind nginx, a dead PHP-FPM worker normally shows as a 502 Bad Gateway; with Apache running PHP inside its own processes, the same crash takes the connection down and the browser gets an empty response. Out-of-memory kills mean the server needs more RAM, fewer workers, or a fix for whichever script is using the memory. If the site shows ordinary PHP errors rather than empty replies, start with the 500 Internal Server Error guide instead.
+
+### Check for a deliberate close
+
+Some configurations close connections on purpose. In nginx, return 444; closes the connection without sending a response header, and it is common in rules that block bad bots, unknown host names or whole regions. Search for it:
+
+sudo grep -rn "444" /etc/nginx/
+
+A web application firewall, fail2ban rule or rate limiter that drops connections can do the same to one visitor's IP while everyone else gets through. Check its logs for the visitor's address.
+
+### Match protocols to ports
+
+Run sudo ss -tlnp and confirm which process is listening on ports 80 and 443. If a reverse proxy forwards HTTPS traffic to a backend that expects plain HTTP, or the reverse, the backend may close the connection at once. In Docker, a published port is accepted on the host even when the application inside the container is not listening on the right address. If the app binds only to 127.0.0.1 inside the container, the connection is closed with no reply; bind it to 0.0.0.0 instead.
+
+### Header size limits and long requests
+
+nginx and Apache answer oversized headers with a 400 error, but other proxies and application servers may simply close the connection. If failures start after login or affect only some users, compare the size of the Cookie header in DevTools (Network tab, select the request, Headers) with your server's limits. Also check idle timeouts on load balancers and proxies: a slow report or export that runs past the timeout can be cut off before the first byte is sent.
+
+## How to tell which side the problem is on
+
+- Fails on one device, works on others: the browser, extensions, cookies or security software on that device.
+
+- Fails on one network, works on mobile data: the router, an office proxy or firewall, or the ISP's route. Restart the router, and contact the ISP if it persists.
+
+- Fails everywhere, and curl shows "Empty reply from server": the server side. Visitors can only wait or tell the owner.
+
+- Fails only on certain pages: almost always the application crashing on those pages.
+
+If the browser cannot connect at all, you are looking at a different error: see ERR_CONNECTION_REFUSED or the overview in This site can't be reached. If the connection is cut with a reset rather than closed quietly, see ERR_CONNECTION_RESET.
+
+## On Bigdomainhost
+
+On a KVM VPS you have root access, so the server-side checks above are yours to run, and the out-of-band console in the panel helps if a change locks you out of SSH. On Web & cPanel hosting, the LiteSpeed servers and the Imunify360 firewall are managed for you: send support the URL, your IP address and the time of the error. WhatsApp is answered any time, and phone support runs during IST business hours.
+
+## Sources
+- Chromium: net/base/net_error_list.h (https://chromium.googlesource.com/chromium/src/+/HEAD/net/base/net_error_list.h)
+- Google Chrome Help: Fix connection errors (https://support.google.com/chrome/answer/6098869)
+- curl: libcurl error codes (CURLE_GOT_NOTHING) (https://curl.se/libcurl/c/libcurl-errors.html)
+- nginx.org: Module ngx_http_rewrite_module: return (https://nginx.org/en/docs/http/ngx_http_rewrite_module.html#return)
+- IETF: RFC 9110: HTTP Semantics (https://www.rfc-editor.org/rfc/rfc9110.html)
+
+## Frequently asked questions
+
+What does ERR_EMPTY_RESPONSE mean?
+It means Chrome connected to the server and sent its request, but the server or something in between closed the connection without sending back any data at all. There was no status code and no page. Chromium lists it as error -324, and Chrome shows it as "This page isn't working" with the message that the site didn't send any data.
+
+Is ERR_EMPTY_RESPONSE my problem or the website's?
+Open the site on your phone using mobile data. If it loads there, the cause is on your device or network, usually an extension, oversized cookies, a VPN, a proxy or antivirus HTTPS scanning. If it fails on every network and device, the server is closing connections and only the site owner or their host can fix it.
+
+Is ERR_EMPTY_RESPONSE the same as "No data received"?
+Yes. "No data received" was the wording older versions of Chrome used for the same error. Current versions say the site didn't send any data and show the code ERR_EMPTY_RESPONSE, which appears as net::ERR_EMPTY_RESPONSE in the DevTools console.
+
+Why do I get ERR_EMPTY_RESPONSE on localhost?
+Usually the development server crashed while handling the request, or you are sending plain HTTP to a port that expects HTTPS. In Docker, the host can accept the connection on a published port while the app inside the container listens only on 127.0.0.1, so the connection closes with no reply. Bind the app to 0.0.0.0 and check the server's terminal output.
+
+What is the difference between ERR_EMPTY_RESPONSE and a 502 or 500 error?
+A 500 or 502 error is a real HTTP response with a status code, so something on the server was still able to answer. ERR_EMPTY_RESPONSE means no response arrived at all, typically because the process handling the request crashed, was killed for using too much memory, or a rule closed the connection on purpose.
+
+How do I check for this error from the command line?
+Run curl -v followed by the page URL. If curl reports "Empty reply from server", which is curl error 52, the server accepted the request and closed the connection without replying. Use the --resolve option to send the request straight to the origin server's IP address and rule out a CDN or load balancer.
+
+---
+
+# ERR_HTTP2_PROTOCOL_ERROR: what it means and how to fix it
+
+Source: https://bigdomainhost.com/guide-err-http2-protocol-error.html
+
+How to fix ERR_HTTP2_PROTOCOL_ERROR in Chrome and on your server
+
+This error means the HTTPS connection worked but the HTTP/2 conversation on top of it broke. Here is how visitors can clear it in a few minutes, and how site owners can find the bad header, truncated response or proxy fault behind it.
+
+Short answer: ERR_HTTP2_PROTOCOL_ERROR means Chrome received an HTTP/2 response or frame that breaks the protocol rules, so it abandoned the request. For visitors, the usual causes are antivirus HTTPS scanning, an extension or oversized cookies: test in Incognito, clear the site's cookies and pause HTTPS scanning. For site owners, the usual causes are forbidden response headers, a response shorter than its Content-Length, or nginx failing to buffer large responses; reproduce it with curl --http2 -v.
+
+## What ERR_HTTP2_PROTOCOL_ERROR means
+
+ERR_HTTP2_PROTOCOL_ERROR (shown in DevTools and logs as net::ERR_HTTP2_PROTOCOL_ERROR) means Chrome was talking to the website over HTTP/2 and received something that breaks the HTTP/2 rules. The TCP connection and the HTTPS handshake both worked. What failed was the conversation on top of them: a frame Chrome could not parse, a response header HTTP/2 forbids, a response that ended before its declared length, or a stream the server or a middlebox cancelled with a PROTOCOL_ERROR code.
+
+HTTP/2, defined in RFC 9113, sends each request and response as a numbered stream of binary frames over one shared connection. Either side can kill a single stream with an RST_STREAM frame, or end the whole connection with a GOAWAY frame. When Chrome sees a malformed response, or gets one of those frames with an error code, it abandons the request and shows this error. Edge, Brave and Opera use the same Chromium networking code and show the same text.
+
+The important point: the error is usually caused by the server, a proxy or CDN in front of it, or software on the visitor's device that rewrites HTTPS traffic. Chrome is simply the strictest party in the chain and the one that reports it.
+
+## Common causes at a glance
+
+Cause | Side | Typical sign
+
+Antivirus or firewall scanning HTTPS | Visitor | Many sites fail on one computer only
+
+Browser extension or corrupted cache | Visitor | Works in Incognito or another browser
+
+Oversized cookies or request headers | Either | Fails while logged in, works in Incognito
+
+Illegal response header (uppercase name, Connection, Transfer-Encoding, a line break in a value) | Server | Fails for everyone on one page or one app
+
+Response shorter than its Content-Length | Server | Large files or downloads stop part way
+
+nginx cannot write proxy temp files (disk full, wrong permissions) | Server | Only large responses fail; small pages are fine
+
+Bug in server, proxy, CDN or application HTTP/2 code | Server | Started after an upgrade or config change
+
+## If you are a visitor
+
+Try these in order. The first four fix most visitor-side cases.
+
+- Reload once, then test in an Incognito window. Press Ctrl+Shift+N on Windows or Cmd+Shift+N on a Mac. On Android, tap the three-dot menu and choose New Incognito tab. Incognito starts without your cookies and, by default, without extensions. If the page loads there, the cause is a cookie or an extension.
+
+- Clear cookies and cached files for the site. On Windows press Ctrl+Shift+Delete; on a Mac press Cmd+Shift+Delete. Tick Cookies and other site data and Cached images and files. To clear just one site, click the icon to the left of the address, open Site settings and choose Delete data. On Android, open the three-dot menu, then Settings, Privacy and security, Delete browsing data. Very large or corrupted cookies are a frequent trigger on sites you are logged in to.
+
+- Disable extensions one at a time. Go to chrome://extensions and switch off ad blockers, privacy tools, coupon helpers and anything that modifies pages or headers. Reload after each.
+
+- Pause HTTPS scanning in your antivirus. Security suites that inspect encrypted traffic (often called web shield, HTTPS scanning or SSL filtering) decrypt and re-encrypt every connection, and their HTTP/2 handling is a well-known source of this error. Turn the feature off briefly. If the site now works, add an exception for it or update the antivirus; do not leave protection off.
+
+- Turn off any VPN or proxy, including corporate proxies and traffic-filtering apps on Android. Retry.
+
+- Try another network. Switch between Wi-Fi and mobile data (Jio, Airtel, Vi or BSNL). If it fails everywhere, the problem is almost certainly the website. If it fails only on office, college or hostel Wi-Fi, a firewall on that network is interfering.
+
+- Update Chrome. Open chrome://settings/help on a computer, or update Chrome from the Play Store or App Store. Restart the browser afterwards.
+
+- Flush Chrome's open connections. Visit chrome://net-internals/#sockets and click Flush socket pools. This drops any stuck HTTP/2 connections without restarting the browser.
+
+If none of this helps and other people report the same failure, the site needs fixing, and the rest of this guide is for its owner. Send them the URL, the time and a screenshot of the DevTools Network tab.
+
+## If you run the website
+
+### 1. Reproduce it with curl over HTTP/2
+
+curl gives a precise reason where Chrome only shows a generic page. Force HTTP/2 and watch the end of the output:
+
+curl --http2 -v -o /dev/null https://example.com/failing/page
+curl --http2 -sI https://example.com/failing/page
+
+A healthy response shows using HTTP/2 early on and a status line such as HTTP/2 200. A failure typically ends with a line like HTTP/2 stream 1 was not closed cleanly: PROTOCOL_ERROR (err 1) or INTERNAL_ERROR (err 2), or with curl complaining about an invalid header. Now compare with HTTP/1.1:
+
+curl --http1.1 -v -o /dev/null https://example.com/failing/page
+
+If HTTP/1.1 works and HTTP/2 fails, the fault is in what you send over HTTP/2. For frame-level detail, the nghttp client (package nghttp2-client on Debian and Ubuntu) prints every frame, including any RST_STREAM or GOAWAY and its error code:
+
+nghttp -nv https://example.com/failing/page
+
+### 2. Check response headers for anything HTTP/2 forbids
+
+HTTP/1.1 tolerates headers that HTTP/2 does not. Under RFC 9113, a response is malformed if it contains:
+
+- Header names with uppercase letters. nginx and most servers lowercase names for you, but an application that speaks HTTP/2 itself (for example a Node.js or Go server terminating HTTP/2 directly) may not.
+
+- Connection-specific headers: Connection, Keep-Alive, Proxy-Connection, Transfer-Encoding and Upgrade. Code that sets Connection: close or Transfer-Encoding: chunked by hand is a classic culprit.
+
+- Values containing a line feed, carriage return or NUL character, or with leading or trailing spaces. These often come from a redirect URL, a filename in Content-Disposition, or user input copied into a header.
+
+- Empty or invalid header names, sometimes produced by a misconfigured rule or a plugin.
+
+Print only the headers and read them carefully: curl --http1.1 -sI https://example.com/page shows what the application sends before any HTTP/2 conversion.
+
+### 3. Check for truncated responses and proxy buffering problems
+
+If the declared Content-Length is larger than the body that actually arrives, Chrome reports a protocol error. The two usual reasons are an application that sets Content-Length and then compresses or alters the body, and a reverse proxy that cannot finish buffering a large response.
+
+When nginx proxies a response bigger than its memory buffers, it writes the overflow to a temporary file. If the disk is full or the nginx worker user cannot write to that directory, the response is cut short. The error log says so clearly:
+
+df -h
+sudo grep -iE "temp|permission denied|no space" /var/log/nginx/error.log | tail -n 20
+ls -ld /var/lib/nginx /var/lib/nginx/proxy
+
+Free disk space or fix the ownership of the temp directories (paths vary by distribution). For very large downloads, you can also set proxy_max_temp_file_size or turn proxy_buffering off for that location only. For PHP-FPM the equivalent directives start with fastcgi_.
+
+### 4. Check nginx HTTP/2 settings and header size limits
+
+Since nginx 1.25.1, HTTP/2 is enabled with its own directive, and the http2 parameter of listen is deprecated:
+
+server {
+    listen 443 ssl;
+    http2 on;
+    large_client_header_buffers 4 16k;
+    ...
+}
+
+Since nginx 1.19.7, large_client_header_buffers also limits HTTP/2 request headers, replacing the old http2_max_field_size and http2_max_header_size directives. The default (4 buffers of 8k) can be too small for sites that set many or large cookies, so logged-in visitors fail while new visitors are fine. Raise it modestly, and better still, trim the cookies. Run sudo nginx -t before every reload.
+
+Do not confuse this with upstream sent too big header in the error log. That means the backend's response headers exceeded proxy_buffer_size or fastcgi_buffer_size, and visitors get a 502 Bad Gateway rather than a protocol error.
+
+### 5. Look at the layer in front: CDN, load balancer or WAF
+
+If a CDN, load balancer or web application firewall terminates HTTP/2, the visitor's browser talks HTTP/2 to it, not to you. Test your origin directly by pinning the hostname to its IP, for example curl --http2 -v --resolve example.com:443:203.0.113.10 https://example.com/, and compare. If the origin is clean, the edge is producing the error; check its logs, any header rewriting rules and its HTTP/2 to origin setting.
+
+### 6. Update and isolate
+
+Protocol bugs get fixed in releases of nginx, Apache, LiteSpeed, Node.js and their HTTP/2 libraries. If the error began after an upgrade or a config change, roll back that change first. You can switch HTTP/2 off briefly (http2 off; in nginx) to confirm the diagnosis, but treat that as a test, not a fix.
+
+## How to tell which side the problem is on
+
+- Fails on one device only, many sites affected: visitor side. Antivirus HTTPS scanning, an extension or a VPN is the usual cause.
+
+- Fails in normal Chrome, works in Incognito: cookies or extensions. If clearing the site's cookies fixes it, the site owner should still check header size limits.
+
+- Fails for everyone on every network: server side. Reproduce with curl --http2 -v.
+
+- Fails only on big files, exports or downloads: server side, usually a truncated response or a proxy temp file problem.
+
+- Works with curl --http1.1, fails with --http2: a header or framing problem specific to HTTP/2.
+
+For hard cases, record a Chrome network log at chrome://net-export, reproduce the error, stop logging and open the file in the NetLog viewer. Search for HTTP2_SESSION events; a received RST_STREAM or GOAWAY entry shows the error code and which stream failed.
+
+Related errors look similar but point elsewhere. ERR_QUIC_PROTOCOL_ERROR means the browser was using HTTP/3; see the QUIC protocol error guide. A failure during the handshake is covered in the ERR_SSL_PROTOCOL_ERROR guide, and a connection cut with no HTTP/2 error at all is covered in the connection reset guide.
+
+## HTTP/2 errors on Bigdomainhost
+
+On a KVM VPS you have root access, so you can run every curl, nginx and log check above yourself. On Web & cPanel hosting, the LiteSpeed web server is managed for you; if a page on your site shows this error for everyone, send support the URL, the time and the output of curl --http2 -v. Phone support runs in IST business hours, and WhatsApp is available any time, on +91 75994 50220.
+
+## Sources
+- IETF: RFC 9113: HTTP/2 (https://www.rfc-editor.org/rfc/rfc9113.html)
+- Chromium: net_error_list.h (https://chromium.googlesource.com/chromium/src/+/HEAD/net/base/net_error_list.h)
+- nginx.org: Module ngx_http_v2_module (https://nginx.org/en/docs/http/ngx_http_v2_module.html)
+- nginx.org: Module ngx_http_proxy_module (https://nginx.org/en/docs/http/ngx_http_proxy_module.html)
+- curl: curl man page (https://curl.se/docs/manpage.html)
+
+## Frequently asked questions
+
+What does ERR_HTTP2_PROTOCOL_ERROR mean?
+It means Chrome connected to the site over HTTP/2 and received a response or frame that breaks the HTTP/2 rules, or the server cancelled the request with a protocol error code. The secure connection itself worked. The fault usually lies with the server, a proxy or CDN, or software on your device that intercepts HTTPS.
+
+How do I fix ERR_HTTP2_PROTOCOL_ERROR in Chrome?
+Open the page in an Incognito window. If it loads, clear the site's cookies and cached files and disable extensions one at a time. If it still fails, pause HTTPS scanning in your antivirus, turn off any VPN or proxy, update Chrome and try mobile data. If it fails everywhere, the website owner has to fix it.
+
+Is ERR_HTTP2_PROTOCOL_ERROR my fault or the website's?
+If many sites fail on one device only, or the page works in Incognito or on another network, the cause is on your side. If the page fails for everyone on every network and browser, the cause is on the website's server, proxy or CDN.
+
+Can antivirus cause ERR_HTTP2_PROTOCOL_ERROR?
+Yes. Antivirus features that scan HTTPS traffic decrypt and re-encrypt every connection, and faulty HTTP/2 handling in them is a common cause. Pause the HTTPS or web scanning feature briefly to test. If that fixes it, update the antivirus or add an exception for the site rather than leaving protection off.
+
+How do I fix ERR_HTTP2_PROTOCOL_ERROR on nginx?
+Run curl --http2 -v against the failing URL and read the error. Then check that the application does not send uppercase or connection-specific headers such as Connection or Transfer-Encoding, that responses are not shorter than their Content-Length, that nginx can write its proxy temp files, and that large_client_header_buffers is big enough for your cookies.
+
+Should I disable HTTP/2 to fix the error?
+Only as a short test. Turning HTTP/2 off confirms that the problem is specific to HTTP/2, but it hides the real fault and can make the site slower. Find and fix the bad header, truncated response or proxy setting, then switch HTTP/2 back on.
+
+---
+
+# ERR_NAME_NOT_RESOLVED: what it means and how to fix it
+
+Source: https://bigdomainhost.com/guide-err-name-not-resolved.html
+
+How to fix ERR_NAME_NOT_RESOLVED as a visitor or site owner
+
+ERR_NAME_NOT_RESOLVED stops a page before it even tries to connect, because the browser could not find the site's address in DNS. This guide shows how to tell whether the fault is your device, your network or the domain itself, and how to fix each one.
+
+Short answer: ERR_NAME_NOT_RESOLVED means the browser's DNS lookup failed, so it could not find the IP address for the website's name and never connected. Visitors should check the spelling, try another network, flush the DNS cache and switch to a public resolver such as 1.1.1.1 or 8.8.8.8 (or reset Private DNS on Android). Site owners should check that the domain has not expired, that its nameservers are correct, that an A record exists and that DNSSEC is not broken.
+
+## What ERR_NAME_NOT_RESOLVED means
+
+ERR_NAME_NOT_RESOLVED means your browser could not turn the website's name into an IP address. Before Chrome, Edge or any other Chromium browser can connect to a site, it asks a DNS resolver for the address behind a name such as example.in. If that lookup fails, the browser has nowhere to connect, so it stops and shows "This site can't be reached" with the code ERR_NAME_NOT_RESOLVED. Chromium's error list defines it as error -105: the host name could not be resolved.
+
+The important point is that no connection to the website was ever attempted. The server may be perfectly healthy. Either the name genuinely has no address published in DNS, or the resolver your device uses could not get an answer. The rest of this guide is about working out which.
+
+### Where you see it
+
+- Android apps: apps that open pages in a built-in web view often show only the bare code net::ERR_NAME_NOT_RESOLVED, without the usual error page.
+
+- Chrome and Edge on a computer: as the main error on a "This site can't be reached" page.
+
+- Developer tools console: as net::ERR_NAME_NOT_RESOLVED next to a script, font or image URL. In that case the page itself loaded, but one third-party domain it uses did not resolve, often because an ad-blocker or filtering DNS blocked it, or the domain no longer exists.
+
+## ERR_NAME_NOT_RESOLVED vs DNS_PROBE_FINISHED_NXDOMAIN
+
+Both mean the name lookup failed. The difference is how much Chrome found out afterwards. When a lookup fails on desktop Chrome, the error page can run its own quick DNS check, and if that check reaches a conclusion it replaces the generic code with a more specific DNS_PROBE_FINISHED_ result.
+
+Code | What it tells you
+
+ERR_NAME_NOT_RESOLVED | The lookup failed; the cause was not narrowed down further
+
+DNS_PROBE_FINISHED_NXDOMAIN | Your DNS is working, and it says this name does not exist (NXDOMAIN)
+
+DNS_PROBE_FINISHED_NO_INTERNET | The device has no working network connection
+
+DNS_PROBE_FINISHED_BAD_CONFIG | The DNS settings on the device or router look broken
+
+The fixes overlap heavily. If you are seeing the NXDOMAIN version specifically, our DNS_PROBE_FINISHED_NXDOMAIN guide covers it in detail. If you see a different code altogether, the general "This site can't be reached" guide maps each one to its cause.
+
+## If you are a visitor
+
+Work through these in order. The first three solve most cases.
+
+### 1. Check the spelling of the address
+
+A single wrong letter, a missing hyphen or the wrong ending (.com instead of .in, or .co.in instead of .in) gives exactly this error, because the misspelt name has no address. Retype the address rather than relying on autocomplete, which may keep suggesting an old mistake. Also try the name with and without www.; some sites only publish one of them.
+
+### 2. Try another network
+
+Switch your phone from Wi-Fi to mobile data (or the reverse) and open the site again. If it loads on one network and not the other, the problem is that network's DNS resolver, not the website. This is common in India, where a home broadband router hands out the ISP's resolver while a mobile network such as Jio, Airtel or Vi uses a different one. If the site fails on every network, skip to the section on telling which side the problem is on.
+
+### 3. Clear the DNS cache
+
+Your device and browser remember DNS answers, including failures. If a site was briefly down or has just moved, an old answer may still be in use.
+
+# Windows: open Command Prompt as administrator
+ipconfig /flushdns
+
+# macOS: in Terminal
+sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+
+# Chrome or Edge on a computer: open this page and click "Clear host cache"
+chrome://net-internals/#dns
+
+On Android there is no flush command. Turn on aeroplane mode for ten seconds and turn it off again, or restart the phone. Restarting the router also clears its cache, which helps when every device on the same Wi-Fi fails.
+
+### 4. Change your DNS resolver to 1.1.1.1 or 8.8.8.8
+
+If your ISP's resolver is slow, overloaded or returning bad answers, switching to a public resolver usually fixes it straight away. Use Cloudflare (1.1.1.1 and 1.0.0.1) or Google (8.8.8.8 and 8.8.4.4). Our best DNS for India guide compares how they perform here.
+
+Windows 11:
+
+- Open Settings, then Network & internet, then Wi-Fi (or Ethernet).
+
+- Click Hardware properties (for Wi-Fi) or your connection name (for Ethernet).
+
+- Next to DNS server assignment, click Edit and choose Manual.
+
+- Turn on IPv4, enter 1.1.1.1 as preferred and 8.8.8.8 as alternate, and save.
+
+- Run ipconfig /flushdns and reload the page.
+
+Mac: open System Settings, then Network, select your connection, click Details, then DNS. Add 1.1.1.1 and 8.8.8.8 with the plus button and click OK.
+
+Chrome on any platform: Settings, then Privacy and security, then Security, then Use secure DNS. Choosing a provider such as Cloudflare or Google here changes the resolver for Chrome only, without touching system settings.
+
+### 5. Check Private DNS on Android
+
+Android 9 and later has a Private DNS setting that applies on every network. If it is set to a hostname that is mistyped, no longer works, or belongs to a filtering service that blocks the site, lookups fail with this error on Wi-Fi and mobile data alike.
+
+- Open Settings, then Network & internet (on Samsung: Connections, then More connection settings).
+
+- Tap Private DNS.
+
+- Choose Automatic to return to your network's normal behaviour, or choose Private DNS provider hostname and enter one.one.one.one or dns.google.
+
+- Save, then reopen Chrome and retry.
+
+Menu names vary a little between phone makers, so search Settings for "Private DNS" if you cannot find it.
+
+### 6. Turn off VPNs, ad-blockers and filtering apps
+
+VPN apps, DNS-based ad-blockers and parental control apps all intercept name lookups. If one of them is misconfigured or deliberately blocks a domain, you see ERR_NAME_NOT_RESOLVED. Pause it and retry. On office networks, the company firewall may block certain domains in the same way.
+
+### 7. Consider an ISP-level block
+
+Indian ISPs must block domains named in government and court orders, and some do this at their DNS resolver. A blocked domain may then fail to resolve or show a notice page, depending on the ISP. If one specific site fails only on one ISP while it loads on others, a block is a possible reason. Neither the visitor's browser settings nor the site's server can fix that.
+
+## If you run the website
+
+If the site fails for everyone, on every network, the problem is almost always in the domain's DNS. Use dig (Linux and macOS) or nslookup (built into Windows) to check each layer from the top down.
+
+### 1. Is the domain registered and active?
+
+An expired domain is the most common cause of a sudden, site-wide ERR_NAME_NOT_RESOLVED. After expiry, registrars typically stop publishing the domain or point it at a parking page.
+
+whois example.in
+
+Check the expiry date and the status lines. A status of clientHold or serverHold means the domain is not being published in DNS, which happens on expiry, unpaid renewals, failed contact verification or a dispute. Renew it or resolve the hold at your registrar; resolution returns once the registry publishes the domain again and caches expire.
+
+### 2. Are the nameservers correct?
+
+dig NS example.in +short
+nslookup -type=ns example.in
+
+The answer should list the nameservers of the DNS provider where you actually manage your records. If it shows an old host's nameservers, or nothing at all, update them at your registrar. To see what the registry hands out, bypassing your resolver's cache, trace the lookup from the root:
+
+dig +trace example.in
+
+### 3. Is there an A (or AAAA) record?
+
+dig A example.in +short
+dig A www.example.in +short
+nslookup example.in 1.1.1.1
+
+An empty answer means the name exists but has no address. This is common after a migration, when the apex record was added and www was forgotten, or when a CNAME points at a hostname that itself no longer resolves. Chrome treats "no address" the same as "does not exist", so both give this error. Add the missing record in your DNS panel; our guide to pointing a domain at a server shows the exact records.
+
+When nslookup replies "Non-existent domain", the resolver got an NXDOMAIN answer for that name. Query your authoritative nameserver directly to see what you have actually published:
+
+dig @ns1.yourdnsprovider.com example.in A
+
+### 4. Is it still propagating?
+
+Resolvers cache answers for the record's TTL. If you changed records recently, some visitors get the new answer and some the old one until the TTL runs out. Nameserver changes can take longer, because the NS records published by the registry carry their own TTL, which for some extensions is as long as 48 hours. Compare what public resolvers see:
+
+dig @1.1.1.1 example.in +short
+dig @8.8.8.8 example.in +short
+
+If your own nameserver has the right answer and the public resolvers do not yet, waiting is the fix. Next time, lower the TTL a day before a planned change.
+
+### 5. Is DNSSEC broken?
+
+If DNSSEC is switched on at your registrar (a DS record exists) but the zone at your DNS provider is not signed with the matching key, validating resolvers reject the answer and return SERVFAIL. Cloudflare's 1.1.1.1 and Google's 8.8.8.8 both validate, so the site fails for their users while it may still load through a resolver that does not validate. This usually happens after changing DNS provider without updating or removing the DS record.
+
+dig DS example.in +short
+dig @8.8.8.8 example.in        # look for status: SERVFAIL
+dig @8.8.8.8 example.in +cd    # +cd skips validation; if this answers, DNSSEC is the fault
+
+Fix it by removing the DS record at your registrar, or by publishing the DS record your new provider gives you. The old DS record also needs time to clear from caches.
+
+## How to tell which side the problem is on
+
+- Fails on your Wi-Fi, works on mobile data: your network's resolver or router. Change DNS or restart the router.
+
+- Fails on one device only: that device's cache, Private DNS, VPN or security app.
+
+- Fails everywhere, and nslookup example.in 1.1.1.1 says "Non-existent domain": the domain is expired, on hold, or missing records. Only the owner can fix it.
+
+- Public resolvers return SERVFAIL: almost always DNSSEC or unreachable nameservers on the owner's side.
+
+- The name resolves but the page still fails: DNS is fine, and the browser will now show a different error, such as ERR_CONNECTION_REFUSED, which has its own fixes.
+
+## DNS on Bigdomainhost
+
+Bigdomainhost does not register domains, so renewals and DNSSEC settings stay with your registrar. If you point your domain at ns1.bigdomainhost.com and ns2.bigdomainhost.com, DNS management for plans such as Web & cPanel hosting is included at no charge; the nameserver docs explain the steps. If your site shows this error after moving to us, send your domain name to support@bigdomainhost.com or on WhatsApp at +91 75994 50220 (WhatsApp any time, phone in IST business hours) and we will check the records with you.
+
+## Sources
+- Chromium: net/base/net_error_list.h (https://chromium.googlesource.com/chromium/src/+/HEAD/net/base/net_error_list.h)
+- IETF: RFC 1034: Domain Names, Concepts and Facilities (https://www.rfc-editor.org/rfc/rfc1034.html)
+- IETF: RFC 4033: DNS Security Introduction and Requirements (https://www.rfc-editor.org/rfc/rfc4033.html)
+- Google for Developers: Google Public DNS: Get started (https://developers.google.com/speed/public-dns/docs/using)
+- ICANN: EPP Status Codes: What do they mean, and why should I know? (https://www.icann.org/resources/pages/epp-status-codes-2014-06-16-en)
+
+## Frequently asked questions
+
+What does ERR_NAME_NOT_RESOLVED mean?
+It means the browser asked DNS for the IP address of the website's name and got no usable answer, so it never tried to connect. Either the name has no address published, or your device's DNS resolver could not get one.
+
+How do I fix ERR_NAME_NOT_RESOLVED on Android?
+Check the spelling, then switch between Wi-Fi and mobile data. Toggle aeroplane mode to clear the DNS cache. Then open Settings, search for Private DNS, and either set it to Automatic or enter one.one.one.one or dns.google as the provider hostname. Pause any VPN or ad-blocking app and retry.
+
+Is ERR_NAME_NOT_RESOLVED the same as DNS_PROBE_FINISHED_NXDOMAIN?
+Both mean the name lookup failed. DNS_PROBE_FINISHED_NXDOMAIN is the more specific result Chrome shows after its own check confirms your DNS works and the name does not exist. ERR_NAME_NOT_RESOLVED is the general code when the cause has not been narrowed down.
+
+What does net::ERR_NAME_NOT_RESOLVED in the console mean?
+A script, image, font or API call on the page uses a domain that did not resolve. The page itself loaded. Common causes are an ad-blocker or filtering DNS blocking the domain, a typo in the URL in the code, or a third-party domain that has expired or been shut down.
+
+Can an expired domain cause ERR_NAME_NOT_RESOLVED?
+Yes. When a domain expires or is put on clientHold or serverHold, the registry stops publishing it, so lookups fail for every visitor. Run whois on the domain to check the expiry date and status, then renew or clear the hold at the registrar.
+
+Why does a site work on mobile data but not on Wi-Fi?
+The two networks use different DNS resolvers. If the site works on one, the resolver on the other is failing or blocking it. Restart the router, flush the DNS cache, or set the Wi-Fi connection or the router to use 1.1.1.1 or 8.8.8.8.
+
+---
+
+# ERR_NETWORK_CHANGED: what it means and how to fix it
+
+Source: https://bigdomainhost.com/guide-err-network-changed.html
+
+How to fix ERR_NETWORK_CHANGED ("A network change was detected")
+
+This Chrome error is not about the website at all: your own connection changed while the page was loading. This guide explains what counts as a network change, how to stop it repeating on Windows, Android and Mac, and what site owners can and cannot do about it.
+
+Short answer: ERR_NETWORK_CHANGED means your device's network connection changed while Chrome was loading a page, for example a new IP address, a switch between Wi-Fi and mobile data, a VPN reconnecting or a virtual adapter appearing, so Chrome cancelled the request. A reload usually fixes a one-off. If it keeps happening, disconnect the VPN, use a single connection, disable unused virtual adapters and adapter power saving, and restart the router; it is rarely caused by the website's server.
+
+## What ERR_NETWORK_CHANGED means
+
+ERR_NETWORK_CHANGED means your device's network connection changed while the browser was loading the page, so Chrome cancelled the request. The change might be a new IP address, a switch from Wi-Fi to mobile data, a VPN connecting or dropping, or a network adapter appearing or disappearing. Chrome shows it as "Your connection was interrupted. A network change was detected." with the code ERR_NETWORK_CHANGED. In developer tools and logs it appears as net::ERR_NETWORK_CHANGED, error -21 in Chromium's error list, where the description is simply "The network changed".
+
+The important point is that this is not a refusal or a timeout from the website. Chrome watches the operating system's network state. When the active interface or its addresses change, connections opened on the old network can no longer be trusted, so Chrome closes them and reports this error instead of waiting for them to fail slowly. Edge, Brave, Opera and other Chromium-based browsers behave the same way.
+
+A single occurrence after you walk between rooms or your phone hops networks is normal and a reload fixes it. If it keeps happening on a stable connection, something on your device or network is making the connection change repeatedly, and that is what to track down.
+
+## Quick answer: what to try first
+
+- Reload the page (F5 or Ctrl+R, Cmd+R on a Mac). If it loads, the change was a one-off.
+
+- Disconnect or pause any VPN, then reload. Unstable VPN tunnels are the most common repeat cause.
+
+- Use one connection at a time: unplug Ethernet or turn off Wi-Fi, and on a phone turn off automatic switching to mobile data.
+
+- Restart the router and the device.
+
+- On Windows, disable unused virtual adapters (Hyper-V, VirtualBox, VMware, old VPN adapters) and stop the Wi-Fi adapter from sleeping.
+
+- Try IPv4 only as a test if your IPv6 connection is unstable.
+
+## What causes a network change
+
+- Switching between Wi-Fi and mobile data. Android and iOS move traffic to mobile data when Wi-Fi looks weak, then back again. Each switch changes your IP address.
+
+- VPN connecting, reconnecting or dropping. A VPN adds a virtual adapter and changes the default route. A tunnel that reconnects every few minutes produces this error each time.
+
+- Virtual network adapters. Hyper-V (also used by WSL 2 and Docker Desktop), VirtualBox and VMware create adapters on Windows. When a virtual machine or container starts or stops, those adapters can come and go, which Chrome sees as a network change.
+
+- IPv6 address churn. Devices create temporary IPv6 addresses for privacy and replace them over time (RFC 8981). A router that keeps re-announcing its IPv6 prefix, or an ISP that renumbers it, makes addresses appear and vanish. Jio and Airtel hand out IPv6 on many fibre and mobile connections, so IPv6 behaviour matters for a lot of users in India.
+
+- Power saving. Windows can switch off the Wi-Fi adapter to save power, and laptops waking from sleep reconnect with fresh addresses.
+
+- Two connections at once. A laptop on both Ethernet and Wi-Fi may flip between them as one wobbles.
+
+- Unstable Wi-Fi or router. A weak signal, mesh nodes passing you between each other, a router rebooting itself, or DHCP handing out a new address all count as changes.
+
+## If you are a visitor: fixes in order of likelihood
+
+### 1. Reload, then test another network
+
+Reload once. If the error keeps coming back, open the same page on a different connection, for example your phone on mobile data with Wi-Fi off. If the page works there, the cause is on the original device or network, not the website.
+
+### 2. Turn off the VPN or proxy
+
+Disconnect the VPN app completely and reload. If the error stops, update the VPN app, switch its protocol (for example to WireGuard, or from UDP to TCP), or turn off any option that reconnects the tunnel whenever the network changes. Also remove browser extensions that act as proxies or VPNs from chrome://extensions.
+
+### 3. Chrome on Windows
+
+- Disable unused adapters. Press Win+R, type ncpa.cpl and press Enter. Right-click adapters you do not use (old VPN adapters, VirtualBox Host-Only, VMware, unused Ethernet) and choose Disable. Leave vEthernet adapters alone if you rely on WSL 2 or Docker; instead, avoid starting them while browsing if they are the trigger.
+
+- Stop the adapter sleeping. Open Device Manager, expand Network adapters, open your Wi-Fi adapter's Properties, go to Power Management and untick Allow the computer to turn off this device to save power.
+
+- Refresh the network stack. Open Command Prompt as administrator and run:
+
+ipconfig /release
+ipconfig /renew
+ipconfig /flushdns
+netsh winsock reset
+netsh int ip reset
+
+Restart the computer afterwards.
+
+- Clear Chrome's cached connections. Visit chrome://net-internals/#sockets and click Flush socket pools, then chrome://net-internals/#dns and click Clear host cache.
+
+- Test without IPv6. In ncpa.cpl, open your adapter's Properties and untick Internet Protocol Version 6 (TCP/IPv6). If the errors stop, the IPv6 side of your router or ISP is unstable. Treat this as a diagnosis: re-enable IPv6 later and ask your ISP or router maker for a fix, because some services work better over IPv6.
+
+- Last resort: Settings, Network & internet, Advanced network settings, Network reset. This removes and reinstalls adapters and forgets saved Wi-Fi passwords.
+
+### 4. Chrome on Android
+
+- Turn off automatic switching to mobile data, if your phone has it. On Samsung phones look under Connections, Wi-Fi, the three-dot menu, Intelligent Wi-Fi, Switch to mobile data. Other brands put a similar option in their Wi-Fi or network settings, and names and menus vary between Android versions and makers.
+
+- If you are on mobile data, check you are not moving in and out of coverage. In a lift, basement or train, the phone may jump between 4G, 5G and no signal, which changes the network.
+
+- Forget the Wi-Fi network and join it again, then reload.
+
+- Pause any VPN, data-saver or ad-blocking app that creates a local VPN.
+
+- As a reset, turn Airplane mode on for ten seconds and off again.
+
+### 5. Chrome on Mac
+
+- Open System Settings, Network, and check which services are active. If both Wi-Fi and Ethernet (or a USB-tethered phone) are connected, turn off the one you are not using.
+
+- Click Wi-Fi, then Details next to your network, then TCP/IP, and click Renew DHCP Lease.
+
+- Flush the DNS cache in Terminal:
+
+sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+
+- Quit VPN apps and virtualisation tools such as Parallels or VirtualBox, then reload.
+
+### 6. Restart and update the router
+
+Power the router off for 30 seconds. If you have a mesh system, check whether you are being passed between nodes at the edge of their range. Update the router firmware where possible. If the router keeps rebooting on its own, that is a fault for your ISP or the router maker.
+
+## If you run the website
+
+ERR_NETWORK_CHANGED is generated by the visitor's browser when their own network changes, so a web server cannot cause it directly. If one visitor reports it, the fixes above are for them. If many visitors report "connection errors", confirm what they are actually seeing, because a different error such as ERR_CONNECTION_RESET or ERR_CONNECTION_TIMED_OUT does point to the server.
+
+### Check the site from outside
+
+Test over IPv4 and IPv6 separately from a machine on another network:
+
+curl -4 -sS -o /dev/null -w "%{http_code} %{time_total}s\n" https://example.com/
+curl -6 -sS -o /dev/null -w "%{http_code} %{time_total}s\n" https://example.com/
+dig +short A example.com
+dig +short AAAA example.com
+
+If an AAAA record exists but curl -6 fails, some IPv6 visitors may see slow loads or connection failures. Fix the IPv6 listener or firewall, or remove the AAAA record.
+
+### Look for client aborts in the logs
+
+When a visitor's network changes mid-request, the browser drops the connection. nginx logs this as the non-standard status 499 (client closed request). With the default log format:
+
+awk '$9 == 499' /var/log/nginx/access.log | wc -l
+awk '$9 == 499 {print $7}' /var/log/nginx/access.log | sort | uniq -c | sort -rn | head
+
+A few 499s are normal. Many on the same URL usually mean that request is slow, so visitors on mobile networks are more likely to change network before it finishes. Speed up that endpoint first.
+
+### Make the site tolerant of network changes
+
+- Keep requests short. Long-running page loads and large uploads are the ones a network change interrupts.
+
+- Use resumable or chunked uploads for big files so a dropped connection does not restart the whole upload.
+
+- In JavaScript, retry failed fetch calls for safe, idempotent requests, and listen for the browser's online event to retry once connectivity returns.
+
+- Make form submissions and payments idempotent on the server, so a retried request does not create a duplicate order.
+
+- Enable HTTP/3 where your stack or CDN supports it. QUIC (RFC 9000) includes connection migration, which lets a connection survive a change of client address. How much a browser uses this varies by platform, so treat it as a bonus rather than a fix. A CDN can provide HTTP/3 without changes on your origin.
+
+## How to tell which side the problem is on
+
+What you see | Likely side | Next step
+
+Error appears on every site, then reload works | Visitor's device or network | VPN, adapters, Wi-Fi to mobile switching
+
+Happens only on one Wi-Fi network | That router or ISP | Restart router, test IPv4 only, contact ISP
+
+Happens only when a VM, Docker or VPN starts | Visitor's device | Disable or reconfigure the virtual adapter
+
+Only one site fails, with a different error code | Possibly the website | Read the exact code and follow its guide
+
+Many 499s on one slow URL in server logs | Both: slow endpoint plus mobile visitors | Speed up the endpoint, add retries
+
+The quickest test is to open two unrelated sites at the moment the error appears. If both fail together, the network changed on your side. If only one site fails and the code is not ERR_NETWORK_CHANGED, follow the matching guide, starting with "This site can't be reached" or, for DNS failures, DNS_PROBE_FINISHED_NXDOMAIN.
+
+## Hosting close to your visitors
+
+Bigdomainhost runs KVM VPS and dedicated servers in third-party Tier III facilities in Mumbai and Delhi NCR. Hosting in India shortens round trips for Indian visitors, so pages finish loading sooner and fewer requests are cut off by a phone switching networks. You can compare response times from your location with our latency test. Support is on WhatsApp at any time and by phone in IST business hours.
+
+## Sources
+- Chromium: net/base/net_error_list.h (https://chromium.googlesource.com/chromium/src/+/HEAD/net/base/net_error_list.h)
+- Google Chrome Help: Fix connection errors (https://support.google.com/chrome/answer/6098869)
+- IETF: RFC 9000: QUIC, section 9 Connection Migration (https://www.rfc-editor.org/rfc/rfc9000.html)
+- IETF: RFC 8981: Temporary Address Extensions for Stateless Address Autoconfiguration in IPv6 (https://www.rfc-editor.org/rfc/rfc8981.html)
+- MDN Web Docs: Window: online event (https://developer.mozilla.org/en-US/docs/Web/API/Window/online_event)
+
+## Frequently asked questions
+
+What does "A network change was detected" mean in Chrome?
+It means Chrome noticed your device's network connection change while a page was loading, such as a new IP address, a switch between Wi-Fi and mobile data, or a VPN connecting. Connections made on the old network were cancelled, so Chrome stopped the load and showed ERR_NETWORK_CHANGED. Reloading normally works once the new connection is settled.
+
+Is ERR_NETWORK_CHANGED caused by the website?
+Almost never. The browser raises it when your own network changes, so the website's server cannot trigger it directly. If other sites load fine and only one site fails with a different error code, such as a reset or timeout, that one may point to the server.
+
+Why do I keep getting ERR_NETWORK_CHANGED on Windows 11?
+The usual repeat causes are a VPN that keeps reconnecting, virtual adapters from Hyper-V, WSL 2, Docker, VirtualBox or VMware starting and stopping, Windows switching off the Wi-Fi adapter to save power, or Ethernet and Wi-Fi both being active. Disable unused adapters, turn off adapter power saving, and reset the network stack with ipconfig and netsh.
+
+Does a VPN cause ERR_NETWORK_CHANGED?
+Yes, often. Connecting or disconnecting a VPN changes your default route and adds or removes a virtual adapter, which Chrome treats as a network change. A VPN with an unstable tunnel that reconnects every few minutes will cause the error repeatedly. Update the app, try another protocol, or test with the VPN off.
+
+Should I disable IPv6 to fix ERR_NETWORK_CHANGED?
+Only as a test. If unticking IPv6 on your adapter stops the errors, your router or ISP is changing IPv6 addresses or prefixes too often. Report it to the ISP or update the router firmware, then turn IPv6 back on, because many connections in India, including on Jio and Airtel, use it.
+
+Why does ERR_NETWORK_CHANGED happen on my phone?
+Phones switch between Wi-Fi and mobile data automatically when Wi-Fi looks weak, and move between 4G, 5G and no signal as you travel. Each switch gives the phone a new address. Turn off automatic switching to mobile data in Wi-Fi settings, pause VPN or ad-blocking apps, and reload.
+
+---
+
+# ERR_QUIC_PROTOCOL_ERROR: what it means and how to fix it
+
+Source: https://bigdomainhost.com/guide-err-quic-protocol-error.html
+
+How to fix ERR_QUIC_PROTOCOL_ERROR in Chrome
+
+This error is about one specific route to a website: HTTP/3 over QUIC. The site is usually fine, but something on the path is breaking UDP traffic. Here is how to find out where, and how to fix it as a visitor or a site owner.
+
+Short answer: ERR_QUIC_PROTOCOL_ERROR means Chrome's HTTP/3 connection, which uses the QUIC protocol over UDP port 443, failed partway through. Visitors should try another network, turn off VPN, proxy and antivirus web protection, and test with Chrome's Experimental QUIC protocol flag disabled. Site owners should check the Alt-Svc header, allow UDP 443 in every firewall, and confirm that every server or CDN edge advertising HTTP/3 really serves it.
+
+## What ERR_QUIC_PROTOCOL_ERROR means
+
+ERR_QUIC_PROTOCOL_ERROR means Chrome tried to load the page over HTTP/3, which runs on the QUIC transport protocol over UDP port 443, and the QUIC connection broke in a way Chrome could not recover from. Chromium lists it as error -356, with the plain description "There is a QUIC protocol error". You may also see it written as net::ERR_QUIC_PROTOCOL_ERROR in the developer console, where it usually belongs to a single failed request rather than the whole page.
+
+Some background helps. Ordinary HTTPS (HTTP/1.1 and HTTP/2) travels over TCP. HTTP/3 travels over QUIC, which carries its own encryption and runs over UDP instead. A browser normally learns that a site supports HTTP/3 from an Alt-Svc response header (and, in recent versions, sometimes from a DNS HTTPS record), remembers that, and tries QUIC on later visits. If the QUIC attempt fails cleanly at the start, Chrome quietly falls back to TCP and you never notice. You see this error when QUIC got far enough to be used and then something broke it: packets were dropped, altered or blocked part of the way through, or the server sent data Chrome considered invalid.
+
+So the error does not mean the website is down. It means one particular route to it, HTTP/3 over UDP, is failing between your browser and the server.
+
+## Quick-fix checklist
+
+- Reload the page once. Chrome often marks QUIC as broken for that site after a failure and retries over TCP.
+
+- Try the same page on another network, for example mobile data instead of office or college Wi-Fi.
+
+- Turn off any VPN, proxy or antivirus web protection and retry.
+
+- Disable browser extensions that filter or rewrite traffic, or test in an Incognito window.
+
+- Turn off QUIC in Chrome as a test (steps below), then restart Chrome.
+
+- If you run the site: check that UDP 443 is open, that the Alt-Svc header is correct, and that every server behind the domain actually serves HTTP/3.
+
+## If you are a visitor
+
+These fixes are listed roughly in order of how often they solve the problem.
+
+### 1. Change network to find out if UDP 443 is being blocked
+
+Many corporate, college, hotel and public Wi-Fi networks block or interfere with UDP traffic on port 443, either on purpose (so their firewall can inspect TCP traffic) or because an old firewall does not understand QUIC. Open the same page on mobile data. In India, try a different provider too if you can, for example Jio instead of Airtel, or a BSNL broadband line, because home routers and ISP equipment differ. If the page works on one network and not another, the fault is on the network that fails, not the website.
+
+### 2. Turn off VPN, proxy and antivirus web protection
+
+Some security suites block QUIC so that all browsing goes over TCP, where their HTTPS scanning works. Others try to handle UDP 443 and get it wrong. VPN clients can also drop or reshape large UDP packets. Pause the VPN, then the antivirus "web shield" or "HTTPS scanning" feature, and retry after each change. On a Mac, also check any firewall app that filters outbound connections. If one of them is the cause, add an exception for the site or for Chrome instead of leaving protection off.
+
+### 3. Disable extensions and test in Incognito
+
+Ad blockers, privacy tools and "VPN" extensions can interfere with requests. Open the page in an Incognito window (Ctrl+Shift+N on Windows, Cmd+Shift+N on Mac), where extensions are off unless you allowed them. If it works there, go to chrome://extensions and switch extensions back on one by one to find the culprit.
+
+### 4. Turn off QUIC in Chrome as a test
+
+Chrome has had an experimental setting for QUIC for many years. Flags change between versions and may be removed or renamed, so treat this as a diagnostic step rather than a permanent fix:
+
+- Windows, Mac or Linux: type chrome://flags in the address bar, search for QUIC, and set Experimental QUIC protocol to Disabled. Click Relaunch.
+
+- Android: open Chrome, go to chrome://flags, search for QUIC, set it to Disabled and tap Relaunch.
+
+- Microsoft Edge: Edge is built on Chromium and has a similar QUIC flag at edge://flags; search for QUIC there.
+
+If the error disappears, QUIC is being blocked or broken somewhere on your path. The site still works over HTTP/2 or HTTP/1.1, so browsing will be fine. If you cannot find the flag in your version, the other steps still apply. On a managed work laptop, your IT team may already control QUIC through Chrome's QuicAllowed policy; you can see active policies at chrome://policy.
+
+### 5. Clear cached connection data
+
+Chrome remembers which sites support HTTP/3. If a site has changed its setup, stale information can cause failures until it expires. Close and reopen Chrome, or clear browsing data (cookies and cached files) for the last day. You can also open chrome://net-internals/#sockets and click Flush socket pools, then reload.
+
+### 6. Update Chrome and your network drivers
+
+QUIC support in browsers and servers is still improving. Update Chrome from Settings > About Chrome, and on Windows check for network adapter driver updates, since some drivers mishandle UDP offloading. On Android, update Chrome from the Play Store.
+
+## If you run the website
+
+If visitors on ordinary networks report the error, or you can reproduce it on several networks, check the server and CDN side. The usual cause is a site that advertises HTTP/3 but cannot reliably deliver it.
+
+### Check what the site advertises
+
+Look at the Alt-Svc header your site sends over normal HTTPS:
+
+curl -sI https://example.com | grep -i alt-svc
+
+A typical value is alt-svc: h3=":443"; ma=86400, which tells browsers that HTTP/3 is available on UDP port 443 for the next 86,400 seconds. If this header is present, browsers will try QUIC, so the next checks matter. If you have just turned HTTP/3 off, browsers may keep trying it until the ma period expires; sending Alt-Svc: clear for a while tells them to forget it.
+
+### Test HTTP/3 directly
+
+If your curl build supports HTTP/3 (check that curl -V lists HTTP3 under Features), force it:
+
+curl -sI --http3-only https://example.com
+
+A response line beginning HTTP/3 means QUIC works from where you ran the command. A timeout or error, while the same request over TCP works, confirms a QUIC problem. Run it from more than one location if you can, because a result from inside your own network can hide a firewall issue on the path.
+
+### Make sure UDP 443 is open and something listens on it
+
+Many firewalls only allow TCP 443 because that is all HTTPS used to need. On the server:
+
+sudo ss -ulnp | grep ':443'
+sudo ufw status
+sudo ufw allow 443/udp
+
+Also check any cloud or panel firewall in front of the server, and any hardware firewall. If ss shows nothing on UDP 443 but the site still sends an Alt-Svc header, browsers are being told to use a service that does not exist, so remove the header or finish setting up HTTP/3.
+
+### Check the nginx HTTP/3 configuration
+
+nginx supports HTTP/3 from version 1.25.0 through the ngx_http_v3_module, which has to be included when nginx is built. A minimal server block looks like this (the http2 on; line needs 1.25.1 or later):
+
+server {
+    listen 443 ssl;
+    listen 443 quic reuseport;
+    http2 on;
+    ssl_certificate     /etc/ssl/example.com/fullchain.pem;
+    ssl_certificate_key /etc/ssl/example.com/privkey.pem;
+    add_header Alt-Svc 'h3=":443"; ma=86400' always;
+}
+
+Use reuseport on only one listen ... quic line per address and port across all server blocks. Run nginx -V to confirm the module is present, nginx -t to test the configuration, and read the error log after reloading. Make sure TLS 1.3 is enabled, because QUIC requires it.
+
+### Check every server behind the domain
+
+A common cause of intermittent errors is a load balancer or DNS round robin where some servers handle QUIC and others do not, or where UDP packets for one connection reach different back-end servers. If you advertise HTTP/3, every server answering for that hostname must serve it, and the load balancer must keep each QUIC connection on the same back end.
+
+### Check the CDN
+
+If the site sits behind a CDN, browsers make their QUIC connection to the CDN, not to your server. On Cloudflare, HTTP/3 is a zone-level setting labelled HTTP/3 (with QUIC); its place in the dashboard has moved over time, so search the dashboard for "HTTP/3". Switching it off makes Cloudflare stop advertising HTTP/3 while you investigate. If the error only happens behind the CDN, collect the details below and contact the CDN's support.
+
+### Capture a net-export log
+
+For stubborn cases, ask an affected user to open chrome://net-export, start logging, reproduce the error, stop logging and send you the file. Opened in the NetLog viewer, it shows the QUIC session and the specific QUIC error code that ended it, which is far more useful than the generic browser message.
+
+## How to tell which side the problem is on
+
+What you see | Most likely side | Next step
+
+Fails on office or college Wi-Fi, works on mobile data | Visitor's network | Network blocks UDP 443; use another network or ask the admin
+Fails only with VPN or antivirus on | Visitor's device | Add an exception or change the setting
+Works with Chrome's QUIC flag disabled, fails on every network | Server or CDN | Check Alt-Svc, UDP 443 and HTTP/3 config
+curl --http3-only fails, normal curl works | Server or CDN | Fix UDP firewall rules or HTTP/3 setup
+Fails intermittently for many users | Server or load balancer | Check that every back end serves HTTP/3
+
+Similar errors point elsewhere. ERR_HTTP2_PROTOCOL_ERROR is the TCP-based HTTP/2 equivalent and usually involves the server or a proxy. ERR_CONNECTION_RESET means a TCP connection was aborted, and ERR_NETWORK_CHANGED appears when your device switches networks mid-load. If the browser cannot reach the site at all, start with This site can't be reached.
+
+## HTTP/3 on Bigdomainhost
+
+On a Bigdomainhost VPS you have root access, so every server check above is yours to run. The default firewall policy denies inbound traffic except SSH on port 22, so if you enable HTTP/3 in nginx, open UDP 443 as well as TCP 80 and 443 in the instance firewall in the panel; the networking docs explain the defaults. Support is on WhatsApp at any time and by phone during IST business hours.
+
+## Sources
+- Chromium: net_error_list.h (network error codes) (https://chromium.googlesource.com/chromium/src/+/HEAD/net/base/net_error_list.h)
+- IETF: RFC 9114: HTTP/3 (https://www.rfc-editor.org/rfc/rfc9114.html)
+- IETF: RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport (https://www.rfc-editor.org/rfc/rfc9000.html)
+- MDN Web Docs: Alt-Svc header (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Alt-Svc)
+- nginx.org: Module ngx_http_v3_module (https://nginx.org/en/docs/http/ngx_http_v3_module.html)
+
+## Frequently asked questions
+
+What does ERR_QUIC_PROTOCOL_ERROR mean?
+It means Chrome was loading the site over HTTP/3, which uses the QUIC protocol over UDP port 443, and that connection failed partway through. The site itself is usually working. Something on the path, such as a firewall, VPN or antivirus, or a faulty HTTP/3 setup on the server, broke the QUIC connection.
+
+Should I disable QUIC in Chrome?
+Disabling the Experimental QUIC protocol flag in chrome://flags is a good test. If the error goes away, QUIC is being blocked or broken on your path, and sites will still load over HTTP/2. It is fine as a workaround, but flags can change between Chrome versions, and fixing the network or security software is the better long-term answer.
+
+Why does the error appear on office or college Wi-Fi but not on mobile data?
+Many managed networks block or interfere with UDP traffic on port 443 so that their firewall can inspect web traffic over TCP. If the page works on mobile data, the network you were on is the cause. Use another network, or ask the network administrator to allow UDP 443 or block it cleanly so Chrome falls back to TCP.
+
+Can a website owner fix ERR_QUIC_PROTOCOL_ERROR?
+Yes, when the cause is on the server. Check that the Alt-Svc header only advertises HTTP/3 if it is really available, that UDP 443 is open in every firewall, that every server behind the domain serves HTTP/3, and that the CDN HTTP/3 setting is correct. Turning HTTP/3 off temporarily stops new visitors seeing the error while you investigate.
+
+How do I turn off HTTP/3 on Cloudflare?
+Cloudflare has a zone setting called HTTP/3 (with QUIC). Its place in the dashboard has moved over time, so search the dashboard for HTTP/3 and switch it off. Browsers that already remember the site's HTTP/3 support may keep trying it until that cached information expires.
+
+Is ERR_QUIC_PROTOCOL_ERROR a virus or a hack?
+No. It is a network protocol error, not a sign of malware. It does often involve security software, because some antivirus and firewall products block or mishandle QUIC traffic, but the error itself only means an HTTP/3 connection failed.
+
+---
+
+# ERR_SSL_VERSION_OR_CIPHER_MISMATCH: causes and fixes
+
+Source: https://bigdomainhost.com/guide-err-ssl-version-or-cipher-mismatch.html
+
+How to fix ERR_SSL_VERSION_OR_CIPHER_MISMATCH
+
+This error stops a page before a single byte of it loads, because the browser and the server could not agree on how to encrypt the connection. Here is how to tell in a minute whether the fault is yours or the website's, and how a site owner fixes it for good.
+
+Short answer: ERR_SSL_VERSION_OR_CIPHER_MISMATCH means the browser and the server have no TLS version or cipher suite in common, so the secure handshake fails. It is usually the server's fault: it offers only outdated TLS 1.0/1.1 or ciphers like RC4 and 3DES, has no certificate for that hostname, or sits behind a CDN certificate that is not active yet. Site owners should enable TLS 1.2 and 1.3 and test with openssl s_client or SSL Labs; visitors can only try another network, update the browser and turn off HTTPS scanning or VPNs.
+
+## What ERR_SSL_VERSION_OR_CIPHER_MISMATCH means
+
+ERR_SSL_VERSION_OR_CIPHER_MISMATCH (Chrome error -113) means the browser and the server could not agree on how to encrypt the connection. Every HTTPS visit starts with a TLS handshake: the browser lists the TLS versions and cipher suites it accepts, and the server picks one it also supports. If there is no overlap, or the server cannot complete its side of the handshake for that hostname, the handshake fails before any page is sent. Chrome and Edge then show "This site can't provide a secure connection" with this code. Firefox reports the same kind of failure as SSL_ERROR_NO_CYPHER_OVERLAP.
+
+In practice, an up-to-date browser is almost never the problem. Current Chrome connects only with TLS 1.2 or TLS 1.3 and modern ciphers. The error nearly always comes from one of these:
+
+- The server only offers old protocols. TLS 1.0 and 1.1 were formally deprecated by RFC 8996 in 2021, and current browsers no longer connect with them.
+
+- The server only offers obsolete ciphers such as RC4 or 3DES, which browsers have dropped.
+
+- No certificate is set up for that hostname. If the server has no certificate, or no matching virtual host, for the name the browser asks for through SNI, it may abort the handshake instead of sending a wrong certificate.
+
+- A CDN certificate is not active yet, for example on a newly added domain or a deep subdomain on Cloudflare.
+
+- Something in the middle, such as antivirus HTTPS scanning, a corporate proxy or an outdated VPN, is interfering with the handshake.
+
+If the browser receives a certificate and rejects it, you get a different error, such as NET::ERR_CERT_DATE_INVALID or NET::ERR_CERT_AUTHORITY_INVALID. A server that answers on port 443 with plain HTTP usually gives ERR_SSL_PROTOCOL_ERROR instead.
+
+## If you are a visitor
+
+Because the cause is usually the server, there is often nothing you can fix yourself. These checks, in order of likelihood, tell you quickly whether your side is involved.
+
+- Try another network and device. Open the site on your phone using mobile data with Wi-Fi switched off. If it fails there too, the website is at fault and you can stop here. If it works on Jio or Airtel mobile data but not on your office or home broadband, something on that network (a firewall, filter or proxy) is interfering.
+
+- Check the address. A typo in a subdomain, or an old link such as secure.example.in to a name that no longer has a certificate, can produce this error. Try the plain domain with https://.
+
+- Turn off antivirus HTTPS scanning, VPNs and proxies for a minute. Security suites with "web shield" or "HTTPS scanning" decrypt and re-encrypt your traffic, and an old version may not handle current TLS. Disconnect any VPN and retry.
+
+- Update your browser and operating system. Very old browsers, and old browsers built into some apps, may not support the TLS versions or ciphers a well-configured server now requires.
+
+- Try a private window. If it works there, an extension is likely interfering; disable extensions one by one.
+
+### Chrome on Windows
+
+- Update Chrome: open the three-dot menu, then Help > About Google Chrome, and relaunch.
+
+- Check for a proxy: Settings > Network & internet > Proxy. Switch off any manual proxy you did not set up.
+
+- Pause the HTTPS or web scanning feature in your antivirus, retry, then update the antivirus rather than leaving the feature off.
+
+- Confirm the date and time are correct under Settings > Time & language. A wrong clock causes other certificate errors and is worth ruling out.
+
+### Chrome on Android
+
+- Update Chrome and Android System WebView from the Play Store.
+
+- Switch between Wi-Fi and mobile data to see whether the error follows the network.
+
+- If you use a VPN, or an ad-blocking or "data saver" app that filters traffic, turn it off and retry.
+
+### Chrome on Mac
+
+- Update Chrome (Chrome > About Google Chrome) and macOS from System Settings > General > Software Update.
+
+- Check System Settings > Network > your connection > Details > Proxies for proxies you did not configure.
+
+- Quit any security software that inspects web traffic and retry.
+
+Do not try workarounds that weaken your browser's security. If a site still only works with TLS 1.0, the fix belongs to the site owner, and it is worth letting them know.
+
+## If you run the website
+
+Work through these in order. The first two steps cover most cases.
+
+### 1. See what your server actually offers
+
+From any machine with OpenSSL, test each TLS version separately. Always pass -servername so SNI is sent, as browsers do:
+
+openssl s_client -connect example.in:443 -servername example.in -tls1_2 A working result prints the certificate chain and the negotiated protocol and cipher, for example TLSv1.3 with TLS_AES_256_GCM_SHA384. A failure ends with a handshake alert or no peer certificate available. If both commands fail, the server is not offering TLS 1.2 or 1.3 for that name, which matches what Chrome sees.
+
+For a fuller picture, run the free Qualys SSL Labs server test at ssllabs.com/ssltest, or list every supported version and cipher with nmap:
+
+nmap --script ssl-enum-ciphers -p 443 example.in
+
+curl can also pin a version: curl -v --tlsv1.2 --tls-max 1.2 https://example.in/.
+
+### 2. Enable TLS 1.2 and TLS 1.3
+
+On nginx, set the protocols in the http block or in each server block that listens on 443:
+
+ssl_protocols TLSv1.2 TLSv1.3;
+ssl_ciphers HIGH:!aNULL:!MD5;
+
+Search all included files for older settings, because a leftover ssl_protocols or ssl_ciphers line elsewhere can override yours. Then test and reload:
+
+sudo grep -rn "ssl_protocols\|ssl_ciphers" /etc/nginx/
+sudo nginx -t && sudo systemctl reload nginx
+
+On Apache with mod_ssl:
+
+SSLProtocol -all +TLSv1.2 +TLSv1.3
+SSLCipherSuite HIGH:!aNULL:!MD5
+
+Check and reload with sudo apachectl configtest && sudo systemctl reload apache2 (the service is httpd on RHEL-based systems). TLS 1.3 needs OpenSSL 1.1.1 or newer; on a very old operating system, upgrading the OS is the real fix. If you are unsure what to put in the cipher line, Mozilla's SSL Configuration Generator produces tested settings for nginx, Apache and other servers.
+
+### 3. Make sure a certificate exists for this exact hostname
+
+Every name visitors use, including www and each subdomain, needs a server block or virtual host with a certificate that covers it. In nginx, a listen 443 ssl block without ssl_certificate and ssl_certificate_key cannot complete a handshake. Check which certificate is served for a name:
+
+openssl s_client -connect example.in:443 -servername shop.example.in /dev/null | openssl x509 -noout -subject -ext subjectAltName
+
+If the name is missing from the Subject Alternative Names, issue or extend the certificate. With Certbot on nginx that is sudo certbot --nginx -d example.in -d www.example.in -d shop.example.in. On cPanel, open SSL/TLS Status and run AutoSSL for the new subdomain.
+
+### 4. If the site is behind Cloudflare
+
+When the Cloudflare proxy is on, the browser's handshake is with Cloudflare, not with your server, so check Cloudflare first:
+
+- New domain or hostname: the edge certificate can take some time to be issued. Under SSL/TLS > Edge Certificates, confirm it shows as Active.
+
+- Deep subdomains: the free Universal SSL certificate covers the apex and first-level subdomains such as shop.example.in, not deeper names such as dev.shop.example.in. Those need an advanced or custom certificate, or set that DNS record to DNS only.
+
+- Minimum TLS version: if it is set to TLS 1.3, clients without TLS 1.3 will fail. TLS 1.2 is a sensible minimum.
+
+Remember that the visitor-to-Cloudflare connection and the Cloudflare-to-origin connection are separate handshakes: this error comes from the first one, while origin TLS problems show up as Cloudflare 5xx errors instead.
+
+### 5. Old servers, appliances and Windows
+
+Legacy control panels, routers, NAS boxes and old Windows Server builds often offer only TLS 1.0. Update the firmware or OS, enable TLS 1.2 in its settings, or put it behind a reverse proxy such as nginx that handles modern TLS for it. For a step-by-step view of the handshake itself, see the SSL/TLS handshake guide.
+
+## How to tell which side the problem is on
+
+What you see | Likely side | Next step
+
+Fails on every network and device, and SSL Labs reports a failure | Server | Fix protocols, ciphers or the certificate
+
+Fails only on one Wi-Fi or office network | That network | Check its firewall, proxy or filtering
+
+Fails on one computer only, works on other devices | Your device | Antivirus scanning, VPN, extensions, old browser
+
+Fails on one subdomain behind Cloudflare | CDN | Edge certificate status and subdomain depth
+
+openssl s_client -tls1_2 fails from two different networks | Server | Enable TLS 1.2 and 1.3 for that hostname
+
+The quickest single test is SSL Labs, or openssl s_client run from outside your network. If the server negotiates TLS 1.2 or 1.3 there, the website is fine and the problem is local to the visitor.
+
+## On Bigdomainhost
+
+On Web & cPanel hosting, Let's Encrypt certificates are issued automatically for every domain and subdomain and renew without any action from you. If a newly added subdomain shows this error, give AutoSSL time to run or check SSL/TLS Status in cPanel. On a KVM VPS you have root access and configure nginx or Apache yourself, so the owner-side steps above apply directly. If you are stuck, send support the hostname and your openssl s_client output on WhatsApp at +91 75994 50220 (any time), by phone in IST business hours, or at support@bigdomainhost.com.
+
+## Sources
+- Chromium: net/base/net_error_list.h (https://chromium.googlesource.com/chromium/src/+/HEAD/net/base/net_error_list.h)
+- IETF: RFC 8996: Deprecating TLS 1.0 and TLS 1.1 (https://www.rfc-editor.org/rfc/rfc8996.html)
+- nginx.org: Module ngx_http_ssl_module: ssl_protocols (https://nginx.org/en/docs/http/ngx_http_ssl_module.html#ssl_protocols)
+- Apache HTTP Server: mod_ssl: SSLProtocol (https://httpd.apache.org/docs/2.4/mod/mod_ssl.html#sslprotocol)
+- Cloudflare Docs: ERR_SSL_VERSION_OR_CIPHER_MISMATCH (https://developers.cloudflare.com/ssl/troubleshooting/version-cipher-mismatch/)
+
+## Frequently asked questions
+
+Is ERR_SSL_VERSION_OR_CIPHER_MISMATCH my fault or the website's?
+Usually the website's. Open the site on your phone using mobile data. If it fails there too, the server is offering outdated TLS settings or has no certificate for that name, and only the owner can fix it. If it works elsewhere, check antivirus HTTPS scanning, VPNs, proxies and your browser version.
+
+How do I fix ERR_SSL_VERSION_OR_CIPHER_MISMATCH in nginx?
+Set ssl_protocols TLSv1.2 TLSv1.3; and a modern ssl_ciphers value in the server block for port 443, make sure ssl_certificate and ssl_certificate_key are set for that hostname, remove any older ssl_protocols lines in included files, then run nginx -t and reload nginx.
+
+How do I check which TLS versions my server supports?
+Run openssl s_client -connect example.in:443 -servername example.in -tls1_2 and repeat with -tls1_3. A successful handshake prints the certificate and negotiated cipher. For a full report, use the Qualys SSL Labs server test or nmap --script ssl-enum-ciphers -p 443 example.in.
+
+Why do I get this error on a Cloudflare subdomain?
+Cloudflare's free Universal SSL certificate covers the root domain and first-level subdomains only, so a name like dev.shop.example.in is not covered. A newly added domain or hostname can also show the error until its edge certificate becomes active. Check SSL/TLS, Edge Certificates in the dashboard.
+
+Can I bypass ERR_SSL_VERSION_OR_CIPHER_MISMATCH in Chrome?
+Not safely, and current Chrome offers no option to re-enable TLS 1.0, TLS 1.1 or obsolete ciphers. The connection cannot be secured with what the server offers, so the server has to be updated. Contact the site owner if it is not your site.
+
+What is the Firefox equivalent of this error?
+Firefox usually shows SSL_ERROR_NO_CYPHER_OVERLAP, or a secure connection failed page, for the same problem. The causes and fixes are the same: the server needs to offer TLS 1.2 or 1.3 with modern ciphers and a certificate for the hostname being visited.
+
+---
+
+# This site can't be reached: what each error code means
+
+Source: https://bigdomainhost.com/guide-this-site-cant-be-reached.html
+
+This site can't be reached: read the code, then fix the right layer
+
+Chrome uses one heading for many different failures. The short code under it tells you whether DNS, the connection, your network or the server is at fault. This guide maps every common code to its cause and gives a triage that works for visitors and site owners.
+
+Short answer: "This site can't be reached" means Chrome could not get any response from the website: the name lookup, the connection or the network failed before a page came back. The code under the message, such as ERR_CONNECTION_TIMED_OUT or DNS_PROBE_FINISHED_NXDOMAIN, tells you which layer failed. Try the site on another network first: if it loads there, fix your device or DNS; if it fails everywhere, the site's owner must fix the server.
+
+## What "This site can't be reached" means
+
+"This site can't be reached" is Chrome's general heading for a page that failed before any web page came back. The browser could not look up the address, could not open a connection, or lost the connection before the server sent a reply. Edge, Brave, Opera and Samsung Internet are built on the same Chromium networking code, so they report the same error codes, even where the heading is worded differently.
+
+The heading on its own tells you very little. The small grey line underneath it is what matters: a code such as ERR_CONNECTION_TIMED_OUT or DNS_PROBE_FINISHED_NXDOMAIN. The ERR_ codes are defined in Chromium's network error list, and the DNS_PROBE_ codes are added when Chrome runs a quick DNS check after a failed name lookup. Each one points to one layer of the connection: the name lookup (DNS), the TCP connection, the secure (TLS) handshake, or your own network. Read the code first, then fix that layer, instead of trying every tip on the internet.
+
+The line above the code also helps. "took too long to respond" goes with ERR_CONNECTION_TIMED_OUT, "refused to connect" with ERR_CONNECTION_REFUSED, "server IP address could not be found" with a DNS failure, and "unexpectedly closed the connection" with ERR_CONNECTION_CLOSED.
+
+## What each error code means
+
+Use this table to find your code. "Likely side" is where the fault usually sits, not a guarantee: test from a second network before you decide.
+
+Code under the message | What failed | Likely side | Full guide
+
+DNS_PROBE_FINISHED_NXDOMAIN | The DNS resolver says the domain name does not exist | Visitor (typo, DNS) or owner (expired domain, missing record) | NXDOMAIN guide
+
+ERR_NAME_NOT_RESOLVED | The name could not be turned into an IP address | Visitor or network, sometimes owner DNS | Name not resolved
+
+ERR_CONNECTION_TIMED_OUT ("took too long to respond") | No reply to the connection attempt before Chrome gave up | Server, firewall or network path | Connection timed out
+
+ERR_CONNECTION_REFUSED | The server's address replied, but nothing accepted the connection on that port | Server, or a local proxy | Connection refused
+
+ERR_CONNECTION_RESET | The connection opened, then was cut by a TCP reset | Network, middlebox or server | Connection reset
+
+ERR_CONNECTION_CLOSED | The connection closed with no data sent back | Usually server | Connection closed
+
+ERR_ADDRESS_UNREACHABLE | Your device has no route to that IP address | Visitor network or routing | Address unreachable
+
+ERR_QUIC_PROTOCOL_ERROR | The HTTP/3 (QUIC over UDP) connection failed | Network, firewall or browser | QUIC protocol error
+
+ERR_NETWORK_CHANGED | Your network switched while the page loaded | Visitor | Network changed
+
+Some related failures appear under a different heading, such as "This page isn't working" or "Your connection is not private", but are often searched alongside this one: ERR_EMPTY_RESPONSE, ERR_HTTP2_PROTOCOL_ERROR, ERR_SSL_PROTOCOL_ERROR, ERR_SSL_VERSION_OR_CIPHER_MISMATCH, NET::ERR_CERT_AUTHORITY_INVALID and NET::ERR_CERT_DATE_INVALID. If a page does load but shows a server error, see 503 Service Unavailable, 502 Bad Gateway or 504 Gateway Timeout instead.
+
+## Universal 6-step triage
+
+These six steps work whatever the code says, and each one rules out a layer. Do them in order and stop when the site loads.
+
+- Read the code and the URL. Note the exact code. Check the address for typos, a stray port such as :8080, or http versus https.
+
+- Test other sites. If no site loads, your connection is the problem, not the website. Restart the router or toggle mobile data.
+
+- Try a second network. Open the same address on your phone using mobile data with Wi-Fi off, or the other way round. This one test decides which side the fault is on.
+
+- Remove what sits in between. Switch off VPNs, proxies, ad-blocking DNS apps and browser extensions, then retry in an Incognito window.
+
+- Clear DNS caches. Flush the system cache, then Chrome's own (details below). If DNS codes persist, change your DNS resolver.
+
+- Check the site from outside. Use an online "is it down" checker or ask someone in another city. If it fails everywhere, only the owner or their host can fix it.
+
+## If you are a visitor
+
+These fixes are in rough order of how often they solve the problem.
+
+### 1. Restart the connection
+
+Switch Wi-Fi off and on, or put the phone in aeroplane mode for ten seconds. On a home broadband line, power the router off for 30 seconds. This clears a stuck connection and often gives you a fresh IP address and DNS settings.
+
+### 2. Flush DNS caches
+
+If a site has recently moved or your network gave you a bad answer, your device may keep using it.
+
+# Windows (Command Prompt as administrator)
+ipconfig /flushdns
+
+# macOS (Terminal)
+sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+
+# Chrome on any desktop: open this page and click "Clear host cache"
+chrome://net-internals/#dns
+
+On Android there is no command: turning aeroplane mode on and off, then closing and reopening Chrome, has a similar effect.
+
+### 3. Change your DNS resolver
+
+If you see DNS_PROBE_FINISHED_NXDOMAIN or ERR_NAME_NOT_RESOLVED for a site that works elsewhere, your provider's resolver may be failing or filtering. On Jio, Airtel and BSNL connections the default is the ISP's own resolver, and ISP-level blocks ordered under Indian law are often applied there, so a blocked site can look like a DNS error.
+
+- Windows 11: Settings > Network & internet > Wi-Fi or Ethernet > Hardware properties > DNS server assignment > Edit, then enter a public resolver.
+
+- Android 9 and later: Settings > Network & internet (or Connections > More connection settings on Samsung) > Private DNS, then enter a provider hostname such as dns.google or one.one.one.one. This works on mobile data and Wi-Fi.
+
+- Mac: System Settings > Wi-Fi > Details next to your network > DNS, then add the resolver addresses.
+
+- Chrome only: Settings > Privacy and security > Security > Use secure DNS, and choose a provider.
+
+Our guide to DNS resolvers in India compares the common options. Changing DNS will not get round blocks applied by other methods.
+
+### 4. Turn off VPN, proxy and extensions
+
+A VPN that has dropped, or a proxy setting left behind by old software, can break every site at once. On Windows check Settings > Network & internet > Proxy and turn off any manual proxy you did not set. On a Mac look in System Settings > Network > your connection > Details > Proxies. On Android, disconnect any VPN app and check the Wi-Fi network's Advanced options for a proxy. Then test in an Incognito window, where most extensions are off.
+
+### 5. Check antivirus and firewall software
+
+Security suites that scan web traffic sit between Chrome and the internet. Pause the web protection feature for a minute to test. If that fixes it, update the software rather than leaving protection off.
+
+### 6. Reset Chrome's network settings
+
+If only Chrome fails while other browsers work, open chrome://flags and use "Reset all", then restart. If ERR_QUIC_PROTOCOL_ERROR appears on an office or college network, the firewall may be blocking UDP port 443; ask the administrator, as Chrome normally falls back to TCP.
+
+### On Android specifically
+
+"This site can't be reached" on Android is usually a mobile data or Private DNS issue. Check that Chrome is allowed to use mobile data (Settings > Apps > Chrome > Mobile data), that Android's Data Saver is not blocking Chrome in the background, and that Private DNS is set to Automatic or a hostname that actually exists. A mistyped Private DNS hostname breaks every site on the phone.
+
+## If you run the website
+
+If the site fails from several networks, start at DNS and work down to the web server.
+
+### Check DNS answers
+
+dig +short example.in A
+dig +short example.in AAAA
+dig @8.8.8.8 example.in A
+whois example.in | grep -i expir
+
+No answer means a missing record, a broken nameserver delegation or an expired domain. If you publish an AAAA record, the server must also serve the site over IPv6, or IPv6 visitors (common on Jio) will fail while others get through.
+
+### Check the web server is running and listening
+
+systemctl status nginx        # or apache2, httpd, lsws
+sudo ss -tlnp | grep -E ':(80|443)\b'
+sudo nginx -t
+journalctl -u nginx --since "1 hour ago"
+
+You want listeners on 0.0.0.0:80 and 0.0.0.0:443 (and [::] for IPv6). A listener only on 127.0.0.1 cannot be reached from outside.
+
+### Check the firewall
+
+sudo ufw status verbose
+sudo iptables -L INPUT -n --line-numbers
+
+A firewall that drops traffic gives visitors a timeout; one that rejects it gives a refusal. Also check any network firewall or security group in front of the server.
+
+### Test from outside the server
+
+curl -v https://example.in/
+curl -v --resolve example.in:443:203.0.113.10 https://example.in/
+openssl s_client -connect example.in:443 -servername example.in
+
+curl -v shows which stage fails: resolving, connecting or the TLS handshake. --resolve tests a specific server IP without changing DNS. openssl s_client shows certificate and protocol problems.
+
+### Behind a CDN or proxy
+
+With Cloudflare or another proxy in front, visitors connect to the proxy, so origin failures usually show as the proxy's own error page (for example Cloudflare 521, 522 or 523) rather than a Chrome code. If visitors still see "This site can't be reached", the problem is between them and the proxy, most often DNS. Our CDN explainer covers how that path works.
+
+## How to tell which side the problem is on
+
+- Every site fails: your device or connection.
+
+- One site fails on Wi-Fi but works on mobile data: your Wi-Fi network, router, ISP resolver or an ISP block.
+
+- One site fails only in Chrome: Chrome settings, extensions or cached DNS.
+
+- One site fails on every network and device: the website's DNS, server or firewall. Tell the owner the exact code and the time.
+
+- Fails only from one region: a routing or regional block problem. A latency test from your location can show whether the server is reachable at all.
+
+## If your site is hosted with Bigdomainhost
+
+On a VPS you run the web server and firewall yourself, so the owner-side checks above are yours, and ports 80 and 443 must be allowed in the server firewall. On Web & cPanel hosting we manage the server, so check your domain's DNS first, then contact support by phone during IST business hours or on WhatsApp any time, with the exact error code and when you saw it.
+
+## Sources
+- Chromium: net/base/net_error_list.h (https://chromium.googlesource.com/chromium/src/+/HEAD/net/base/net_error_list.h)
+- Google Chrome Help: Fix connection errors (https://support.google.com/chrome/answer/6098869)
+- IETF: RFC 9293: Transmission Control Protocol (TCP) (https://www.rfc-editor.org/rfc/rfc9293.html)
+- IETF: RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport (https://www.rfc-editor.org/rfc/rfc9000.html)
+- Cloudflare Docs: Cloudflare 5xx errors (https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/)
+
+## Frequently asked questions
+
+What does "This site can't be reached" mean in Chrome?
+It means Chrome got no usable response from the website. The domain name could not be looked up, the connection could not be opened, or it was cut before any page came back. The code shown under the message, such as ERR_CONNECTION_TIMED_OUT or DNS_PROBE_FINISHED_NXDOMAIN, tells you which of these happened.
+
+What does "took too long to respond" mean?
+It goes with ERR_CONNECTION_TIMED_OUT. Chrome sent a connection request and got no reply before it gave up. Common causes are a server that is down or overloaded, a firewall silently dropping traffic, a wrong IP address in DNS, or a problem on your own network.
+
+How do I know if the problem is my side or the website's?
+Open the same address on a different network, for example your phone on mobile data with Wi-Fi switched off. If it loads there, the fault is on your device, router or ISP. If it fails on every network and device, the website's DNS or server is down and only the owner can fix it.
+
+Why does a site show "This site can't be reached" on Android but work on my laptop?
+The usual causes are a mistyped Private DNS hostname, a VPN or ad-blocking app, Android Data Saver restrictions, or a difference between mobile data and Wi-Fi. Set Private DNS to Automatic, disconnect any VPN, toggle aeroplane mode, and try again.
+
+Can changing DNS fix "This site can't be reached"?
+Only when the code is a DNS one, such as DNS_PROBE_FINISHED_NXDOMAIN or ERR_NAME_NOT_RESOLVED, and the site works on other networks. Switching to a public resolver avoids a failing or filtering ISP resolver. It will not help with connection timeouts, refusals or resets.
+
+I own the website. What should I check first?
+Check that the domain resolves to the right IP with dig, that the web server is running and listening on ports 80 and 443 with systemctl status and ss -tlnp, that the firewall allows those ports, and then test from outside with curl -v to see which stage fails.
 
 ---
 

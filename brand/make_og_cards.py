@@ -6,6 +6,18 @@ T = SCR / 'ttf'
 
 # v2 name -> (eyebrow, topic). No prices, no Bangalore region, no uptime or other stats.
 TOPICS = {
+    'guide-this-site-cant-be-reached': ('Guide', "This site can't be reached: what each Chrome error means"),
+    'guide-err-address-unreachable': ('Guide', 'ERR_ADDRESS_UNREACHABLE: causes and fixes'),
+    'guide-err-connection-timed-out': ('Guide', 'ERR_CONNECTION_TIMED_OUT: causes and fixes'),
+    'guide-err-connection-closed': ('Guide', 'ERR_CONNECTION_CLOSED: causes and fixes'),
+    'guide-err-name-not-resolved': ('Guide', 'ERR_NAME_NOT_RESOLVED: causes and fixes'),
+    'guide-err-network-changed': ('Guide', 'ERR_NETWORK_CHANGED: causes and fixes'),
+    'guide-err-quic-protocol-error': ('Guide', 'ERR_QUIC_PROTOCOL_ERROR: causes and fixes'),
+    'guide-503-service-unavailable': ('Guide', '503 Service Unavailable: causes and fixes'),
+    'guide-err-empty-response': ('Guide', 'ERR_EMPTY_RESPONSE: causes and fixes'),
+    'guide-err-cert-authority-invalid': ('Guide', 'ERR_CERT_AUTHORITY_INVALID: causes and fixes'),
+    'guide-err-ssl-version-or-cipher-mismatch': ('Guide', 'ERR_SSL_VERSION_OR_CIPHER_MISMATCH explained'),
+    'guide-err-http2-protocol-error': ('Guide', 'ERR_HTTP2_PROTOCOL_ERROR: causes and fixes'),
     'cover':  ('Indian hosting company', 'Web hosting, KVM VPS and dedicated servers in India'),
     'index':  ('Indian hosting company', 'Web hosting and KVM VPS in India'),
     'about':  ('About us', 'An Indian hosting company that answers the phone'),

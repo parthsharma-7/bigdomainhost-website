@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ERR_CONNECTION_TIMED_OUT: what it means and how to fix it</title>
+<meta name="description" content="ERR_CONNECTION_TIMED_OUT means the server never replied. Fix it as a visitor (network, proxy, DNS) or as a site owner (firewall DROP rules, overload, routes).">
+<meta name="keywords" content="err_connection_timed_out, site took too long to respond, connection timed out chrome, the connection has timed out, err_connection_timed_out android, firewall drop vs reject, ufw allow 443, nc -vz, mtr tcp, cloudflare error 522">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.com/guide-err-connection-timed-out.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.com/guide-err-connection-timed-out.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.com/guide-err-connection-timed-out.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.com/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-18">
+<meta property="article:modified_time" content="2026-11-18">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="ERR_CONNECTION_TIMED_OUT: what it means and how to fix it">
+<meta property="og:description" content="ERR_CONNECTION_TIMED_OUT means the server never replied. Fix it as a visitor (network, proxy, DNS) or as a site owner (firewall DROP rules, overload, routes).">
+<meta property="og:url" content="https://bigdomainhost.com/guide-err-connection-timed-out.html">
+<meta property="og:image" content="https://bigdomainhost.com/assets/img/og-guide-err-connection-timed-out-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ERR_CONNECTION_TIMED_OUT: what it means and how to fix it">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="ERR_CONNECTION_TIMED_OUT: what it means and how to fix it">
+<meta name="twitter:description" content="ERR_CONNECTION_TIMED_OUT means the server never replied. Fix it as a visitor (network, proxy, DNS) or as a site owner (firewall DROP rules, overload, routes).">
+<meta name="twitter:image" content="https://bigdomainhost.com/assets/img/og-guide-err-connection-timed-out-v3.png">
+<meta name="twitter:image:alt" content="ERR_CONNECTION_TIMED_OUT: what it means and how to fix it">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the saved theme and currency before first paint, so neither flashes. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    if (localStorage.getItem('currency') === 'usd') document.documentElement.setAttribute('data-currency', 'usd');
+  } catch (e) {}
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=751358b5">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.com/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.com/",
+      "logo": "https://bigdomainhost.com/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026-09-28",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.com/#website",
+      "url": "https://bigdomainhost.com/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.com",
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.com/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "ERR_CONNECTION_TIMED_OUT",
+          "item": "https://bigdomainhost.com/guide-err-connection-timed-out.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What does ERR_CONNECTION_TIMED_OUT mean?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It means your browser asked the website's server to open a connection and heard nothing back before it gave up. The request was lost on the way, silently dropped by a firewall, sent to a wrong or dead IP address, or ignored by a server that was down or overloaded."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is ERR_CONNECTION_TIMED_OUT my problem or the website's?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Open the site on your phone using mobile data with Wi-Fi off. If it loads, the cause is on your device or network, such as a proxy, VPN, security software, stale DNS or a router fault. If it times out on every network, the website's server or firewall is the problem and only the owner or their host can fix it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the difference between timed out and refused?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Refused means the server answered at once and turned the connection away, usually because nothing listens on that port or a firewall rule rejects it. Timed out means no answer came back at all, which usually points to a firewall rule that drops packets, a wrong IP address, or a server or network that is down."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does a site time out only on my Wi-Fi?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Something on that network is blocking or losing the traffic: a router that needs restarting, a proxy or DNS setting, security software, or a filter applied by the office, college or ISP. Restart the router, flush DNS, turn off any VPN or proxy, and if it still fails only on that network, contact its administrator or ISP."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I fix ERR_CONNECTION_TIMED_OUT on my own server?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Check that the domain points to the right IP, then test from outside with nc -vz -w 5 yourdomain 443. If it times out, allow TCP ports 80 and 443 in the host firewall such as ufw and in any cloud or provider firewall in front of the server, check fail2ban for banned visitor IPs, and confirm the server is not overloaded."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why do I see Cloudflare error 522 instead?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "With the Cloudflare proxy on, visitors connect to Cloudflare, and Cloudflare connects to your server. If your server or firewall does not answer Cloudflare in time, Cloudflare shows error 522. Make sure the origin is up and that your firewall allows Cloudflare's IP ranges on ports 80 and 443."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "How to fix ERR_CONNECTION_TIMED_OUT as a visitor or site owner",
+      "description": "ERR_CONNECTION_TIMED_OUT means the server never replied. Fix it as a visitor (network, proxy, DNS) or as a site owner (firewall DROP rules, overload, routes).",
+      "url": "https://bigdomainhost.com/guide-err-connection-timed-out.html",
+      "datePublished": "2026-11-18",
+      "dateModified": "2026-11-18",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.com/guide-err-connection-timed-out.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "net/base/net_error_list.h",
+          "url": "https://chromium.googlesource.com/chromium/src/+/HEAD/net/base/net_error_list.h",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Chromium"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Fix connection and loading errors in Chrome",
+          "url": "https://support.google.com/chrome/answer/6098869",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Google Chrome Help"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "RFC 9293: Transmission Control Protocol (TCP)",
+          "url": "https://www.rfc-editor.org/rfc/rfc9293.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "IETF"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "ufw(8)",
+          "url": "https://manpages.ubuntu.com/manpages/noble/man8/ufw.8.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Ubuntu Manpages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Error 522: connection timed out",
+          "url": "https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-522/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Cloudflare Docs"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.com/assets/img/og-guide-err-connection-timed-out-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd>/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch between rupees and dollars">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">ERR_CONNECTION_TIMED_OUT</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>How to fix ERR_CONNECTION_TIMED_OUT as a visitor or site owner</h1>
+    <p class="sec-lede">A timeout is the browser's way of saying it knocked and nobody answered. This guide explains why that happens, the fixes to try on your own device first, and the checks a site owner should run on the server and firewall.</p>
+    <p class="short-answer"><strong>Short answer:</strong> ERR_CONNECTION_TIMED_OUT means your browser asked the website's server to open a connection and got no reply before it gave up, usually because a firewall silently dropped the packets, the IP address is wrong, or the server or network is down or overloaded. Visitors should try mobile data, restart the router, and turn off VPNs and proxies. Site owners should open ports 80 and 443 in every firewall and test with nc, curl -v and mtr.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-18">18 November 2026</time> <span>·</span> 8 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>What ERR_CONNECTION_TIMED_OUT means</h2>
+<p>ERR_CONNECTION_TIMED_OUT means your browser tried to open a connection to the website's server and got no reply at all before it gave up. Chromium lists it internally as error -118 ("A connection attempt timed out"), and Chrome and Edge show it under the message "This site can't be reached ... took too long to respond". Firefox calls the same failure "The connection has timed out".</p>
+<p>To open a connection, the browser sends a TCP SYN packet to the server's IP address on port 443 (or 80 for http) and waits for a SYN-ACK. If nothing comes back, it resends a few times, then stops. Silence is the key difference from other errors: a server that is up but has nothing listening would answer with a refusal, and a connection that opens and is then cut produces a reset. A timeout means the packets were lost somewhere, or something deliberately ignored them.</p>
+<p>The usual reasons, from most to least common:</p>
+<ul>
+<li><strong>A firewall drops the packets.</strong> A rule set to DROP (ufw calls it deny) discards traffic without answering, so the browser waits until it times out.</li>
+<li><strong>The IP address is wrong.</strong> DNS, your hosts file or a stale cache points to a server that no longer exists or no longer hosts the site.</li>
+<li><strong>The server or its network is down or overloaded.</strong> A powered-off machine, a failed network link, or a server too busy to accept new connections all look the same from outside.</li>
+<li><strong>Something on your side blocks the path.</strong> A dead proxy, a VPN, security software, a router fault, or a network-level block.</li>
+</ul>
+<h2>If you are a visitor</h2>
+<p>Try these in order. The first two settle most cases in under a minute.</p>
+<h3>1. Test from a different network</h3>
+<p>Open the same address on your phone using mobile data with Wi-Fi switched off. If it loads there, the website is fine and the problem is your computer, router or broadband connection. If it times out on Jio, Airtel and your home broadband alike, the site itself is down or blocking traffic, and only its owner can fix that.</p>
+<h3>2. Reload, then restart your router</h3>
+<p>Brief packet loss on the path can cause a one-off timeout, so reload the page once. If several sites time out, switch the router off for 30 seconds and back on. This clears a hung router and often gets you a fresh session from the ISP.</p>
+<h3>3. Turn off VPN, proxy and extensions</h3>
+<p>A VPN or proxy that has stopped responding makes every site time out, because the browser is waiting on the proxy, not the website.</p>
+<ul>
+<li><strong>Windows:</strong> Settings &gt; Network &amp; internet &gt; Proxy. Switch off "Use a proxy server" unless your workplace set it, and leave "Automatically detect settings" on.</li>
+<li><strong>Mac:</strong> System Settings &gt; Network, choose your connection, click Details &gt; Proxies, and turn off any proxy you did not set up.</li>
+<li><strong>Android:</strong> Settings &gt; Network &amp; internet &gt; Internet, tap the gear next to your Wi-Fi network, and check that Proxy is set to None (on some phones it sits under Advanced or Edit network).</li>
+</ul>
+<p>Then disconnect any VPN app and try Chrome in an Incognito window, which runs with most extensions disabled.</p>
+<h3>4. Clear stale DNS</h3>
+<p>If a website has just moved to a new host, your device may still connect to the old IP address, which now ignores the request. Clear the caches:</p>
+<pre><code># Windows (Command Prompt as administrator)
+ipconfig /flushdns
+
+# macOS
+sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+
+# Chrome on any system: open this page and click "Clear host cache"
+chrome://net-internals/#dns</code></pre>
+<p>On Android, toggle Aeroplane mode on and off to drop cached lookups. If timeouts keep happening with your ISP's DNS, a public resolver can help; our <a href="guide-best-dns-india.html">DNS resolver guide for India</a> compares the common choices, and Android's Private DNS setting (usually under Settings &gt; Network &amp; internet, though the menu path varies by phone maker) applies one to both Wi-Fi and mobile data.</p>
+<h3>5. Check security software and the hosts file</h3>
+<p>Antivirus suites with a "web shield" or their own firewall can silently drop connections. Pause it for a minute to test, then update it rather than leaving it off. On Windows, also open <code>C:\Windows\System32\drivers\etc\hosts</code> in Notepad as administrator: a line that maps the site to an old IP address overrides DNS completely. On a Mac the file is <code>/etc/hosts</code>.</p>
+<h3>6. Consider a network-level block</h3>
+<p>Offices, colleges and public Wi-Fi often filter sites, and Indian ISPs are sometimes required to block specific URLs. A block may show a notice page, but it can also look like a plain timeout. If the site loads on mobile data but never on one particular network, ask that network's administrator or ISP.</p>
+<h2>If you run the website</h2>
+<p>Start from outside the server, then work inwards. Replace <code>example.in</code> and <code>203.0.113.10</code> with your domain and server IP.</p>
+<h3>Confirm what the outside world sees</h3>
+<pre><code>dig +short example.in A
+nc -vz -w 5 example.in 443
+curl -v --connect-timeout 10 https://example.in/</code></pre>
+<p>First check that <code>dig</code> returns the IP you expect. Then <code>nc</code> attempts a bare TCP connection with a 5 second limit: "succeeded" or "open" means the port answers, "Connection refused" means the host replied but nothing listens there (see our <a href="guide-err-connection-refused.html">connection refused guide</a>), and a timeout reproduces the visitor's problem. <code>curl -v</code> shows the same with more detail; if it hangs at "Trying 203.0.113.10:443..." the SYN is going unanswered.</p>
+<h3>Trace where packets stop</h3>
+<pre><code>sudo traceroute -T -p 443 example.in   # Linux, TCP mode
+mtr -T -P 443 -c 50 -r example.in      # TCP mode, report after 50 cycles</code></pre>
+<p>Plain traceroute uses UDP or ICMP, which many networks filter, so TCP mode on port 443 gives a more honest picture. Stars on a few middle hops are normal. What matters is the end: if replies stop at your provider's network edge or at the server's own address, the drop is at or near your server. If <code>mtr</code> shows heavy loss starting at one hop and continuing to the end, the problem is on that part of the route.</p>
+<h3>Firewall: DROP versus REJECT</h3>
+<p>This is the most common server-side cause. A DROP rule throws the packet away and sends nothing, so clients wait and time out. A REJECT rule replies with a TCP reset or an ICMP error, so clients fail at once with "refused". The ufw manual describes the same split between its <code>deny</code> and <code>reject</code> actions. Check the host firewall:</p>
+<pre><code>sudo ufw status verbose
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+
+# without ufw
+sudo nft list ruleset
+sudo iptables -L -n -v --line-numbers</code></pre>
+<p>A <code>Default: deny (incoming)</code> policy with no rule for 80 and 443 explains a timeout exactly. Before running <code>sudo ufw enable</code> over SSH, allow your SSH port first or you will lock yourself out.</p>
+<p>Then check every firewall in front of the server: a cloud or provider firewall, a security group, or a hardware firewall. These usually drop rather than reject, so a missing rule there also looks like a timeout, and nothing appears in the server's own logs because the packets never arrive.</p>
+<h3>See whether packets reach the server</h3>
+<pre><code>sudo tcpdump -ni any 'tcp port 443 and tcp[tcpflags] &amp; tcp-syn != 0'</code></pre>
+<p>Load the site from another network while this runs. No output means the SYN never reaches the machine, so look at DNS, upstream firewalls or routing. SYNs arriving with no replies going out means the host itself is dropping them: its firewall, a blocklist, or an overloaded listen queue.</p>
+<h3>Blocked visitor IPs</h3>
+<p>If only some people get the timeout, their IP may be banned. Fail2ban, CSF and similar tools add drop rules for addresses that trip a limit, which can catch a whole office behind one public IP, or many mobile users sharing a carrier's NAT address. Check with <code>sudo fail2ban-client status</code> and the relevant jail, and unban with <code>sudo fail2ban-client set &lt;jail&gt; unbanip &lt;address&gt;</code>.</p>
+<h3>Overloaded server</h3>
+<p>When a server is short of CPU or memory, or its accept queue is full, new SYNs can be ignored even though the firewall is open. Look at load and memory with <code>uptime</code> and <code>free -h</code>, check <code>dmesg -T | tail</code> for out-of-memory kills, and run <code>nstat -az TcpExtListenOverflows</code>: a rising count means connections arrive faster than the web server accepts them. Tune worker counts, add caching, block abusive bots, or move to a larger plan.</p>
+<h3>Slow upstream is a different error</h3>
+<p>If the TCP connection opens but the application takes too long to answer, visitors usually see a gateway error instead. nginx in front of a slow PHP-FPM or Node app returns a <a href="guide-504-gateway-timeout.html">504 Gateway Timeout</a>, and Cloudflare returns error 524. With the Cloudflare proxy on, a firewall dropping Cloudflare's own connections shows as error 522 (connection timed out), not as ERR_CONNECTION_TIMED_OUT, so allow Cloudflare's IP ranges on ports 80 and 443.</p>
+<h2>How to tell which side the problem is on</h2>
+<table><thead><tr><th>What you observe</th><th>Most likely side</th></tr></thead><tbody><tr><td>Site loads on mobile data but not on your Wi-Fi</td><td>Your device, router, ISP or network filter</td></tr><tr><td>Every site times out, not just one</td><td>Your device or connection (proxy, VPN, router)</td></tr><tr><td>Site times out from every network and from online checkers</td><td>The server, its firewall or its DNS</td></tr><tr><td>Works for most people, fails for one office or user</td><td>An IP ban on the server, or that user's network</td></tr><tr><td><code>nc</code> says refused rather than timing out</td><td>Server reachable, web service not listening</td></tr><tr><td>Page starts loading, then shows 504 or 524</td><td>Slow application behind a proxy, not a connection timeout</td></tr></tbody></table>
+<p>The quickest single test is the phone on mobile data. To check the route from your connection to our Mumbai location, the <a href="latency-test.html">browser latency test</a> shows round-trip times without installing anything. If the connection opens and then drops, see <a href="guide-connection-reset.html">ERR_CONNECTION_RESET</a> instead.</p>
+<h2>Timeouts on a Bigdomainhost VPS</h2>
+<p>On a <a href="vps-hosting.html">KVM VPS</a> the server firewall's default policy denies inbound traffic except SSH on port 22. A new site on a fresh VPS can therefore time out until you add inbound rules for ports 80 and 443 in the panel, even when <code>ss -tlnp</code> shows nginx listening. The <a href="docs.html#networking">networking and firewall docs</a> explain the rules, and the out-of-band console gets you back in if a firewall change blocks SSH. On <a href="cpanel-hosting.html">Web &amp; cPanel hosting</a> the server side is managed for you: send support your domain, your public IP and the time of the error on WhatsApp (any time) or by phone during IST business hours.</p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-18">18 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>Chromium: <a href="https://chromium.googlesource.com/chromium/src/+/HEAD/net/base/net_error_list.h" rel="noopener">net/base/net_error_list.h</a></li>
+          <li>Google Chrome Help: <a href="https://support.google.com/chrome/answer/6098869" rel="noopener">Fix connection and loading errors in Chrome</a></li>
+          <li>IETF: <a href="https://www.rfc-editor.org/rfc/rfc9293.html" rel="noopener">RFC 9293: Transmission Control Protocol (TCP)</a></li>
+          <li>Ubuntu Manpages: <a href="https://manpages.ubuntu.com/manpages/noble/man8/ufw.8.html" rel="noopener">ufw(8)</a></li>
+          <li>Cloudflare Docs: <a href="https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-522/" rel="noopener">Error 522: connection timed out</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-this-site-cant-be-reached.html">"This site can't be reached": causes and fixes</a></li>
+          <li><a href="guide-err-connection-refused.html">ERR_CONNECTION_REFUSED: causes and fixes</a></li>
+          <li><a href="guide-connection-reset.html">ERR_CONNECTION_RESET and "connection reset by peer"</a></li>
+          <li><a href="guide-504-gateway-timeout.html">504 Gateway Timeout: causes and fixes</a></li>
+          <li><a href="guide-best-dns-india.html">Best DNS resolvers for India</a></li>
+          <li><a href="guide-ssh-connection-refused.html">SSH "Connection refused" on port 22</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>What does ERR_CONNECTION_TIMED_OUT mean?</summary><p>It means your browser asked the website's server to open a connection and heard nothing back before it gave up. The request was lost on the way, silently dropped by a firewall, sent to a wrong or dead IP address, or ignored by a server that was down or overloaded.</p></details>
+      <details><summary>Is ERR_CONNECTION_TIMED_OUT my problem or the website's?</summary><p>Open the site on your phone using mobile data with Wi-Fi off. If it loads, the cause is on your device or network, such as a proxy, VPN, security software, stale DNS or a router fault. If it times out on every network, the website's server or firewall is the problem and only the owner or their host can fix it.</p></details>
+      <details><summary>What is the difference between timed out and refused?</summary><p>Refused means the server answered at once and turned the connection away, usually because nothing listens on that port or a firewall rule rejects it. Timed out means no answer came back at all, which usually points to a firewall rule that drops packets, a wrong IP address, or a server or network that is down.</p></details>
+      <details><summary>Why does a site time out only on my Wi-Fi?</summary><p>Something on that network is blocking or losing the traffic: a router that needs restarting, a proxy or DNS setting, security software, or a filter applied by the office, college or ISP. Restart the router, flush DNS, turn off any VPN or proxy, and if it still fails only on that network, contact its administrator or ISP.</p></details>
+      <details><summary>How do I fix ERR_CONNECTION_TIMED_OUT on my own server?</summary><p>Check that the domain points to the right IP, then test from outside with nc -vz -w 5 yourdomain 443. If it times out, allow TCP ports 80 and 443 in the host firewall such as ufw and in any cloud or provider firewall in front of the server, check fail2ban for banned visitor IPs, and confirm the server is not overloaded.</p></details>
+      <details><summary>Why do I see Cloudflare error 522 instead?</summary><p>With the Cloudflare proxy on, visitors connect to Cloudflare, and Cloudflare connects to your server. If your server or firewall does not answer Cloudflare in time, Cloudflare shows error 522. Make sure the origin is up and that your firewall allows Cloudflare's IP ranges on ports 80 and 443.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Fastest reply, 24×7</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20" /></svg>X</a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=524b94ba"></script>
+</body>
+</html>
