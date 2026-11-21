@@ -11,7 +11,7 @@
 # Pass them with --rm, e.g.:  scripts/deploy.sh --rm old-page.html --rm assets/img/x.png
 #
 # After deploying: purge the Cloudflare cache and submit changed URLs to IndexNow.
-# It then mirrors the changed files to the second server (see the end of this file).
+# It then refreshes prices and mirrors the frontend to the second server (see the end of this file).
 #
 # Override the connection with env vars: DEPLOY_HOST, DEPLOY_USER, DEPLOY_PORT, DEPLOY_KEY.
 set -euo pipefail
@@ -55,40 +55,61 @@ done
 echo "Deployed. Backup: ~/deploy-backups/public_html-$STAMP.tgz"
 
 # ---------------------------------------------------------------------------
-# Mirror to the second server (SFTP-only, key-only, no shell; see the
-# website-repo note). Uploads files changed since the last mirror, applies the
-# same --rm list, and skips stats/ and cgi-bin/ (they can't run there).
-# A failure here only warns: the main deploy above has already succeeded.
+# Mirror the FRONTEND to the second server (138.252.100.45: SFTP only, key
+# only, no shell, no cron). The backend (enquiry.php, v.php, stats/) stays on
+# this server under api.bigdomainhost.com.
+#
+#   1. Refresh prices for real on the main server (render.php without
+#      --dry-run), so the copy that goes out carries current prices. The
+#      second server cannot run the hourly renderer, so prices there are as of
+#      the last deploy.
+#   2. Pull the rendered site from the main server, minus PHP files, PHP
+#      config, stats/ and cgi-bin/.
+#   3. Compare SHA-1 hashes with the manifest of the last successful mirror:
+#      upload new or changed files, delete files that disappeared.
+#
+# A failure here only warns: the main deploy above has already succeeded, and
+# the next deploy retries (the manifest is only saved on success).
 # Skip with MIRROR=0. Override with MIRROR_HOST, MIRROR_USER, MIRROR_KEY.
-# The stamp file (outside the repo) records the last successful mirror.
 # ---------------------------------------------------------------------------
 MIRROR_HOST="${MIRROR_HOST:-138.252.100.45}"
 MIRROR_USER="${MIRROR_USER:-bigdomain}"
 MIRROR_KEY="${MIRROR_KEY:-$HOME/.ssh/bigdomain_frontend}"
-MIRROR_STAMP="$HOME/.config/bigdomainhost/mirror-138.252.100.45.stamp"
+MIRROR_STATE="$HOME/.config/bigdomainhost"
+MIRROR_MANIFEST="$MIRROR_STATE/mirror-$MIRROR_HOST.sha1"
+
+mirror_frontend() {
+  local work stage batch newman
+  work="$(mktemp -d)"; stage="$work/site"; batch="$work/batch"; newman="$work/manifest"
+  mkdir -p "$stage" "$MIRROR_STATE"
+
+  "${SSH[@]}" "/usr/local/bin/php ~/cloud-pricing/render.php" | tail -1 || return 1
+  "${SSH[@]}" "tar -czf - -C ~/public_html --exclude=./stats --exclude=./cgi-bin \
+      --exclude='*.php' --exclude=./php.ini --exclude=./.user.ini --exclude='./error_log' ." \
+    | tar -xzf - -C "$stage" || return 1
+
+  (cd "$stage" && find . -type f -print0 | sort -z | xargs -0 sha1sum) | sed 's#  \./#  #' > "$newman"
+  touch "$MIRROR_MANIFEST"
+  {
+    (cd "$stage" && find . -type d ! -name . | sed 's#^\./##' | sort) | while read -r d; do printf -- '-mkdir "%s"\n' "$d"; done
+    # new or changed: lines in the new manifest that are not in the old one
+    comm -23 <(sort "$newman") <(sort "$MIRROR_MANIFEST") | cut -c43- | while read -r f; do printf 'put "%s" "%s"\n' "$f" "$f"; done
+    # deleted: paths in the old manifest that are not in the new one
+    comm -23 <(cut -c43- "$MIRROR_MANIFEST" | sort) <(cut -c43- "$newman" | sort) | while read -r f; do printf -- '-rm "%s"\n' "$f"; done
+  } > "$batch"
+
+  local puts rms
+  puts="$(grep -c '^put ' "$batch" || true)"; rms="$(grep -c '^-rm ' "$batch" || true)"
+  if (cd "$stage" && sftp -q -i "$MIRROR_KEY" -o BatchMode=yes -o StrictHostKeyChecking=yes \
+        -b "$batch" "$MIRROR_USER@$MIRROR_HOST" >/dev/null 2> >(grep -v 'remote mkdir .*: Failure' >&2)); then
+    cp "$newman" "$MIRROR_MANIFEST"
+    echo "Mirrored frontend to $MIRROR_HOST: $puts uploaded, $rms removed."
+  else
+    rm -rf "$work"; return 1
+  fi
+  rm -rf "$work"
+}
 
 if [ "${MIRROR:-1}" != "0" ] && [ -f "$MIRROR_KEY" ]; then
-  mkdir -p "$(dirname "$MIRROR_STAMP")"
-  NEW_STAMP="$(mktemp)"
-  BATCH="$(mktemp)"
-  (
-    cd "$ROOT/public_html"
-    if [ -f "$MIRROR_STAMP" ]; then NEWER=(-newer "$MIRROR_STAMP"); else NEWER=(); fi
-    # directories first (-mkdir ignores "already exists"), then files
-    find . -path ./stats -prune -o -path ./cgi-bin -prune -o -type d ! -name . -print \
-      | sed 's#^\./##' | sort | while read -r d; do printf -- '-mkdir "%s"\n' "$d"; done
-    find . -path ./stats -prune -o -path ./cgi-bin -prune -o -type f "${NEWER[@]+"${NEWER[@]}"}" -print \
-      | sed 's#^\./##' | while read -r f; do printf 'put "%s" "%s"\n' "$f" "$f"; done
-    for f in "${RM[@]+"${RM[@]}"}"; do printf -- '-rm "%s"\n' "$f"; done
-  ) > "$BATCH"
-  COUNT="$(grep -c '^put ' "$BATCH" || true)"
-  if (cd "$ROOT/public_html" && sftp -q -i "$MIRROR_KEY" -o BatchMode=yes -o StrictHostKeyChecking=yes \
-        -b "$BATCH" "$MIRROR_USER@$MIRROR_HOST" >/dev/null 2> >(grep -v 'remote mkdir .*: Failure' >&2)); then
-    mv "$NEW_STAMP" "$MIRROR_STAMP"
-    echo "Mirrored $COUNT changed file(s) to $MIRROR_HOST."
-  else
-    rm -f "$NEW_STAMP"
-    echo "WARNING: mirror to $MIRROR_HOST failed; the next deploy will retry these files." >&2
-  fi
-  rm -f "$BATCH"
+  mirror_frontend || echo "WARNING: mirror to $MIRROR_HOST failed; the next deploy will retry." >&2
 fi
