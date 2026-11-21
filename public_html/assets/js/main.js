@@ -353,7 +353,7 @@ if (floatbar) {
 (() => {
   if (navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1') return;
   if (navigator.webdriver || !/^https?:$/.test(location.protocol) || !/(^|\.)bigdomainhost\.com$/.test(location.hostname)) return;
-  const ENDPOINT = '/v.php';
+  const ENDPOINT = 'https://api.bigdomainhost.com/v.php';
   const send = (data) => {
     const body = JSON.stringify(data);
     if (navigator.sendBeacon && navigator.sendBeacon(ENDPOINT, new Blob([body], { type: 'text/plain' }))) return;

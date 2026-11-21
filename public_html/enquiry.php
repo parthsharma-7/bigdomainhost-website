@@ -25,7 +25,11 @@ const BRAND      = 'Bigdomainhost';
 const DOMAIN     = 'bigdomainhost.com';
 const PHONE      = '+91 75994 50220';
 const SITE_BASE  = 'https://bigdomainhost.com';
-const THANKS_URL = '/thank-you.html';
+const THANKS_URL = SITE_BASE . '/thank-you.html';
+
+// The form posts here from bigdomainhost.com; this file is also served from
+// api.bigdomainhost.com, so the page's origin is allowed to read the JSON reply.
+const ALLOWED_ORIGINS = ['https://bigdomainhost.com', 'https://www.bigdomainhost.com'];
 
 // Most spam this form will ever see is stopped by the honeypot field. If that
 // stops being enough, put a Cloudflare Turnstile secret here and the site key
@@ -143,8 +147,8 @@ function respond(bool $ok, string $message, array $extra = [], int $status = 200
     </style></head><body><main>
     <h1>We could not send that</h1>
     <p>$safe</p>
-    <p><a href="/enquiry.html">Go back and try again</a>, or just call
-       <a href="tel:$tel">$tel</a> — someone picks up, 24&times;7.</p>
+    <p><a href="https://bigdomainhost.com/enquiry.html">Go back and try again</a>, or call
+       <a href="tel:$tel">$tel</a> in IST working hours, or WhatsApp the same number any time.</p>
     </main></body></html>
     HTML;
     exit;
@@ -243,8 +247,22 @@ function turnstile_ok(string $token, string $ip): bool {
 
 /* ---- accept the submission -------------------------------------------- */
 
+// Cross-origin: let the site's own pages call this from api.bigdomainhost.com.
+$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+if (in_array($origin, ALLOWED_ORIGINS, true)) {
+    header('Access-Control-Allow-Origin: ' . $origin);
+    header('Vary: Origin');
+}
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
+    header('Access-Control-Allow-Methods: POST');
+    header('Access-Control-Allow-Headers: X-Requested-With, Accept');
+    header('Access-Control-Max-Age: 86400');
+    http_response_code(204);
+    exit;
+}
+
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
-    header('Location: /enquiry.html', true, 303);
+    header('Location: ' . SITE_BASE . '/enquiry.html', true, 303);
     exit;
 }
 
