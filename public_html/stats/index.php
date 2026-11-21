@@ -260,6 +260,25 @@ foreach ($visits as $v) {
 $channels = tally($visits, fn($v) => $v['channel']);
 $sources = tally($visits, fn($v) => $v['source']);
 $aiSources = tally(array_filter($visits, fn($v) => $v['channel'] === 'AI'), fn($v) => $v['source']);
+// AI and search bot visits, from the server access log (bot-ingest.php, hourly)
+$botHits = $botUserPages = $botLabels = [];
+try {
+    $q = bdh_db()->prepare('SELECT bot, kind, path, COUNT(*) n FROM bot_hits WHERE day BETWEEN ? AND ? AND status < 400 GROUP BY bot, kind, path');
+    $q->execute([$fromS, $toS]);
+    $kindLabel = ['user' => 'for a user', 'search' => 'search index', 'training' => 'training'];
+    foreach ($q->fetchAll() as $r) {
+        $k = $r['bot'] . ' · ' . $kindLabel[$r['kind']];
+        $botHits[$k] = ($botHits[$k] ?? 0) + (int) $r['n'];
+        if ($r['kind'] === 'user') {
+            $pk = $r['path'] . ' (' . $r['bot'] . ')';
+            $botUserPages[$pk] = ($botUserPages[$pk] ?? 0) + (int) $r['n'];
+        }
+    }
+    arsort($botHits);
+    arsort($botUserPages);
+} catch (Throwable $e) {
+    $botHits = [];
+}
 $refs = tally($visits, fn($v) => $v['ref']);
 $campaigns = tally(array_filter($visits, fn($v) => $v['utm_source'] || $v['utm_campaign']), fn($v) => trim(($v['utm_source'] ?? '') . ' / ' . ($v['utm_medium'] ?? '') . ' / ' . ($v['utm_campaign'] ?? ''), ' /'));
 $landing = tally($visits, fn($v) => $v['landing']);
@@ -411,6 +430,8 @@ $clickLabel = fn(string $k) => h($clickNames[$k] ?? $k);
 <div class="grid">
 <?= card('How visitors found the site', bars($channels, 10, $channelLabel, $nVisits), 'click to filter') ?>
 <?= card('AI assistants', bars($aiSources, 10, null, $nVisits, 'ai'), 'ChatGPT, Perplexity, Claude, Copilot, Gemini') ?>
+<?= card('AI bot visits', bars($botHits, 14, null, 0, 'ai'), 'pages fetched by AI and search bots, from the server log') ?>
+<?= card('Pages AI assistants read for users', $botUserPages ? bars($botUserPages, 12, null, 0, 'ai') : '<p class="empty">No live fetches for a user in this period. These happen when ChatGPT, Claude or Perplexity open a page to answer someone.</p>', 'closest sign of being used in an answer') ?>
 <?= card('Sources', bars($sources, 15, null, $nVisits)) ?>
 <?= card('Referring pages', bars($refs, 15, $refLabel, $nVisits), 'the exact page that linked to you') ?>
 <?= card('Landing pages', bars($landing, 15, $pageLabel, $nVisits), 'first page of each visit') ?>
