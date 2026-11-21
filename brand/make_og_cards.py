@@ -91,6 +91,7 @@ TOPICS = {
     'guide-make-minecraft-server': ('Guide', "How to make a Minecraft server on a VPS"),
     'guide-tally-backup': ('Guide', "How to back up and restore Tally Prime"),
     'guide-tally-multi-user': ('Guide', "Tally multi-user: Silver vs Gold, office setup"),
+    'guide-tally-on-cloud-price-india': ('Guide', 'Tally on Cloud price in India, per user and per server'),
     'guide-website-kaise-banaye': ('Guide', "Website kaise banaye: step by step"),
     'guide-operating-system-kya-hai': ('Guide (Hindi)', "Operating system kya hai? Types and examples"),
     'guide-what-is-php': ('Guide', "What is PHP? Full form, uses and a simple program"),

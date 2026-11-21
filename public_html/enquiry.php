@@ -402,12 +402,12 @@ $ackBody = "Hi $firstName,\n\n"
     . "One of our engineers will call or email you within the hour on a working day.\n"
     . "We will confirm the plan, which data centre your server sits in, and the total\n"
     . "including 18% GST, then send a payment link against a proper GST invoice.\n\n"
-    . "Need it sorted sooner? Call " . PHONE . " — answered 24x7, in Hindi or English —\n"
-    . "or message the same number on WhatsApp. Quote $ref and we will pick up where\n"
+    . "Need it sorted sooner? Call " . PHONE . " in IST working hours, in Hindi or English —\n"
+    . "or WhatsApp the same number any time. Quote $ref and we will pick up where\n"
     . "this leaves off.\n\n"
     . "-- \n"
     . BRAND . "\n"
-    . "Phone " . PHONE . " (24x7) | " . TO_EMAIL . "\n"
+    . "Phone " . PHONE . " (IST hours, WhatsApp any time) | " . TO_EMAIL . "\n"
     . SITE_BASE . "\n";
 
 @mail($email, one_line('Query raised — your reference is ' . $ref), $ackBody, $ackHeaders, '-f' . FROM_EMAIL);
