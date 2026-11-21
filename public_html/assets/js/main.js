@@ -193,6 +193,7 @@ if (billingButtons.length) {
       document.querySelectorAll('[data-period-label]').forEach((el) => {
         el.textContent = period === 'yearly' ? '/mo, billed yearly' : '/mo';
       });
+      applyCurrency();
     });
   });
 }
@@ -209,6 +210,7 @@ document.querySelectorAll('.hplan').forEach((card) => {
     buttons.forEach((b) => { const on = b === btn; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
     const d = btn.dataset;
     set('mo-inr', d.hpMoInr); set('mo-usd', d.hpMoUsd); set('total-inr', d.hpTotalInr); set('total-usd', d.hpTotalUsd); set('cycle', d.hpCycle);
+    applyCurrency();
   }));
 });
 
@@ -255,16 +257,89 @@ document.querySelectorAll('[data-year]').forEach((el) => {
 
 /* ---- currency switch ---------------------------------------------------- */
 
-// Both prices are already in the DOM; CSS decides which one shows. All this
-// does is flip the attribute the CSS keys off, and remember the choice.
+// Rupee and dollar prices are both in the HTML and CSS shows one of them; the
+// head script picks the starting currency (saved choice, else time zone).
+// Euros are not in the HTML. In euro mode every dollar copy is rewritten in
+// place, from the rupee price beside it where there is one, and put back when
+// the visitor switches away. Only text nodes change, never attributes.
+const EUR_RATE = 102; // rupees per euro (ECB 20 Nov 2026: 101.85)
+const USD_RATE = 88;  // rupees per dollar; must match USD_RATE in cloud-pricing/render.php
+const CURRENCIES = ['inr', 'usd', 'eur'];
+const NUM = /\d[\d,]*(?:\.\d+)?/g;
+const eurSaved = new WeakMap(); // element -> { usd: original HTML, eur: HTML we wrote }
+
+const onlyNumber = (text) => {
+  const m = text.match(NUM);
+  return m && m.length === 1 ? parseFloat(m[0].replace(/,/g, '')) : null;
+};
+
+function toEuro(el) {
+  const prev = el.previousElementSibling;
+  const inr = prev && prev.getAttribute('data-cur') === 'inr' ? onlyNumber(prev.textContent) : null;
+  const single = (el.textContent.match(NUM) || []).length === 1;
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    n.data = n.data
+      .replace(/ \(US$/, ' (')
+      .replace(/\$/g, '€')
+      .replace(NUM, (m) => (single && inr !== null ? inr / EUR_RATE : parseFloat(m.replace(/,/g, '')) * USD_RATE / EUR_RATE).toFixed(2));
+  }
+}
+
+function applyCurrency() {
+  const eur = document.documentElement.getAttribute('data-currency') === 'eur';
+  document.querySelectorAll('[data-cur="usd"]').forEach((el) => {
+    let saved = eurSaved.get(el);
+    // Replaced since we wrote it (a billing-period switch): it holds dollars again.
+    if (saved && el.innerHTML !== saved.eur) { eurSaved.delete(el); saved = null; }
+    if (eur && !saved) {
+      const usd = el.innerHTML;
+      toEuro(el);
+      eurSaved.set(el, { usd, eur: el.innerHTML });
+    } else if (!eur && saved) {
+      el.innerHTML = saved.usd;
+      eurSaved.delete(el);
+    }
+  });
+  // The button shows a bare symbol; give screen readers the state and the next step.
+  const now = currentCurrency();
+  const next = CURRENCIES[(CURRENCIES.indexOf(now) + 1) % CURRENCIES.length];
+  document.querySelectorAll('[data-currency-toggle]').forEach((btn) => {
+    btn.setAttribute('aria-label', `Prices in ${CURRENCY_NAMES[now]}. Switch to ${CURRENCY_NAMES[next]}`);
+  });
+  document.documentElement.setAttribute('data-cur-ready', '');
+}
+
+const CURRENCY_NAMES = { inr: 'rupees', usd: 'dollars', eur: 'euros' };
+const currentCurrency = () => {
+  const c = document.documentElement.getAttribute('data-currency');
+  return CURRENCIES.includes(c) ? c : 'inr';
+};
+const setCurrency = (c) => {
+  if (c === 'inr') document.documentElement.removeAttribute('data-currency');
+  else document.documentElement.setAttribute('data-currency', c);
+  applyCurrency();
+};
+
 document.querySelectorAll('[data-currency-toggle]').forEach((btn) => {
   btn.addEventListener('click', () => {
-    const next = document.documentElement.getAttribute('data-currency') === 'usd' ? 'inr' : 'usd';
-    if (next === 'usd') document.documentElement.setAttribute('data-currency', 'usd');
-    else document.documentElement.removeAttribute('data-currency');
+    const next = CURRENCIES[(CURRENCIES.indexOf(currentCurrency()) + 1) % CURRENCIES.length];
     try { localStorage.setItem('currency', next); } catch {}
+    setCurrency(next);
   });
 });
+
+// A choice made in another tab, or on a later page before coming Back to this
+// one (back/forward cache), applies here too.
+const syncSaved = () => {
+  let c = null;
+  try { c = localStorage.getItem('currency'); } catch {}
+  if (CURRENCIES.includes(c) && c !== currentCurrency()) setCurrency(c);
+};
+window.addEventListener('storage', (e) => { if (e.key === 'currency') syncSaved(); });
+window.addEventListener('pageshow', (e) => { if (e.persisted) syncSaved(); });
+
+applyCurrency();
 
 /* ---- enquiry form ------------------------------------------------------- */
 
