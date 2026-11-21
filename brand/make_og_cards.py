@@ -105,6 +105,8 @@ TOPICS = {
     'guide-npm-vs-pnpm': ('Guide', "npm vs pnpm: differences that matter"),
     'guide-website-cost-india': ('Guide', "What a website costs in India"),
     'guide-python-hosting-india': ('Guide', "Python hosting in India: Django, Flask, FastAPI"),
+    'guide-proxy-server-kya-hai': ('Guide (Hindi)', "Proxy server kya hai? Forward vs reverse proxy"),
+    'guide-html-vs-html5': ('Guide', "HTML vs HTML5, and how XML compares"),
     'guide-what-is-woocommerce': ('Guide', "What is WooCommerce, and is it right for you?"),
     'guide-white-label-reseller-hosting': ('Guide', "White-label reseller hosting, explained"),
     'guide-free-vs-paid-ssl': ('Guide', "Free SSL vs paid SSL: DV, OV and EV"),

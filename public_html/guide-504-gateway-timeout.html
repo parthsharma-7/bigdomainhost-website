@@ -81,7 +81,7 @@ function gtag(){dataLayer.push(arguments);}
      The two faces above the fold are preloaded; the rest load on demand. -->
 <link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/app.min.css?v=32865857">
+<link rel="stylesheet" href="assets/css/app.min.css?v=e75a1c00">
 
 <script type="application/ld+json">
 {
@@ -443,6 +443,7 @@ function gtag(){dataLayer.push(arguments);}
     <h1>How to find and fix a 504 Gateway Timeout</h1>
     <p class="sec-lede">A 504 says the server in front of your site waited too long for the one behind it. This guide shows how to find which part is slow and fix it properly.</p>
     <p class="short-answer"><strong>Short answer:</strong> A 504 Gateway Timeout means a gateway or proxy, such as Nginx or a CDN, did not get a timely response from the upstream server behind it. The usual causes are slow database queries, hung external API calls or long-running scripts. Find the slow request in your logs, fix or queue the work, and raise proxy timeouts only for genuinely long tasks.</p>
+    <aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> On a <a href="vps-hosting.html">Bigdomainhost KVM VPS</a> you have full root access, so you can set the Nginx, PHP-FPM and MySQL timeouts on this page per path yourself, with RAM reserved for your server and never oversold.</p><p class="cta-row" style="margin:12px 0 0"><a href="vps-hosting.html" class="btn btn--accent">See VPS plans</a></p></aside>
     <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-15">15 November 2026</time> <span>·</span> 8 min read <span>·</span> Bigdomainhost</p>
   </div>
 
@@ -512,7 +513,7 @@ SET GLOBAL slow_query_log_file = '/var/log/mysql/slow.log';</code></pre>
 }</code></pre>
 <p>Adjust the <code>fastcgi_pass</code> socket and script path to match your existing PHP location block. Keep the timers in a sensible order: PHP's own limit lowest, <code>request_terminate_timeout</code> slightly above it, and the Nginx read timeout above both, so PHP stops first and returns a real error. For a proxied app, the same idea applies with <code>proxy_read_timeout</code>. Test with <code>sudo nginx -t</code> before <code>sudo systemctl reload nginx</code>. Raising timeouts site-wide hides slow code and lets stuck requests tie up workers, which can turn one slow page into a full outage.</p>
 <h3>Overloaded server</h3>
-<p>If every page returns 504 at once, look at the machine: <code>top</code> or <code>htop</code> for CPU and memory, and the PHP-FPM log for warnings that <code>pm.max_children</code> has been reached. When all workers are busy, new requests queue until the proxy gives up. Fix the slow requests first; add workers only if you have the memory for them.</p>
+<p>If every page returns 504 at once, look at the machine: <code>top</code> or <code>htop</code> for CPU and memory, and the PHP-FPM log for warnings that <code>pm.max_children</code> has been reached. When all workers are busy, new requests queue until the proxy gives up. Fix the slow requests first; add workers only if you have the memory for them. If the machine itself is too small, a <a href="vps-hosting.html">Bigdomainhost KVM VPS</a> moves up a plan in place with one reboot.</p>
 <h2>Cloudflare and other CDNs</h2>
 <p>When a site is proxied through Cloudflare (orange cloud), Cloudflare waits up to 125 seconds by default for your origin to respond. If the origin does not answer in time, Cloudflare shows its own <strong>error 524</strong>, not a 504, and only Enterprise zones can raise that limit, up to 6,000 seconds. If you see a 504 while using Cloudflare, it usually came from your own origin proxy, which timed out first.</p>
 <p>Cloudflare's suggested fixes match the ones above: log origin response times, run long work as a background job the browser polls, or serve long-running endpoints such as large exports from a DNS-only (grey cloud) subdomain that bypasses the proxy.</p>
@@ -530,7 +531,7 @@ SET GLOBAL slow_query_log_file = '/var/log/mysql/slow.log';</code></pre>
           <li>Cloudflare Docs: <a href="https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-524/" rel="noopener">Error 524</a></li>
         </ul>
       <h2>How Bigdomainhost can help</h2>
-      <p>A 504 is far easier to fix when you control the whole stack. On a Bigdomainhost <a href="vps-hosting.html">KVM VPS</a> you get full root access to the Nginx, PHP-FPM and MySQL timeouts above, fast NVMe storage for slow queries, and a server in Mumbai or Delhi NCR, close to your Indian visitors, usually ready in under 60 seconds. If a timeout will not go away, our engineers answer the phone in IST hours and WhatsApp at any time, in Hindi or English, and can look at the error with you.</p>
+      <p>A 504 is far easier to fix when you control the whole stack. On a Bigdomainhost <a href="vps-hosting.html">KVM VPS</a> you get full root access to the Nginx, PHP-FPM and MySQL timeouts above, NVMe storage, and a server in Mumbai or Delhi NCR, close to your Indian visitors, usually ready in under 60 seconds. If a timeout will not go away, our engineers answer the phone in IST hours and WhatsApp at any time, in Hindi or English, and can look at the error with you.</p>
       <p class="cta-row"><a href="vps-hosting.html" class="btn btn--accent">See VPS plans</a> <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">Get help with this error</a></p>
       <nav aria-label="Further reading">
         <h2>Further reading</h2>

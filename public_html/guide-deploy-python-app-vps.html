@@ -81,7 +81,7 @@ function gtag(){dataLayer.push(arguments);}
      The two faces above the fold are preloaded; the rest load on demand. -->
 <link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/app.min.css?v=32865857">
+<link rel="stylesheet" href="assets/css/app.min.css?v=e75a1c00">
 
 <script type="application/ld+json">
 {
@@ -443,6 +443,7 @@ function gtag(){dataLayer.push(arguments);}
     <h1>How to deploy a Flask, Django or FastAPI app on an Ubuntu VPS</h1>
     <p class="sec-lede">This guide takes a Python web app from a Git repository to a live HTTPS site on Ubuntu 24.04, with configs you can copy and the fixes for the errors you are most likely to hit.</p>
     <p class="short-answer"><strong>Short answer:</strong> Create a non-root user, install the app in a Python virtual environment, and run it with Gunicorn (Flask, Django) or Gunicorn with uvicorn_worker.UvicornWorker (FastAPI) as a systemd service on a Unix socket or 127.0.0.1 port. Put Nginx in front to proxy requests and serve static files, open ports 80 and 443, and add HTTPS with Certbot.</p>
+    <aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> Everything in this guide needs a server you control. A <a href="vps-hosting.html">Bigdomainhost KVM VPS</a> boots Ubuntu 24.04 with full root access, takes your SSH key at order time, and a Linux server is usually ready in under 60 seconds in Mumbai or Delhi NCR.</p><p class="cta-row" style="margin:12px 0 0"><a href="vps-hosting.html" class="btn btn--accent">Deploy a VPS</a></p></aside>
     <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-15">15 November 2026</time> <span>·</span> 7 min read <span>·</span> Bigdomainhost</p>
   </div>
 
@@ -451,7 +452,7 @@ function gtag(){dataLayer.push(arguments);}
 
 <h2>The short version: an app server behind Nginx, kept alive by systemd</h2>
 <p>A Python web app on a VPS runs as three layers. Your code runs inside an <strong>application server</strong>: Gunicorn for WSGI frameworks (Flask, Django), or Gunicorn with Uvicorn workers for ASGI frameworks (FastAPI). <strong>systemd</strong> starts that process at boot and restarts it if it dies. <strong>Nginx</strong> faces the internet on ports 80 and 443, terminates HTTPS, serves static files and passes everything else to the app over a Unix socket or a port on <code>127.0.0.1</code>. Never expose Gunicorn or Uvicorn directly to the public internet.</p>
-<p>The steps below assume a fresh Ubuntu 24.04 server, a domain whose A record already points at the server's IPv4 address, and an app in a Git repository. Replace <code>myapp</code>, <code>deploy</code> and <code>example.in</code> with your own names.</p>
+<p>The steps below assume a fresh Ubuntu 24.04 server, a domain whose A record already points at the server's IPv4 address, and an app in a Git repository. Replace <code>myapp</code>, <code>deploy</code> and <code>example.in</code> with your own names. If you do not have a server yet, a Bigdomainhost <a href="vps-hosting.html">KVM VPS</a> with the Ubuntu 24.04 image is a fresh starting point that matches these steps.</p>
 
 <h2>Quick checklist</h2>
 <ol>

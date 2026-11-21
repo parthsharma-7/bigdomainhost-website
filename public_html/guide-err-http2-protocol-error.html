@@ -81,7 +81,7 @@ function gtag(){dataLayer.push(arguments);}
      The two faces above the fold are preloaded; the rest load on demand. -->
 <link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/app.min.css?v=32865857">
+<link rel="stylesheet" href="assets/css/app.min.css?v=e75a1c00">
 
 <script type="application/ld+json">
 {
@@ -442,6 +442,7 @@ function gtag(){dataLayer.push(arguments);}
     <h1>How to fix ERR_HTTP2_PROTOCOL_ERROR in Chrome and on your server</h1>
     <p class="sec-lede">This error means the HTTPS connection worked but the HTTP/2 conversation on top of it broke. Here is how visitors can clear it in a few minutes, and how site owners can find the bad header, truncated response or proxy fault behind it.</p>
     <p class="short-answer"><strong>Short answer:</strong> ERR_HTTP2_PROTOCOL_ERROR means Chrome received an HTTP/2 response or frame that breaks the protocol rules, so it abandoned the request. For visitors, the usual causes are antivirus HTTPS scanning, an extension or oversized cookies: test in Incognito, clear the site's cookies and pause HTTPS scanning. For site owners, the usual causes are forbidden response headers, a response shorter than its Content-Length, or nginx failing to buffer large responses; reproduce it with curl --http2 -v.</p>
+    <aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> If only your browser shows this error, the visitor fixes below are the place to start; a host cannot fix those. If it is your own site and you would rather not tune HTTP/2 buffers and headers yourself, <a href="cpanel-hosting.html">Web &amp; cPanel hosting</a> runs it on a LiteSpeed web server that we manage in Mumbai, with free Let&#39;s Encrypt SSL.</p><p class="cta-row" style="margin:12px 0 0"><a href="cpanel-hosting.html" class="btn btn--accent">See Web &amp; cPanel hosting</a></p></aside>
     <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-18">18 November 2026</time> <span>·</span> 8 min read <span>·</span> Bigdomainhost</p>
   </div>
 
@@ -521,7 +522,7 @@ ls -ld /var/lib/nginx /var/lib/nginx/proxy</code></pre>
 <p>If a <a href="guide-what-is-cdn.html">CDN</a>, load balancer or web application firewall terminates HTTP/2, the visitor's browser talks HTTP/2 to it, not to you. Test your origin directly by pinning the hostname to its IP, for example <code>curl --http2 -v --resolve example.com:443:203.0.113.10 https://example.com/</code>, and compare. If the origin is clean, the edge is producing the error; check its logs, any header rewriting rules and its HTTP/2 to origin setting.</p>
 
 <h3>6. Update and isolate</h3>
-<p>Protocol bugs get fixed in releases of nginx, Apache, LiteSpeed, Node.js and their HTTP/2 libraries. If the error began after an upgrade or a config change, roll back that change first. You can switch HTTP/2 off briefly (<code>http2 off;</code> in nginx) to confirm the diagnosis, but treat that as a test, not a fix.</p>
+<p>Protocol bugs get fixed in releases of nginx, Apache, LiteSpeed, Node.js and their HTTP/2 libraries. If the error began after an upgrade or a config change, roll back that change first. You can switch HTTP/2 off briefly (<code>http2 off;</code> in nginx) to confirm the diagnosis, but treat that as a test, not a fix. On a Bigdomainhost <a href="vps-hosting.html">KVM VPS</a>, take a snapshot before an upgrade so you can roll back in minutes if the error appears.</p>
 
 <h2>How to tell which side the problem is on</h2>
 <ul>

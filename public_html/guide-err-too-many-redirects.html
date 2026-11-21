@@ -81,7 +81,7 @@ function gtag(){dataLayer.push(arguments);}
      The two faces above the fold are preloaded; the rest load on demand. -->
 <link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/app.min.css?v=32865857">
+<link rel="stylesheet" href="assets/css/app.min.css?v=e75a1c00">
 
 <script type="application/ld+json">
 {
@@ -443,6 +443,7 @@ function gtag(){dataLayer.push(arguments);}
     <h1>How to fix ERR_TOO_MANY_REDIRECTS and redirect loops</h1>
     <p class="sec-lede">ERR_TOO_MANY_REDIRECTS means the browser was sent round in a circle of redirects. This guide shows how to find the loop with curl and fix each common cause on Cloudflare, Apache, LiteSpeed, Nginx and WordPress.</p>
     <p class="short-answer"><strong>Short answer:</strong> ERR_TOO_MANY_REDIRECTS means a redirect loop: the site keeps sending the browser between addresses, usually HTTP and HTTPS or www and non-www. Visitors can clear that site's cookies or try a private window. Owners should trace the chain with curl -sSIL, set Cloudflare to Full (strict) instead of Flexible, keep a single HTTPS rule and match WordPress's site URL.</p>
+    <aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> The most common loop is Cloudflare Flexible mode on top of a server HTTPS redirect. Bigdomainhost <a href="wordpress-hosting.html">WordPress hosting</a> includes free SSL for your domain, so you can set Cloudflare to Full (strict) and keep a single HTTPS redirect at the server.</p><p class="cta-row" style="margin:12px 0 0"><a href="wordpress-hosting.html" class="btn btn--accent">See WordPress hosting</a></p></aside>
     <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-15">15 November 2026</time> <span>·</span> 8 min read <span>·</span> Bigdomainhost</p>
   </div>
 
@@ -485,7 +486,7 @@ curl: (47) Maximum (10) redirects followed</code></pre>
 <p>The pattern tells you the cause. HTTPS sending you back to HTTP points at a CMS URL setting or a server rule written for plain HTTP. <code>www</code> and the bare domain swapping means two host rules disagree. A <code>server: cloudflare</code> header on every hop means the request passes through Cloudflare, so check its SSL mode first. An online redirect checker shows the same chain if you have no terminal, but curl also lets you add <code>-H "Cookie: ..."</code> to reproduce cookie-based loops.</p>
 
 <h2>Cause 1: Cloudflare Flexible SSL with an HTTPS redirect on the server</h2>
-<p>In Flexible mode Cloudflare serves HTTPS to the visitor but connects to your server over plain HTTP. Your server sees an HTTP request, applies its "force HTTPS" rule and replies with a redirect to HTTPS. The browser asks for HTTPS again, Cloudflare fetches over HTTP again, and the loop never ends.</p>
+<p>In Flexible mode Cloudflare serves HTTPS to the visitor but connects to your server over plain HTTP. Your server sees an HTTP request, applies its "force HTTPS" rule and replies with a redirect to HTTPS. The browser asks for HTTPS again, Cloudflare fetches over HTTP again, and the loop never ends. On Bigdomainhost <a href="wordpress-hosting.html">WordPress hosting</a> a free certificate is issued for your domain, so Full (strict) is available from the start.</p>
 <p>The fix:</p>
 <ol>
 <li>Make sure the origin has a valid certificate (a Let's Encrypt certificate is fine).</li>

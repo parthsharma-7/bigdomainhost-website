@@ -81,7 +81,7 @@ function gtag(){dataLayer.push(arguments);}
      The two faces above the fold are preloaded; the rest load on demand. -->
 <link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/app.min.css?v=32865857">
+<link rel="stylesheet" href="assets/css/app.min.css?v=e75a1c00">
 
 <script type="application/ld+json">
 {
@@ -385,6 +385,7 @@ function gtag(){dataLayer.push(arguments);}
 
   <section class="section">
     <article class="prose reveal">
+        <aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> On a <a href="vps-hosting.html">Bigdomainhost KVM VPS</a> you can take a snapshot before a risky change and roll back in minutes, and scheduled off-server backups are an add-on, so you can have both a quick undo and a copy kept somewhere else.</p><p class="cta-row" style="margin:12px 0 0"><a href="vps-hosting.html" class="btn btn--accent">See VPS plans</a></p></aside>
 
         <h2>The problem with full snapshots</h2>
         <p>A full snapshot copies the whole disk. On an 80 GB volume that is 80 GB of reads, 80 GB of writes and 80 GB of storage, every time — and on a typical server, well over 95% of those blocks are byte-for-byte identical to the previous snapshot.</p>
@@ -403,7 +404,7 @@ bitmap:  0  0  1  0  0  1  1  0  0  0
         <h2>Consistency: the part that matters</h2>
         <p>Copying a disk that is being written to gives you a torn image — some blocks from before your write, some from after. For a database that is a corrupt file rather than an old one.</p>
         <p>So the instance is paused for a few milliseconds while a consistent point is established, then resumed. Copying happens afterwards, in the background, against that frozen point. The pause is short enough that a TCP connection does not notice, and it is what makes the snapshot a coherent moment rather than a smear across several seconds.</p>
-        <p>This gives <strong>crash consistency</strong> — equivalent to pulling the power. Journalled filesystems and modern databases recover from that cleanly, because it is the case they are built for. What it is not is <em>application</em> consistency: a database mid-transaction will roll that transaction back on restore, correctly. If you need the transaction, quiesce the application before the snapshot. For most workloads, crash consistency is genuinely enough.</p>
+        <p>This gives <strong>crash consistency</strong> — equivalent to pulling the power. Journalled filesystems and modern databases recover from that cleanly, because it is the case they are built for. What it is not is <em>application</em> consistency: a database mid-transaction will roll that transaction back on restore, correctly. If you need the transaction, quiesce the application before the snapshot. For most workloads, crash consistency is genuinely enough. Snapshots on a <a href="vps-hosting.html">Bigdomainhost VPS</a> are crash-consistent in exactly this way, so for a busy database also keep a regular dump inside the server.</p>
 
         <h2>The new problem: chains</h2>
         <p>Incrementals depend on what came before. A week of daily snapshots is a chain:</p>
@@ -430,6 +431,9 @@ full' ← inc⁴ ← inc⁵ ← inc⁶</code></pre>
 
         <h2>Using them</h2>
         <p>Take one before anything risky. It costs seconds and it turns "I hope this works" into "I can undo this". Snapshots are available on every <a href="vps-hosting.html">VPS</a> and <a href="dedicated-servers.html">dedicated server</a>, billed at ₹5 per GB per month for the space they use, and if a restore ever does not behave, <a href="tel:+917599450220">+91 75994 50220</a> is answered by the NOC in IST hours, and WhatsApp on the same number replies at any time.</p>
+      <h2>How Bigdomainhost can help</h2>
+      <p>Snapshots come with every Bigdomainhost KVM VPS and dedicated server, billed for the space they use, and scheduled off-server backups are an add-on for the copy that lives elsewhere. Take one before an upgrade or a risky deploy, and keep your own independent copy of anything you cannot afford to lose. If a restore ever misbehaves, our engineers answer the phone in IST hours and WhatsApp at any time.</p>
+      <p class="cta-row"><a href="vps-hosting.html" class="btn btn--accent">See VPS plans</a> <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">Ask an engineer on WhatsApp</a></p>
       <nav aria-label="Further reading">
         <h2>Further reading</h2>
         <ul>

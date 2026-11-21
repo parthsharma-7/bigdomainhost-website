@@ -81,7 +81,7 @@ function gtag(){dataLayer.push(arguments);}
      The two faces above the fold are preloaded; the rest load on demand. -->
 <link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/app.min.css?v=32865857">
+<link rel="stylesheet" href="assets/css/app.min.css?v=e75a1c00">
 
 <script type="application/ld+json">
 {
@@ -442,6 +442,7 @@ function gtag(){dataLayer.push(arguments);}
     <h1>How to fix ERR_CONNECTION_TIMED_OUT as a visitor or site owner</h1>
     <p class="sec-lede">A timeout is the browser's way of saying it knocked and nobody answered. This guide explains why that happens, the fixes to try on your own device first, and the checks a site owner should run on the server and firewall.</p>
     <p class="short-answer"><strong>Short answer:</strong> ERR_CONNECTION_TIMED_OUT means your browser asked the website's server to open a connection and got no reply before it gave up, usually because a firewall silently dropped the packets, the IP address is wrong, or the server or network is down or overloaded. Visitors should try mobile data, restart the router, and turn off VPNs and proxies. Site owners should open ports 80 and 443 in every firewall and test with nc, curl -v and mtr.</p>
+    <aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> If your site times out for visitors in India, rule out long routes first: Bigdomainhost runs <a href="vps-hosting.html">KVM VPS</a> in Mumbai (BOM-1) and Delhi NCR (DEL-1), and the <a href="latency-test.html">latency test</a> measures both from your own connection before you order. A timeout on your device alone is a network issue a host cannot fix.</p><p class="cta-row" style="margin:12px 0 0"><a href="vps-hosting.html" class="btn btn--accent">See VPS plans</a></p></aside>
     <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-18">18 November 2026</time> <span>·</span> 8 min read <span>·</span> Bigdomainhost</p>
   </div>
 
@@ -515,7 +516,7 @@ sudo iptables -L -n -v --line-numbers</code></pre>
 <h3>Blocked visitor IPs</h3>
 <p>If only some people get the timeout, their IP may be banned. Fail2ban, CSF and similar tools add drop rules for addresses that trip a limit, which can catch a whole office behind one public IP, or many mobile users sharing a carrier's NAT address. Check with <code>sudo fail2ban-client status</code> and the relevant jail, and unban with <code>sudo fail2ban-client set &lt;jail&gt; unbanip &lt;address&gt;</code>.</p>
 <h3>Overloaded server</h3>
-<p>When a server is short of CPU or memory, or its accept queue is full, new SYNs can be ignored even though the firewall is open. Look at load and memory with <code>uptime</code> and <code>free -h</code>, check <code>dmesg -T | tail</code> for out-of-memory kills, and run <code>nstat -az TcpExtListenOverflows</code>: a rising count means connections arrive faster than the web server accepts them. Tune worker counts, add caching, block abusive bots, or move to a larger plan.</p>
+<p>When a server is short of CPU or memory, or its accept queue is full, new SYNs can be ignored even though the firewall is open. Look at load and memory with <code>uptime</code> and <code>free -h</code>, check <code>dmesg -T | tail</code> for out-of-memory kills, and run <code>nstat -az TcpExtListenOverflows</code>: a rising count means connections arrive faster than the web server accepts them. Tune worker counts, add caching, block abusive bots, or move to a larger plan. On a Bigdomainhost <a href="vps-hosting.html">KVM VPS</a>, a larger plan is an in-place resize: vCPU, RAM and disk grow with one reboot and nothing is reinstalled.</p>
 <h3>Slow upstream is a different error</h3>
 <p>If the TCP connection opens but the application takes too long to answer, visitors usually see a gateway error instead. nginx in front of a slow PHP-FPM or Node app returns a <a href="guide-504-gateway-timeout.html">504 Gateway Timeout</a>, and Cloudflare returns error 524. With the Cloudflare proxy on, a firewall dropping Cloudflare's own connections shows as error 522 (connection timed out), not as ERR_CONNECTION_TIMED_OUT, so allow Cloudflare's IP ranges on ports 80 and 443.</p>
 <h2>How to tell which side the problem is on</h2>

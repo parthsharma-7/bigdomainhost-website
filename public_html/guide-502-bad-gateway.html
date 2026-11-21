@@ -81,7 +81,7 @@ function gtag(){dataLayer.push(arguments);}
      The two faces above the fold are preloaded; the rest load on demand. -->
 <link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/app.min.css?v=32865857">
+<link rel="stylesheet" href="assets/css/app.min.css?v=e75a1c00">
 
 <script type="application/ld+json">
 {
@@ -443,6 +443,7 @@ function gtag(){dataLayer.push(arguments);}
     <h1>How to fix a 502 Bad Gateway error</h1>
     <p class="sec-lede">A 502 Bad Gateway is the proxy in front of your site saying the server behind it gave a bad answer. This guide shows how to read the error log, find which of six causes you have, and fix it.</p>
     <p class="short-answer"><strong>Short answer:</strong> A 502 Bad Gateway means a server acting as a gateway or proxy, such as Nginx or Cloudflare, got an invalid response from the upstream server behind it. The usual causes are a stopped backend like PHP-FPM or Node, a wrong socket or port, an exhausted PHP-FPM pool, an out-of-memory crash, oversized headers or SELinux. The Nginx error log names the cause.</p>
+    <aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> A <a href="vps-hosting.html">Bigdomainhost KVM VPS</a> gives you full root access to read the Nginx log and restart PHP-FPM yourself, and the out-of-band console in the control panel still gets you in if a config change locks you out.</p><p class="cta-row" style="margin:12px 0 0"><a href="vps-hosting.html" class="btn btn--accent">See VPS plans</a></p></aside>
     <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-15">15 November 2026</time> <span>·</span> 8 min read <span>·</span> Bigdomainhost</p>
   </div>
 
@@ -465,7 +466,7 @@ function gtag(){dataLayer.push(arguments);}
 <li>Read the last lines of the proxy's error log. On Nginx: <code>sudo tail -n 50 /var/log/nginx/error.log</code>. The message tells you which cause you have.</li>
 <li>Check the backend is running: <code>systemctl status php8.3-fpm</code> (match your PHP version; on AlmaLinux and Rocky the unit is <code>php-fpm</code>) or <code>systemctl status yourapp</code>.</li>
 <li>Check it is listening where the proxy expects: <code>sudo ss -ltnp</code> for TCP ports, <code>ls -l /run/php/</code> for PHP-FPM sockets on Ubuntu and Debian (<code>/run/php-fpm/</code> on AlmaLinux and Rocky).</li>
-<li>Look for out-of-memory kills: <code>sudo dmesg -T | grep -i -E "killed process|out of memory"</code>.</li>
+<li>Look for out-of-memory kills: <code>sudo dmesg -T | grep -i -E "killed process|out of memory"</code>. If they keep coming back, the server needs more RAM; on a <a href="vps-hosting.html">Bigdomainhost KVM VPS</a> vCPU, RAM and disk grow in place with one reboot.</li>
 <li>Restart the backend, then test the configuration and reload the proxy: <code>sudo nginx -t &amp;&amp; sudo systemctl reload nginx</code>.</li>
 </ol>
 

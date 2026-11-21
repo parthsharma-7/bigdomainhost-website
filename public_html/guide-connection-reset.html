@@ -81,7 +81,7 @@ function gtag(){dataLayer.push(arguments);}
      The two faces above the fold are preloaded; the rest load on demand. -->
 <link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/app.min.css?v=32865857">
+<link rel="stylesheet" href="assets/css/app.min.css?v=e75a1c00">
 
 <script type="application/ld+json">
 {
@@ -425,6 +425,7 @@ function gtag(){dataLayer.push(arguments);}
     <h1>How to fix ERR_CONNECTION_RESET and "connection reset by peer"</h1>
     <p class="sec-lede">A connection reset is an abrupt abort, not a slow page. This guide shows how to work out whether your network, a firewall or the server sent it, and what to change in each case.</p>
     <p class="short-answer"><strong>Short answer:</strong> ERR_CONNECTION_RESET means something sent a TCP reset (RST) that aborted your connection. On the visitor side, it is usually a VPN, proxy, antivirus HTTPS scanning or ISP filtering. On the server side, it is usually a crashed or OOM-killed process, exhausted PHP-FPM workers, a firewall or WAF rule, broken TLS, or a request size limit. Test on another network, then check curl -v and the server logs.</p>
+    <aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> If resets come from your own server, you need its logs and firewall in front of you. A <a href="vps-hosting.html">Bigdomainhost KVM VPS</a> gives you full root access and an out-of-band console in the control panel, so you can still get in after a firewall mistake. Resets caused by a visitor's VPN, antivirus or ISP are on their side, and no host can fix those.</p><p class="cta-row" style="margin:12px 0 0"><a href="vps-hosting.html" class="btn btn--accent">See VPS plans</a></p></aside>
     <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-15">15 November 2026</time> <span>·</span> 8 min read <span>·</span> Bigdomainhost</p>
   </div>
 
@@ -463,7 +464,7 @@ function gtag(){dataLayer.push(arguments);}
 <pre><code>sudo dmesg -T | grep -i -E "killed process|out of memory"
 sudo journalctl -k --since "1 hour ago" | grep -i oom
 sudo systemctl status nginx php8.3-fpm</code></pre>
-<p>Replace the service names with the ones you run. If your application process appears in the OOM lines, you need more RAM, fewer workers, or a fix for whatever is leaking memory.</p>
+<p>Replace the service names with the ones you run. If your application process appears in the OOM lines, you need more RAM, fewer workers, or a fix for whatever is leaking memory. On a Bigdomainhost <a href="vps-hosting.html">KVM VPS</a>, RAM, vCPU and disk grow in place with one reboot, so adding memory does not mean rebuilding the server.</p>
 <h3>Keep-alive connections closed by the other side</h3>
 <p>Servers close idle keep-alive connections after a timeout; in nginx, <code>keepalive_timeout</code> defaults to 75 seconds. If a client or a reverse proxy reuses a connection at the same moment the upstream closes it, the request lands on a dead socket and comes back as a reset. In a reverse-proxy set-up, make sure the upstream application keeps idle connections open longer than the proxy does, not shorter. Also check whether nginx's <code>reset_timedout_connection</code> (off by default) has been switched on: it makes nginx reset timed-out connections instead of closing them.</p>
 <h3>PHP-FPM and worker limits</h3>

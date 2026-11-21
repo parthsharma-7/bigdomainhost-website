@@ -19305,6 +19305,416 @@ Open MultiPHP Manager in the Software section of cPanel, tick the domain, pick a
 
 ---
 
+# HTML vs HTML5: Key Differences, and How XML Compares
+
+Source: https://bigdomainhost.com/guide-html-vs-html5.html
+
+HTML vs HTML5: what changed, which tags are obsolete, and where XML fits
+
+Tutorials still talk about HTML and HTML5 as if they were two languages. They are one language at different stages. Here is what HTML5 changed, what to stop using, and how XML differs.
+
+Short answer: HTML5 is the version of HTML that followed HTML 4.01. It added a short <!DOCTYPE html>, semantic elements such as header, nav, main and article, native audio and video, canvas, new form input types and JavaScript APIs such as Web Storage, and it made presentational tags like font and center obsolete. Since 2019 the WHATWG HTML Living Standard is the single current version. XML is a separate, stricter markup language for data, with tags you define yourself.
+
+## HTML vs HTML5: the short answer
+
+HTML5 is not a separate language from HTML. It is the name for the version of HTML that followed HTML 4.01 and XHTML 1.0, and it added semantic elements, native audio and video, the canvas element, new form controls and a set of JavaScript APIs. Today there is no numbered version at all: browsers follow the HTML Living Standard maintained by the WHATWG, and a page that starts with <!DOCTYPE html> is simply "HTML".
+
+So when people compare HTML and HTML5, they usually mean old HTML 4.01 or XHTML 1.0 markup against the modern standard. This guide shows what changed, which old tags to stop using, and how HTML compares with XML.
+
+## A short history: from HTML 4.01 to the Living Standard
+
+HTML 4.01 became a W3C Recommendation in 1999, and XHTML 1.0 rewrote it in XML syntax shortly afterwards. Browser makers then formed the WHATWG and began work on what became HTML5, which the W3C published as a Recommendation in October 2014. For several years the W3C and WHATWG maintained separate HTML documents. On 28 May 2019 the two bodies signed a memorandum of understanding to work on a single version, and the WHATWG HTML Living Standard is now the one that counts.
+
+MDN describes "HTML5" today as largely a buzzword for a set of modern web technologies: the HTML Living Standard plus JavaScript APIs for storage, multimedia and hardware access. The word is still useful when you are reading old tutorials or job listings, but there is no "HTML6" coming. The standard is updated continuously.
+
+## HTML vs HTML5 at a glance
+
+Feature | HTML 4.01 / XHTML 1.0 | HTML5 and the Living Standard
+
+Doctype | Long, with a DTD reference | <!DOCTYPE html>
+
+Character encoding | Long http-equiv meta tag | <meta charset="utf-8">; documents must use UTF-8
+
+Page structure | Generic <div> with class names | <header>, <nav>, <main>, <article>, <section>, <aside>, <footer>
+
+Audio and video | Plugins such as Flash through <object> or <embed> | Native <audio> and <video>
+
+Drawing | Images or plugins | <canvas> and inline <svg>
+
+Forms | Text, password, checkbox, radio, file | Adds email, url, tel, number, range, date, color, search, plus required, placeholder and pattern
+
+Error handling | Each browser guessed differently | The parsing algorithm is specified, so browsers handle broken markup the same way
+
+Presentational tags | <font>, <center> and others allowed | Obsolete; use CSS
+
+## The doctype
+
+An HTML 4.01 Strict page had to start with a long declaration that pointed to a document type definition:
+
+Modern HTML needs only this:
+
+The WHATWG standard explains that the doctype is required for legacy reasons. When it is missing, browsers tend to use a different rendering mode, often called quirks mode, that is incompatible with some specifications. The short doctype is case-insensitive and switches every current browser into standards mode. A minimal valid page now looks like this:
+
+  Example page
+
+    Hello
+
+## Semantic elements
+
+Older pages were built from nested <div> tags with class names such as header or sidebar. Those names meant something to the developer and nothing to the browser. HTML5 added elements whose names carry meaning:
+
+- <header> and <footer> for introductory and closing content of a page or section.
+
+- <nav> for major blocks of navigation links.
+
+- <main> for the main content of the page, used once.
+
+- <article> for self-contained content such as a blog post or a product card.
+
+- <section> for a thematic group of content, normally with a heading.
+
+- <aside> for related content such as a sidebar.
+
+- <figure> and <figcaption> for an image, chart or code sample with a caption.
+
+- <time> for dates and times in a machine-readable form.
+
+Screen readers use these elements to let people jump straight to the navigation or the main content, and search engines get a clearer picture of the page. They do not change how the page looks; you still style them with CSS.
+
+## Audio, video and canvas
+
+Before HTML5, playing a video in a browser usually needed a plugin. Now the browser plays media itself:
+
+  Your browser cannot play this video.
+
+The browser picks the first source it can play. <audio> works the same way for sound.
+
+The <canvas> element gives JavaScript a drawing surface. MDN describes the Canvas API as a way to draw graphics with JavaScript, used for animation, game graphics, data visualisation and photo manipulation. For logos, icons and diagrams that must stay sharp at any size, inline <svg> is usually the better choice, because it is vector markup rather than pixels.
+
+## Forms got smarter
+
+HTML5 added input types that bring the right keyboard on a phone and basic validation without JavaScript:
+
+  Send
+
+On an Android or iPhone keyboard, type="tel" opens the number pad and type="email" adds the @ key. The required and pattern attributes stop obviously wrong input before it is sent. Browser checks are a convenience for the visitor, not security: always validate again on the server, because anyone can send a request that skips the form.
+
+## JavaScript APIs that came with HTML5
+
+Much of what people call HTML5 is really a set of browser APIs defined alongside it. The ones you meet most often:
+
+- Web Storage: localStorage and sessionStorage keep small amounts of data in the browser.
+
+- History API: history.pushState() changes the URL without a full page load, which single-page apps rely on.
+
+- Drag and drop for moving elements and dropping files into the page.
+
+- Web Workers run JavaScript in a background thread so heavy work does not freeze the page.
+
+- Geolocation, WebSockets and offline features are often grouped under the HTML5 label too, although some are now separate specifications.
+
+## Obsolete tags: what to stop using
+
+The WHATWG standard lists elements that are entirely obsolete and must not be used by authors. Browsers still display most of them so that old pages keep working, but validators flag them and they carry no meaning. Common ones and their replacements:
+
+Obsolete element | Use instead
+
+<font>, <center>, <big>, <basefont> | CSS
+
+<tt> | <code>, <kbd>, <samp> or <var>, depending on meaning
+
+<strike> | <del> for an edit, otherwise <s>
+
+<acronym> | <abbr>
+
+<frame>, <frameset>, <noframes> | <iframe> and CSS, or server-side includes
+
+<applet> | <embed> or <object>
+
+<marquee>, <blink> | CSS animation, used sparingly
+
+<dir> | <ul>
+
+If an old site still uses <font> and tables for layout, it will usually display, but it is harder to make mobile-friendly and accessible. Replacing them is a good first step before a redesign.
+
+## XML vs HTML
+
+XML, the Extensible Markup Language, is a W3C Recommendation whose current edition is XML 1.0 Fifth Edition from 2008. It looks similar to HTML because both use tags in angle brackets, and both come from the same ancestor, SGML. Their purposes are different. HTML describes a document for people to read in a browser. XML describes data, and you invent the tag names yourself.
+
+Point | HTML | XML
+
+Purpose | Structure and display of web pages | Storing and exchanging data
+
+Tags | Fixed set defined by the standard | Defined by you or by a schema
+
+Case | Element and attribute names are case-insensitive | Case-sensitive
+
+Closing tags | Some can be left out, such as </p> and </li> | Every element must be closed
+
+Errors | Browsers recover from broken markup in a defined way | A well-formedness error is a fatal error the parser must report
+
+Typical use | Web pages and email templates | Sitemaps, RSS feeds, SOAP APIs, configuration and office file formats
+
+The same data in both looks like this:
+
+Plan: Starter, region Mumbai
+
+  Starter
+  Mumbai
+
+You meet XML on almost every website even if you never write it: the sitemap.xml file you submit to search engines and RSS feeds are both XML. XHTML is the bridge between the two, HTML written in XML syntax, which is why old XHTML pages close every tag, including <br />.
+
+## Should you upgrade old HTML pages?
+
+Use this quick checklist on an older site:
+
+- Replace the old doctype with <!DOCTYPE html> and add <meta charset="utf-8">.
+
+- Add a viewport meta tag so the page works on phones.
+
+- Swap layout tables and <font> tags for CSS.
+
+- Wrap the main areas in <header>, <nav>, <main> and <footer>.
+
+- Replace Flash or plugin media with <video> or <audio>.
+
+- Run the page through a validator and fix the errors it reports.
+
+If the site is old enough to need all of this, it may be worth rebuilding it on WordPress or a modern framework instead. Our guide to building a website covers the options, and what is PHP explains the language most hosted sites run on.
+
+## Hosting HTML5 sites on Bigdomainhost
+
+Any HTML page, old or new, runs on Web & cPanel hosting: upload the files through cPanel's File Manager or FTP and they are served by LiteSpeed from servers in Mumbai, with a free Let's Encrypt SSL certificate. For apps built with a JavaScript framework that need their own server process, a KVM VPS gives you full root access. If you would rather have someone build the site, web development is quoted in writing after a free scoping call.
+
+## Sources
+- WHATWG: HTML Living Standard: The HTML syntax (the DOCTYPE) (https://html.spec.whatwg.org/multipage/syntax.html)
+- WHATWG: HTML Living Standard: Obsolete features (https://html.spec.whatwg.org/multipage/obsolete.html)
+- MDN Web Docs: HTML5 (glossary) (https://developer.mozilla.org/en-US/docs/Glossary/HTML5)
+- MDN Web Docs: Canvas API (https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API)
+- W3C: Memorandum of Understanding Between W3C and WHATWG (https://www.w3.org/2019/04/WHATWG-W3C-MOU.html)
+- W3C: Extensible Markup Language (XML) 1.0 (Fifth Edition) (https://www.w3.org/TR/xml/)
+
+## Frequently asked questions
+
+What is the difference between HTML and HTML5?
+HTML5 is the version of HTML that replaced HTML 4.01. It added semantic elements, native audio and video, canvas, new form input types and JavaScript APIs, and it made presentational tags such as font and center obsolete. Today both names point to the same HTML Living Standard.
+
+Is HTML5 still used, or is there an HTML6?
+Every modern page that starts with <!DOCTYPE html> uses current HTML, which grew out of HTML5. There is no HTML6 planned. The WHATWG maintains HTML as a living standard that is updated continuously instead of in numbered versions.
+
+What is the HTML5 doctype?
+It is <!DOCTYPE html>, placed on the first line of the page. It is not case-sensitive. Without it, browsers may fall back to quirks mode and render the page differently.
+
+What is the difference between XML and HTML?
+HTML describes web pages with a fixed set of tags and browsers recover from mistakes. XML describes data with tags you define, is case-sensitive, and every element must be closed; a well-formedness error is fatal. Sitemaps and RSS feeds are common XML files.
+
+Which HTML tags are obsolete in HTML5?
+The WHATWG standard lists font, center, big, tt, strike, acronym, applet, frame, frameset, marquee, blink and several others as obsolete. Browsers still display most of them, but you should use CSS or the modern replacement elements instead.
+
+Do old HTML 4 websites still work?
+Yes, browsers still display them, because the standard keeps backward compatibility. They may look poor on phones and be hard to use with screen readers, so updating the doctype, adding a viewport tag and replacing layout tables is worth doing.
+
+---
+
+# Proxy Server Kya Hai? Forward, Reverse aur VPN Fark Hindi Mein
+
+Source: https://bigdomainhost.com/guide-proxy-server-kya-hai.html
+
+प्रॉक्सी सर्वर क्या है? Forward, reverse proxy और VPN से फ़र्क़ आसान हिंदी में
+
+दफ़्तर का internet, public Wi-Fi का login पेज और बड़ी websites के आगे लगा Nginx, तीनों के पीछे proxy server होता है। यह गाइड बताती है कि proxy क्या है, इसके प्रकार कौन-से हैं और यह VPN से कैसे अलग है।
+
+Short answer: Proxy server kya hai: proxy server एक बीच वाला server है, जो आपकी request आपकी जगह website तक भेजता है और जवाब वापस लाता है, इसलिए website को आपका नहीं, proxy का IP दिखता है। Forward proxy users की तरफ़ से काम करता है, जैसे दफ़्तर का proxy, और reverse proxy website की तरफ़ से, जैसे app के आगे लगा Nginx या CDN। VPN पूरे device का traffic encrypted tunnel से भेजता है, proxy आम तौर पर एक browser या app का।
+
+## Proxy server kya hai: सीधा जवाब
+
+Proxy server kya hai, इसका सीधा जवाब है: proxy server एक बीच वाला computer या program है, जो आपकी request को आपकी जगह आगे भेजता है और जवाब वापस आप तक लाता है। Website को आपका सीधा connection नहीं, proxy का connection दिखता है। Proxy दो तरह के होते हैं: forward proxy, जो users की तरफ़ से काम करता है, और reverse proxy, जो website या server की तरफ़ से काम करता है।
+
+यह गाइड छात्रों, नए developer और उन वेबसाइट मालिकों के लिए है, जो समझना चाहते हैं कि proxy server kya hota hai, VPN से कैसे अलग है और hosting में Nginx जैसा reverse proxy क्या करता है।
+
+## रोज़मर्रा के उदाहरण से समझें
+
+मान लीजिए किसी दफ़्तर में हर कर्मचारी बाहर का सामान खुद नहीं मँगाता। सब अपनी पर्ची एक clerk को देते हैं, clerk दुकान से सामान लाता है और सबको बाँट देता है। दुकानदार को सिर्फ़ clerk दिखता है, अलग-अलग कर्मचारी नहीं। Forward proxy यही clerk है।
+
+अब उल्टा सोचिए। एक बड़े होटल में मेहमान सीधे रसोई में नहीं जाते। वे reception पर बात करते हैं, reception तय करता है कि ऑर्डर किस रसोइये के पास जाए, और खाना वापस मेहमान तक पहुँचाता है। मेहमान को पता भी नहीं चलता कि पीछे कितने रसोइये हैं। Reverse proxy यही reception है।
+
+## एक नज़र में: ज़रूरी बातें
+
+- Proxy client और server के बीच बैठकर request आगे भेजता है।
+
+- Forward proxy client चुनता है, जैसे दफ़्तर या स्कूल का proxy।
+
+- Reverse proxy website वाला लगाता है, जैसे app के आगे Nginx या CDN।
+
+- Transparent proxy बिना browser setting के network में ही traffic पकड़ लेता है।
+
+- Anonymous proxy आपका IP address website से छिपाने के लिए होता है।
+
+- Proxy आम तौर पर एक browser या app का traffic संभालता है, जबकि VPN पूरे device का traffic encrypted tunnel से भेजता है।
+
+- Free और अनजान proxy पर login या payment कभी न करें।
+
+## Proxy server काम कैसे करता है
+
+जब proxy नहीं होता, तो browser DNS से website का IP पता करता है और सीधे उस server से जुड़ता है। Proxy सेट होने पर browser website से नहीं, proxy से जुड़ता है और उसे बताता है कि उसे कौन-सा पेज चाहिए। Proxy अपनी तरफ़ से website से जुड़ता है, जवाब लेता है और browser को लौटा देता है।
+
+- आप browser में https://example.com खोलते हैं।
+
+- Browser request proxy को भेजता है, जैसे proxy.example.in:8080 को।
+
+- Proxy तय करता है कि request जाने दे या रोके। दफ़्तर के proxy यहीं कुछ websites block करते हैं।
+
+- Proxy website से जुड़ता है। Website को proxy का IP address दिखता है।
+
+- जवाब proxy से होकर browser तक आता है। Proxy चाहे तो उसकी copy cache में रख सकता है।
+
+HTTPS websites के लिए browser proxy को CONNECT request भेजता है। इससे proxy बस एक tunnel खोल देता है और आगे का encrypted data बिना पढ़े आगे-पीछे करता है। MDN के अनुसार हर proxy CONNECT को support नहीं करता, और कई proxy इसे सिर्फ़ port 443 तक सीमित रखते हैं।
+
+## Forward proxy और reverse proxy में फ़र्क़
+
+HTTP का मानक RFC 9110 proxy को ऐसा message-forwarding agent बताता है, जिसे client खुद चुनता है, आम तौर पर local configuration से। वही RFC gateway को "reverse proxy" भी कहता है: ऐसा बीच वाला server, जो बाहर की दुनिया के लिए असली server की तरह जवाब देता है, पर request अंदर के एक या ज़्यादा servers को भेजता है।
+
+बात | Forward proxy | Reverse proxy
+
+किसकी तरफ़ से | Users यानी clients की तरफ़ से | Website यानी servers की तरफ़ से
+
+कौन लगाता है | दफ़्तर, स्कूल, ISP या खुद user | Website या app चलाने वाला
+
+क्या छिपाता है | Client की पहचान और IP | पीछे के servers की पहचान
+
+आम काम | Filtering, caching, बाहर जाने का एक रास्ता | Load balancing, cache, compression, HTTPS संभालना
+
+उदाहरण | Corporate proxy, Squid, browser में सेट proxy | Nginx, Apache mod_proxy, CDN
+
+MDN इसे एक वाक्य में कहता है: forward proxy clients की पहचान छिपा सकते हैं, जबकि reverse proxy servers की पहचान छिपा सकते हैं।
+
+## Proxy के प्रकार: transparent, anonymous और दूसरे
+
+### Transparent proxy
+
+RFC 9110 interception proxy को ही आम बोलचाल में "transparent proxy" कहता है। इसे client नहीं चुनता। Network खुद port 80 जैसे traffic को पकड़कर proxy की तरफ़ मोड़ देता है। Hotel, airport या कैफ़े के public Wi-Fi पर पहले login पेज आना, या दफ़्तर के network में कुछ sites का न खुलना, अक्सर ऐसे ही proxy का काम होता है। आपको browser में कुछ सेट नहीं करना पड़ता, इसलिए इसे transparent कहते हैं।
+
+कुछ लोग transparent proxy का मतलब यह भी बताते हैं कि वह website को आपका असली IP बता देता है। ऐसा proxy आम तौर पर X-Forwarded-For या Forwarded header में client का IP जोड़ देता है।
+
+### Anonymous proxy
+
+MDN के अनुसार forward proxy anonymous भी हो सकते हैं, यानी website से आपका IP address छिपा सकते हैं। Website को proxy का IP दिखता है, आपका नहीं। कुछ services "high anonymity" या "elite" proxy का नाम भी इस्तेमाल करती हैं, जो यह भी नहीं बताते कि बीच में proxy है। ध्यान रखें कि IP छिपाना पूरी गुमनामी नहीं है। Login, cookies और browser की दूसरी जानकारी से आपकी पहचान फिर भी हो सकती है।
+
+### Caching proxy
+
+दफ़्तर या कॉलेज के network में एक ही फ़ाइल को सौ लोग खोलें, तो caching proxy उसे एक बार download करके copy रख लेता है और बाक़ी को वहीं से दे देता है। इससे bandwidth बचती है। आजकल ज़्यादातर websites HTTPS पर हैं, इसलिए forward proxy की caching पहले जितनी असरदार नहीं रही।
+
+## Proxy और VPN में क्या फ़र्क़ है
+
+लोग अक्सर proxy और VPN को एक ही चीज़ मान लेते हैं। दोनों आपके traffic को किसी दूसरे server से होकर भेजते हैं, पर काम करने का तरीक़ा अलग है। Microsoft का Windows support पेज भी कहता है कि VPN, proxy के मुक़ाबले ज़्यादा सुरक्षित connection देता है।
+
+बात | Proxy server | VPN
+
+दायरा | आम तौर पर एक browser या app | पूरे device का traffic
+
+Encryption | Proxy खुद encrypt नहीं करता; HTTPS sites पर TLS वाला encryption बना रहता है | Device से VPN server तक पूरा tunnel encrypted
+
+सेटिंग | Browser या OS की proxy setting | VPN app या OS की VPN setting
+
+आम इस्तेमाल | दफ़्तर का filtering, caching, किसी app का रास्ता बदलना | Public Wi-Fi पर सुरक्षा, दफ़्तर के network से दूर से जुड़ना
+
+सीधी बात: अगर आपको public Wi-Fi पर अपना traffic सुरक्षित रखना है, तो किसी भरोसेमंद VPN का इस्तेमाल करें। Proxy का असली काम network को संभालना और traffic का रास्ता तय करना है, सुरक्षा देना नहीं।
+
+## Hosting में reverse proxy: Nginx और CDN
+
+वेबसाइट चलाने वालों के लिए proxy का सबसे काम का रूप reverse proxy है। मान लीजिए आपका Node.js या Python app server पर port 3000 पर चल रहा है। आप इसे सीधे internet पर नहीं खोलते। आगे Nginx लगाते हैं, जो port 80 और 443 पर request लेता है, HTTPS certificate संभालता है, static फ़ाइलें खुद देता है और बाक़ी request अंदर app को भेज देता है। Web server के बारे में बुनियादी बातें web server kya hai गाइड में हैं।
+
+server {
+    listen 80;
+    server_name example.com;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+
+proxy_pass बताता है कि request किस अंदर वाले address पर जाए। बाक़ी लाइनें app को असली visitor का host, IP और protocol बताती हैं, क्योंकि app को सीधे सिर्फ़ Nginx का connection दिखता है। Setting बदलने के बाद sudo nginx -t से जाँचें और फिर sudo systemctl reload nginx चलाएँ।
+
+Reverse proxy के पीछे वाला app बंद हो जाए या जवाब न दे, तो visitor को अक्सर 502 Bad Gateway error दिखता है। यह error इसी बात का संकेत है कि proxy तक request पहुँची, पर पीछे का server जवाब नहीं दे पाया।
+
+CDN भी reverse proxy की तरह काम करता है। आपका domain CDN की तरफ़ point होता है, visitor CDN के पास वाले server से जुड़ता है, और CDN cached फ़ाइलें खुद देता है या request आपके असली server (origin) तक भेजता है। विस्तार से CDN क्या है वाली गाइड पढ़ें।
+
+## Browser और computer में proxy कैसे सेट करें
+
+ज़्यादातर लोगों को proxy खुद सेट करने की ज़रूरत नहीं होती। दफ़्तर या कॉलेज आपको proxy का address और port दे, तभी इसे सेट करें।
+
+### Windows 10 और 11
+
+- Settings खोलें और Network & internet > Proxy पर जाएँ।
+
+- Network अपने-आप proxy बताता हो, तो Automatically detect settings चालू रखें।
+
+- Setup script का address मिला हो, तो Use setup script के आगे Set up चुनें और address डालें।
+
+- हाथ से सेट करना हो, तो Manual proxy setup में Use a proxy server के आगे Set up चुनें, proxy का IP या नाम और port डालें, फिर Save करें।
+
+Chrome और Edge आम तौर पर Windows की यही system proxy setting इस्तेमाल करते हैं। Firefox की अपनी Network Settings होती है, जहाँ "Use system proxy settings" या manual proxy चुना जा सकता है।
+
+### Linux terminal
+
+Linux पर curl जैसे कई command-line tools environment variables से proxy पढ़ते हैं:
+
+export http_proxy="http://proxy.example.in:8080"
+export https_proxy="http://proxy.example.in:8080"
+curl -I https://example.com
+
+सिर्फ़ एक command के लिए proxy चाहिए, तो curl -x http://proxy.example.in:8080 https://example.com भी चलता है। बड़े दफ़्तरों में PAC फ़ाइल भी मिलती है, जो एक JavaScript function है और तय करता है कि कौन-सी request proxy से जाए और कौन-सी सीधे।
+
+## Proxy इस्तेमाल करने से पहले ये जोखिम समझें
+
+- Free proxy: proxy चलाने वाला आपका सारा बिना-encrypted traffic देख सकता है। अनजान free proxy पर बैंकिंग, UPI या किसी account में login न करें।
+
+- Open proxy: अपने server पर proxy चलाएँ, तो उसे password या IP allowlist से बंद रखें। खुला proxy spam और हमलों के लिए दुरुपयोग होता है, और शिकायतें आपके IP पर आती हैं।
+
+- असली IP: Reverse proxy के पीछे app के logs में सिर्फ़ proxy का IP दिखे, तो X-Forwarded-For header पढ़ने की setting करें, पर इस header पर तभी भरोसा करें जब request आपके अपने proxy से आई हो।
+
+- नियम: दफ़्तर या कॉलेज के network में proxy से पाबंदी तोड़ना वहाँ के नियमों के ख़िलाफ़ हो सकता है।
+
+## Bigdomainhost पर proxy और reverse proxy
+
+Bigdomainhost की Web & cPanel hosting LiteSpeed web server पर चलती है, जिसे हम संभालते हैं, इसलिए PHP और WordPress sites के लिए आपको कोई reverse proxy सेट नहीं करना पड़ता।
+
+Node.js, Python या किसी और app के आगे Nginx या Caddy को reverse proxy की तरह लगाना है, तो KVM VPS पर पूरा root access मिलता है और server मुंबई (BOM-1) या दिल्ली NCR (DEL-1) में चुन सकते हैं। Server की setting और सुरक्षा आपकी ज़िम्मेदारी रहती है। सवाल हो तो +91 75994 50220 पर IST कामकाजी घंटों में फ़ोन करें या उसी नंबर पर कभी भी WhatsApp करें।
+
+## Sources
+- MDN Web Docs: Proxy servers and tunneling (https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Proxy_servers_and_tunneling)
+- RFC Editor: RFC 9110: HTTP Semantics (section 3.7, Intermediaries) (https://www.rfc-editor.org/rfc/rfc9110.html)
+- nginx.org: Module ngx_http_proxy_module (https://nginx.org/en/docs/http/ngx_http_proxy_module.html)
+- NGINX Documentation: NGINX Reverse Proxy (https://docs.nginx.com/nginx/admin-guide/web-server/reverse-proxy/)
+- MDN Web Docs: X-Forwarded-For header (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For)
+- Microsoft Support: Use a proxy server in Windows (https://support.microsoft.com/en-us/windows/use-a-proxy-server-in-windows-03096c53-0554-4ffe-b6ab-8b1deee8dae1)
+
+## Frequently asked questions
+
+Proxy server kya hai?
+Proxy server एक बीच वाला server है, जो आपकी request आपकी जगह website तक भेजता है और जवाब वापस लाता है। Website को आपका नहीं, proxy का IP address दिखता है। दफ़्तर और कॉलेज इसका इस्तेमाल filtering और caching के लिए करते हैं।
+
+Reverse proxy kya hai?
+Reverse proxy website की तरफ़ से काम करता है। वह visitors की request लेता है और उसे पीछे के एक या ज़्यादा servers तक भेजता है, जैसे Node.js app के आगे लगा Nginx। इससे load balancing, caching और HTTPS एक जगह संभाले जा सकते हैं।
+
+Proxy aur VPN mein kya fark hai?
+Proxy आम तौर पर एक browser या app का traffic आगे भेजता है और खुद encryption नहीं जोड़ता। VPN पूरे device का traffic एक encrypted tunnel से भेजता है। Public Wi-Fi पर सुरक्षा के लिए भरोसेमंद VPN बेहतर विकल्प है।
+
+Transparent proxy क्या होता है?
+Transparent proxy को user खुद नहीं चुनता। Network ही traffic को पकड़कर proxy से होकर भेज देता है, इसलिए browser में कोई setting नहीं करनी पड़ती। Public Wi-Fi का login पेज और दफ़्तर का filtering इसके आम उदाहरण हैं।
+
+Computer में proxy kaise set kare?
+Windows 10 और 11 में Settings खोलकर Network & internet और फिर Proxy पर जाएँ। वहाँ automatic detection, setup script या manual proxy में से चुनें और proxy का address और port डालें। यह जानकारी आम तौर पर दफ़्तर या कॉलेज का IT विभाग देता है।
+
+क्या free proxy इस्तेमाल करना सुरक्षित है?
+हमेशा नहीं। Proxy चलाने वाला आपका बिना-encrypted traffic देख और बदल सकता है। अनजान free proxy पर बैंकिंग, UPI या किसी account में login न करें।
+
+---
+
 # What Is cPanel? Meaning, Features & cPanel vs WHM
 
 Source: https://bigdomainhost.com/guide-what-is-cpanel.html

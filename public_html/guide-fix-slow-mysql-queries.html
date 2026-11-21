@@ -81,7 +81,7 @@ function gtag(){dataLayer.push(arguments);}
      The two faces above the fold are preloaded; the rest load on demand. -->
 <link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/app.min.css?v=32865857">
+<link rel="stylesheet" href="assets/css/app.min.css?v=e75a1c00">
 
 <script type="application/ld+json">
 {
@@ -443,6 +443,7 @@ function gtag(){dataLayer.push(arguments);}
     <h1>Find and fix slow MySQL queries, step by step</h1>
     <p class="sec-lede">Slow pages are often slow queries. This guide shows how to find the queries that cost the most time, read their plans and fix them with indexes, rewrites and the right server settings.</p>
     <p class="short-answer"><strong>Short answer:</strong> To fix slow MySQL queries, enable the slow query log with long_query_time set to one second, summarise it with mysqldumpslow, and run EXPLAIN or EXPLAIN ANALYZE on the worst queries. Add composite or covering indexes, avoid functions on indexed columns and leading-wildcard LIKE, run ANALYZE TABLE, then check the InnoDB buffer pool size.</p>
+    <aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> Many slow databases are short of memory, not indexes. A Bigdomainhost <a href="vps-hosting.html">KVM VPS</a> gives you RAM that is never oversold, local NVMe in RAID and root access to set <code>innodb_buffer_pool_size</code> and the slow query log yourself.</p><p class="cta-row" style="margin:12px 0 0"><a href="vps-hosting.html" class="btn btn--accent">See VPS plans</a></p></aside>
     <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-16">16 November 2026</time> <span>·</span> 8 min read <span>·</span> Bigdomainhost</p>
   </div>
 
@@ -519,7 +520,7 @@ ORDER BY created_at DESC LIMIT 20;</code></pre>
 <pre><code>ANALYZE TABLE orders;</code></pre>
 
 <h2>Step 7: size the InnoDB buffer pool and check disk I/O</h2>
-<p>InnoDB keeps table and index pages in the buffer pool, which defaults to only 128 MB. When the working data does not fit, every query waits on disk. Check the size and how often reads miss memory:</p>
+<p>InnoDB keeps table and index pages in the buffer pool, which defaults to only 128 MB. When the working data does not fit, every query waits on disk. If the server is too small to give the buffer pool more room, a Bigdomainhost <a href="vps-hosting.html">KVM VPS</a> can be resized up in place with one reboot, with RAM reserved for you alone. Check the size and how often reads miss memory:</p>
 <pre><code>SELECT @@innodb_buffer_pool_size / 1024 / 1024 AS pool_mb;
 SHOW GLOBAL STATUS LIKE 'Innodb_buffer_pool_read%';</code></pre>
 <p><code>Innodb_buffer_pool_reads</code> counts reads that had to go to disk; <code>Innodb_buffer_pool_read_requests</code> counts all reads. If disk reads are more than a small fraction of requests, the pool is too small. On a server that runs only the database, 50&ndash;70% of RAM is a safe starting point; the manual allows up to 80%, and InnoDB uses about 10% more than the figure you set. If the same VPS also runs the web server and PHP, set it lower so the server never swaps. <a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a> covers the sizing. The pool can be resized online:</p>

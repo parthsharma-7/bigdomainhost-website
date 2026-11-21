@@ -81,7 +81,7 @@ function gtag(){dataLayer.push(arguments);}
      The two faces above the fold are preloaded; the rest load on demand. -->
 <link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/app.min.css?v=32865857">
+<link rel="stylesheet" href="assets/css/app.min.css?v=e75a1c00">
 
 <script type="application/ld+json">
 {
@@ -442,6 +442,7 @@ function gtag(){dataLayer.push(arguments);}
     <h1>How to fix ERR_EMPTY_RESPONSE as a visitor or site owner</h1>
     <p class="sec-lede">ERR_EMPTY_RESPONSE is Chrome telling you that a server took your request and then hung up without a word. This guide explains what that silence means, how to find out whether the fault is on your device or the server, and how to fix each cause.</p>
     <p class="short-answer"><strong>Short answer:</strong> ERR_EMPTY_RESPONSE means the browser connected to the server and sent its request, but the connection closed without any data coming back. Visitors should reload, try mobile data, open an incognito window, clear the site's cookies and turn off VPNs, proxies and antivirus web shields. Site owners should check their logs for crashed web server or PHP processes, out-of-memory kills and rules that close connections without replying.</p>
+    <aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> If you run a PHP or WordPress site and would rather not chase crashed workers yourself, <a href="cpanel-hosting.html">Web &amp; cPanel hosting</a> runs it on LiteSpeed servers in Mumbai that we manage, with JetBackup daily restore points kept for 30 days. If the error only appears on your device, start with the visitor steps below.</p><p class="cta-row" style="margin:12px 0 0"><a href="cpanel-hosting.html" class="btn btn--accent">See Web &amp; cPanel hosting</a></p></aside>
     <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-18">18 November 2026</time> <span>·</span> 8 min read <span>·</span> Bigdomainhost</p>
   </div>
 
@@ -517,7 +518,7 @@ sudo journalctl -u 'php*-fpm' --since "1 hour ago" | grep -i signal
 
 # Kernel out-of-memory killer
 sudo dmesg -T | grep -i -E "out of memory|killed process"</code></pre>
-<p>A PHP-FPM line such as <code>child 1234 exited on signal 11 (SIGSEGV)</code> points to a crash, often in an extension, the opcode cache or a recently updated plugin. Behind nginx, a dead PHP-FPM worker normally shows as a <a href="guide-502-bad-gateway.html">502 Bad Gateway</a>; with Apache running PHP inside its own processes, the same crash takes the connection down and the browser gets an empty response. Out-of-memory kills mean the server needs more RAM, fewer workers, or a fix for whichever script is using the memory. If the site shows ordinary PHP errors rather than empty replies, start with the <a href="guide-500-internal-server-error.html">500 Internal Server Error guide</a> instead.</p>
+<p>A PHP-FPM line such as <code>child 1234 exited on signal 11 (SIGSEGV)</code> points to a crash, often in an extension, the opcode cache or a recently updated plugin. Behind nginx, a dead PHP-FPM worker normally shows as a <a href="guide-502-bad-gateway.html">502 Bad Gateway</a>; with Apache running PHP inside its own processes, the same crash takes the connection down and the browser gets an empty response. Out-of-memory kills mean the server needs more RAM, fewer workers, or a fix for whichever script is using the memory. On a Bigdomainhost <a href="vps-hosting.html">KVM VPS</a>, RAM is reserved for your server and never oversold, and a larger plan is an in-place resize with one reboot. If the site shows ordinary PHP errors rather than empty replies, start with the <a href="guide-500-internal-server-error.html">500 Internal Server Error guide</a> instead.</p>
 <h3>Check for a deliberate close</h3>
 <p>Some configurations close connections on purpose. In nginx, <code>return 444;</code> closes the connection without sending a response header, and it is common in rules that block bad bots, unknown host names or whole regions. Search for it:</p>
 <pre><code>sudo grep -rn "444" /etc/nginx/</code></pre>
