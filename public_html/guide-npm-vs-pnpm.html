@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>npm vs pnpm: differences, commands and how to switch</title>
+<meta name="description" content="npm vs pnpm compared: how each stores packages, disk use, strictness, lockfiles, workspaces, a command table, installing pnpm and migrating with pnpm import.">
+<meta name="keywords" content="npm vs pnpm, pnpm vs npm, pnpm vs yarn, what is pnpm, pnpm install, pnpm import, pnpm-lock.yaml, package-lock.json, phantom dependencies, pnpm store, pnpm dlx, pnpm frozen-lockfile, corepack pnpm, pnpm workspaces">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.com/guide-npm-vs-pnpm.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.com/guide-npm-vs-pnpm.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.com/guide-npm-vs-pnpm.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.com/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-21">
+<meta property="article:modified_time" content="2026-11-21">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="npm vs pnpm: differences, commands and how to switch">
+<meta property="og:description" content="npm vs pnpm compared: how each stores packages, disk use, strictness, lockfiles, workspaces, a command table, installing pnpm and migrating with pnpm import.">
+<meta property="og:url" content="https://bigdomainhost.com/guide-npm-vs-pnpm.html">
+<meta property="og:image" content="https://bigdomainhost.com/assets/img/og-guide-npm-vs-pnpm-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="npm vs pnpm: differences, commands and how to switch">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="npm vs pnpm: differences, commands and how to switch">
+<meta name="twitter:description" content="npm vs pnpm compared: how each stores packages, disk use, strictness, lockfiles, workspaces, a command table, installing pnpm and migrating with pnpm import.">
+<meta name="twitter:image" content="https://bigdomainhost.com/assets/img/og-guide-npm-vs-pnpm-v3.png">
+<meta name="twitter:image:alt" content="npm vs pnpm: differences, commands and how to switch">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the saved theme and currency before first paint, so neither flashes. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    if (localStorage.getItem('currency') === 'usd') document.documentElement.setAttribute('data-currency', 'usd');
+  } catch (e) {}
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=751358b5">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.com/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.com/",
+      "logo": "https://bigdomainhost.com/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026-09-28",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.com/#website",
+      "url": "https://bigdomainhost.com/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.com",
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.com/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "npm vs pnpm",
+          "item": "https://bigdomainhost.com/guide-npm-vs-pnpm.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is pnpm?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "pnpm is a package manager for JavaScript projects and an alternative to npm. The name stands for performant npm. It uses the same registry and package.json, but keeps every package version once in a shared store and links it into each project instead of copying it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is pnpm better than npm?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It depends on your situation. pnpm uses less disk space when you have many projects, is usually faster on repeat installs and stops code from importing undeclared packages. npm needs no extra installation and is what most tutorials and platforms assume. For a single small project the difference is minor."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I use pnpm and npm in the same project?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "You should pick one per project. Each tool has its own lockfile, package-lock.json for npm and pnpm-lock.yaml for pnpm, and neither reads the other's file during a normal install. Keeping both leads to team members installing different versions."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I switch from npm to pnpm?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Install pnpm, then run pnpm import in the project to generate pnpm-lock.yaml from your existing package-lock.json. Delete node_modules, run pnpm install, and test the build. Finally remove package-lock.json and update your scripts and CI to call pnpm."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the pnpm equivalent of npx and npm ci?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "For npx, use pnpm dlx to run a package without installing it, or pnpm exec to run a binary that is already in the project. For npm ci, use pnpm install --frozen-lockfile. Current pnpm documentation also lists the shorter pnx and pnpm ci commands."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "pnpm vs Yarn: what is the difference?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yarn Classic installs a flat node_modules much like npm. Modern Yarn defaults to Plug'n'Play, which removes node_modules and uses a loader file instead. pnpm keeps a node_modules folder but builds it from links into a shared store, which keeps it compatible with most Node.js tooling."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "pnpm vs npm: what really differs, and which one to use",
+      "description": "npm vs pnpm compared: how each stores packages, disk use, strictness, lockfiles, workspaces, a command table, installing pnpm and migrating with pnpm import.",
+      "url": "https://bigdomainhost.com/guide-npm-vs-pnpm.html",
+      "datePublished": "2026-11-21",
+      "dateModified": "2026-11-21",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.com/guide-npm-vs-pnpm.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "Motivation",
+          "url": "https://pnpm.io/motivation",
+          "publisher": {
+            "@type": "Organization",
+            "name": "pnpm"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Symlinked node_modules structure",
+          "url": "https://pnpm.io/symlinked-node-modules-structure",
+          "publisher": {
+            "@type": "Organization",
+            "name": "pnpm"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Installation",
+          "url": "https://pnpm.io/installation",
+          "publisher": {
+            "@type": "Organization",
+            "name": "pnpm"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "pnpm import",
+          "url": "https://pnpm.io/cli/import",
+          "publisher": {
+            "@type": "Organization",
+            "name": "pnpm"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "npm install (CLI v11), install-strategy",
+          "url": "https://docs.npmjs.com/cli/v11/commands/npm-install/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "npm Docs"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Corepack README",
+          "url": "https://github.com/nodejs/corepack",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Node.js"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.com/assets/img/og-guide-npm-vs-pnpm-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd>/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch between rupees and dollars">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">npm vs pnpm</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>pnpm vs npm: what really differs, and which one to use</h1>
+    <p class="sec-lede">npm ships with Node.js. pnpm promises less disk use and stricter installs. This guide explains the real differences without benchmark hype, maps the commands side by side, and shows how to move a project across.</p>
+    <p class="short-answer"><strong>Short answer:</strong> npm vs pnpm comes down to storage and strictness. npm copies every dependency into each project's flat node_modules. pnpm stores each package version once in a content-addressable store and links it into projects, so it uses less disk, is usually faster on repeat installs, and blocks imports of packages you did not declare. Commands are similar: pnpm add instead of npm install for adding a package, and pnpm dlx instead of npx.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-21">21 November 2026</time> <span>·</span> 9 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>npm vs pnpm in short</h2>
+<p>npm is the package manager that comes with Node.js, and it copies every dependency into each project's <code>node_modules</code> folder. pnpm is a separate package manager that keeps one copy of every package version in a shared store on your disk and links it into each project, which saves space and usually makes installs faster. pnpm is also stricter by default: your code can only import packages that are listed in <code>package.json</code>.</p>
+<p>Both use the same registry, the same <code>package.json</code> and the same packages. The differences are in how files are laid out on disk, how strict the layout is, and the command names.</p>
+
+<h2>What is npm?</h2>
+<p>npm is the default package manager for Node.js and is installed along with it. You already have it if <code>node -v</code> works. It installs packages into <code>node_modules</code>, records exact versions in <code>package-lock.json</code>, and runs scripts from <code>package.json</code>. Nearly every tutorial, CI template and hosting document assumes npm, which is its biggest practical advantage.</p>
+
+<h2>What is pnpm?</h2>
+<p>pnpm stands for "performant npm". It is a drop-in alternative that reads the same <code>package.json</code> and talks to the same registry, but stores and links packages differently. Its installation page describes pnpm 12, the current release line in November 2026, as a native executable that does not need Node.js once it is installed.</p>
+
+<h2>How they store packages: flat copies vs a shared store</h2>
+<h3>npm: a hoisted, flat node_modules</h3>
+<p>npm's default install strategy is called <code>hoisted</code>. Packages that are not duplicated are placed at the top level of <code>node_modules</code>, and duplicates are nested where needed. Every project gets its own full copy. Ten projects that use the same version of a library hold ten copies of it on disk.</p>
+<h3>pnpm: a content-addressable store with links</h3>
+<p>pnpm saves every file of every package once, in a content-addressable store. When you install, the files are hard-linked (or cloned, on filesystems that support copy-on-write) from the store into the project. A hard link is a second name for the same data on disk, so it takes no extra space. If a new version of a package changes one file out of a hundred, only that one file is added to the store.</p>
+<p>Inside the project, the real package folders live under <code>node_modules/.pnpm</code>. Only your direct dependencies appear at the top of <code>node_modules</code>, as symbolic links into that folder:</p>
+<pre><code>node_modules
+├── express -&gt; ./.pnpm/express@5.1.0/node_modules/express
+└── .pnpm
+    ├── express@5.1.0
+    │   └── node_modules
+    │       ├── express/      (files linked from the store)
+    │       └── qs -&gt; ../../qs@6.14.0/node_modules/qs
+    └── qs@6.14.0
+        └── node_modules
+            └── qs/           (files linked from the store)</code></pre>
+<p>The version numbers above are only an illustration. One limit to know: the store should sit on the same drive and filesystem as your projects. Across drives, pnpm has to copy files instead of linking them, and the space saving is lost.</p>
+
+<h2>Disk use and install speed</h2>
+<p>We are not going to quote benchmark numbers, because they depend on the project, the machine, the network and whether caches are warm. The mechanisms are what matter:</p>
+<ul>
+<li><strong>Disk.</strong> With npm, disk use grows with every project. With pnpm it grows with the number of <em>distinct</em> package versions on the machine. The more projects you keep, the bigger the gap.</li>
+<li><strong>Repeat installs.</strong> When a package is already in the store, pnpm links it instead of downloading and unpacking it again. npm also has a download cache, but it still writes a full copy into each project.</li>
+<li><strong>First install on an empty machine.</strong> Both have to download everything, so the difference is smaller. This is the usual situation on a fresh CI runner with no cache.</li>
+</ul>
+<p>If disk space is the reason you are reading this, our guide to <a href="guide-npm-cache-clean.html">clearing the npm cache</a> covers how to reclaim it with npm.</p>
+
+<h2>Strictness and phantom dependencies</h2>
+<p>A phantom dependency is a package your code imports even though it is not in your <code>package.json</code>. It works by accident, because some other package depends on it and npm's hoisting placed it at the top of <code>node_modules</code>. The day that other package drops or updates the dependency, your build breaks without any change on your side.</p>
+<p>pnpm's layout prevents this in your own code. Only declared dependencies are linked at the top level, so an undeclared import fails straight away. This is also the most common surprise when migrating: an import that "always worked" now throws "Cannot find module". The fix is to add the package properly with <code>pnpm add</code>.</p>
+<p>Two details keep this honest. pnpm is lenient towards third-party packages: by default it hoists all dependencies into a hidden <code>node_modules/.pnpm/node_modules</code> folder, so badly declared libraries still work, and you can switch that off by setting <code>hoist</code> to <code>false</code>. And npm can produce an isolated layout as well, with <code>--install-strategy=linked</code>, which its docs recommend to package authors for catching phantom dependencies. It is simply not the default.</p>
+
+<h2>Lockfiles: package-lock.json vs pnpm-lock.yaml</h2>
+<p>npm writes <code>package-lock.json</code>, which describes the exact dependency tree so that teammates, deployments and CI install the same thing. pnpm writes <code>pnpm-lock.yaml</code> for the same purpose. The two formats are not interchangeable, and each tool ignores the other's file.</p>
+<p>Commit exactly one lockfile. A repository that contains both will drift, because each developer updates only the file their tool understands.</p>
+
+<h2>Workspaces and monorepos</h2>
+<p>Both tools can manage several packages in one repository.</p>
+<ul>
+<li><strong>npm</strong> reads a <code>workspaces</code> array in the root <code>package.json</code> and links those folders during <code>npm install</code>. You target one with the <code>--workspace</code> flag.</li>
+<li><strong>pnpm</strong> reads a <code>pnpm-workspace.yaml</code> file with a <code>packages</code> list. It adds the <code>workspace:</code> protocol for pinning a dependency to a local package, <code>--filter</code> for selecting projects, and <code>pnpm -r</code> for running a command in every project.</li>
+</ul>
+<p>In a large monorepo, the shared store and the strict layout are the main reasons teams pick pnpm.</p>
+
+<h2>Command comparison</h2>
+<div class="prose-table"><table><thead><tr><th>Task</th><th>npm</th><th>pnpm</th></tr></thead><tbody>
+<tr><td>Install everything in <code>package.json</code></td><td><code>npm install</code></td><td><code>pnpm install</code></td></tr>
+<tr><td>Add a dependency</td><td><code>npm install express</code></td><td><code>pnpm add express</code></td></tr>
+<tr><td>Add a dev dependency</td><td><code>npm install -D vitest</code></td><td><code>pnpm add -D vitest</code></td></tr>
+<tr><td>Remove a dependency</td><td><code>npm uninstall express</code></td><td><code>pnpm remove express</code></td></tr>
+<tr><td>Run a script</td><td><code>npm run build</code></td><td><code>pnpm run build</code> or <code>pnpm build</code></td></tr>
+<tr><td>Run a binary from the project</td><td><code>npx jest</code></td><td><code>pnpm exec jest</code></td></tr>
+<tr><td>Run a package without installing it</td><td><code>npx create-vue my-app</code></td><td><code>pnpm dlx create-vue my-app</code> (also <code>pnx</code>)</td></tr>
+<tr><td>Clean install for CI</td><td><code>npm ci</code></td><td><code>pnpm install --frozen-lockfile</code> or <code>pnpm ci</code></td></tr>
+<tr><td>Install a global tool</td><td><code>npm install -g pm2</code></td><td><code>pnpm add -g pm2</code></td></tr>
+</tbody></table></div>
+<p>Notes on the table: pnpm does not install a package without saving it to <code>package.json</code>, which is why adding uses <code>pnpm add</code>. In a CI environment <code>pnpm install</code> already behaves as if <code>--frozen-lockfile</code> were set whenever a lockfile is present. The current pnpm documentation lists <code>pnx</code> as the main name for <code>pnpm dlx</code>, and a <code>pnpm ci</code> command. If your installed version does not have them, the longer forms in the table do the same job.</p>
+
+<h2>How to install pnpm</h2>
+<p>These are the methods on pnpm's installation page as of November 2026. With npm, which needs Node.js 18 or newer:</p>
+<pre><code>npm install -g pnpm@latest
+pnpm --version</code></pre>
+<p>The same page also offers a standalone install script for Linux, macOS and Windows that does not need Node.js at all. On Windows, pnpm's own docs currently recommend the npm method, because Windows Defender sometimes blocks the standalone executable. To update later, run <code>pnpm self-update</code>.</p>
+<p><strong>What about Corepack?</strong> Older tutorials tell you to run <code>corepack enable</code>. Corepack was distributed with Node.js from 14.19.0 up to, but not including, Node.js 25, so on newer Node.js versions it is no longer bundled. pnpm's installation page no longer lists it, and its CI guide advises against using it. Prefer the methods above.</p>
+
+<h2>How to migrate from npm to pnpm</h2>
+<ol>
+<li>Commit your work so you can go back.</li>
+<li>Install pnpm.</li>
+<li>If the repository uses workspaces, declare them in <code>pnpm-workspace.yaml</code> first.</li>
+<li>Run <code>pnpm import</code>. It generates <code>pnpm-lock.yaml</code> from <code>package-lock.json</code>, <code>npm-shrinkwrap.json</code> or <code>yarn.lock</code>, preferring the versions already locked.</li>
+<li>Delete <code>node_modules</code>, then run <code>pnpm install</code>.</li>
+<li>Run the build and the tests. Add any missing packages that surface as "Cannot find module" errors.</li>
+<li>Delete <code>package-lock.json</code>, and replace <code>npm</code> commands in your scripts, CI configuration, Dockerfile and README.</li>
+<li>Commit <code>pnpm-lock.yaml</code>.</li>
+</ol>
+<p>pnpm's docs note that the import is not a one-to-one conversion, so read the resulting diff and test before merging.</p>
+
+<h2>When to stay with npm</h2>
+<ul>
+<li>You have one or two small projects, and disk space and install time do not bother you.</li>
+<li>Your deployment platform, build template or company tooling only supports npm.</li>
+<li>A tool in your stack does not cope with symlinked <code>node_modules</code>. pnpm can imitate npm's layout with <code>nodeLinker</code> set to <code>hoisted</code>, but then you lose the strictness.</li>
+<li>You teach or onboard beginners, and matching every tutorial matters more than speed.</li>
+</ul>
+<p>Switching is cheap to try and easy to reverse, as long as you keep the old lockfile in Git history.</p>
+
+<h2>A short note on Yarn and Bun</h2>
+<p><strong>Yarn Classic (1.x)</strong> hoists packages into a flat <code>node_modules</code>, much like npm. <strong>Modern Yarn</strong> defaults to Plug'n'Play, which replaces <code>node_modules</code> with a single loader file, and can be switched to a <code>node_modules</code> or pnpm-style layout. So "pnpm vs Yarn" depends on which Yarn you mean. <strong>Bun</strong> is a separate runtime with its own package manager: <code>bun install</code> works in an existing Node.js project, writes a <code>bun.lock</code> file, and by default does not run the lifecycle scripts of installed dependencies.</p>
+
+<h2>Node.js projects on Bigdomainhost</h2>
+<p>Bigdomainhost's shared cPanel plans are built for PHP sites and WordPress, so Node.js applications belong on a <a href="vps-hosting.html">KVM VPS</a>, where full root access lets you install Node.js with npm, pnpm or both. Servers are in Mumbai and Delhi NCR, with an Ubuntu 24.04 image available, and the current price is on the <a href="pricing.html">pricing page</a>. For sizing, see <a href="guide-how-much-ram-does-a-vps-need.html">how much RAM a VPS needs</a>. Support is on WhatsApp at +91 75994 50220 at any time and by phone in IST business hours.</p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-21">21 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>pnpm: <a href="https://pnpm.io/motivation" rel="noopener">Motivation</a></li>
+          <li>pnpm: <a href="https://pnpm.io/symlinked-node-modules-structure" rel="noopener">Symlinked node_modules structure</a></li>
+          <li>pnpm: <a href="https://pnpm.io/installation" rel="noopener">Installation</a></li>
+          <li>pnpm: <a href="https://pnpm.io/cli/import" rel="noopener">pnpm import</a></li>
+          <li>npm Docs: <a href="https://docs.npmjs.com/cli/v11/commands/npm-install/" rel="noopener">npm install (CLI v11), install-strategy</a></li>
+          <li>Node.js: <a href="https://github.com/nodejs/corepack" rel="noopener">Corepack README</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-npm-cache-clean.html">npm cache clean: when and how to clear the cache</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM does a VPS need?</a></li>
+          <li><a href="guide-ubuntu-vps-initial-setup.html">Ubuntu VPS initial setup</a></li>
+          <li><a href="guide-python-hosting-india.html">Python hosting in India</a></li>
+          <li><a href="guide-what-is-vps.html">What is a VPS?</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>What is pnpm?</summary><p>pnpm is a package manager for JavaScript projects and an alternative to npm. The name stands for performant npm. It uses the same registry and package.json, but keeps every package version once in a shared store and links it into each project instead of copying it.</p></details>
+      <details><summary>Is pnpm better than npm?</summary><p>It depends on your situation. pnpm uses less disk space when you have many projects, is usually faster on repeat installs and stops code from importing undeclared packages. npm needs no extra installation and is what most tutorials and platforms assume. For a single small project the difference is minor.</p></details>
+      <details><summary>Can I use pnpm and npm in the same project?</summary><p>You should pick one per project. Each tool has its own lockfile, package-lock.json for npm and pnpm-lock.yaml for pnpm, and neither reads the other's file during a normal install. Keeping both leads to team members installing different versions.</p></details>
+      <details><summary>How do I switch from npm to pnpm?</summary><p>Install pnpm, then run pnpm import in the project to generate pnpm-lock.yaml from your existing package-lock.json. Delete node_modules, run pnpm install, and test the build. Finally remove package-lock.json and update your scripts and CI to call pnpm.</p></details>
+      <details><summary>What is the pnpm equivalent of npx and npm ci?</summary><p>For npx, use pnpm dlx to run a package without installing it, or pnpm exec to run a binary that is already in the project. For npm ci, use pnpm install --frozen-lockfile. Current pnpm documentation also lists the shorter pnx and pnpm ci commands.</p></details>
+      <details><summary>pnpm vs Yarn: what is the difference?</summary><p>Yarn Classic installs a flat node_modules much like npm. Modern Yarn defaults to Plug'n'Play, which removes node_modules and uses a loader file instead. pnpm keeps a node_modules folder but builds it from links into a shared store, which keeps it compatible with most Node.js tooling.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Fastest reply, 24×7</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20" /></svg>X</a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=524b94ba"></script>
+</body>
+</html>

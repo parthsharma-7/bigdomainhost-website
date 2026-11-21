@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Web Server Kya Hai? Prakar aur Kaam Karne Ka Tarika</title>
+<meta name="description" content="Web server kya hai? वेब सर्वर कैसे काम करता है, static और dynamic content, Apache, Nginx, LiteSpeed की तुलना और वेब होस्टिंग से फ़र्क़ हिंदी में।">
+<meta name="keywords" content="web server kya hai, web server kya hota hai, web server ke prakar, server kya hai, apache kya hai, nginx kya hai, वेब सर्वर क्या है, वेब सर्वर के प्रकार, सर्वर क्या है">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.com/guide-web-server-kya-hai.html">
+<link rel="alternate" hreflang="hi-in" href="https://bigdomainhost.com/guide-web-server-kya-hai.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.com/guide-web-server-kya-hai.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.com/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-21">
+<meta property="article:modified_time" content="2026-11-21">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="hi_IN">
+<meta property="og:title" content="Web Server Kya Hai? Prakar aur Kaam Karne Ka Tarika">
+<meta property="og:description" content="Web server kya hai? वेब सर्वर कैसे काम करता है, static और dynamic content, Apache, Nginx, LiteSpeed की तुलना और वेब होस्टिंग से फ़र्क़ हिंदी में।">
+<meta property="og:url" content="https://bigdomainhost.com/guide-web-server-kya-hai.html">
+<meta property="og:image" content="https://bigdomainhost.com/assets/img/og-guide-web-server-kya-hai-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Web Server Kya Hai? Prakar aur Kaam Karne Ka Tarika">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="Web Server Kya Hai? Prakar aur Kaam Karne Ka Tarika">
+<meta name="twitter:description" content="Web server kya hai? वेब सर्वर कैसे काम करता है, static और dynamic content, Apache, Nginx, LiteSpeed की तुलना और वेब होस्टिंग से फ़र्क़ हिंदी में।">
+<meta name="twitter:image" content="https://bigdomainhost.com/assets/img/og-guide-web-server-kya-hai-v3.png">
+<meta name="twitter:image:alt" content="Web Server Kya Hai? Prakar aur Kaam Karne Ka Tarika">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the saved theme and currency before first paint, so neither flashes. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    if (localStorage.getItem('currency') === 'usd') document.documentElement.setAttribute('data-currency', 'usd');
+  } catch (e) {}
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=751358b5">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.com/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.com/",
+      "logo": "https://bigdomainhost.com/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026-09-28",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.com/#website",
+      "url": "https://bigdomainhost.com/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.com",
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.com/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "वेब सर्वर क्या है",
+          "item": "https://bigdomainhost.com/guide-web-server-kya-hai.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Web server kya hai?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "वेब सर्वर वह software है, जो browser की HTTP और HTTPS request सुनता है और जवाब में वेब पेज, फ़ोटो या error code भेजता है। जिस कंप्यूटर पर यह software चलता है, उसे भी वेब सर्वर कहते हैं। Apache, Nginx और LiteSpeed इसके आम उदाहरण हैं।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Web server ke prakar kaun-kaun se hain?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "मुख्य वेब सर्वर software Apache, Nginx, LiteSpeed, Caddy और Microsoft IIS हैं। Apache और LiteSpeed .htaccess फ़ाइल समझते हैं, Nginx reverse proxy के लिए जाना जाता है और Caddy HTTPS certificate अपने-आप संभालता है। IIS Windows Server पर चलता है।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Server kya hai aur web server se kaise alag hai?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Server कोई भी program या कंप्यूटर है, जो request का जवाब देता है, जैसे mail server, database server या file server। वेब सर्वर इन्हीं में से एक प्रकार है, जो सिर्फ़ HTTP और HTTPS request संभालता है। एक ही मशीन पर कई तरह के server साथ चल सकते हैं।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Web server और web hosting में क्या फ़र्क़ है?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "वेब सर्वर एक program या मशीन है, जो वेब पेज भेजता है। वेब होस्टिंग एक सेवा है, जिसमें कंपनी अपने server पर जगह किराए पर देती है और वेब सर्वर, database, SSL और backup संभालती है। यानी वेब सर्वर होस्टिंग का एक हिस्सा है।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Apache और Nginx में क्या अंतर है?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Apache हर फ़ोल्डर में .htaccess फ़ाइल से सेटिंग बदलने देता है, जो shared hosting के लिए सुविधाजनक है। Nginx सारी सेटिंग एक जगह रखता है और application के सामने reverse proxy के रूप में बहुत इस्तेमाल होता है। कौन बेहतर है, यह आपके काम पर निर्भर करता है।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "कैसे पता करें कि कोई वेबसाइट किस web server पर चल रही है?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Terminal में curl -I https://example.com चलाएँ और जवाब में Server header देखें। उसमें Apache, nginx या LiteSpeed जैसा नाम दिख सकता है। कई साइटें यह header छिपाती हैं, और CDN के पीछे वाली साइट में CDN का नाम दिखता है।"
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "वेब सर्वर क्या है? Apache, Nginx और LiteSpeed की आसान तुलना",
+      "description": "Web server kya hai? वेब सर्वर कैसे काम करता है, static और dynamic content, Apache, Nginx, LiteSpeed की तुलना और वेब होस्टिंग से फ़र्क़ हिंदी में।",
+      "url": "https://bigdomainhost.com/guide-web-server-kya-hai.html",
+      "datePublished": "2026-11-21",
+      "dateModified": "2026-11-21",
+      "inLanguage": "hi-IN",
+      "author": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.com/guide-web-server-kya-hai.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "What is a web server?",
+          "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Web_mechanics/What_is_a_web_server",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MDN Web Docs"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Server header",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Server",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MDN Web Docs"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Apache HTTP Server Tutorial: .htaccess files",
+          "url": "https://httpd.apache.org/docs/2.4/howto/htaccess.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Apache HTTP Server Documentation"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "nginx",
+          "url": "https://nginx.org/en/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "nginx.org"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "LiteSpeed Web Server",
+          "url": "https://www.litespeedtech.com/products/litespeed-web-server",
+          "publisher": {
+            "@type": "Organization",
+            "name": "LiteSpeed Technologies"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Automatic HTTPS",
+          "url": "https://caddyserver.com/docs/automatic-https",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Caddy Documentation"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.com/assets/img/og-guide-web-server-kya-hai-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd>/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch between rupees and dollars">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">वेब सर्वर क्या है</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>वेब सर्वर क्या है? Apache, Nginx और LiteSpeed की आसान तुलना</h1>
+    <p class="sec-lede">हर वेबसाइट के पीछे एक program होता है, जो browser की request का जवाब देता है। यह गाइड बताती है कि वेब सर्वर क्या है, कैसे काम करता है और उसके मुख्य प्रकार कौन-से हैं।</p>
+    <p class="short-answer"><strong>Short answer:</strong> Web server kya hai: वेब सर्वर वह software है, जो browser से आई HTTP और HTTPS request सुनता है और जवाब में वेब पेज, फ़ोटो या दूसरी फ़ाइलें भेजता है। जिस कंप्यूटर पर यह software चलता है, उसे भी वेब सर्वर कहा जाता है। Apache, Nginx, LiteSpeed, Caddy और IIS इसके जाने-माने उदाहरण हैं।</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-21">21 November 2026</time> <span>·</span> 8 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>Web server kya hai: सीधा जवाब</h2>
+<p>Web server kya hai, इसका सीधा जवाब है: वेब सर्वर वह software है, जो browser से आई HTTP और HTTPS request सुनता है और जवाब में वेब पेज, फ़ोटो या दूसरी फ़ाइलें भेजता है। जिस कंप्यूटर पर यह software चलता है और जहाँ साइट की फ़ाइलें रखी होती हैं, उसे भी वेब सर्वर कहा जाता है। Apache, Nginx और LiteSpeed इसके सबसे जाने-माने उदाहरण हैं।</p>
+<p>यह गाइड छात्रों और नए वेबसाइट मालिकों के लिए है। अंग्रेज़ी में ज़्यादा तकनीकी ब्योरा चाहिए, तो <a href="guide-what-is-web-server.html">What is a web server?</a> गाइड पढ़ें।</p>
+
+<h2>Web server kya hota hai: hardware और software, दो मतलब</h2>
+<p>"वेब सर्वर" शब्द दो चीज़ों के लिए बोला जाता है, और MDN भी इसे इसी तरह समझाता है:</p>
+<ul>
+<li><strong>Hardware के रूप में:</strong> वह कंप्यूटर, जो data centre में दिन-रात चालू रहता है, इंटरनेट से जुड़ा होता है और जिस पर वेबसाइट की फ़ाइलें (HTML, CSS, JavaScript, फ़ोटो) रखी होती हैं।</li>
+<li><strong>Software के रूप में:</strong> वह program, जो URL और HTTP protocol को समझता है और तय करता है कि किस request पर कौन-सी फ़ाइल या जवाब भेजना है।</li>
+</ul>
+<p>मिठाई की दुकान से तुलना करें। दुकान की इमारत और अलमारियाँ hardware हैं, और काउंटर पर खड़ा वह कर्मचारी software है, जो ग्राहक की माँग सुनकर सही डिब्बा निकालकर देता है। इस गाइड में आगे "वेब सर्वर" का मतलब software है।</p>
+
+<h3>Server kya hai?</h3>
+<p>Server कोई भी ऐसा program या कंप्यूटर है, जो request का इंतज़ार करता है और उसका जवाब देता है। Request भेजने वाले को client कहते हैं, जैसे आपका browser या mobile ऐप। बातचीत हमेशा client शुरू करता है और server जवाब देता है। एक ही मशीन पर कई server साथ चल सकते हैं, जैसे वेब सर्वर, database server और SSH server, और हर एक अपने अलग port पर सुनता है।</p>
+
+<h2>एक नज़र में: ज़रूरी बातें</h2>
+<ul>
+<li>वेब सर्वर HTTP और HTTPS request का जवाब देता है, आम तौर पर port 80 और 443 पर।</li>
+<li><strong>Static</strong> फ़ाइलें वह सीधे भेजता है, <strong>dynamic</strong> पेज के लिए PHP जैसे application को काम सौंपता है।</li>
+<li>Apache <code>.htaccess</code> फ़ाइल समझता है, Nginx reverse proxy के रूप में बहुत चलता है।</li>
+<li>LiteSpeed Apache की <code>.htaccess</code> पढ़ लेता है और उसमें LSCache नाम का cache बना हुआ है।</li>
+<li>वेब सर्वर और वेब होस्टिंग अलग चीज़ें हैं: एक program है, दूसरी किराए की सेवा।</li>
+<li><code>curl -I</code> कमांड से पता चल सकता है कि कोई साइट किस वेब सर्वर पर है।</li>
+</ul>
+
+<h2>वेब सर्वर request को कैसे पूरा करता है</h2>
+<p>जब आप browser में कोई पता लिखते हैं, तो ये चरण क्रम से होते हैं:</p>
+<ol>
+<li><strong>DNS:</strong> browser domain नाम का IP address पता करता है।</li>
+<li><strong>Connection:</strong> browser उस IP के port 443 पर जुड़ता है (सादे HTTP के लिए port 80)।</li>
+<li><strong>TLS:</strong> HTTPS में server अपना certificate दिखाता है और दोनों encryption तय करते हैं।</li>
+<li><strong>Request:</strong> browser <code>GET /about.html</code> जैसी request भेजता है। साथ में <code>Host</code> header जाता है, जिससे server जानता है कि किस domain का पेज चाहिए। इसी से एक server पर कई साइटें चल पाती हैं।</li>
+<li><strong>फ़ैसला:</strong> वेब सर्वर अपनी सेटिंग से मिलाकर देखता है कि यह फ़ाइल disk पर है या इसके लिए code चलाना पड़ेगा।</li>
+<li><strong>जवाब:</strong> server status code, headers और पेज भेजता है। फ़ाइल न मिले, तो <code>404 Not Found</code> लौटता है।</li>
+</ol>
+<p>इसके बाद browser पेज में लगी हर image, CSS और script के लिए इसी तरह अलग request भेजता है। इन चरणों में चलने वाले नियमों को <a href="guide-protocol-kya-hai.html">protocol kya hai</a> गाइड में समझाया गया है।</p>
+
+<h2>Static और dynamic content</h2>
+<p>Static content वह है, जो हर visitor को जैसा रखा है, वैसा ही मिलता है: फ़ोटो, CSS, JavaScript और सादे HTML पेज। वेब सर्वर फ़ाइल को disk से पढ़ता है और भेज देता है।</p>
+<p>Dynamic content हर request पर बनता है। WordPress का पेज इसका उदाहरण है: PHP का code चलता है, database से लेख और settings आती हैं, और तब HTML तैयार होता है। वेब सर्वर यह code ख़ुद नहीं चलाता। वह request को PHP-FPM जैसे application को सौंप देता है और उसका जवाब visitor को लौटा देता है। Python या Node.js ऐप के सामने वेब सर्वर <strong>reverse proxy</strong> बनकर बैठता है और request आगे बढ़ा देता है।</p>
+<p>जब पीछे वाला application जवाब नहीं देता, तो वेब सर्वर visitor को <a href="guide-502-bad-gateway.html">502 Bad Gateway</a> जैसा error दिखाता है। Dynamic पेज बनाने में समय लगता है, इसलिए cache का इस्तेमाल होता है: बना हुआ पेज सँभालकर रखा जाता है और अगले visitor को वही दे दिया जाता है।</p>
+
+<h2>Web server ke prakar: मुख्य software की तुलना</h2>
+<p>वेब सर्वर के प्रकार असल में अलग-अलग software हैं। पाँच सबसे जाने-माने ये हैं:</p>
+<div class="prose-table"><table>
+<thead><tr><th>वेब सर्वर</th><th>license</th><th><code>.htaccess</code></th><th>किस लिए जाना जाता है</th></tr></thead>
+<tbody>
+<tr><td>Apache httpd</td><td>Open source</td><td>हाँ</td><td>ढेर सारे module, लचीली सेटिंग, shared hosting में आम</td></tr>
+<tr><td>Nginx</td><td>Open source</td><td>नहीं</td><td>reverse proxy, load balancing, static फ़ाइलें</td></tr>
+<tr><td>LiteSpeed</td><td>व्यावसायिक (commercial)</td><td>हाँ, Apache वाली पढ़ लेता है</td><td>अंदर बना LSCache, Apache की जगह सीधे लग जाता है</td></tr>
+<tr><td>Caddy</td><td>Open source</td><td>नहीं</td><td>HTTPS certificate अपने-आप लेना और renew करना</td></tr>
+<tr><td>IIS</td><td>Microsoft का, Windows Server के साथ</td><td>नहीं</td><td>Windows और ASP.NET वाले application</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Apache:</strong> इसकी ख़ास बात <code>.htaccess</code> फ़ाइल है, जिससे एक फ़ोल्डर की सेटिंग मुख्य configuration छुए बिना बदली जा सकती है। Apache का अपना documentation बताता है कि इससे हर request थोड़ी धीमी होती है, इसलिए जहाँ मुख्य config तक पहुँच हो, नियम वहीं लिखना बेहतर है।</li>
+<li><strong>Nginx:</strong> यह event-driven ढंग से काम करता है, यानी थोड़े-से process बहुत सारे connection संभाल लेते हैं। सारी सेटिंग एक जगह रहती है और <code>.htaccess</code> जैसा कुछ नहीं होता।</li>
+<li><strong>LiteSpeed:</strong> यह Apache की configuration और <code>.htaccess</code> के rewrite नियम समझता है, इसलिए Apache के लिए बनी साइटें आम तौर पर बिना बदलाव चल जाती हैं। WordPress में LSCache एक plugin से नियंत्रित होता है।</li>
+<li><strong>Caddy:</strong> public domain के लिए यह Let's Encrypt से certificate ख़ुद लेता और renew करता है, और HTTP को HTTPS पर भेज देता है।</li>
+<li><strong>IIS:</strong> Microsoft का वेब सर्वर, जो Windows Server पर चलता है।</li>
+</ul>
+<p>Shared या cPanel hosting में वेब सर्वर आप नहीं चुनते, होस्टिंग कंपनी चलाती है। अपने VPS पर नई शुरुआत हो और <code>.htaccess</code> की ज़रूरत न हो, तो Nginx आम पसंद है। पुराने PHP application, जो <code>.htaccess</code> पर टिके हैं, उनके लिए Apache या LiteSpeed आसान रहता है।</p>
+
+<h2>Web server, application server और database server</h2>
+<p>एक वेबसाइट के पीछे अक्सर तीन तरह के server मिलकर काम करते हैं। छोटी साइट में तीनों एक ही मशीन पर होते हैं, बड़ी साइट में अलग-अलग मशीनों पर।</p>
+<div class="prose-table"><table>
+<thead><tr><th>Server</th><th>काम</th><th>उदाहरण</th></tr></thead>
+<tbody>
+<tr><td>Web server</td><td>connection, HTTPS, static फ़ाइलें, request को सही जगह भेजना</td><td>Apache, Nginx, LiteSpeed</td></tr>
+<tr><td>Application server</td><td>आपका code चलाकर dynamic पेज बनाना</td><td>PHP-FPM, Gunicorn, Node.js</td></tr>
+<tr><td>Database server</td><td>data को सँभालना और query का जवाब देना</td><td>MySQL, MariaDB, PostgreSQL</td></tr>
+</tbody>
+</table></div>
+<p>होटल के उदाहरण में वेब सर्वर वेटर है, जो order लेता और खाना परोसता है। Application server रसोइया है, जो खाना बनाता है। Database server भंडार है, जहाँ से सामग्री आती है।</p>
+
+<h2>Web server और web hosting में फ़र्क़</h2>
+<p>वेब सर्वर एक program (या मशीन) है, जबकि वेब होस्टिंग एक सेवा है। होस्टिंग कंपनी आपको अपने server पर जगह किराए पर देती है और साथ में वेब सर्वर software, database, control panel, SSL, backup और support संभालती है। आप सिर्फ़ अपनी साइट की फ़ाइलें और content देखते हैं।</p>
+<p>यानी वेब सर्वर होस्टिंग का एक हिस्सा है, पूरी होस्टिंग नहीं। होस्टिंग के प्रकार और चुनने का तरीका <a href="guide-web-hosting-kya-hai.html">web hosting kya hai</a> गाइड में है।</p>
+
+<h2>कैसे पता करें कि कोई साइट किस वेब सर्वर पर है</h2>
+<p>Terminal में यह कमांड चलाएँ। यह सिर्फ़ response के headers मँगाती है, पेज नहीं:</p>
+<pre><code>curl -I https://example.com</code></pre>
+<p>Windows की PowerShell में <code>curl.exe -I https://example.com</code> लिखें। जवाब में <code>Server</code> नाम की लाइन देखें, जो कुछ ऐसी दिखती है:</p>
+<pre><code>HTTP/2 200
+server: LiteSpeed
+content-type: text/html; charset=UTF-8</code></pre>
+<p>दो बातें ध्यान रखें। पहली, कई साइटें सुरक्षा के लिए यह header छिपा देती हैं या उसमें version नहीं दिखातीं। दूसरी, अगर साइट किसी CDN के पीछे है, तो <code>Server</code> में CDN का नाम दिखेगा, असली वेब सर्वर का नहीं। Browser में भी यही header Developer Tools के Network टैब में दिखता है।</p>
+
+<h2>Bigdomainhost पर वेब सर्वर</h2>
+<p>Bigdomainhost की <a href="cpanel-hosting.html">Web &amp; cPanel hosting</a> और WordPress hosting मुंबई में LiteSpeed Enterprise और LSCache पर चलती हैं। वेब सर्वर की देखभाल आपको नहीं करनी पड़ती: आप cPanel और <code>.htaccess</code> से अपनी साइट संभालते हैं।</p>
+<p><a href="vps-hosting.html">KVM VPS</a> पर पूरा root access मिलता है, इसलिए वहाँ आप Nginx, Apache, Caddy या अपनी पसंद का कोई भी वेब सर्वर ख़ुद इंस्टॉल करते हैं। VPS मुंबई (BOM-1) और दिल्ली NCR (DEL-1) में उपलब्ध है। मदद के लिए +91 75994 50220 पर IST कामकाजी घंटों में फ़ोन करें, उसी नंबर पर WhatsApp कभी भी करें, या support@bigdomainhost.com पर लिखें।</p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-21">21 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>MDN Web Docs: <a href="https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Web_mechanics/What_is_a_web_server" rel="noopener">What is a web server?</a></li>
+          <li>MDN Web Docs: <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Server" rel="noopener">Server header</a></li>
+          <li>Apache HTTP Server Documentation: <a href="https://httpd.apache.org/docs/2.4/howto/htaccess.html" rel="noopener">Apache HTTP Server Tutorial: .htaccess files</a></li>
+          <li>nginx.org: <a href="https://nginx.org/en/" rel="noopener">nginx</a></li>
+          <li>LiteSpeed Technologies: <a href="https://www.litespeedtech.com/products/litespeed-web-server" rel="noopener">LiteSpeed Web Server</a></li>
+          <li>Caddy Documentation: <a href="https://caddyserver.com/docs/automatic-https" rel="noopener">Automatic HTTPS</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-what-is-web-server.html">What is a web server? Apache, Nginx and LiteSpeed (English)</a></li>
+          <li><a href="guide-web-hosting-kya-hai.html">वेब होस्टिंग क्या है? आसान भाषा में पूरी जानकारी</a></li>
+          <li><a href="guide-protocol-kya-hai.html">प्रोटोकॉल क्या है? TCP/IP और पोर्ट नंबर</a></li>
+          <li><a href="guide-database-kya-hai.html">डेटाबेस क्या है? प्रकार, DBMS और SQL</a></li>
+          <li><a href="cpanel-hosting.html">Web and cPanel hosting on LiteSpeed in Mumbai</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>Web server kya hai?</summary><p>वेब सर्वर वह software है, जो browser की HTTP और HTTPS request सुनता है और जवाब में वेब पेज, फ़ोटो या error code भेजता है। जिस कंप्यूटर पर यह software चलता है, उसे भी वेब सर्वर कहते हैं। Apache, Nginx और LiteSpeed इसके आम उदाहरण हैं।</p></details>
+      <details><summary>Web server ke prakar kaun-kaun se hain?</summary><p>मुख्य वेब सर्वर software Apache, Nginx, LiteSpeed, Caddy और Microsoft IIS हैं। Apache और LiteSpeed .htaccess फ़ाइल समझते हैं, Nginx reverse proxy के लिए जाना जाता है और Caddy HTTPS certificate अपने-आप संभालता है। IIS Windows Server पर चलता है।</p></details>
+      <details><summary>Server kya hai aur web server se kaise alag hai?</summary><p>Server कोई भी program या कंप्यूटर है, जो request का जवाब देता है, जैसे mail server, database server या file server। वेब सर्वर इन्हीं में से एक प्रकार है, जो सिर्फ़ HTTP और HTTPS request संभालता है। एक ही मशीन पर कई तरह के server साथ चल सकते हैं।</p></details>
+      <details><summary>Web server और web hosting में क्या फ़र्क़ है?</summary><p>वेब सर्वर एक program या मशीन है, जो वेब पेज भेजता है। वेब होस्टिंग एक सेवा है, जिसमें कंपनी अपने server पर जगह किराए पर देती है और वेब सर्वर, database, SSL और backup संभालती है। यानी वेब सर्वर होस्टिंग का एक हिस्सा है।</p></details>
+      <details><summary>Apache और Nginx में क्या अंतर है?</summary><p>Apache हर फ़ोल्डर में .htaccess फ़ाइल से सेटिंग बदलने देता है, जो shared hosting के लिए सुविधाजनक है। Nginx सारी सेटिंग एक जगह रखता है और application के सामने reverse proxy के रूप में बहुत इस्तेमाल होता है। कौन बेहतर है, यह आपके काम पर निर्भर करता है।</p></details>
+      <details><summary>कैसे पता करें कि कोई वेबसाइट किस web server पर चल रही है?</summary><p>Terminal में curl -I https://example.com चलाएँ और जवाब में Server header देखें। उसमें Apache, nginx या LiteSpeed जैसा नाम दिख सकता है। कई साइटें यह header छिपाती हैं, और CDN के पीछे वाली साइट में CDN का नाम दिखता है।</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Fastest reply, 24×7</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20" /></svg>X</a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=524b94ba"></script>
+</body>
+</html>

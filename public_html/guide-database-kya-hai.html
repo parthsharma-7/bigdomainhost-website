@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Database Kya Hai? DBMS, Prakar aur SQL Hindi Mein</title>
+<meta name="description" content="Database kya hai? टेबल, row, column, primary key, DBMS, SQL और NoSQL के प्रकार, छोटा SQL उदाहरण और बैकअप, सब आसान हिंदी में समझें।">
+<meta name="keywords" content="database kya hai, database kya hota hai, dbms kya hai, database ke prakar, sql kya hai, database in hindi, डेटाबेस क्या है, डेटाबेस के प्रकार, डीबीएमएस क्या है">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.com/guide-database-kya-hai.html">
+<link rel="alternate" hreflang="hi-in" href="https://bigdomainhost.com/guide-database-kya-hai.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.com/guide-database-kya-hai.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.com/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-21">
+<meta property="article:modified_time" content="2026-11-21">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="hi_IN">
+<meta property="og:title" content="Database Kya Hai? DBMS, Prakar aur SQL Hindi Mein">
+<meta property="og:description" content="Database kya hai? टेबल, row, column, primary key, DBMS, SQL और NoSQL के प्रकार, छोटा SQL उदाहरण और बैकअप, सब आसान हिंदी में समझें।">
+<meta property="og:url" content="https://bigdomainhost.com/guide-database-kya-hai.html">
+<meta property="og:image" content="https://bigdomainhost.com/assets/img/og-guide-database-kya-hai-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Database Kya Hai? DBMS, Prakar aur SQL Hindi Mein">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="Database Kya Hai? DBMS, Prakar aur SQL Hindi Mein">
+<meta name="twitter:description" content="Database kya hai? टेबल, row, column, primary key, DBMS, SQL और NoSQL के प्रकार, छोटा SQL उदाहरण और बैकअप, सब आसान हिंदी में समझें।">
+<meta name="twitter:image" content="https://bigdomainhost.com/assets/img/og-guide-database-kya-hai-v3.png">
+<meta name="twitter:image:alt" content="Database Kya Hai? DBMS, Prakar aur SQL Hindi Mein">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the saved theme and currency before first paint, so neither flashes. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    if (localStorage.getItem('currency') === 'usd') document.documentElement.setAttribute('data-currency', 'usd');
+  } catch (e) {}
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=751358b5">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.com/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.com/",
+      "logo": "https://bigdomainhost.com/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026-09-28",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.com/#website",
+      "url": "https://bigdomainhost.com/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.com",
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.com/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "डेटाबेस क्या है",
+          "item": "https://bigdomainhost.com/guide-database-kya-hai.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Database kya hai?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Database जानकारी का व्यवस्थित संग्रह है, जिसे कंप्यूटर पर इस तरह रखा जाता है कि उसे जल्दी खोजा, जोड़ा और बदला जा सके। दुकान का बही-खाता या स्कूल का रजिस्टर इसका काग़ज़ी रूप है। वेबसाइट, बैंक और मोबाइल ऐप अपना data database में ही रखते हैं।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "DBMS kya hai aur database se kaise alag hai?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "DBMS यानी Database Management System वह software है, जो database को बनाता, संभालता और सुरक्षित रखता है। Database खुद data है, जबकि DBMS उसे पढ़ने और लिखने का ज़रिया है। MySQL, MariaDB और PostgreSQL जाने-माने DBMS हैं।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Database ke prakar kaun-kaun se hain?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "मुख्य प्रकार relational यानी SQL database और NoSQL database हैं। Relational में MySQL, MariaDB, PostgreSQL और SQLite आते हैं। NoSQL में document database जैसे MongoDB, key-value जैसे Redis, graph database और time series database आते हैं।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Primary key क्या होती है?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Primary key टेबल का वह column है, जिसका मान हर row में अलग होता है और ख़ाली नहीं रह सकता। इससे हर record की पक्की पहचान बनती है, जैसे स्कूल में roll number। दूसरी टेबलें इसी key के सहारे उस row से जुड़ती हैं।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "SQL और NoSQL में क्या फ़र्क़ है?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "SQL database data को तय ढाँचे वाली टेबलों में रखते हैं और SQL भाषा से पढ़े जाते हैं। NoSQL database document, key-value या graph जैसे लचीले रूप में data रखते हैं। साफ़ ढाँचे वाले data के लिए SQL और बदलते ढाँचे या cache के लिए NoSQL आम तौर पर चुना जाता है।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "WordPress कौन-सा database इस्तेमाल करता है?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "WordPress MySQL या MariaDB database इस्तेमाल करता है। आपकी post, page, comment, user और settings इसी database में रहती हैं, जबकि theme, plugin और फ़ोटो फ़ाइलों के रूप में रहती हैं। इसलिए backup में फ़ाइलें और database दोनों लेना ज़रूरी है।"
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "डेटाबेस क्या है? टेबल, DBMS, प्रकार और SQL आसान हिंदी में",
+      "description": "Database kya hai? टेबल, row, column, primary key, DBMS, SQL और NoSQL के प्रकार, छोटा SQL उदाहरण और बैकअप, सब आसान हिंदी में समझें।",
+      "url": "https://bigdomainhost.com/guide-database-kya-hai.html",
+      "datePublished": "2026-11-21",
+      "dateModified": "2026-11-21",
+      "inLanguage": "hi-IN",
+      "author": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.com/guide-database-kya-hai.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "What is MySQL?",
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/what-is-mysql.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MySQL 8.4 Reference Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Tutorial: Concepts",
+          "url": "https://www.postgresql.org/docs/current/tutorial-concepts.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "PostgreSQL Documentation"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Documents",
+          "url": "https://www.mongodb.com/docs/manual/core/document/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MongoDB Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Redis data types",
+          "url": "https://redis.io/docs/latest/develop/data-types/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Redis Documentation"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "MySQL Databases",
+          "url": "https://docs.cpanel.net/cpanel/databases/mysql-databases/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "cPanel & WHM Documentation"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "WordPress backups",
+          "url": "https://developer.wordpress.org/advanced-administration/security/backup/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "WordPress Developer Resources"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.com/assets/img/og-guide-database-kya-hai-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd>/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch between rupees and dollars">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">डेटाबेस क्या है</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>डेटाबेस क्या है? टेबल, DBMS, प्रकार और SQL आसान हिंदी में</h1>
+    <p class="sec-lede">हर वेबसाइट, दुकान के बिलिंग software और UPI ऐप के पीछे एक database होता है। यह गाइड बताती है कि database क्या है, कैसे काम करता है और उसके कौन-कौन से प्रकार हैं।</p>
+    <p class="short-answer"><strong>Short answer:</strong> Database kya hai: database जानकारी का व्यवस्थित संग्रह है, जिसे कंप्यूटर पर इस तरह रखा जाता है कि उसे जल्दी खोजा, जोड़ा, बदला और हटाया जा सके। इसे चलाने वाले software को DBMS कहते हैं, जैसे MySQL, MariaDB और PostgreSQL। Relational database में data टेबल, row और column में रहता है और SQL भाषा से पढ़ा जाता है, जबकि NoSQL database document, key-value या graph के रूप में data रखते हैं।</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-21">21 November 2026</time> <span>·</span> 8 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>Database kya hai: सीधा जवाब</h2>
+<p>Database kya hai, इसका सीधा जवाब है: database जानकारी (data) का ऐसा व्यवस्थित संग्रह है, जिसे कंप्यूटर पर इस तरह रखा जाता है कि उसे जल्दी खोजा, जोड़ा, बदला और हटाया जा सके। इसे चलाने वाले software को DBMS कहते हैं, जैसे MySQL, MariaDB या PostgreSQL। लगभग हर वेबसाइट, बैंकिंग ऐप और UPI ऐप के पीछे कोई न कोई database काम करता है।</p>
+<p>यह गाइड छात्रों, नए developer और उन वेबसाइट मालिकों के लिए है, जो पहली बार समझना चाहते हैं कि database kya hota hai और उनकी साइट में इसका क्या काम है।</p>
+
+<h2>रोज़मर्रा के उदाहरण से समझें</h2>
+<p>किराने की दुकान का बही-खाता सोचिए। उसमें हर ग्राहक का नाम, तारीख़, सामान और उधार की रक़म एक तय ढंग से लिखी होती है। दुकानदार पन्ने पलटकर किसी भी ग्राहक का हिसाब निकाल लेता है। यही काम database कंप्यूटर पर करता है, बस लाखों गुना तेज़ और लाखों entry के साथ।</p>
+<p>स्कूल का हाज़िरी रजिस्टर दूसरा उदाहरण है। हर छात्र की एक लाइन होती है और हर लाइन में roll number, नाम, कक्षा और हाज़िरी के खाने होते हैं। Roll number हर छात्र का अलग होता है, इसलिए एक ही नाम के दो छात्र हों तो भी गड़बड़ी नहीं होती। Database में इसी अलग पहचान को primary key कहते हैं।</p>
+<p>फ़र्क़ बस इतना है कि काग़ज़ के रजिस्टर को एक समय में एक ही व्यक्ति देख सकता है। Database को एक साथ हज़ारों लोग पढ़ और लिख सकते हैं, और वह यह भी देखता है कि दो लोगों के बदलाव आपस में टकराएँ नहीं।</p>
+
+<h2>एक नज़र में: ज़रूरी बातें</h2>
+<ul>
+<li><strong>Database</strong> व्यवस्थित ढंग से रखा गया data है।</li>
+<li><strong>DBMS</strong> वह software है, जो database बनाता, संभालता और सुरक्षित रखता है।</li>
+<li>Relational database में data <strong>table</strong>, <strong>row</strong> और <strong>column</strong> में रहता है।</li>
+<li><strong>Primary key</strong> हर row की अलग पहचान है, जैसे roll number।</li>
+<li><strong>SQL</strong> वह भाषा है, जिससे relational database से सवाल पूछे जाते हैं।</li>
+<li>NoSQL database data को document, key-value, graph या time series के रूप में रखते हैं।</li>
+<li>बिना <strong>backup</strong> के कोई भी database सुरक्षित नहीं माना जाता।</li>
+</ul>
+
+<h2>DBMS kya hai: database और DBMS में फ़र्क़</h2>
+<p>Database खुद data है, और DBMS (Database Management System) वह program है, जो उस data को संभालता है। बही-खाते के उदाहरण में खाता database है और उसे लिखने, खोजने और ताले में रखने वाला मुनीम DBMS है।</p>
+<p>DBMS के मुख्य काम ये हैं:</p>
+<ul>
+<li>data को disk पर सही ढंग से लिखना और पढ़ना।</li>
+<li>यह तय करना कि कौन-सा user क्या देख और बदल सकता है।</li>
+<li>एक साथ आने वाली कई request को बिना टकराव के पूरा करना।</li>
+<li>ग़लत data को रोकना, जैसे क़ीमत के खाने में अक्षर।</li>
+<li>backup और restore की सुविधा देना।</li>
+</ul>
+<p>जो DBMS टेबलों के बीच संबंध (relation) समझता है, उसे RDBMS कहते हैं। MySQL के documentation के अनुसार MySQL एक relational database management system है, जो data को एक बड़े भंडार में रखने के बजाय अलग-अलग टेबलों में रखता है। बोलचाल में लोग MySQL को ही database कह देते हैं, पर सही अर्थ में वह DBMS है।</p>
+
+<h2>Table, row, column और primary key</h2>
+<p>Relational database में data टेबलों में रहता है। एक दुकान के सामान की टेबल कुछ ऐसी दिखेगी:</p>
+<div class="prose-table"><table>
+<thead><tr><th>product_id</th><th>product_name</th><th>price</th><th>stock</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Basmati Rice 1 kg</td><td>120.00</td><td>40</td></tr>
+<tr><td>2</td><td>Toor Dal 1 kg</td><td>165.00</td><td>25</td></tr>
+<tr><td>3</td><td>Tea 250 g</td><td>140.00</td><td>60</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Table:</strong> एक ही तरह की चीज़ों की सूची, जैसे products, customers या orders।</li>
+<li><strong>Column:</strong> खड़ा खाना, जो एक गुण बताता है, जैसे price। हर column का एक data type होता है, जैसे संख्या, text या तारीख़।</li>
+<li><strong>Row:</strong> आड़ी लाइन, यानी एक पूरा record, जैसे एक product की सारी जानकारी।</li>
+<li><strong>Primary key:</strong> वह column, जिसका मान हर row में अलग होता है और ख़ाली नहीं रह सकता। यहाँ <code>product_id</code> primary key है।</li>
+</ul>
+<p>जब orders टेबल में <code>product_id</code> लिखकर products टेबल की किसी row की ओर इशारा किया जाता है, तो उसे foreign key कहते हैं। इसी से टेबलें आपस में जुड़ती हैं और एक ही जानकारी बार-बार नहीं लिखनी पड़ती।</p>
+
+<h2>Database ke prakar</h2>
+<p>Database के दो बड़े परिवार हैं: relational (SQL) और NoSQL। NoSQL के अंदर कई उप-प्रकार आते हैं।</p>
+<div class="prose-table"><table>
+<thead><tr><th>प्रकार</th><th>data कैसे रखता है</th><th>जाने-माने उदाहरण</th><th>आम इस्तेमाल</th></tr></thead>
+<tbody>
+<tr><td>Relational (SQL)</td><td>टेबल, row और column</td><td>MySQL, MariaDB, PostgreSQL, SQLite</td><td>वेबसाइट, बिलिंग, बैंकिंग, ऑनलाइन स्टोर</td></tr>
+<tr><td>Document (NoSQL)</td><td>JSON जैसे document</td><td>MongoDB</td><td>ऐसा data, जिसका ढाँचा बदलता रहता है</td></tr>
+<tr><td>Key-value (NoSQL)</td><td>key और उसका मान</td><td>Redis</td><td>cache, session, counter</td></tr>
+<tr><td>Graph (NoSQL)</td><td>node और उनके बीच के रिश्ते</td><td>Neo4j</td><td>सोशल नेटवर्क, सुझाव देने वाले system</td></tr>
+<tr><td>Time series</td><td>समय के साथ दर्ज माप</td><td>InfluxDB, TimescaleDB</td><td>server monitoring, sensor का data</td></tr>
+</tbody>
+</table></div>
+<h3>जाने-माने database एक-एक लाइन में</h3>
+<ul>
+<li><strong>MySQL:</strong> सबसे ज़्यादा इस्तेमाल होने वाले open source relational database में से एक, वेब होस्टिंग में आम।</li>
+<li><strong>MariaDB:</strong> MySQL से निकला open source database, जो ज़्यादातर MySQL वाले application के साथ चल जाता है।</li>
+<li><strong>PostgreSQL:</strong> अपने documentation के अनुसार एक relational database management system, जो जटिल query और सख़्त data नियमों के लिए पसंद किया जाता है।</li>
+<li><strong>SQLite:</strong> पूरा database एक ही फ़ाइल में रहता है और अलग server program नहीं चलाना पड़ता। मोबाइल ऐप और छोटे tool में आम है।</li>
+<li><strong>MongoDB:</strong> data को document के रूप में रखता है, जो दिखने में JSON जैसे होते हैं और अंदर BSON format में रखे जाते हैं।</li>
+<li><strong>Redis:</strong> data को memory में रखता है और string, list, hash और set जैसे data type देता है, इसलिए cache के लिए बहुत इस्तेमाल होता है।</li>
+</ul>
+<p>कौन-सा चुनें, यह data पर निर्भर है। पैसों का हिसाब, order और ग्राहक जैसी साफ़ ढाँचे वाली जानकारी के लिए relational database सही रहता है। बड़े project में अक्सर दोनों साथ चलते हैं, जैसे मुख्य data MySQL में और cache Redis में।</p>
+
+<h2>SQL का छोटा उदाहरण</h2>
+<p>SQL (Structured Query Language) वह भाषा है, जिससे relational database में टेबल बनाई जाती है और data डाला व निकाला जाता है। नीचे की तीन कमांड ऊपर वाली products टेबल बनाती हैं, उसमें एक row डालती हैं और फिर data पढ़ती हैं:</p>
+<pre><code>CREATE TABLE products (
+  product_id INT PRIMARY KEY,
+  product_name VARCHAR(100) NOT NULL,
+  price DECIMAL(10,2),
+  stock INT
+);
+
+INSERT INTO products (product_id, product_name, price, stock)
+VALUES (1, 'Basmati Rice 1 kg', 120.00, 40);
+
+SELECT product_name, price
+FROM products
+WHERE stock &gt; 10;</code></pre>
+<p><code>CREATE TABLE</code> टेबल का ढाँचा बनाती है, <code>INSERT</code> नई row जोड़ती है और <code>SELECT</code> शर्त के हिसाब से data लौटाती है। इनके अलावा <code>UPDATE</code> से row बदली जाती है और <code>DELETE</code> से हटाई जाती है। <code>DELETE</code> और <code>UPDATE</code> में <code>WHERE</code> लिखना न भूलें, वरना टेबल की हर row पर असर पड़ेगा।</p>
+
+<h2>वेबसाइट database का इस्तेमाल कैसे करती है</h2>
+<p>WordPress इसका सबसे आसान उदाहरण है। WordPress.org के अनुसार WordPress को चलने के लिए PHP के साथ MySQL या MariaDB चाहिए। आपकी post, page, comment, user और settings database की टेबलों में रहती हैं, जबकि theme, plugin और अपलोड की गई फ़ोटो server की disk पर फ़ाइलों के रूप में रहती हैं।</p>
+<p>जब कोई आपकी साइट का पेज खोलता है, तो ये चरण होते हैं:</p>
+<ol>
+<li>browser की request वेब सर्वर तक पहुँचती है।</li>
+<li>वेब सर्वर PHP को WordPress का code चलाने देता है।</li>
+<li>WordPress <code>wp-config.php</code> में लिखे database नाम, user और password से database से जुड़ता है।</li>
+<li>वह SQL query भेजकर उस पेज का title, text और settings मँगाता है।</li>
+<li>PHP इन सबको जोड़कर HTML पेज बनाता है और browser को भेज देता है।</li>
+</ol>
+<p>अगर तीसरे चरण में जुड़ाव न हो पाए, तो साइट पर <a href="guide-error-establishing-database-connection.html">Error establishing a database connection</a> दिखता है। और अगर query धीमी हों, तो पूरी साइट धीमी लगती है, जिसे ठीक करने का तरीका <a href="guide-fix-slow-mysql-queries.html">slow MySQL queries</a> गाइड में है। अपनी पहली साइट बनानी हो, तो <a href="guide-website-kaise-banaye.html">website kaise banaye</a> गाइड देखें।</p>
+
+<h2>Backup क्यों ज़रूरी है</h2>
+<p>Database में वह चीज़ रहती है, जो दोबारा नहीं बन सकती: आपके ग्राहक, order और लेख। ग़लत कमांड, ख़राब plugin अपडेट, hack या disk की ख़राबी से यह data एक पल में जा सकता है। WordPress का documentation साफ़ कहता है कि पूरी साइट के backup में दोनों चीज़ें होनी चाहिए: फ़ाइलें और database।</p>
+<p>cPanel में phpMyAdmin खोलकर database चुनें और Export टैब से <code>.sql</code> फ़ाइल डाउनलोड कर लें। जिनके पास SSH है, वे MySQL में यह कमांड चला सकते हैं (password पूछे जाने पर टाइप करें):</p>
+<pre><code>mysqldump -u dbuser -p dbname &gt; backup.sql</code></pre>
+<p>Backup की छोटी चेकलिस्ट:</p>
+<ul>
+<li>backup अपने-आप, तय समय पर बने।</li>
+<li>एक कॉपी server से बाहर, जैसे अपने कंप्यूटर पर रखें।</li>
+<li>बड़े बदलाव या अपडेट से पहले हाथ से एक backup लें।</li>
+<li>कभी-कभी backup को restore करके जाँचें कि वह सच में काम करता है।</li>
+</ul>
+
+<h2>Database vs spreadsheet</h2>
+<p>Excel या Google Sheets की sheet भी row और column में data रखती है, इसलिए दोनों एक जैसे लगते हैं। पर इनका काम अलग है।</p>
+<div class="prose-table"><table>
+<thead><tr><th></th><th>Spreadsheet</th><th>Database</th></tr></thead>
+<tbody>
+<tr><td>किसके लिए</td><td>एक व्यक्ति या छोटी टीम का हिसाब-किताब</td><td>application और बहुत सारे user</td></tr>
+<tr><td>data की मात्रा</td><td>कम से मध्यम</td><td>बहुत बड़ी मात्रा भी संभाल लेता है</td></tr>
+<tr><td>data के नियम</td><td>ढीले, किसी भी खाने में कुछ भी लिख सकते हैं</td><td>सख़्त, हर column का तय data type</td></tr>
+<tr><td>टेबलों के बीच संबंध</td><td>हाथ से formula लगाकर</td><td>primary key और foreign key से</td></tr>
+<tr><td>एक साथ कई लोगों का लिखना</td><td>सीमित</td><td>इसी के लिए बना है</td></tr>
+<tr><td>data निकालना</td><td>filter और formula</td><td>SQL query</td></tr>
+</tbody>
+</table></div>
+<p>घर के ख़र्च या छोटी सूची के लिए spreadsheet काफ़ी है। जब data को कोई वेबसाइट या ऐप इस्तेमाल करे, या कई लोग एक साथ बदलें, तब database चाहिए।</p>
+
+<h2>Bigdomainhost पर database</h2>
+<p>Bigdomainhost की <a href="cpanel-hosting.html">Web &amp; cPanel hosting</a> में पूरा cPanel मिलता है, जिसमें MySQL Databases tool से database और user बनाए जाते हैं और phpMyAdmin से टेबलें देखी, बदली, export और import की जाती हैं। Softaculous से WordPress इंस्टॉल करने पर database अपने-आप बन जाता है। इन प्लान में 30 दिन के मुफ़्त backup शामिल हैं और server मुंबई में हैं।</p>
+<p><a href="vps-hosting.html">KVM VPS</a> पर पूरा root access मिलता है, इसलिए वहाँ आप PostgreSQL, MongoDB, Redis या कोई भी database खुद इंस्टॉल कर सकते हैं। उसकी सेटिंग, सुरक्षा और backup आपकी ज़िम्मेदारी रहती है। मदद के लिए +91 75994 50220 पर IST कामकाजी घंटों में फ़ोन करें, उसी नंबर पर WhatsApp कभी भी करें, या support@bigdomainhost.com पर लिखें।</p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-21">21 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>MySQL 8.4 Reference Manual: <a href="https://dev.mysql.com/doc/refman/8.4/en/what-is-mysql.html" rel="noopener">What is MySQL?</a></li>
+          <li>PostgreSQL Documentation: <a href="https://www.postgresql.org/docs/current/tutorial-concepts.html" rel="noopener">Tutorial: Concepts</a></li>
+          <li>MongoDB Manual: <a href="https://www.mongodb.com/docs/manual/core/document/" rel="noopener">Documents</a></li>
+          <li>Redis Documentation: <a href="https://redis.io/docs/latest/develop/data-types/" rel="noopener">Redis data types</a></li>
+          <li>cPanel &amp; WHM Documentation: <a href="https://docs.cpanel.net/cpanel/databases/mysql-databases/" rel="noopener">MySQL Databases</a></li>
+          <li>WordPress Developer Resources: <a href="https://developer.wordpress.org/advanced-administration/security/backup/" rel="noopener">WordPress backups</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-error-establishing-database-connection.html">Error establishing a database connection: causes and fixes</a></li>
+          <li><a href="guide-fix-slow-mysql-queries.html">How to find and fix slow MySQL queries</a></li>
+          <li><a href="guide-web-server-kya-hai.html">वेब सर्वर क्या है? आसान हिंदी में</a></li>
+          <li><a href="guide-web-hosting-kya-hai.html">वेब होस्टिंग क्या है? आसान भाषा में पूरी जानकारी</a></li>
+          <li><a href="cpanel-hosting.html">Web and cPanel hosting with MySQL and phpMyAdmin</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>Database kya hai?</summary><p>Database जानकारी का व्यवस्थित संग्रह है, जिसे कंप्यूटर पर इस तरह रखा जाता है कि उसे जल्दी खोजा, जोड़ा और बदला जा सके। दुकान का बही-खाता या स्कूल का रजिस्टर इसका काग़ज़ी रूप है। वेबसाइट, बैंक और मोबाइल ऐप अपना data database में ही रखते हैं।</p></details>
+      <details><summary>DBMS kya hai aur database se kaise alag hai?</summary><p>DBMS यानी Database Management System वह software है, जो database को बनाता, संभालता और सुरक्षित रखता है। Database खुद data है, जबकि DBMS उसे पढ़ने और लिखने का ज़रिया है। MySQL, MariaDB और PostgreSQL जाने-माने DBMS हैं।</p></details>
+      <details><summary>Database ke prakar kaun-kaun se hain?</summary><p>मुख्य प्रकार relational यानी SQL database और NoSQL database हैं। Relational में MySQL, MariaDB, PostgreSQL और SQLite आते हैं। NoSQL में document database जैसे MongoDB, key-value जैसे Redis, graph database और time series database आते हैं।</p></details>
+      <details><summary>Primary key क्या होती है?</summary><p>Primary key टेबल का वह column है, जिसका मान हर row में अलग होता है और ख़ाली नहीं रह सकता। इससे हर record की पक्की पहचान बनती है, जैसे स्कूल में roll number। दूसरी टेबलें इसी key के सहारे उस row से जुड़ती हैं।</p></details>
+      <details><summary>SQL और NoSQL में क्या फ़र्क़ है?</summary><p>SQL database data को तय ढाँचे वाली टेबलों में रखते हैं और SQL भाषा से पढ़े जाते हैं। NoSQL database document, key-value या graph जैसे लचीले रूप में data रखते हैं। साफ़ ढाँचे वाले data के लिए SQL और बदलते ढाँचे या cache के लिए NoSQL आम तौर पर चुना जाता है।</p></details>
+      <details><summary>WordPress कौन-सा database इस्तेमाल करता है?</summary><p>WordPress MySQL या MariaDB database इस्तेमाल करता है। आपकी post, page, comment, user और settings इसी database में रहती हैं, जबकि theme, plugin और फ़ोटो फ़ाइलों के रूप में रहती हैं। इसलिए backup में फ़ाइलें और database दोनों लेना ज़रूरी है।</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Fastest reply, 24×7</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20" /></svg>X</a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=524b94ba"></script>
+</body>
+</html>
