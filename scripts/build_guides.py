@@ -157,7 +157,8 @@ def blog(s):
         first = s.index('      <a class="post')
         s = s[:first] + card + s[first:]
     n = iter(range(1, 1000))
-    s = re.sub(r'("@type": "ListItem",\n\s*"position": )\d+', lambda m: m.group(1) + str(next(n)), s)
+    # Number only the ItemList entries (they carry "url"); BreadcrumbList items keep 1, 2.
+    s = re.sub(r'("@type": "ListItem",\n\s*"position": )\d+(?=,\n\s*"url")', lambda m: m.group(1) + str(next(n)), s)
     count = len(re.findall(r'"@type": "ListItem",\n\s*"position": \d+,\n\s*"url"', s))
     s = re.sub(r'("numberOfItems": )\d+', lambda m: m.group(1) + str(count), s, count=1)
     return s
