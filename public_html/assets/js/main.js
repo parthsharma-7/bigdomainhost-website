@@ -7,10 +7,14 @@ import { initThemeToggle } from './theme.js?v=02a78f40';
 
 initThemeToggle();
 
-// Hindi guides carry a "Translate to English" bar that opens the page through Google
-// Translate. On that translated copy the bar has done its job, so take it away.
+// Hindi guides carry a "Translate to English" button that opens the page through Google
+// Translate. On that translated copy, hide our button (its job is done) and Google's own
+// white toolbar (iframe#gt-nvframe, plus the top margin it pushes the page down by).
+// A style rule rather than removal, because Google may insert the toolbar after this runs.
 if (location.hostname.endsWith('.translate.goog')) {
-  document.querySelectorAll('.lang-bar').forEach((el) => el.remove());
+  const hide = document.createElement('style');
+  hide.textContent = '#gt-nvframe,.lang-bar{display:none!important}body{margin-top:0!important;top:0!important}';
+  document.head.append(hide);
 }
 
 // The search index is only fetched when someone reaches for it: the first
