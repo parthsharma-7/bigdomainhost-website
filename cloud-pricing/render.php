@@ -34,6 +34,8 @@ const HOST_CATS  = ['shared', 'wordpress', 'reseller'];                       //
 const HOST_ORDER = 'https://cloud.bigdomainhost.com/hosting/order?';          // every plan's order_url starts with this
 const HOST_MONTHS = [1 => 'Monthly', 3 => 'Quarterly', 6 => 'Half-yearly', 12 => 'Annual', 24 => '2 Years', 36 => '3 Years'];
 const HOST_LABELS = ['shared' => 'Web & cPanel hosting', 'wordpress' => 'WordPress hosting', 'reseller' => 'Reseller hosting'];
+// Catalogue feature wording the site must not repeat as is: phone support is IST hours only, WhatsApp any time.
+const FEATURE_TEXT = ['24/7 Support' => 'WhatsApp support any time'];
 
 // Before the state directory is known nothing can be logged: print and stop.
 function usageFail(string $msg): never
@@ -390,7 +392,7 @@ $validateCatalog = static function ($list) use ($chars, $unsafe): array {
             'name'     => $name,
             'tag'      => is_string($tag) && trim($tag) !== '' ? trim($tag) : null,
             'popular'  => $popular,
-            'features' => array_map('trim', $features),
+            'features' => array_map(fn ($f) => FEATURE_TEXT[trim($f)] ?? trim($f), $features),
             'url'      => $url,
             'pers'     => $pers,
             'default'  => array_key_last($pers),
