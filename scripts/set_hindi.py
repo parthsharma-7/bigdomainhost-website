@@ -35,7 +35,14 @@ def hindi_bar(f):
         link = (f'<a class="lang-bar__btn" href="{url}" rel="nofollow noopener" target="_blank" lang="en">'
                 f'Translate to English {ARROW}</a>')
     hint = 'अंग्रेज़ी में पढ़ें' if en else 'अंग्रेज़ी में अनुवाद करें'
-    return f'<div class="lang-bar">{link}<span class="lang-bar__hint" lang="hi">{hint}</span></div>\n'
+    # On Google's translated copy (*.translate.goog) our button has done its job, and the owner wants
+    # Google's white toolbar (iframe#gt-nvframe, which also pushes the page down) hidden too. This must be
+    # inline: the proxy blocks our cross-origin module scripts, so main.js never runs there.
+    hide = '' if en else (
+        "<script>if(/\\.translate\\.goog$/.test(location.hostname)){var s=document.createElement('style');"
+        "s.textContent='#gt-nvframe,.lang-bar{display:none!important}body{margin-top:0!important;top:0!important}';"
+        "document.head.appendChild(s)}</script>")
+    return f'<div class="lang-bar">{link}<span class="lang-bar__hint" lang="hi">{hint}</span>{hide}</div>\n'
 
 
 def english_bar(hi):
