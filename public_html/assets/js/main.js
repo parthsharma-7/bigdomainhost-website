@@ -7,6 +7,12 @@ import { initThemeToggle } from './theme.js?v=02a78f40';
 
 initThemeToggle();
 
+// Hindi guides carry a "Translate to English" bar that opens the page through Google
+// Translate. On that translated copy the bar has done its job, so take it away.
+if (location.hostname.endsWith('.translate.goog')) {
+  document.querySelectorAll('.lang-bar').forEach((el) => el.remove());
+}
+
 // The search index is only fetched when someone reaches for it: the first
 // focus or press on the field, or "/" or Cmd/Ctrl-K from anywhere.
 const searchRoot = document.querySelector('[data-search]');
