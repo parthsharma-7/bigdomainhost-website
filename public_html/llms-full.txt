@@ -19874,6 +19874,1862 @@ Almost never. Nearly every price on provider websites excludes 18% GST, so add i
 
 ---
 
+# 413 Request Entity Too Large: fix Nginx, Apache, PHP, WordPress
+
+Source: https://bigdomainhost.com/guide-413-request-entity-too-large.html
+
+How to fix a 413 Request Entity Too Large error
+
+A 413 means something between the browser and your code decided the upload was too big. This guide shows how to tell which layer said no, and how to raise the limit in Nginx, Apache, PHP, WordPress, Cloudflare and Express.
+
+Short answer: 413 Request Entity Too Large means the server refused a request because its body, usually an upload, was larger than a configured limit. Find which layer sent it, then raise that limit and every one behind it: client_max_body_size in Nginx (default 1m), LimitRequestBody in Apache, upload_max_filesize and post_max_size in PHP, the plan limit on Cloudflare, or the body-parser limit in a Node.js app.
+
+## What a 413 Request Entity Too Large error means
+
+A 413 error means a server refused your request because the body was bigger than it is set to accept. It almost always happens during an upload: a large image, a video, a theme or plugin zip, a database import or a big JSON payload sent to an API. The fix is to find which layer sent the 413 and raise the limit on that layer, plus every layer behind it.
+
+The name has changed over the years. RFC 2616 called it "Request Entity Too Large", RFC 7231 renamed it "Payload Too Large", and RFC 9110, the current HTTP standard, calls it "413 Content Too Large". All three names mean the same status code, and servers still print whichever name they were built with.
+
+Bigdomainhost tip: On Bigdomainhost cPanel hosting and WordPress hosting, PHP upload limits are set per domain in cPanel's MultiPHP INI Editor, so you can raise them without editing server files.
+See cPanel hosting
+
+## Which layer sent the 413?
+
+A request can pass through several pieces of software before it reaches your code, and each one can have its own size limit. The lowest limit on the path wins.
+
+- A CDN or proxy in front, such as Cloudflare. If the error page carries Cloudflare's branding, the request never reached your server.
+
+- The web server: Nginx, Apache or LiteSpeed. Nginx's default error page shows "413 Request Entity Too Large" with "nginx" underneath.
+
+- PHP. When a PHP limit is exceeded, the request usually reaches your site and the application reports an error, for example WordPress saying the file "exceeds the upload_max_filesize directive in php.ini", instead of a bare 413 page.
+
+- The application itself, such as a Node.js app whose body parser rejects large payloads with a 413.
+
+Open your browser's developer tools, go to the Network tab and look at the failing request. The response headers and body usually name the server. Nginx's documentation also warns that browsers cannot always display this error correctly, so an upload form may just stall or show a generic failure.
+
+Layer | Setting | Default | Where to change it
+
+Nginx | client_max_body_size | 1m | http, server or location block
+
+Apache 2.4 | LimitRequestBody | 1073741824 bytes (1 GiB) in current releases; 0 (unlimited) in 2.4.53 and earlier | Server config, virtual host, directory or .htaccess
+
+PHP | upload_max_filesize | 2M | php.ini, .user.ini, or .htaccess when PHP is an Apache module
+
+PHP | post_max_size | 8M | Same as above
+
+Cloudflare | Maximum Upload Size | 100 MB on Free and Pro, 200 MB on Business, up to 5 GB on Enterprise | Set by the plan
+
+Express (Node.js) | limit on express.json() and express.urlencoded() | 100kb | Application code
+
+The PHP defaults are the values in PHP's own manual. Hosting companies and Linux distributions often ship different values, so always check what your server is actually using.
+
+## Quick checklist
+
+- Note the exact size of the file or request that fails, and the exact error text.
+
+- Find which layer answered: CDN, web server, PHP or the app.
+
+- Raise the limit on that layer to a little above the size you need, not to unlimited.
+
+- Raise every layer behind it too. A bigger Nginx limit does not help if PHP still stops at 2M.
+
+- Reload the service, or wait for cached settings to expire.
+
+- Test the upload again and confirm the new values took effect.
+
+## Nginx: client_max_body_size
+
+Nginx checks the size of every request body against client_max_body_size. The default is 1m, which is too small for most media uploads, so this is the most common cause of a 413 on a VPS running Nginx. The directive is allowed in the http, server and location contexts. Setting it to 0 disables the check, which is not a good idea on a public site.
+
+To raise it for one site, add it to that site's server block, for example in /etc/nginx/sites-available/example.com on Ubuntu:
+
+server {
+    server_name example.com;
+    client_max_body_size 64m;
+    # rest of the server block
+}
+
+To allow large bodies only on an upload endpoint, put it in a location block instead, such as location /api/upload. To change it for every site on the server, put it in the http block of /etc/nginx/nginx.conf. A value in a more specific block overrides the one above it.
+
+Test the configuration, then reload Nginx so it picks up the change without dropping connections:
+
+sudo nginx -t
+sudo nginx -s reload
+
+On a systemd distribution such as Ubuntu, sudo systemctl reload nginx does the same job. If Nginx passes PHP requests to PHP-FPM, raise the PHP limits as well (see below).
+
+## Apache: LimitRequestBody
+
+Apache's LimitRequestBody sets the maximum request body in bytes, and 0 means unlimited. The Apache documentation records that the default changed: in 2.4.53 and earlier it was 0 (unlimited), and current 2.4 releases default to 1073741824 bytes, which is 1 GiB. So a server that never had a body limit can start refusing very large uploads after an upgrade, and a hosting company or control panel may also have set a lower value.
+
+The directive works in the server config, a virtual host, a <Directory> section or .htaccess. For example, to allow up to 100 MiB in one folder:
+
+    LimitRequestBody 104857600
+
+Check the syntax and reload Apache on Ubuntu or Debian:
+
+sudo apachectl configtest
+sudo systemctl reload apache2
+
+The value is in bytes, not megabytes. Writing 100 means 100 bytes, which would break almost every form on the site.
+
+## PHP: upload_max_filesize, post_max_size and memory_limit
+
+For PHP sites, including WordPress, three settings control uploads:
+
+- upload_max_filesize: the largest single uploaded file. PHP's default is 2M.
+
+- post_max_size: the largest whole POST request, including all files and form fields together. PHP's default is 8M. The PHP manual says it must be larger than upload_max_filesize. If the POST data is bigger than this, $_POST and $_FILES arrive empty.
+
+- memory_limit: the most memory one script may use. PHP's default is 128M, and the manual says that, generally speaking, it should be larger than post_max_size.
+
+There is also max_file_uploads, the number of files allowed in one request, which defaults to 20. The three size settings above accept the shorthand K, M and G.
+
+upload_max_filesize and post_max_size have the mode INI_PERDIR. That means they can be set in php.ini, .htaccess, httpd.conf or .user.ini, but not with ini_set() inside a script. A line of PHP code in your application cannot raise them.
+
+### On cPanel: MultiPHP INI Editor
+
+- Log in to cPanel and open Software > MultiPHP INI Editor.
+
+- In Basic Mode, choose the domain from the menu, or Home Directory to apply the change to all your sites.
+
+- Set upload_max_filesize, then set post_max_size to a higher value, and adjust memory_limit if needed.
+
+- Click Apply.
+
+cPanel writes the change to php.ini, .user.ini and .htaccess, in each file only where that file supports the directive.
+
+### By hand: php.ini or .user.ini
+
+On your own server, edit the php.ini that the web server uses. With PHP-FPM on Ubuntu or Debian that is /etc/php/<version>/fpm/php.ini, for example /etc/php/8.3/fpm/php.ini on Ubuntu 24.04, whose default PHP is 8.3. Newer releases ship a newer PHP, so check your version first with php -v or ls /etc/php. The php --ini command shows the command-line configuration, which can be a different file, so confirm the "Loaded Configuration File" line in a phpinfo() page served through the web server. Then set, for example:
+
+upload_max_filesize = 64M
+post_max_size = 72M
+memory_limit = 256M
+
+Restart PHP-FPM with sudo systemctl restart php8.3-fpm, changing 8.3 to the version you found. Delete any phpinfo() file once you are done, because it exposes server details.
+
+Where PHP runs as CGI or FastCGI, you can also put the same lines in a .user.ini file in the site's folder. PHP re-reads these files every 300 seconds by default (user_ini.cache_ttl), so a change can take up to five minutes to show. If PHP runs as an Apache module instead, use php_value lines in .htaccess. Our PHP guide explains how to check and change the PHP version.
+
+## WordPress: media, theme and plugin uploads
+
+WordPress shows the current limit on Media > Add New Media File as "Maximum upload file size". That figure comes from PHP: WordPress takes the smaller of upload_max_filesize and post_max_size. The same limit applies when you upload a theme or plugin zip from the dashboard.
+
+Two common mistakes:
+
+- Editing wp-config.php. WP_MEMORY_LIMIT in wp-config.php only sets how much memory WordPress asks for. It does not raise the upload limit, and because the upload settings are INI_PERDIR, an ini_set() line there cannot either. Change the PHP settings as described above.
+
+- Raising only upload_max_filesize. If post_max_size stays smaller, large uploads still fail. WordPress may then report that the file is empty and suggest that post_max_size is smaller than upload_max_filesize.
+
+If the dashboard upload fails with a 413 page rather than a WordPress message, the web server or a CDN stopped it before PHP saw it. For a large theme or plugin you can also skip the browser: upload the zip over SFTP or cPanel's File Manager and extract it into wp-content/themes or wp-content/plugins.
+
+## Proxies, CDNs and Node.js apps
+
+### Cloudflare and other CDNs
+
+When a domain is proxied through Cloudflare, Cloudflare enforces its own upload limit before the request reaches your server. Its documentation lists 100 MB on the Free and Pro plans, 200 MB on Business, and up to 5 GB on Enterprise. Larger requests get a 413 from Cloudflare, and no setting on your server changes that.
+
+Cloudflare suggests three ways around it: split the upload into smaller requests if your application supports that, set the DNS record used for uploads to DNS-only so it is not proxied, or move to a higher plan. Our guide to what a CDN is explains proxying in more detail. Other reverse proxies and load balancers have their own limits too, so check every hop.
+
+### Node.js and Express
+
+Express's express.json() and express.urlencoded() middleware reject bodies over their limit option, which defaults to 100kb. The error has status 413 and type entity.too.large. Raise it to what your API really needs:
+
+app.use(express.json({ limit: '5mb' }));
+
+Keep the limit modest. Large JSON bodies cost memory and time to parse, and files are better sent as multipart uploads. If Nginx sits in front of the app, its client_max_body_size must be at least as large as the app's limit, or Nginx answers with a 413 first. If Nginx instead reports that the app failed, see the 502 Bad Gateway guide.
+
+## Fixing a 413 on Bigdomainhost hosting
+
+Bigdomainhost's Web & cPanel hosting and WordPress hosting run on LiteSpeed with cPanel, on servers in Mumbai. Change the PHP upload settings for each domain in the MultiPHP INI Editor as described above. If a 413 continues after that, the limit is probably set at the web server or at a CDN such as Cloudflare in front of the site. Check the error page first. If it is not a CDN's page, send the domain name and the file size to support on WhatsApp at +91 75994 50220 at any time, or call the same number in IST working hours.
+
+On a KVM VPS you have full root access, so you set the Nginx, Apache and PHP limits yourself. Servers are in Mumbai and Delhi NCR and are prepaid in 30-day periods.
+
+This guide was drafted with AI assistance and checked against the official documentation listed in the sources on 23 November 2026.
+
+## Sources
+- nginx: Module ngx_http_core_module: client_max_body_size (https://nginx.org/en/docs/http/ngx_http_core_module.html)
+- Apache HTTP Server: Apache Core Features: LimitRequestBody (https://httpd.apache.org/docs/2.4/mod/core.html)
+- PHP Manual: Description of core php.ini directives (https://www.php.net/manual/en/ini.core.php)
+- cPanel Docs: MultiPHP INI Editor for cPanel (https://docs.cpanel.net/cpanel/software/multiphp-ini-editor-for-cpanel/)
+- Cloudflare Docs: Error 413 (https://developers.cloudflare.com/support/troubleshooting/http-status-codes/4xx-client-error/error-413/)
+- IETF: RFC 9110: HTTP Semantics, 413 Content Too Large (https://www.rfc-editor.org/rfc/rfc9110.html)
+- Express: express() API: express.json() and express.urlencoded() (https://expressjs.com/en/5x/api/express/)
+- Express: body-parser middleware: errors (https://expressjs.com/en/resources/middleware/body-parser.html)
+
+## Frequently asked questions
+
+What does 413 Request Entity Too Large mean?
+It means the server refused the request because the body was larger than a configured limit. It usually appears when uploading a large file or sending a big form or API payload. The current HTTP standard, RFC 9110, calls the same status 413 Content Too Large.
+
+How do I fix 413 Request Entity Too Large in Nginx?
+Add client_max_body_size with a larger value, for example 64m, to the http, server or location block. Run sudo nginx -t to test the configuration and then reload Nginx. The default is 1m, which is why large uploads fail on a fresh Nginx server.
+
+How do I fix 'the uploaded file exceeds the upload_max_filesize directive in php.ini'?
+Raise upload_max_filesize in PHP, and set post_max_size to a larger value, because the PHP manual says post_max_size must be larger than upload_max_filesize. On cPanel, use Software and then MultiPHP INI Editor for the domain. On your own server, edit the php.ini used by PHP-FPM and restart it.
+
+How do I increase the upload size in WordPress on cPanel?
+Open the MultiPHP INI Editor in cPanel, pick the domain, and raise upload_max_filesize and post_max_size. WordPress shows the smaller of these two as its Maximum upload file size. Defining WP_MEMORY_LIMIT in wp-config.php does not change the upload limit.
+
+What is the Cloudflare upload size limit?
+Cloudflare's documentation lists 100 MB on the Free and Pro plans, 200 MB on Business and up to 5 GB on Enterprise. Bigger requests to a proxied domain get a 413 from Cloudflare before they reach your server. You can split uploads, use a DNS-only record for uploads, or change plan.
+
+What is 413 Payload Too Large in Node.js or Express?
+Express's express.json() and express.urlencoded() reject bodies larger than their limit option, which defaults to 100kb, with status 413. Pass a larger limit, such as express.json({ limit: '5mb' }), only as large as you need. If Nginx is in front, its client_max_body_size must also be large enough.
+
+---
+
+# ipconfig /flushdns: clear DNS cache on any device
+
+Source: https://bigdomainhost.com/guide-clear-dns-cache.html
+
+How to clear DNS cache on Windows, Mac, Linux, Chrome and Android
+
+A site moved to a new server, but your browser still shows the old one, or an error that should be gone. This guide gives the exact command to flush DNS on every common system, and explains when flushing will not help.
+
+Short answer: To clear DNS cache on Windows, run ipconfig /flushdns in Command Prompt. On a Mac run sudo killall -HUP mDNSResponder, on Ubuntu run sudo resolvectl flush-caches, and in Chrome open chrome://net-internals/#dns and click Clear host cache. On phones, toggle Airplane mode. Flushing only clears your own device: your ISP's resolver keeps its copy until the record's TTL expires.
+
+## How to clear DNS cache, in one table
+
+Each operating system and browser keeps its own DNS cache, so the command depends on where the stale answer sits. On Windows it is ipconfig /flushdns; macOS, Linux, the main browsers and phones each have their own command or page, listed below. Each one empties a single cache on your own device, so you may need two of them: one for the operating system and one for the browser.
+
+Where | Command or setting | Admin rights
+
+Windows 10 and 11 | ipconfig /flushdns or Clear-DnsClientCache | ipconfig /flushdns: usually no. Clear-DnsClientCache: yes (run PowerShell as administrator)
+
+macOS | sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder | Yes (sudo)
+
+Linux with systemd-resolved | sudo resolvectl flush-caches | Yes
+
+Linux with nscd | sudo nscd -i hosts | Yes
+
+Linux with dnsmasq | sudo killall -HUP dnsmasq | Yes
+
+Chrome, Edge, Brave | chrome://net-internals/#dns (Edge: edge://net-internals/#dns) | No
+
+Firefox | about:networking#dns, then Clear DNS Cache | No
+
+Android and iPhone | Airplane mode on and off, or restart | No
+
+## When flushing DNS helps, and when it does not
+
+Every DNS answer comes with a TTL (time to live), a number of seconds for which it may be cached. Your browser, your operating system, your Wi-Fi router and your ISP's resolver can each hold a copy until that TTL runs out. Flushing removes the copies held on your own device and nothing else.
+
+Flushing helps when:
+
+- A site's IP address changed and the record has already updated at the resolver you use, but your device still has the old answer.
+
+- You saw an error such as DNS_PROBE_FINISHED_NXDOMAIN while a domain was being set up. "Name does not exist" answers are cached too (negative caching), so the error can stay after the record is fixed.
+
+- You edited your hosts file, or switched VPN or DNS provider, and a few names still go to the old place.
+
+Flushing does not help when:
+
+- The ISP resolver (Jio, Airtel, BSNL or any other) still holds the old record. Your flush does not touch its cache, and it will keep serving the old answer until the TTL expires there.
+
+- The record itself is wrong. Flushing only makes you fetch the wrong answer again faster.
+
+- The problem is not DNS at all: the server is down, a firewall blocks you, or the SSL certificate is invalid. Our guide to "This site can't be reached" helps you tell these apart.
+
+Flushing also does not shorten a TTL. If a record was published with a TTL of 86,400 seconds (one day), resolvers that cached it may keep it for up to a day, whatever you do on your laptop. People call this waiting "DNS propagation". It is really caches expiring one by one.
+
+## Windows 10 and 11: ipconfig /flushdns
+
+Windows keeps its DNS answers in the DNS Client service's resolver cache. Microsoft's ipconfig reference describes /flushdns as flushing and resetting that cache, including negative ("name not found") entries.
+
+- Press the Windows key, type cmd, and open Command Prompt. Windows Terminal or PowerShell work too.
+
+- Run:
+
+ipconfig /flushdns
+
+- You should see "Successfully flushed the DNS Resolver Cache."
+
+On many Windows 10 and 11 machines this works from a normal window. If you get "The requested operation requires elevation" instead, right-click Command Prompt, choose Run as administrator, and run the command again. Work laptops with locked-down policies are the usual case.
+
+In PowerShell, the equivalent cmdlet is:
+
+Clear-DnsClientCache
+
+Microsoft's documentation states that it is equivalent to running ipconfig /flushdns. Unlike ipconfig, it needs elevation: run it from PowerShell opened with Run as administrator, or you get "Access is denied". To see what is cached before or after a flush, use either of these:
+
+ipconfig /displaydns
+Get-DnsClientCache
+
+The list includes entries loaded from your hosts file (C:\Windows\System32\drivers\etc\hosts). They come back after a flush, because Windows reloads the file. To stop a hosts entry from working, delete the line from the file.
+
+## macOS: dscacheutil and killall -HUP mDNSResponder
+
+On a Mac, DNS caching is handled by the mDNSResponder process. Apple's (now archived) support article on resetting the DNS cache gives sudo killall -HUP mDNSResponder for OS X Yosemite 10.10.4 and later; the same command still works on current macOS. Many admins also clear the directory services cache in the same line:
+
+sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+
+Open Terminal (Applications, then Utilities), paste the line, and enter your Mac login password when asked. Nothing is printed when it succeeds. The -HUP signal tells mDNSResponder to drop its cache. It does not quit the process, so your network connection stays up.
+
+The sudo discoveryutil mdnsflushcache command that some old posts mention only applied to OS X 10.10 to 10.10.3 and does not exist on current macOS.
+
+## Linux: resolvectl flush-caches, nscd and dnsmasq
+
+Linux has no single DNS cache. Which command you need depends on what is running. Many minimal servers have no local cache at all, and each lookup goes straight to the resolver in /etc/resolv.conf.
+
+### systemd-resolved (Ubuntu, Fedora, many desktops)
+
+If /etc/resolv.conf points to 127.0.0.53, you are using systemd-resolved. Flush it with:
+
+sudo resolvectl flush-caches
+
+Older tutorials write systemd-resolve --flush-caches. That was the tool's name until systemd 239 (2018) renamed it to resolvectl. systemd keeps the old name for compatibility, but some distributions no longer install it, so use resolvectl. To confirm the flush worked, look at the cache size:
+
+resolvectl statistics
+
+"Current Cache Size" should drop to 0 or close to it. resolvectl query example.com then resolves the name again through the same service.
+
+### nscd
+
+Some older or enterprise systems run the name service cache daemon. Its manual gives nscd -i followed by a database name to invalidate that cache:
+
+sudo nscd -i hosts
+
+### dnsmasq
+
+dnsmasq is common on routers, Raspberry Pi setups and some desktops. Its manual says it clears its cache when it receives a SIGHUP:
+
+sudo killall -HUP dnsmasq
+
+A SIGHUP also reloads /etc/hosts, but not dnsmasq's main configuration file. Restart the service if you changed that file.
+
+## Browsers: Chrome, Edge and Firefox
+
+Browsers keep their own short-lived DNS cache, separate from the operating system's. If you use secure DNS (DNS over HTTPS) inside the browser, the browser does not use the system resolver at all. That is why a site can work in Firefox and fail in Chrome on the same laptop.
+
+### Chrome, Edge and Brave
+
+- Type chrome://net-internals/#dns in the address bar and press Enter. In Edge use edge://net-internals/#dns, and in Brave brave://net-internals/#dns.
+
+- Click Clear host cache.
+
+- Go to chrome://net-internals/#sockets and click Flush socket pools. Open connections can keep talking to the old IP address even after the cache is empty.
+
+- Reload the site. If it still loads the old version, close and reopen the browser.
+
+The same page works in Chrome on Android, which is the closest thing to a DNS flush button on a phone.
+
+### Firefox
+
+Open about:networking#dns and click Clear DNS Cache. The same page lists the names Firefox has cached and the addresses it holds for them.
+
+## Phones and routers: Android, iPhone and the Wi-Fi router
+
+Android and iOS have no command to flush DNS. These steps clear the cache in practice:
+
+- Android: turn Airplane mode on, wait a few seconds, and turn it off. A restart does the same. In Chrome on Android you can also use chrome://net-internals/#dns as above.
+
+- Android Private DNS: under Settings, Network & internet, Private DNS (the path varies by brand), you can set a provider hostname such as dns.google or one.one.one.one. Your phone then stops using the mobile network's resolver. This helps when the operator's resolver is the one holding a stale record. Switch back to Automatic when you are done if you prefer the default.
+
+- iPhone and iPad: toggle Airplane mode, or restart the device.
+
+- Wi-Fi router: many home routers run a DNS cache for every device on the network. Restarting the router clears it. If every device in the house gets the same old answer and your mobile data gets the new one, the router or the broadband ISP's resolver is holding it.
+
+## Check that the new record has reached you
+
+Before and after flushing, compare what your normal resolver says with what public resolvers say. On Windows, macOS and Linux:
+
+nslookup example.com
+nslookup example.com 8.8.8.8
+nslookup example.com 1.1.1.1
+
+The first line asks your default resolver (usually your router or ISP). The other two ask Google Public DNS and Cloudflare directly. On Linux and macOS, dig gives shorter output and shows the remaining TTL in the second column:
+
+dig example.com A +noall +answer
+dig @1.1.1.1 example.com A +noall +answer
+
+How to read the result:
+
+- Public resolvers show the new IP, your default shows the old one: your router or ISP resolver is still caching it. Wait for the TTL, restart the router, or change your DNS settings. Our list of the best DNS servers in India covers the options.
+
+- All resolvers show the new IP, the browser shows the old site: flush the operating system and browser caches as above, then check your hosts file.
+
+- No resolver shows the new IP: the record has not been changed, or it was changed at the wrong DNS provider. Check which nameservers the domain uses. Flushing on your side will not help.
+
+Google Public DNS (8.8.8.8) and Cloudflare (1.1.1.1) both offer public pages for purging a name from their resolver caches (see the sources below). Google's flush tool asks you to solve a reCAPTCHA and cannot flush domains that use EDNS Client Subnet, and its FAQ notes that cached TTLs are generally limited to six hours. Purging there helps you and everyone else using those resolvers. It has no effect on Jio, Airtel or any other ISP's resolver.
+
+## After moving to a new host or VPS
+
+A host move is when DNS caching causes the most confusion. Some visitors reach the new server, others the old one, and the order depends on whose cache expires first. A few habits keep this short:
+
+- Lower the TTL in advance. A day before the move, set the TTL of the A record to 300 seconds (5 minutes). Caches that pick up the record after that will expire it quickly.
+
+- Test the new server before switching. Add a line such as 203.0.113.10 example.com www.example.com to your hosts file, using the new server's IP. Only your computer goes to the new server. Remove the line when you are done.
+
+- Change the A record (and AAAA, if you use IPv6) at your DNS provider. Our guide to pointing a domain to a VPS shows the records.
+
+- Keep the old server running for at least the length of the old TTL, so visitors with a cached answer still see a working site.
+
+- Flush your own caches and check with nslookup against 8.8.8.8 and 1.1.1.1.
+
+- Raise the TTL again once everything points to the new server.
+
+Changing nameservers, rather than a single record, is slower. Delegation is cached under the NS TTL at the registry, which you cannot change, and on many resolvers also under the NS TTL in your old DNS zone. Lower that one too, and keep the old DNS provider serving the zone until both have expired. The full checklist is in our guide to migrating a website to a new host.
+
+Bigdomainhost tip: Every Bigdomainhost KVM VPS gets a dedicated IPv4 address, so you can put that IP in your hosts file and test the whole site before you change any DNS record. Lower the TTL a day ahead so cached copies of the old record expire quickly after you switch.
+
+## DNS and your Bigdomainhost server
+
+Bigdomainhost does not register domains. Your DNS stays with your registrar or DNS provider, and you point an A record at your server's IP. Each KVM VPS in Mumbai or Delhi NCR comes with a dedicated IPv4 address, an IPv6 /64 and reverse DNS you can set yourself. If a site still does not open after a move, message us on WhatsApp at +91 75994 50220 at any time, or call during IST working hours.
+
+This guide was written by the Bigdomainhost team with AI assistance; facts and commands were checked against the linked sources on 23 November 2026.
+
+## Sources
+- Microsoft Learn: ipconfig command reference (https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig)
+- Microsoft Learn: Clear-DnsClientCache cmdlet (https://learn.microsoft.com/en-us/powershell/module/dnsclient/clear-dnsclientcache)
+- Apple Support: Reset the DNS cache in OS X (archived) (https://support.apple.com/en-us/101481)
+- systemd: resolvectl manual (https://www.freedesktop.org/software/systemd/man/latest/resolvectl.html)
+- systemd: NEWS: changes with systemd 239 (systemd-resolve renamed to resolvectl) (https://github.com/systemd/systemd/blob/main/NEWS)
+- man7.org: nscd(8) manual page (https://man7.org/linux/man-pages/man8/nscd.8.html)
+- dnsmasq: dnsmasq manual page (https://thekelleys.org.uk/dnsmasq/docs/dnsmasq-man.html)
+- Google Public DNS: Frequently asked questions: flushing the cache (https://developers.google.com/speed/public-dns/faq)
+- Cloudflare: 1.1.1.1 Purge Cache (https://one.one.one.one/purge-cache/)
+
+## Frequently asked questions
+
+What does ipconfig /flushdns do?
+It empties the Windows DNS resolver cache, the list of recent name lookups kept by the DNS Client service, including cached 'name not found' answers. The next time you open a site, Windows asks your DNS server again. Entries from your hosts file are reloaded straight away.
+
+Do I need to run ipconfig /flushdns as administrator?
+Usually not: on most Windows 10 and 11 machines it works from a normal Command Prompt. If you see 'The requested operation requires elevation', right-click Command Prompt, choose Run as administrator and run it again. The PowerShell equivalent, Clear-DnsClientCache, does need PowerShell opened with Run as administrator, or it fails with 'Access is denied'.
+
+How do I flush DNS on a Mac?
+Open Terminal and run sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder, then enter your login password. Apple's now-archived article lists sudo killall -HUP mDNSResponder for OS X Yosemite 10.10.4 and later, and the same command still works on current macOS. Nothing is printed when it works.
+
+How do I flush DNS on Ubuntu?
+Run sudo resolvectl flush-caches. Ubuntu uses systemd-resolved, and resolvectl statistics shows the cache size so you can confirm it dropped. The older systemd-resolve --flush-caches form was the tool's name before systemd 239, and some distributions no longer install it.
+
+How do I clear DNS cache on Android?
+Android has no flush command. Turn Airplane mode on and off, or restart the phone. In Chrome on Android you can also open chrome://net-internals/#dns and tap Clear host cache. Setting a Private DNS provider makes the phone stop using the mobile operator's resolver.
+
+Why does the old website still show after I flushed DNS?
+Your flush only clears your own device. Your router or ISP resolver may still hold the old record until its TTL expires, and the browser may have its own cache or open connections. Compare nslookup example.com with nslookup example.com 8.8.8.8 to see which cache is stale.
+
+Does flushing DNS speed up DNS propagation?
+No. Propagation is caches around the internet expiring one by one, according to the TTL on the record. Flushing makes your own device ask again, but it cannot shorten the TTL anywhere else. Lowering the TTL a day before a change is what makes a switch fast.
+
+---
+
+# Deploy a Node.js app on a VPS: PM2, Nginx and free SSL
+
+Source: https://bigdomainhost.com/guide-deploy-nodejs-app-vps.html
+
+How to deploy a Node.js or MERN app on an Ubuntu 24.04 VPS
+
+This guide takes a Node.js app from a Git repository to a live HTTPS site on Ubuntu 24.04: the current LTS, PM2 or systemd, an Nginx reverse proxy that handles WebSockets, Certbot, and fixes for the errors you are most likely to hit.
+
+Short answer: To deploy a Node.js app on a VPS, install the current LTS (Node.js 26 in November 2026) from NodeSource or nvm, run the app on 127.0.0.1:3000 under PM2 (pm2 startup, then pm2 save) or a systemd unit, and put Nginx in front on ports 80 and 443 as a reverse proxy with the Upgrade and Connection headers for WebSockets. Then run Certbot for a free Let's Encrypt certificate.
+
+## The short version: Node on localhost, Nginx in front, a process manager keeping it alive
+
+To deploy a Node.js app on a VPS, run the app on a local port such as 127.0.0.1:3000, keep it alive with PM2 or a systemd service so it restarts after crashes and reboots, and put Nginx in front on ports 80 and 443 as a reverse proxy. Certbot then adds a free Let's Encrypt certificate to Nginx, so visitors reach the app over HTTPS.
+
+That gives three layers. Node.js runs your code (Express, Fastify, Next.js, NestJS or a plain http server). PM2 or systemd starts it at boot and restarts it if it dies. Nginx faces the internet, terminates HTTPS, can serve static files and passes everything else to Node. Node itself never listens on a public interface.
+
+The steps below assume a fresh Ubuntu 24.04 LTS server that has been through the Ubuntu VPS initial setup (linked at the end of this guide), a sudo user called deploy for administration, and a domain whose A record already points at the server. The app itself runs as a separate user without sudo rights, created in the next section. Replace myapp and example.in with your own names.
+
+Bigdomainhost tip: PM2, Nginx and Certbot all need root to install, which shared cPanel plans (PHP and WordPress only) do not give you. On a KVM VPS in Mumbai or Delhi NCR you get root on Ubuntu 24.04 with NVMe storage, and a Linux VPS is usually provisioned in under 60 seconds.
+Get a VPS for your Node.js app
+
+## Quick checklist
+
+- Install the current Node.js LTS from NodeSource or with nvm, and create an app user without sudo rights.
+
+- Clone the app as that user, install dependencies and make it listen on 127.0.0.1.
+
+- Keep secrets in an environment file that only the right user can read.
+
+- Run the app under PM2 or a systemd unit, and check it survives a reboot.
+
+- Add an Nginx server block with the WebSocket headers.
+
+- Open ports 80 and 443, then run Certbot.
+
+## Install Node.js LTS and create an app user
+
+Production servers should run an LTS release. On 23 November 2026 the Node.js releases page lists Node.js 26 (codename Lithium) as the Active LTS line, supported until April 2029. Node.js 24 is in maintenance and Node.js 22 is still supported, so either is acceptable for an existing app, but start new deployments on 26. Ubuntu 24.04's own nodejs package is Node.js 18, which is end-of-life upstream, so do not use it.
+
+Method | Where Node lives | Good for
+
+NodeSource apt repository | /usr/bin/node, for every user | One app per server, updates through apt, simple systemd units
+
+nvm | ~/.nvm, for one user only | Several apps that need different Node versions
+
+### Option 1: NodeSource
+
+curl -fsSL https://deb.nodesource.com/setup_26.x -o nodesource_setup.sh
+sudo -E bash nodesource_setup.sh
+sudo apt install -y nodejs git
+node -v
+
+The script adds NodeSource's signed apt repository for the 26.x line. Read it before running it if you prefer, and later Node.js updates within that line arrive with sudo apt upgrade.
+
+### Option 2: nvm
+
+nvm installs Node for one user only, so create the app user first (next step) and run these commands as that user, after sudo -iu myapp:
+
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash
+source ~/.bashrc
+nvm install 26
+node -v
+
+v0.41.0 is the latest nvm release at the time of writing. Because nvm installs Node inside your home directory, systemd units and cron jobs must use the full path to the binary, which which node prints.
+
+### Create an app user, clone the app and bind it to localhost
+
+Do not run the app as deploy, which is in the sudo group. Create a user with no password and no sudo rights, so a compromised Node process cannot use sudo, and switch to it:
+
+sudo adduser --disabled-password --gecos "" myapp
+sudo -iu myapp
+
+Then, as myapp, clone the app into /home/myapp/myapp:
+
+cd ~
+git clone https://github.com/you/myapp.git
+cd myapp
+npm ci --omit=dev
+
+npm ci installs exactly what package-lock.json says. If the app needs a build step (TypeScript, Next.js), run npm ci without --omit=dev, then npm run build. If you use pnpm instead, the npm vs pnpm guide linked at the end has the equivalent commands.
+
+Make the app listen on the loopback address so it cannot be reached directly from the internet. In Express that is:
+
+const port = process.env.PORT || 3000;
+app.listen(port, '127.0.0.1', () => console.log(`listening on ${port}`));
+
+Test it with node server.js as myapp, then from a second SSH session run curl -I http://127.0.0.1:3000.
+
+## Environment variables and secrets
+
+Never commit database passwords, JWT secrets or API keys to Git. Keep them in a file on the server, one KEY=value per line:
+
+NODE_ENV=production
+PORT=3000
+MONGODB_URI=mongodb://127.0.0.1:27017/myapp
+JWT_SECRET=change-me
+
+Where the file lives depends on the process manager:
+
+- systemd: as deploy, create the directory and the file, and make it readable by root only: sudo mkdir -p /etc/myapp && sudo nano /etc/myapp/env && sudo chmod 600 /etc/myapp/env. systemd reads it as root and passes the values to your process through EnvironmentFile=.
+
+- PM2: PM2 runs as the app user, so as myapp save the file as /home/myapp/myapp/.env, run chmod 600 .env, add .env to .gitignore, and load it at the top of your entry file with Node's built-in loader: process.loadEnvFile('/home/myapp/myapp/.env');
+
+Node.js has supported .env files natively since 20.6 (--env-file) and 20.12 (process.loadEnvFile()), and both stopped being experimental in 24.10, so the dotenv package is optional on current versions. Values already set in the real environment take precedence over the file.
+
+## Keep it running: PM2 or a systemd unit
+
+Running node server.js in an SSH session ties the process to that session, and it does not restart after a crash or a reboot. Pick one of the two tools below. Do not use both for the same app.
+
+ | PM2 | systemd unit
+
+Install | sudo npm install -g pm2 | Already part of Ubuntu
+
+Start at boot | pm2 startup then pm2 save | systemctl enable
+
+Several processes on all cores | Built-in cluster mode, -i max | Your own code, or several units
+
+Reload without dropping requests | pm2 reload in cluster mode | Not built in; a restart has a short gap
+
+Logs | ~/.pm2/logs, pm2 logs | The journal, journalctl -u myapp
+
+### Option A: PM2
+
+Install PM2 as deploy, then start the app as myapp:
+
+sudo npm install -g pm2@latest
+sudo -iu myapp
+cd ~/myapp
+pm2 start server.js --name myapp
+pm2 startup
+
+pm2 startup detects systemd and prints one command that begins with sudo env PATH=. Because myapp has no sudo rights, type exit to return to deploy and run that line there: it installs a boot service for the myapp user. Then switch back with sudo -iu myapp and save the current process list so it is restored at boot:
+
+pm2 save
+
+Reboot once with sudo reboot and check pm2 status afterwards. Run pm2 save again whenever you add or remove apps. After upgrading Node.js, PM2's docs say to run pm2 unstartup and then pm2 startup again, so the boot service points at the new binary. With nvm, install PM2 as myapp without sudo.
+
+### Option B: a systemd unit
+
+Create /etc/systemd/system/myapp.service:
+
+[Unit]
+Description=myapp Node.js server
+After=network.target
+
+[Service]
+User=myapp
+Group=myapp
+WorkingDirectory=/home/myapp/myapp
+EnvironmentFile=/etc/myapp/env
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+
+With nvm, replace /usr/bin/node with the full path that which node prints for myapp. Then, as deploy, start it and enable it at boot:
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now myapp
+systemctl status myapp
+
+## Nginx reverse proxy, WebSocket headers and HTTPS
+
+Install Nginx with sudo apt install -y nginx and create /etc/nginx/sites-available/myapp:
+
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 80;
+    server_name example.in www.example.in;
+    client_max_body_size 10m;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+
+Upgrade and Connection are hop-by-hop headers, so Nginx does not pass them on unless you set them, and without them Socket.IO and other WebSocket connections fail. Nginx's documentation notes that proxy_http_version 1.1 is needed before version 1.29.7. Ubuntu 24.04 ships an older Nginx, so keep the line. Nginx also closes a proxied WebSocket that sends nothing for 60 seconds by default, so either send pings from the app or raise proxy_read_timeout. In Express, add app.set('trust proxy', 1) so req.ip and req.protocol reflect the visitor rather than Nginx.
+
+Enable the site, remove the default one, test and reload:
+
+sudo ln -s /etc/nginx/sites-available/myapp /etc/nginx/sites-enabled/
+sudo rm /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl reload nginx
+
+Open ports 80 and 443 in every firewall in front of the server. With UFW, allow SSH first so you do not lock yourself out, and do not open port 3000:
+
+sudo ufw allow OpenSSH
+sudo ufw allow 'Nginx Full'
+sudo ufw enable
+
+Then install Certbot from its snap, as Certbot's instructions recommend, and let it edit the Nginx block. If certbot was installed with apt, remove it first with sudo apt remove certbot. snapd must be installed; it is on standard Ubuntu 24.04 server images.
+
+sudo snap install --classic certbot
+sudo ln -s /snap/bin/certbot /usr/local/bin/certbot
+sudo certbot --nginx -d example.in -d www.example.in
+sudo certbot renew --dry-run
+
+Certbot adds the certificate, redirects HTTP to HTTPS and sets up automatic renewal. Port 80 must stay open for validation. For when a paid certificate is worth it, see free vs paid SSL.
+
+## MERN extras: the React build and where MongoDB runs
+
+### Build the React front end once, then serve files
+
+Do not run the React development server in production. Build static files with npm run build. Vite writes them to dist/ by default. Copy them to a folder Nginx can read, such as /var/www/myapp, because Ubuntu home directories are not readable by other users. As deploy, copy the build with sudo mkdir -p /var/www/myapp && sudo cp -r /home/myapp/myapp/client/dist/. /var/www/myapp/, adjusting the path to where your front end lives. Then let Nginx serve the files and send only API and Socket.IO traffic to Node. Replace the earlier location / block with the following, inside the same server block; two location / blocks make nginx -t fail with a duplicate location error:
+
+root /var/www/myapp;
+
+    location / {
+        try_files $uri /index.html;
+    }
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:3000;
+        # same proxy_set_header lines as above
+    }
+
+    location /socket.io/ {
+        proxy_pass http://127.0.0.1:3000;
+        # same proxy_set_header lines, including Upgrade and Connection
+    }
+
+The try_files fallback lets client-side routes such as /orders/42 load index.html instead of returning 404. Express can serve the build with express.static instead, but Nginx handles static files without involving Node.
+
+### MongoDB: Atlas or on the VPS
+
+- MongoDB Atlas is the managed service. Atlas only accepts connections from addresses in the project's IP access list, so add your VPS's public IPv4 address there and keep the connection string in the environment file. Choose a region close to the VPS, because every query crosses the network.
+
+- MongoDB on the VPS keeps data next to the app and costs nothing extra, but backups, updates and memory are your job. Install it from MongoDB's own repository using its Ubuntu guide, connect over 127.0.0.1:27017, and never open port 27017 in the firewall. Check that the plan has enough RAM for MongoDB alongside Node.js before you install it.
+
+## Zero-downtime deploys and logs
+
+A simple deploy with PM2, run as myapp, looks like this:
+
+cd ~/myapp
+git pull
+npm ci --omit=dev
+pm2 reload myapp
+
+If the app has a build step (TypeScript, Next.js), run npm ci without --omit=dev and then npm run build before pm2 reload, or the reload serves stale or missing compiled files. For a React front end, rebuild it and copy dist/ to /var/www/myapp again.
+
+pm2 reload replaces processes one at a time, but only in cluster mode. The app started earlier runs in fork mode, and running the start command again with -i max only reports that it is already running, so switch it over once and save the new process list:
+
+pm2 delete myapp && pm2 start server.js --name myapp -i max && pm2 save
+
+ PM2's docs say the app must be stateless for this: keep sessions and caches in Redis or the database, not in process memory. In fork mode, and with a single systemd service, a restart leaves a short gap during which Nginx returns 502. Many small apps accept that. If yours cannot, use PM2 cluster mode or run two instances behind an Nginx upstream and restart them one after the other.
+
+Where to look when something breaks:
+
+- PM2: pm2 logs myapp, files in ~/.pm2/logs. Install the pm2-logrotate module with pm2 install pm2-logrotate so the files do not fill the disk.
+
+- systemd: sudo journalctl -u myapp -f
+
+- Nginx: sudo tail -f /var/log/nginx/error.log
+
+## Common errors and their fixes
+
+Symptom | Likely cause | Fix
+
+502 Bad Gateway, Nginx log says connect() failed (111: Connection refused) | The app is not running, crashed at start-up, or listens on a different port | Check pm2 logs or journalctl -u myapp; match the port in proxy_pass
+
+Error: listen EADDRINUSE: address already in use 127.0.0.1:3000 | Another process already holds the port, often an old copy started by hand or both PM2 and systemd running the app | Find it with sudo ss -ltnp | grep 3000, stop it, and use only one process manager
+
+App stops when you close the SSH window | It was started with node server.js in the session | Run it under PM2 or systemd as shown above
+
+App is gone after a reboot under PM2 | pm2 startup line not run, or pm2 save forgotten | Run both, then reboot to test
+
+Error: listen EACCES: permission denied 0.0.0.0:80 | Ports below 1024 need root privileges on Linux | Keep Node on 3000 and let Nginx listen on 80 and 443; do not run Node as root
+
+WebSocket or Socket.IO keeps falling back or reconnecting | Upgrade and Connection headers not set | Add the map and the two headers, then reload Nginx
+
+npm error code EACCES during a global install | Global npm folder belongs to root with NodeSource | Use sudo for global tools, or nvm; see clearing the npm cache for cache errors
+
+For a wider list of 502 causes, see the 502 Bad Gateway guide linked at the end.
+
+## Running Node.js on Bigdomainhost
+
+Every step above works as written on the Ubuntu 24.04 image of a Bigdomainhost KVM VPS. The VPS control panel has its own firewall, and by default it only lets SSH (port 22) in. Open 80 and 443 there as well as in UFW, or Nginx and Certbot's HTTP check will time out (see the networking docs). If you lock yourself out with UFW, log in through the panel's out-of-band console and run sudo ufw allow OpenSSH.
+
+Servers are in Mumbai (BOM-1) and Delhi NCR (DEL-1) and are prepaid in 30-day periods. The current price is on the pricing page. Support is on WhatsApp at +91 75994 50220 at any time, and by phone in IST working hours.
+
+This guide was written with AI assistance and checked against the official documentation listed in its sources on 23 November 2026.
+
+## Sources
+- Node.js: Node.js releases (https://nodejs.org/en/about/previous-releases)
+- NodeSource: Node.js binary distributions (https://github.com/nodesource/distributions)
+- PM2: Startup script (https://pm2.keymetrics.io/docs/usage/startup/)
+- PM2: Cluster mode (https://pm2.keymetrics.io/docs/usage/cluster-mode/)
+- nginx: WebSocket proxying (https://nginx.org/en/docs/http/websocket.html)
+- Certbot (EFF): Certbot instructions: Nginx on Linux (snap) (https://certbot.eff.org/instructions?ws=nginx&os=snap)
+
+## Frequently asked questions
+
+Which Node.js version should I use on a VPS in 2026?
+Use an LTS release. In November 2026 the Active LTS line is Node.js 26, codename Lithium, supported until April 2029. Node.js 24 and 22 are still supported in maintenance, so existing apps on them are fine, but new deployments should start on 26.
+
+PM2 vs systemd: which is better for a Node.js app?
+Both keep the app running and restart it at boot. PM2 adds cluster mode across all CPU cores, pm2 reload for deploys without downtime, and its own log commands. A systemd unit needs no extra software and logs to the journal, which suits a single process. Use one of them per app, never both.
+
+Why does my Node.js app stop when I close the SSH session?
+Starting it with node server.js ties the process to your SSH session, and it also does not come back after a crash or reboot. Run it under PM2, then run the line that pm2 startup prints and pm2 save, or create a systemd service with systemctl enable.
+
+Can I run Node.js directly on port 80?
+Ports below 1024 need root privileges on Linux, so a normal user gets listen EACCES. Running Node as root is a security risk. Keep the app on a local port such as 3000 and let Nginx listen on 80 and 443 and proxy to it.
+
+How do I make WebSockets or Socket.IO work behind Nginx?
+Set proxy_http_version 1.1 and pass the Upgrade and Connection headers in the location block, because Nginx does not forward these hop-by-hop headers by default. Nginx also closes an idle proxied connection after 60 seconds, so send pings from the app or raise proxy_read_timeout.
+
+Can I host a Node.js app on shared cPanel hosting?
+Not on Bigdomainhost's cPanel plans, which run PHP and WordPress only. A Node.js or MERN app needs a long-running process, a process manager and a reverse proxy, so use a VPS where you have root to install Node.js, PM2, Nginx and, if you want, MongoDB.
+
+---
+
+# How to install Docker on an Ubuntu VPS (official repo method)
+
+Source: https://bigdomainhost.com/guide-install-docker-ubuntu.html
+
+Install Docker Engine and Docker Compose on Ubuntu, step by step
+
+Docker's own apt repository is the cleanest way to put Docker on an Ubuntu server. This guide follows Docker's documentation command by command, then covers the parts most tutorials skip: the docker group's root access, ports that slip past ufw, and logs that fill the disk.
+
+Short answer: To install Docker on Ubuntu, remove old packages such as docker.io, add Docker's GPG key and apt repository, then run sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin. Test with sudo docker run hello-world. Use docker compose (with a space), remember that the docker group equals root access, and bind published ports to 127.0.0.1 because Docker ports bypass ufw.
+
+## How to install Docker on Ubuntu: the short version
+
+To install Docker on Ubuntu, remove any old or unofficial Docker packages, add Docker's own apt repository and signing key, then install docker-ce, docker-ce-cli, containerd.io, docker-buildx-plugin and docker-compose-plugin with apt. Check it with sudo docker run hello-world. The whole job takes a few minutes on a fresh VPS, and the install commands in Steps 1 to 4 follow Docker's documentation as it stood on 23 November 2026.
+
+On that date Docker's Ubuntu page listed four supported 64-bit releases: Ubuntu 26.10, 26.04 LTS, 24.04 LTS and 22.04 LTS. The newest Docker Engine release was 29.10.0, published on 16 November 2026, and the latest Docker Compose release was v5.8.0. Run lsb_release -a first if you are not sure which release you have; our guide on how to check your Ubuntu version covers the other ways.
+
+Bigdomainhost tip: Docker needs a server with its own kernel. A Bigdomainhost KVM VPS boots its own kernel, runs Docker natively, and comes with full root access and an Ubuntu image in Mumbai or Delhi NCR.
+Run Docker on a KVM VPS
+
+## Before you start: KVM vs container-based VPS
+
+Docker containers share the kernel of the machine they run on. Docker Engine uses kernel features such as namespaces, cgroups and iptables to isolate containers and route their traffic. That works on a dedicated server or a full virtual machine, because each one runs its own kernel.
+
+It often does not work on a container-based VPS. OpenVZ and LXC plans share the host's kernel between every customer, so you cannot load kernel modules or change kernel settings, and Docker either fails to start or runs with missing networking features. A KVM VPS is a full virtual machine with its own kernel, so Docker installs on it the same way it does on a physical server. If you are unsure what your provider sells, our explainer on what a VPS is has a section on KVM vs OpenVZ and LXC.
+
+Also do the basic hardening first: a sudo user, SSH keys, ufw and automatic security updates. Our Ubuntu VPS initial setup guide walks through each step. The commands below assume you are logged in as that sudo user.
+
+### Quick checklist
+
+- 64-bit Ubuntu 22.04, 24.04, 26.04 or 26.10 on a KVM VPS or a dedicated server.
+
+- A sudo user, not a root login.
+
+- ufw already allowing SSH (you will see below why ufw does not cover Docker ports).
+
+- Enough disk for images: they add up faster than most people expect.
+
+## docker.io vs docker-ce: which package to install
+
+Ubuntu's own archive has a package called docker.io. It is built and maintained by Ubuntu, not by Docker, and its version follows Ubuntu's release cycle. docker-ce (Community Edition) comes from Docker's own apt repository at download.docker.com and gets each new Docker Engine release as Docker publishes it.
+
+ | docker.io | docker-ce
+
+Built by | Ubuntu | Docker
+
+Repository | Ubuntu archive (no setup) | Docker's apt repository (added once)
+
+Updates | Follow Ubuntu's packaging | Each upstream Docker Engine release
+
+Compose | Separate Ubuntu packages | docker-compose-plugin from Docker
+
+Docker's install docs | Listed as a conflicting package to remove | The documented method
+
+This guide uses docker-ce, because it matches Docker's documentation and you get fixes as soon as they ship. Do not install both: they conflict.
+
+## Step 1: remove old or conflicting packages
+
+Docker's docs list the unofficial packages to remove first: docker.io, docker-compose, docker-compose-v2, docker-doc, docker-buildx and podman-docker. Docker Engine also ships its own bundle of containerd and runc as containerd.io, so separately installed containerd or runc packages have to go too. This one command removes whichever of them are installed:
+
+sudo apt remove $(dpkg --get-selections docker.io docker-compose docker-compose-v2 docker-doc docker-buildx podman-docker containerd runc | cut -f1)
+
+On a fresh VPS, apt will usually report that none of them are installed. That is fine. Removing packages does not delete images, containers or volumes stored in /var/lib/docker/, so data from an earlier install stays where it is.
+
+## Step 2: add Docker's apt repository and GPG key
+
+Download Docker's signing key into /etc/apt/keyrings, then add the repository as a deb822 .sources file. The Suites line reads your Ubuntu codename from /etc/os-release, so the same block works on every supported release.
+
+# Add Docker's official GPG key:
+sudo apt update
+sudo apt install ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+
+# Add the repository to Apt sources:
+sudo tee /etc/apt/sources.list.d/docker.sources If the last apt update shows a line for download.docker.com without errors, the repository is set up. A NO_PUBKEY error means the key file did not download, so run the curl line again and check the server can reach the internet.
+
+## Step 3: install Docker Engine, the CLI, containerd, Buildx and Compose
+
+Install the five packages in one go:
+
+sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+On Ubuntu the Docker service starts automatically and is enabled at boot. Check it, then run the test image:
+
+sudo systemctl status docker
+sudo docker run hello-world
+docker --version
+docker compose version
+
+hello-world downloads a tiny image, prints a confirmation message and exits. If the service is not running, start it with sudo systemctl start docker.
+
+### Installing a specific version
+
+To pin a version, for example to match another server, list what the repository offers and install that exact string for both docker-ce and docker-ce-cli:
+
+apt list --all-versions docker-ce
+VERSION_STRING=5:29.10.0-1~ubuntu.24.04~noble
+sudo apt install docker-ce=$VERSION_STRING docker-ce-cli=$VERSION_STRING containerd.io docker-buildx-plugin docker-compose-plugin
+
+The string above is the Ubuntu 24.04 build of 29.10.0. Copy the exact one that apt list prints on your server. To upgrade later, run sudo apt update and sudo apt install the packages again; normal apt upgrade runs pick them up too.
+
+### Use docker compose, not docker-compose
+
+The docker-compose-plugin package adds Compose as a subcommand, so you type docker compose up -d with a space. The old hyphenated docker-compose was Compose v1, written in Python, and it is no longer supported. Docker's docs name Compose v2 and Compose v5 as the supported versions today; v5 works the same way as v2 and adds an official Go SDK. Old tutorials that start a compose.yaml with a version: line still work, because current Compose ignores that element.
+
+Docker also offers a convenience script at get.docker.com. Its own docs say it is not recommended for production, because it installs the latest release without asking and can bring unexpected major upgrades. On a server, use the repository method above.
+
+## Step 4: run Docker without sudo (and what that costs)
+
+By default the Docker daemon runs as root and listens on a Unix socket, /var/run/docker.sock. Only root and members of the docker group can use that socket. That is why a plain docker ps from your own user fails with:
+
+permission denied while trying to connect to the docker API at unix:///var/run/docker.sock
+
+Docker 28 and earlier worded it as "permission denied while trying to connect to the Docker daemon socket at", so you will still find that phrase in older answers.
+
+To use Docker without typing sudo each time, add your user to the group:
+
+sudo groupadd docker
+sudo usermod -aG docker $USER
+newgrp docker
+docker run hello-world
+
+On Ubuntu the package normally creates the group already, so groupadd may report that it exists. Log out and back in so every new session picks up the membership; newgrp only applies it to the current shell.
+
+The trade-off: Docker's documentation warns that the docker group grants root-level privileges. Anyone in it can start a container that mounts the host's root filesystem and change any file on the server. Treat group membership exactly like sudo access without a password. Add only the people who already have sudo, never a web application user, and never mount docker.sock into a container unless you trust that container with root. If you need real separation, Docker supports rootless mode, where the daemon runs as an ordinary user.
+
+If you see permission denied on ~/.docker/config.json after joining the group, you ran Docker with sudo earlier and the folder is owned by root. Fix it with:
+
+sudo chown "$USER":"$USER" /home/"$USER"/.docker -R
+sudo chmod g+rwx "$HOME/.docker" -R
+
+## Step 5: Docker and ufw (published ports bypass your firewall)
+
+This catches many people on a new VPS. Docker's docs state it plainly: when you publish a container port, that traffic is diverted in the nat table before it reaches the INPUT and OUTPUT chains that ufw uses. So docker run -p 8080:80 nginx makes port 8080 reachable from the whole internet, even if ufw status says 8080 is denied.
+
+Three ways to keep control:
+
+- Bind to localhost. If a reverse proxy such as Nginx or Caddy on the same server is the only thing that should reach the container, publish the port on 127.0.0.1 only:
+
+docker run -d -p 127.0.0.1:8080:80 nginx
+
+In a compose.yaml file, write the same thing in the ports list:
+
+services:
+  web:
+    image: nginx
+    ports:
+      - "127.0.0.1:8080:80"
+
+- Do not publish at all. Containers on the same user-defined network reach each other by service name. A database container that only your app uses needs no ports entry.
+
+- Filter in the DOCKER-USER chain. Docker processes rules in this chain before its own. To allow only one source address to reach published ports, replace eth0 with your external interface and 203.0.113.10 with the allowed IP:
+
+sudo iptables -I DOCKER-USER -i eth0 ! -s 203.0.113.10 -j DROP
+sudo iptables -I DOCKER-USER -m state --state RELATED,ESTABLISHED -j ACCEPT
+
+Run the second command after the first. Because -I inserts at the top of the chain, the ACCEPT rule ends up above the DROP rule, so replies to connections your containers open themselves (image pulls, apt, API calls) still get through. These are IPv4 rules only. If your VPS has IPv6 and containers publish on [::], add the same pair with ip6tables, replacing 2001:db8::10 with your allowed IPv6 address:
+
+sudo ip6tables -I DOCKER-USER -i eth0 ! -s 2001:db8::10 -j DROP
+sudo ip6tables -I DOCKER-USER -m state --state RELATED,ESTABLISHED -j ACCEPT
+
+Rules added this way are not saved across reboots unless you persist them, so most single-server setups are better served by option 1, which covers IPv4 and IPv6 alike.
+
+Do not try to fix this by setting "iptables": false in the daemon configuration. Docker's docs say that is not appropriate for most users and is likely to break container networking. Docker also supports only iptables-nft and iptables-legacy for its rules; rulesets you write directly with nft are not supported on a host running Docker. Docker 29 adds an experimental nftables backend (set "firewall-backend": "nftables" in daemon.json), but the iptables backend remains the default and the documented choice.
+
+After starting your containers, run sudo ss -tlnp and check which addresses each port listens on. Anything on 0.0.0.0 or [::] is public.
+
+## Step 6: logs, disk use and clean-up
+
+By default Docker uses the json-file logging driver and does not rotate its logs. A chatty container can fill a small NVMe disk on its own. Set rotation for all new containers in /etc/docker/daemon.json:
+
+{
+  "log-driver": "json-file",
+  "log-opts": {
+    "max-size": "10m",
+    "max-file": "3"
+  }
+}
+
+Then restart the daemon with sudo systemctl restart docker. The values must be strings in quotes. The setting applies only to containers created after the change, so re-create existing ones (docker compose up -d --force-recreate). Docker's docs also suggest the local logging driver, set with "log-driver": "local", which rotates by default and uses a more compact format.
+
+To see where disk space goes and reclaim it:
+
+docker system df
+docker system prune
+docker system prune -a
+
+docker system prune removes stopped containers, unused networks, dangling images and unused build cache, and asks before it does. Adding -a also removes every image not used by a container, so the next deploy has to pull them again. Volumes are kept unless you add --volumes, and even then only anonymous volumes are removed. Check what a volume holds before you delete it: a database volume is your data.
+
+## Common errors after installing Docker
+
+Error | Likely cause | Fix
+
+permission denied ... /var/run/docker.sock | Your user is not in the docker group yet | Use sudo, or add the user and log in again (Step 4)
+
+failed to connect to the docker API at unix:///var/run/docker.sock (older versions: Cannot connect to the Docker daemon) | The service is stopped | sudo systemctl start docker, then read journalctl -u docker
+
+docker-compose: command not found | You typed the v1 command | Use docker compose with a space
+
+Conflicts during apt install | docker.io or containerd still installed | Run the removal command in Step 1
+
+Port open despite ufw | Published ports skip ufw | Bind to 127.0.0.1 or use DOCKER-USER (Step 5)
+
+With Docker running you can move on to real projects, such as deploying a Python app on a VPS, deploying a Node.js app or self-hosting n8n with Docker Compose.
+
+## Docker on a Bigdomainhost VPS
+
+The entry KVM VPS plan has 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer, which is enough for a reverse proxy and a few small containers; the current price is on the pricing page. Take a snapshot before a major Docker upgrade so you can roll back in minutes if a container breaks. Billing is prepaid in 30-day periods, with no free trial. Support is on WhatsApp at +91 75994 50220 at any time, and by phone in IST working hours.
+
+Written by the Bigdomainhost team with AI assistance; facts checked against the linked sources.
+
+## Sources
+- Docker Docs: Install Docker Engine on Ubuntu (https://docs.docker.com/engine/install/ubuntu/)
+- Docker Docs: Linux post-installation steps for Docker Engine (https://docs.docker.com/engine/install/linux-postinstall/)
+- Docker Docs: Packet filtering and firewalls (Docker and ufw) (https://docs.docker.com/engine/network/packet-filtering-firewalls/)
+- Docker Docs: Docker with iptables (DOCKER-USER chain) (https://docs.docker.com/engine/network/firewall-iptables/)
+- Docker Docs: Configure logging drivers (https://docs.docker.com/engine/logging/configure/)
+- Docker Docs: History and development of Docker Compose (https://docs.docker.com/compose/intro/history/)
+
+## Frequently asked questions
+
+How do I install Docker on Ubuntu 24.04?
+Remove any old Docker packages, add Docker's GPG key and apt repository, then run sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin. Test the install with sudo docker run hello-world. The same commands work on Ubuntu 22.04, 26.04 and 26.10.
+
+What is the difference between docker.io and docker-ce?
+docker.io is Ubuntu's own build of Docker from the Ubuntu archive, and its version follows Ubuntu's packaging. docker-ce comes from Docker's apt repository and gets every Docker Engine release as it is published. Docker's install guide treats docker.io as a conflicting package and uses docker-ce.
+
+How do I fix permission denied on /var/run/docker.sock?
+Your user cannot access the Docker socket. Either run the command with sudo, or add the user to the docker group with sudo usermod -aG docker $USER and log out and back in. Be aware that docker group membership gives root-level access to the server.
+
+How do I install Docker Compose on Ubuntu?
+Install the docker-compose-plugin package from Docker's repository, which the standard install command already includes. Then use docker compose with a space, for example docker compose up -d. The old docker-compose v1 command is no longer supported.
+
+Why can I reach a Docker port even though ufw blocks it?
+Docker writes its own iptables rules for published ports, and that traffic is redirected before it reaches the chains ufw uses. Publish ports on 127.0.0.1 when only a local reverse proxy needs them, or add rules to the DOCKER-USER chain. Do not disable Docker's iptables handling; Docker's docs say that is not appropriate for most users and is likely to break container networking.
+
+Can I run Docker on any VPS?
+Docker needs a VPS with its own kernel, which a KVM VPS has. Container-based plans such as OpenVZ or LXC share the host kernel, so Docker often fails to start or misses networking features there. Check the virtualisation type before you buy.
+
+---
+
+# n8n self-hosted on a VPS in India: Docker, HTTPS, backups
+
+Source: https://bigdomainhost.com/guide-n8n-self-host-vps-india.html
+
+How to self-host n8n on a VPS in India
+
+n8n's Community edition is free to self-host, but webhooks, HTTPS and the encryption key are where most installs go wrong. This guide sets up n8n with Docker Compose and Caddy on a Linux VPS, then covers sizing, backups, updates and queue mode.
+
+Short answer: n8n self-hosted means running the official n8nio/n8n Docker image on your own Linux VPS. Keep n8n on port 5678 inside Docker, put Caddy or Nginx in front for HTTPS, and store /home/node/.n8n in a volume. Set N8N_WEBHOOK_URL to your public https address, GENERIC_TIMEZONE and TZ to Asia/Kolkata, and a fixed N8N_ENCRYPTION_KEY, because without that key saved credentials cannot be decrypted. Start on SQLite for small use and Postgres for production.
+
+## Self-hosting n8n in short
+
+To self-host n8n, run the official Docker image on a Linux VPS, put a reverse proxy such as Caddy in front of it for HTTPS, and keep the /home/node/.n8n folder in a persistent volume. Set your public webhook URL, the Asia/Kolkata timezone and a fixed encryption key before the first start. The free Community edition then runs with almost the full feature set.
+
+Before you start, read the licence. Self-hosted n8n uses the Sustainable Use License, which n8n describes as fair-code. It is source-available, not an OSI-approved open source licence. You may use it to run your own business, for personal projects, and to build and maintain automations for clients on your instance. You may not host n8n as a service where your customers build or edit their own workflows, or white-label it. n8n's licence FAQ, linked under Sources, gives more examples.
+
+## What you need: VPS size, disk and database
+
+n8n's production requirements recommend a 64-bit Linux host and Docker Engine with the Compose v2 plugin. Docker needs a real kernel, so use a KVM VPS rather than a container-based one.
+
+### RAM and vCPU
+
+n8n does not publish one minimum for a plain instance, because memory use depends on your workflows. Its memory guide lists what pushes usage up: large JSON payloads, binary files, many nodes, the Code node, manual test runs (n8n keeps a copy of the data for the editor), and several workflows running at once. The firmest figure in the docs is in n8n's Docker Compose install guide, which asks for at least 4 GB of RAM and 2 vCPUs for the stack that includes the n8n Assistant code sandbox. n8n's Hetzner guide says a small plan is enough for most usage levels without Assistant.
+
+A practical approach: start on 2 vCPU and 4 GB RAM, watch real usage with docker stats for a week, and resize if memory stays high. Our guide on how much RAM a VPS needs explains how to read those numbers.
+
+### Disk
+
+Workflows themselves are small. Execution history and binary data are what grow. By default n8n prunes execution data older than 336 hours (14 days) and keeps at most 10,000 executions, controlled by EXECUTIONS_DATA_MAX_AGE and EXECUTIONS_DATA_PRUNE_MAX_COUNT. Lower them if you process files.
+
+### SQLite or Postgres
+
+ | SQLite (default) | PostgreSQL
+
+Setup | Nothing to install, one file in .n8n | Separate service, user and backups
+
+n8n's advice | Fine for testing and small setups | Recommended for production
+
+Queue mode | Not supported | Required
+
+Supported versions | Bundled | 16, 17 and 18 (n8n docs, as of July 2026; the range shifts each year)
+
+Backup | Copy the .n8n volume with n8n stopped | pg_dump plus the .n8n volume
+
+A single person or small team automating their own work can start on SQLite. If several people build workflows, or workflows run around the clock, start on Postgres, because moving later is a migration, not a switch.
+
+## Prepare the VPS and point a subdomain
+
+- Do the usual first-boot work: updates, a sudo user, SSH keys. Our Ubuntu VPS initial setup guide covers it for Ubuntu 24.04.
+
+- Install Docker Engine and the Compose plugin from Docker's own apt repository, as described in how to install Docker on Ubuntu. Check with docker compose version.
+
+- Create an A record such as n8n.example.com pointing to the server's IP. See pointing a domain to a VPS if you have not done this before.
+
+- Open only SSH, HTTP and HTTPS in the firewall:
+
+sudo ufw allow OpenSSH
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+sudo ufw enable
+
+Port 80 must be reachable so the proxy can get a Let's Encrypt certificate. Port 5678 stays closed. Note that Docker's documentation says Docker and ufw are not compatible: a port you publish with Docker skips ufw rules. The setup below therefore does not publish 5678 at all. Only the proxy talks to n8n, over Docker's internal network.
+
+## Install n8n with Docker Compose and Caddy
+
+n8n's own examples use Traefik. Caddy is shorter to configure and also gets and renews Let's Encrypt certificates on its own. Create a project folder and a config folder:
+
+mkdir -p ~/n8n/conf && cd ~/n8n
+
+Create .env with your domain, then add a random encryption key and lock the file down:
+
+echo "N8N_DOMAIN=n8n.example.com" > .env
+echo "N8N_ENCRYPTION_KEY=$(openssl rand -hex 32)" >> .env
+chmod 600 .env
+
+Create compose.yaml:
+
+services:
+  n8n:
+    image: n8nio/n8n:2.48.7
+    restart: unless-stopped
+    environment:
+      - N8N_HOST=${N8N_DOMAIN}
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=https
+      - N8N_WEBHOOK_URL=https://${N8N_DOMAIN}/
+      - N8N_PROXY_HOPS=1
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+      - GENERIC_TIMEZONE=Asia/Kolkata
+      - TZ=Asia/Kolkata
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./conf:/etc/caddy
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - n8n
+
+volumes:
+  n8n_data:
+  caddy_data:
+  caddy_config:
+
+Create conf/Caddyfile:
+
+n8n.example.com {
+    reverse_proxy n8n:5678
+}
+
+Start the stack and follow the logs:
+
+docker compose up -d
+docker compose logs -f
+
+Open https://n8n.example.com and create the owner account straight away, because until you do, anyone who finds the URL can claim it. The Caddy image documentation recommends mounting the conf folder rather than the single Caddyfile, so edits are picked up reliably. Version 2.48.7 was n8n's stable release when this was written on 23 November 2026. Check the n8n changelog (linked under Sources) and pin the current stable version.
+
+## WEBHOOK_URL, N8N_HOST, timezone and the encryption key
+
+### Webhook URL and host
+
+n8n builds webhook URLs from N8N_PROTOCOL, N8N_HOST and N8N_PORT. Behind a proxy that gives the wrong answer, because n8n listens on 5678 while the public sees 443. So set the public URL explicitly. From n8n 2.30.0 the variable is N8N_WEBHOOK_URL. On versions before 2.30.0, use WEBHOOK_URL instead. From 2.35.0 WEBHOOK_URL is deprecated and n8n logs a deprecation warning when it is set, so switch to N8N_WEBHOOK_URL. Set N8N_PROXY_HOPS=1 for a single proxy so n8n trusts the forwarded headers. Caddy sends X-Forwarded-For, X-Forwarded-Proto and X-Forwarded-Host by default, and its reverse proxy also handles WebSocket connections, which the n8n editor uses. If you use Nginx instead, add those headers and the WebSocket upgrade headers yourself.
+
+### Timezone
+
+GENERIC_TIMEZONE controls Schedule Trigger and other time-based nodes, and defaults to America/New_York. Without it, a workflow set for 9 a.m. runs at 9 a.m. New York time. TZ sets the container's system clock for scripts and logs. Set both to Asia/Kolkata.
+
+### Encryption key
+
+n8n encrypts every saved credential (API keys, OAuth tokens, database passwords) with a key. If you do not set one, n8n generates a random key on first launch and stores it in the config file inside /home/node/.n8n. n8n's backup docs are clear: without that key, a restored database cannot decrypt its credentials. Setting N8N_ENCRYPTION_KEY yourself, as above, means the key also lives in .env, which you can store in a password manager. If you are adding the variable to an existing instance, copy the key from the existing config file rather than generating a new one.
+
+## Backups and updates
+
+### Full backup
+
+The whole instance on SQLite is the n8n_data volume: database, encryption key and settings. n8n's docs say to stop n8n before copying it, so the SQLite file is consistent. Check the volume name with docker volume ls (Compose prefixes it with the folder name), then:
+
+cd ~/n8n
+docker compose stop n8n
+docker run --rm -v n8n_n8n_data:/data -v "$PWD":/backup alpine \
+  tar czf /backup/n8n-data-$(date +%F).tar.gz -C /data .
+docker compose start n8n
+
+Copy the archive and .env off the server. On Postgres, also back up the database with pg_dump.
+
+### Exporting workflows
+
+For moving workflows between instances, the n8n CLI exports each workflow and credential as a separate JSON file. Use different folders for each:
+
+docker compose exec -u node n8n n8n export:workflow --backup --output=/home/node/.n8n/backups/workflows/
+docker compose exec -u node n8n n8n export:credentials --backup --output=/home/node/.n8n/backups/credentials/
+
+Credentials stay encrypted in this export, so they only import into an instance with the same key. The export does not include users, execution history or variables, so it does not replace the full backup.
+
+### Updating
+
+n8n recommends a full backup before every update. On a VPS, a snapshot is the fastest rollback point (see how incremental snapshots work). Then change the image tag in compose.yaml and run:
+
+docker compose pull
+docker compose down
+docker compose up -d
+
+Read the release notes before jumping several versions. n8n's docs also say that from n8n 3.0, self-hosting will require a Docker-based install, so npm installs are worth moving to Docker now.
+
+## Scaling: queue mode with Redis and workers
+
+By default one n8n process receives webhooks, runs the editor and executes every workflow. Queue mode splits this: the main instance puts executions into Redis, and separate worker processes pick them up. Its requirements, from n8n's docs:
+
+- PostgreSQL. Queue mode over SQLite is not supported.
+
+- Redis, set with QUEUE_BULL_REDIS_HOST and QUEUE_BULL_REDIS_PORT.
+
+- EXECUTIONS_MODE=queue on the main instance and every worker.
+
+- The same N8N_ENCRYPTION_KEY on every worker, or workers cannot read credentials.
+
+- Workers started with the worker command. Each runs 10 jobs at once by default, changed with --concurrency.
+
+Consider it when long or heavy workflows delay webhook responses, or when one VPS is no longer enough and you want workers on a second server. Queued jobs live in Redis, so if Redis loses its data those executions do not complete. Turn on Redis persistence (AOF) and alert on executions that never finish. For one team's automations, a single instance with Postgres is usually enough.
+
+## Common errors and fixes
+
+- Webhook URLs show http://localhost:5678. N8N_WEBHOOK_URL (or WEBHOOK_URL before 2.30.0) is missing. Add it, then run docker compose up -d so the container is recreated. Then unpublish and publish again any workflow whose trigger registers a webhook with an outside service, so it picks up the new URL.
+
+- 502 Bad Gateway from the proxy. The proxy cannot reach n8n. Check docker compose ps and docker compose logs n8n: n8n may still be starting, restarting after running out of memory, or the Caddyfile may name the wrong service or port. Our 502 Bad Gateway guide covers the general checks.
+
+- No certificate, or the browser warns about HTTPS. DNS does not point to the server yet, or port 80 or 443 is blocked. Fix DNS, then restart Caddy.
+
+- Credentials fail after a redeploy. Either the volume was deleted (docker compose down -v removes named volumes) or n8n started with a different encryption key. Restore the volume backup and the original key.
+
+- Schedules run at odd hours. GENERIC_TIMEZONE is not set to Asia/Kolkata.
+
+- "JavaScript heap out of memory" in the logs. Process data in smaller batches, use sub-workflows, or add RAM. n8n's memory guide explains each option.
+
+## Running n8n on Bigdomainhost
+
+A Bigdomainhost KVM VPS runs Docker natively with full root access, on servers in Mumbai (BOM-1) or Delhi NCR (DEL-1). The entry Linux plan has 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer, and the current price is on the VPS page. Servers are prepaid in 30-day periods, snapshots are available, and there is no free trial. Support is on WhatsApp at +91 75994 50220 at any time and by phone in IST working hours.
+
+Bigdomainhost tip: Add your SSH key when you order a Bigdomainhost KVM VPS, and take a snapshot before each n8n upgrade. If a new version breaks a workflow, you can roll the server back instead of rebuilding it.
+Run n8n on a VPS
+
+Written by the Bigdomainhost team with AI assistance; facts checked against the linked sources.
+
+## Sources
+- n8n Docs: Production requirements (https://docs.n8n.io/deploy/host-n8n/install-options/production-requirements)
+- n8n Docs: Configure webhook URLs with reverse proxy (https://docs.n8n.io/deploy/host-n8n/configure-n8n/basic-configuration/configuration-examples/configure-webhook-urls-with-reverse-proxy)
+- n8n Docs: Back up and restore (https://docs.n8n.io/deploy/host-n8n/keep-n8n-running/backup-and-restore)
+- n8n Docs: Enable queue mode (https://docs.n8n.io/deploy/host-n8n/configure-n8n/scaling/enable-queue-mode)
+- n8n Docs: Community license FAQ (Sustainable Use License) (https://docs.n8n.io/n8n-community-license/community-license/license-faq)
+- Caddy: reverse_proxy directive (https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
+- n8n Docs: Install using Docker Compose (https://docs.n8n.io/deploy/host-n8n/install-options/install-using-docker-compose)
+- n8n Docs: Deploy to Hetzner (https://docs.n8n.io/deploy/host-n8n/install-options/use-a-cloud-provider/deploy-to-hetzner)
+- n8n Docs: Choose n8n's database (https://docs.n8n.io/deploy/host-n8n/configure-n8n/choose-n8ns-database)
+- n8n Docs: Manage execution data (https://docs.n8n.io/deploy/host-n8n/configure-n8n/scaling/manage-execution-data)
+- n8n Docs: Changelog (https://docs.n8n.io/changelog/)
+- n8n Docs: n8n 2.0 breaking changes (https://docs.n8n.io/2-0-breaking-changes/)
+
+## Frequently asked questions
+
+Is n8n self-hosted free?
+Yes. The Community edition is free to self-host with almost the full feature set, and you only pay for the server. Some features, such as SSO and environments, need a paid Business or Enterprise licence key.
+
+Is n8n open source?
+Not in the OSI sense. Self-hosted n8n uses the Sustainable Use License, which n8n calls fair-code. You can use it for your own business and build automations for clients on your instance, but you cannot offer n8n as a service where customers build their own workflows.
+
+How much RAM does n8n need on a VPS?
+n8n does not publish one minimum, because memory use depends on data size, binary files, Code nodes and how many workflows run at once. Its Docker Compose guide asks for at least 4 GB of RAM and 2 vCPUs for the stack with the n8n Assistant code sandbox, and its Hetzner guide says a small plan is enough for most usage without Assistant. Start on 4 GB and watch docker stats before resizing.
+
+Why does my n8n webhook URL show localhost?
+n8n builds the URL from its internal host and port unless you tell it the public address. Set N8N_WEBHOOK_URL to your https address (WEBHOOK_URL on versions before 2.30.0) and N8N_PROXY_HOPS to 1, then recreate the container.
+
+Should I use SQLite or Postgres for self-hosted n8n?
+SQLite is the default and fine for testing and small personal setups. n8n recommends PostgreSQL for production, and queue mode does not support SQLite. If several people will build workflows, start on Postgres.
+
+What happens if I lose the n8n encryption key?
+Saved credentials cannot be decrypted, so every API key and login in your workflows has to be entered again. Keep N8N_ENCRYPTION_KEY or the config file from the .n8n folder in a safe place, separate from the server.
+
+---
+
+# SSL Certificate Kya Hai? HTTPS aur Free vs Paid SSL Hindi Mein
+
+Source: https://bigdomainhost.com/guide-ssl-certificate-kya-hai.html
+
+SSL सर्टिफ़िकेट क्या है? HTTPS, padlock और SSL लगाने का तरीका आसान हिंदी में
+
+Address bar का padlock (Chrome में अब "tune" icon), https:// और "Not secure" की चेतावनी, तीनों के पीछे SSL certificate है। यह गाइड बताती है कि SSL क्या है, यह कैसे काम करता है, free और paid में क्या फ़र्क़ है और इसे cPanel या VPS पर कैसे लगाएँ।
+
+Short answer: SSL certificate kya hai: SSL certificate एक digital फ़ाइल है, जो website के domain को encryption key से जोड़ती है और जिस पर किसी भरोसेमंद Certificate Authority की signature होती है। इससे browser और server के बीच connection encrypted होता है और site https:// पर खुलती है। SSL का full form Secure Sockets Layer है, लेकिन आज असल में TLS 1.2 या 1.3 चलता है। Padlock सिर्फ़ encryption दिखाता है, यह नहीं कि site भरोसेमंद है।
+
+## SSL certificate kya hai: full form और SSL बनाम TLS
+
+SSL certificate kya hai, इसका सीधा जवाब है: SSL certificate एक छोटी digital फ़ाइल है, जो किसी website के domain को एक encryption key से जोड़ती है और जिस पर किसी भरोसेमंद Certificate Authority (CA) की digital signature होती है। इसी certificate की वजह से browser और server के बीच का connection encrypted होता है, address bar में https:// दिखता है और browser "Not secure" की चेतावनी नहीं देता।
+
+SSL का full form है Secure Sockets Layer। यह 1990 के दशक का protocol था। उसके बाद आए protocol का नाम TLS (Transport Layer Security) रखा गया। आज हर सुरक्षित website असल में TLS 1.2 या TLS 1.3 इस्तेमाल करती है। SSL 2.0, SSL 3.0, TLS 1.0 और TLS 1.1 पुराने और असुरक्षित माने जाते हैं, और IETF ने RFC 8996 में TLS 1.0 और 1.1 को औपचारिक रूप से deprecate कर दिया है। TLS 1.3 का नया specification RFC 9846 है, जो July 2026 में प्रकाशित हुआ।
+
+फिर भी बोलचाल में लोग "SSL certificate" ही कहते हैं, और hosting कंपनियाँ, cPanel और browser भी यही नाम इस्तेमाल करते हैं। इसलिए इस गाइड में SSL और TLS को एक ही चीज़ के दो नाम समझिए। Certificate अपने आप में SSL या TLS का नहीं होता: वही certificate TLS 1.2 और TLS 1.3 दोनों के साथ काम करता है, और कौन-सा version चलेगा, यह server की setting तय करती है।
+
+## एक नज़र में: ज़रूरी बातें
+
+- SSL certificate domain को एक public key से जोड़ता है और CA उस पर अपनी signature लगाता है।
+
+- HTTPS का मतलब है HTTP, लेकिन TLS के encrypted connection के अंदर।
+
+- Padlock सिर्फ़ इतना बताता है कि connection encrypted है। यह नहीं बताता कि website भरोसेमंद है।
+
+- DV, OV, EV में फ़र्क़ जाँच का है, encryption का नहीं।
+
+- Let's Encrypt मुफ़्त DV certificate देता है, जो अभी default रूप से 90 दिन चलता है और सही setup में अपने-आप renew होता है।
+
+- 15 March 2026 से कोई भी public certificate ज़्यादा से ज़्यादा 200 दिन के लिए जारी हो सकता है, इसलिए automatic renewal अब ज़रूरी है।
+
+## HTTPS और padlock का मतलब, और वह क्या गारंटी नहीं देता
+
+HTTPS में "S" का मतलब secure है। जब आप https://example.in खोलते हैं, तो browser पहले server से TLS connection बनाता है और फिर उसी encrypted रास्ते से पेज, form और cookies भेजे जाते हैं। इसके तीन फ़ायदे हैं:
+
+- Encryption: बीच में बैठा कोई व्यक्ति, जैसे public Wi-Fi पर, आपका password, OTP या form का data पढ़ नहीं सकता।
+
+- Integrity: रास्ते में कोई पेज में विज्ञापन या script नहीं जोड़ सकता, क्योंकि बदलाव पकड़ा जाता है।
+
+- Authentication: Browser जाँचता है कि certificate उसी domain का है जो address bar में है, और किसी भरोसेमंद CA ने जारी किया है।
+
+अब ज़रूरी बात: padlock या HTTPS यह गारंटी नहीं देता कि website ईमानदार है। Phishing और नकली shopping sites भी आसानी से मुफ़्त DV certificate ले लेती हैं, क्योंकि DV में सिर्फ़ यह जाँचा जाता है कि domain किसके control में है, यह नहीं कि उसके पीछे कौन है। इसी कारण Google ने Chrome 117 (September 2023) में address bar से lock icon हटाकर एक "tune" icon लगा दिया, ताकि लोग lock को "safe site" का निशान न समझें। UPI या card details डालने से पहले domain का spelling ध्यान से पढ़िए, सिर्फ़ padlock देखकर भरोसा मत कीजिए।
+
+दूसरी तरफ़, बिना SSL वाली site पर browser address bar में "Not secure" लिखता है। Google ने October 2025 में घोषणा की कि Chrome 154 (October 2026) से public sites के लिए "Always Use Secure Connections" setting default रूप से चालू होगी: किसी HTTP-only public site पर पहली बार जाने से पहले Chrome user से अनुमति माँगता है, और user यह चेतावनी settings में बंद कर सकता है। इसलिए हर website, चाहे छोटा blog ही क्यों न हो, HTTPS पर होनी चाहिए।
+
+## SSL कैसे काम करता है: handshake आसान भाषा में
+
+मान लीजिए आप किसी बैंक की शाखा में जाते हैं। पहले आप कर्मचारी का ID card देखते हैं, जिस पर बैंक की मुहर है। भरोसा होने के बाद आप दोनों एक गुप्त कोड तय कर लेते हैं, ताकि आगे की बात कोई और न समझ सके। TLS handshake यही करता है, बस पलक झपकते:
+
+- Client Hello: Browser server को बताता है कि वह कौन-से TLS version और cipher suites समझता है, और किस domain से जुड़ना चाहता है (इसे SNI कहते हैं)।
+
+- Server Hello और certificate: Server एक version और cipher चुनता है और अपना certificate भेजता है। यही "ID card" है।
+
+- Certificate की जाँच: Browser देखता है कि certificate पर भरोसेमंद CA की signature है, वह expire नहीं हुआ है और उसमें यही domain लिखा है। कोई भी जाँच फ़ेल हो, तो browser warning दिखाता है।
+
+- Key exchange: दोनों तरफ़ एक साझा session key बनती है, जो network पर कभी सीधे नहीं भेजी जाती।
+
+- Encrypted data: इसके बाद पेज, images और forms उसी session key से encrypt होकर आते-जाते हैं।
+
+TLS 1.3 में यह बातचीत पहले से छोटी है: नए connection पर handshake एक round trip में पूरा हो जाता है, जबकि TLS 1.2 में आम तौर पर दो लगते हैं। हर कदम का technical विवरण हमारी गाइड SSL/TLS handshake कैसे काम करता है में है।
+
+## DV, OV, EV: कौन-सा certificate कब चाहिए
+
+Certificate तीन validation level में आते हैं। तीनों में encryption एक जैसा होता है। फ़र्क़ सिर्फ़ इस बात का है कि CA certificate जारी करने से पहले कितनी जाँच करता है।
+
+Level | CA क्या जाँचता है | आम तौर पर कितना समय | किसके लिए
+
+DV (Domain Validation) | सिर्फ़ यह कि domain आपके control में है | Seconds से minutes | Blog, business site, WordPress, ज़्यादातर online shops
+
+OV (Organisation Validation) | Domain के साथ यह कि कंपनी असली और registered है | कुछ घंटे से कुछ दिन | जब tender, बैंक या client लिखित में OV माँगे
+
+EV (Extended Validation) | कंपनी की क़ानूनी और operational जाँच, और ज़्यादा विस्तार से | कुछ दिन | जब कोई document ख़ास तौर पर EV माँगे
+
+पहले EV certificate वाली sites पर address bar में कंपनी का नाम दिखता था, लेकिन 2019 में Chrome और Firefox ने यह बंद कर दिया। आज visitor को address bar में DV, OV और EV में कोई फ़र्क़ नहीं दिखता; कंपनी का नाम सिर्फ़ certificate details में मिलता है। इसलिए ज़्यादातर Indian websites के लिए DV certificate ही सही चुनाव है।
+
+Coverage के हिसाब से भी certificate अलग होते हैं: single-domain, multi-domain (SAN) और wildcard। Wildcard certificate, जैसे *.example.in, shop.example.in और blog.example.in जैसे एक level के सभी subdomains को cover करता है, लेकिन ख़ुद example.in को नहीं, इसलिए वह नाम उसी certificate में अलग से जोड़ा जाता है।
+
+## Free SSL (Let's Encrypt) बनाम paid SSL: छोटा सार
+
+Let's Encrypt एक non-profit, publicly trusted CA है, जो मुफ़्त DV certificate देता है। इसका encryption किसी भी paid certificate जितना ही मज़बूत है। उसके FAQ के अनुसार उसकी OV या EV certificate जारी करने की कोई योजना नहीं है, और wildcard certificate वह सिर्फ़ DNS-01 challenge से देता है।
+
+November 2026 में Let's Encrypt के default certificate 90 दिन के होते हैं। चाहें तो 6 दिन वाले short-lived certificate या 13 May 2026 से उपलब्ध 45 दिन वाला profile चुना जा सकता है। Let's Encrypt ने घोषणा की है कि default certificate 10 February 2027 से 64 दिन और 16 February 2028 से 45 दिन के हो जाएँगे। Paid certificates की अवधि भी अब कम है, क्योंकि CA/Browser Forum के Baseline Requirements हर public TLS certificate की अधिकतम अवधि तय करते हैं:
+
+इस तारीख़ को या इसके बाद जारी certificate | अधिकतम validity
+
+15 March 2026 | 200 दिन
+
+15 March 2027 | 100 दिन
+
+15 March 2029 | 47 दिन
+
+इसका मतलब है कि "1 साल का" paid certificate भी अब 200 दिन के अंदर दोबारा जारी करके लगाना पड़ता है। Paid certificate में आप असल में OV या EV जाँच, CA की warranty और support ख़रीदते हैं, बेहतर encryption नहीं। पूरी तुलना, warranty की असलियत और India में OV या EV की ज़रूरत कब पड़ती है, यह सब free SSL vs paid SSL गाइड में विस्तार से है।
+
+## SSL कैसे लगाएँ: cPanel (AutoSSL) और VPS (Certbot)
+
+### Shared hosting पर: cPanel का AutoSSL
+
+ज़्यादातर cPanel hosting पर AutoSSL नाम का फ़ीचर हर domain के लिए certificate अपने-आप जारी और renew करता है। आपको आम तौर पर सिर्फ़ दो चीज़ें देखनी होती हैं:
+
+- DNS सही हो: Domain का A record hosting server के IP पर point करे। जब तक domain server पर resolve नहीं होता, CA यह जाँच नहीं कर सकता कि domain आपका है, इसलिए certificate जारी नहीं होता। अगर domain पर AAAA (IPv6) record है, तो वह भी इसी server पर point करे, वरना उसे हटा दीजिए; पुराना AAAA record होने पर validation fail हो जाता है।
+
+- CAA record रोक न रहा हो: CAA एक DNS record है, जो बताता है कि कौन-से CA आपके domain के लिए certificate जारी कर सकते हैं। अगर CAA record है और उसमें आपके host वाला CA नहीं है, तो issuance block हो जाता है। CAA record न हो, तो कोई भी CA जारी कर सकता है।
+
+Status देखने के लिए cPanel में Security सेक्शन में SSL/TLS Status खोलिए। वहाँ हर domain और subdomain के सामने certificate की स्थिति और AutoSSL की कोई error दिखती है। Certificate लगने के बाद WordPress में Settings, General में WordPress Address और Site Address दोनों को https:// से शुरू कीजिए।
+
+Bigdomainhost सुझाव: Bigdomainhost की Web & cPanel hosting और WordPress hosting में हर domain और subdomain पर मुफ़्त Let's Encrypt certificate अपने-आप जारी होता है और expiry से 30 दिन पहले renew हो जाता है। शर्त बस इतनी है कि domain server पर resolve करे और कोई CAA record issuance को न रोके।
+cPanel hosting देखें
+
+### VPS पर: Certbot से Let's Encrypt
+
+VPS पर certificate आपको ख़ुद लगाना होता है। Let's Encrypt के लिए सबसे आम ACME client Certbot है। Nginx वाले Linux server के लिए Certbot की official instructions snap से install करने को कहती हैं। शुरू करने से पहले domain का A record VPS के IP पर होना चाहिए और firewall में port 80 और 443 खुले होने चाहिए। अगर domain पर AAAA (IPv6) record है, तो वह भी इसी VPS पर point करे, वरना उसे हटा दीजिए; पुराना AAAA record होने पर validation fail हो जाता है।
+
+sudo snap install --classic certbot
+sudo ln -s /snap/bin/certbot /usr/local/bin/certbot
+sudo certbot --nginx
+
+आख़िरी command आपसे email और domain पूछता है, certificate लेता है और Nginx की configuration में उसे जोड़ देता है। Apache चला रहे हैं, तो sudo certbot --apache लिखिए। अगर पहले apt से Certbot install किया था, तो Certbot की instructions के अनुसार snap वाला version लगाने से पहले उसे हटा दीजिए। Certbot renewal के लिए अपना timer साथ लाता है। Renewal ठीक चलेगा या नहीं, यह इस command से जाँचिए:
+
+sudo certbot renew --dry-run
+
+किसी भी site का certificate terminal से देखना हो, तो यह command issuer और validity की तारीख़ें दिखाता है:
+
+openssl s_client -connect example.in:443 -servername example.in /dev/null | openssl x509 -noout -issuer -dates
+
+## "Not secure" warning कैसे हटाएँ: छोटी checklist
+
+- Certificate सच में लगा है? Browser में address bar के बाईं ओर वाले icon पर click करके certificate details देखिए।
+
+- Certificate में वही नाम है जो खोला जा रहा है? example.in और www.example.in दोनों cover होने चाहिए।
+
+- HTTP से HTTPS पर redirect लगा है? नहीं तो http:// वाला link अब भी "Not secure" दिखाएगा।
+
+- Mixed content तो नहीं? HTTPS पेज पर कोई image, script या CSS http:// से load हो, तो browser उसे block कर सकता है या warning दे सकता है। WordPress में पुराने posts और theme settings के http:// वाले URL बदलिए।
+
+- Renewal चल रहा है? Expiry की तारीख़ देखिए और automatic renewal की जाँच कीजिए।
+
+## Common SSL errors और उनकी गाइड
+
+SSL में गड़बड़ी होने पर browser एक error code दिखाता है। Code पढ़कर ही अंदाज़ा लग जाता है कि दिक़्क़त कहाँ है:
+
+Error | आम वजह | पूरी गाइड
+
+NET::ERR_CERT_DATE_INVALID | Certificate expire हो गया, या आपके device की तारीख़ ग़लत है | ERR_CERT_DATE_INVALID ठीक करें
+
+NET::ERR_CERT_AUTHORITY_INVALID | Self-signed certificate, या intermediate certificate (chain) नहीं लगा | ERR_CERT_AUTHORITY_INVALID ठीक करें
+
+ERR_SSL_PROTOCOL_ERROR | Port 443 पर TLS ठीक से configure नहीं, या बीच में कोई proxy या antivirus | ERR_SSL_PROTOCOL_ERROR ठीक करें
+
+ERR_SSL_VERSION_OR_CIPHER_MISMATCH | Server सिर्फ़ पुराने TLS version या कमज़ोर ciphers दे रहा है, या उस नाम के लिए certificate ही नहीं है | ERR_SSL_VERSION_OR_CIPHER_MISMATCH ठीक करें
+
+अगर error सिर्फ़ आपके device पर दिख रहा है और दूसरे mobile या network पर नहीं, तो पहले अपने computer की तारीख़ और समय, antivirus की HTTPS scanning और office proxy जाँचिए।
+
+## Bigdomainhost पर SSL
+
+Bigdomainhost की cPanel और WordPress hosting के servers मुंबई में हैं। अगर किसी tender या client को OV, EV या wildcard certificate चाहिए, तो paid certificate के बारे में पूछ सकते हैं। सवाल हो तो +91 75994 50220 पर IST कामकाजी घंटों में फ़ोन कीजिए, उसी नंबर पर कभी भी WhatsApp कीजिए, या support@bigdomainhost.com पर लिखिए।
+
+यह गाइड AI की मदद से तैयार की गई है। इसके तथ्य नीचे दिए official sources से 23 November 2026 को जाँचे गए।
+
+## Sources
+- Let's Encrypt: FAQ (https://letsencrypt.org/docs/faq/)
+- Let's Encrypt: Decreasing Certificate Lifetimes to 45 Days (https://letsencrypt.org/2025/12/02/from-90-to-45)
+- CA/Browser Forum: Baseline Requirements for TLS Server Certificates (https://cabforum.org/working-groups/server/baseline-requirements/requirements/)
+- RFC Editor: RFC 8996: Deprecating TLS 1.0 and TLS 1.1 (https://www.rfc-editor.org/rfc/rfc8996.html)
+- RFC Editor: RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3 (https://www.rfc-editor.org/rfc/rfc9846.html)
+- EFF Certbot: Certbot instructions (https://certbot.eff.org/instructions)
+- Google: HTTPS by default (Chrome security blog) (https://blog.google/security/https-by-defau/)
+
+## Frequently asked questions
+
+SSL certificate kya hai?
+SSL certificate एक digital फ़ाइल है, जो website के domain को एक encryption key से जोड़ती है और जिस पर किसी भरोसेमंद Certificate Authority की signature होती है। इसकी वजह से browser और server के बीच का data encrypted रहता है और site https:// पर खुलती है। इसके बिना browser "Not secure" दिखाता है।
+
+SSL ka full form kya hai?
+SSL का full form Secure Sockets Layer है। SSL के सभी versions अब पुराने और असुरक्षित हैं, और आज की websites असल में TLS (Transport Layer Security) 1.2 या 1.3 इस्तेमाल करती हैं। फिर भी बोलचाल में certificate को SSL certificate ही कहा जाता है।
+
+Free SSL certificate kaise milta hai?
+Let's Encrypt मुफ़्त DV certificate देता है। ज़्यादातर cPanel hosting पर AutoSSL इसे अपने-आप जारी और renew करता है, और VPS पर आप Certbot से इसे ले सकते हैं। शर्त यह है कि domain उसी server पर point करे और कोई CAA record issuance को न रोके।
+
+क्या padlock वाली website हमेशा सुरक्षित होती है?
+नहीं। Padlock सिर्फ़ यह बताता है कि आपके और website के बीच का connection encrypted है। (Chrome में अब padlock की जगह "tune" icon दिखता है, लेकिन मतलब वही है।) Phishing sites भी मुफ़्त certificate लेकर padlock दिखा सकती हैं, इसलिए payment से पहले domain का नाम ध्यान से जाँचिए।
+
+Free SSL और paid SSL में क्या फ़र्क़ है?
+Encryption दोनों में एक जैसा है। Paid certificate में आप OV या EV जाँच, CA की warranty और support के पैसे देते हैं। ज़्यादातर blogs, business sites और online shops के लिए free DV certificate काफ़ी है।
+
+SSL certificate kitne din valid rehta hai?
+November 2026 में Let's Encrypt के default certificate 90 दिन के होते हैं। 15 March 2026 से कोई भी public certificate अधिकतम 200 दिन के लिए जारी हो सकता है, और यह सीमा 2027 में 100 दिन और 2029 में 47 दिन हो जाएगी। इसलिए automatic renewal ज़रूरी है।
+
+---
+
+# VPS Server Kya Hai? Shared Hosting Se Kaise Alag Hai
+
+Source: https://bigdomainhost.com/guide-vps-server-kya-hai.html
+
+VPS सर्वर क्या है? फ़ुल फ़ॉर्म, काम करने का तरीका और सही इस्तेमाल
+
+Shared hosting छोटी पड़ने लगे या अपना software चलाना हो, तो सबसे पहले VPS का नाम आता है। इस गाइड में VPS का मतलब, KVM कैसे काम करता है, shared और dedicated से फ़र्क़, खर्च और पहला server लेने के बाद के कदम आसान हिंदी में समझाए गए हैं।
+
+Short answer: VPS server kya hai: VPS यानी Virtual Private Server, एक बड़े physical server का software से अलग किया गया हिस्सा, जिसमें आपको अपना operating system, तय RAM और storage, अपना IP address और full root access मिलता है। यह shared hosting से ज़्यादा कंट्रोल देता है और dedicated server से सस्ता है। Apps, कई websites, Tally, trading bots, n8n या game server चलाने के लिए VPS सही रहता है।
+
+## VPS server kya hai: full form और आसान मतलब
+
+VPS का full form है Virtual Private Server, यानी वर्चुअल प्राइवेट सर्वर। यह एक बड़े physical server का ऐसा हिस्सा है जिसे software की मदद से अलग किया जाता है और जो आपको एक पूरे, अलग server की तरह मिलता है: अपना operating system, तय RAM और storage, अपना IP address और full root access। आसान शब्दों में, VPS shared hosting से ज़्यादा आज़ादी देता है और dedicated server से काफ़ी सस्ता पड़ता है।
+
+### हाउसिंग सोसाइटी वाला उदाहरण
+
+Shared hosting को एक PG की तरह समझिए: कई लोग, साझा रसोई और बाथरूम, और नियम मालिक के। एक व्यक्ति ज़्यादा पानी इस्तेमाल कर ले, तो बाकी सबको दिक्कत होती है।
+
+VPS एक housing society के फ़्लैट जैसा है। Building (physical server) एक ही है, लेकिन हर फ़्लैट की अपनी चाबी, अपनी दीवारें और अपना बिजली का मीटर है। अंदर फ़र्नीचर कैसे रखना है, कौन-सा AC लगाना है, यह आप तय करते हैं। Dedicated server पूरा अपना बंगला है: सब कुछ आपका, लेकिन किराया भी सबसे ज़्यादा।
+
+तीनों शब्दों का मतलब भी यही कहता है:
+
+- Virtual: यह software से बनी machine है, अलग से रखा हुआ कोई physical box नहीं।
+
+- Private: इसकी RAM, disk और login सिर्फ़ आपके पास हैं। दूसरे ग्राहक आपकी files नहीं देख सकते।
+
+- Server: यह data centre में लगातार इंटरनेट से जुड़ा computer है, जो आपकी website, app या software चलाता है।
+
+अगर hosting की बुनियादी बातें अभी साफ़ नहीं हैं, तो पहले "वेब होस्टिंग क्या है" वाली गाइड पढ़ लें। अंग्रेज़ी में यही विषय What is a VPS? गाइड में है।
+
+Bigdomainhost सुझाव: Bigdomainhost का KVM VPS मुंबई या दिल्ली NCR में मिलता है, full root access और NVMe storage के साथ। Order के समय अपनी SSH key जोड़ दें, और Linux server आम तौर पर 60 सेकंड के अंदर तैयार हो जाता है।
+VPS प्लान देखें
+
+## VPS कैसे काम करता है: hypervisor और KVM
+
+Data centre में एक ताक़तवर physical server होता है, जिसमें कई CPU cores, बहुत सारी RAM और NVMe disks लगी होती हैं। इस server पर एक ख़ास software चलता है जिसे hypervisor कहते हैं। Hypervisor इस machine के resources को बाँटकर कई virtual machines (VM) बनाता है और हर VM को उसका अपना हिस्सा देता है।
+
+Red Hat के documentation के अनुसार hypervisor दो तरह के होते हैं। Type 1 hypervisor सीधे hardware पर चलता है और data centres व servers में सबसे ज़्यादा इसी का इस्तेमाल होता है। Type 2 hypervisor आपके laptop के operating system के ऊपर एक app की तरह चलता है। KVM एक Type 1 hypervisor है।
+
+### KVM क्या है?
+
+KVM का full form है Kernel-based Virtual Machine। यह Linux kernel का ही हिस्सा है: इसका मुख्य module kvm.ko है, और processor के हिसाब से साथ में kvm-intel.ko या kvm-amd.ko लोड होता है। इसके लिए CPU में Intel VT या AMD-V virtualization extensions होने चाहिए। KVM पर हर VM को अपना अलग virtual hardware मिलता है, जैसे network card और disk, और हर VPS अपना ख़ुद का kernel boot करता है।
+
+### KVM बनाम container वाला VPS
+
+हर VPS एक जैसा नहीं होता। कुछ VPS OpenVZ या LXC जैसे containers पर बनते हैं, जहाँ सारे VPS host machine का एक ही kernel साझा करते हैं। ऐसे में आप अपना kernel या kernel modules नहीं बदल सकते, और operating system भी वही चल सकता है जो host के kernel पर चले। KVM VPS पर आप अपनी पसंद का Linux, Windows Server या अपना custom ISO चला सकते हैं, और Docker बिना किसी ख़ास setting के सीधे चलता है (container VPS पर यह अक्सर provider की setting पर निर्भर करता है)। ख़रीदने से पहले virtualization का प्रकार पूछ लें।
+
+VPS पर operating system आप ख़ुद चुनते हैं। OS असल में करता क्या है, यह "operating system क्या है" गाइड में आसान भाषा में समझाया गया है।
+
+## VPS vs shared hosting vs dedicated server
+
+तीनों में फ़र्क़ इस बात का है कि server कितने लोगों में बँटा है और उस पर आपका कितना कंट्रोल है। नीचे की table में Bigdomainhost की नवंबर 2026 की शुरुआती कीमतें उदाहरण के तौर पर हैं। सभी कीमतों पर 18% GST अलग से जुड़ता है।
+
+बात | Shared hosting | VPS | Dedicated server
+
+Server किसका है | कई websites एक server और एक OS साझा करती हैं | एक physical server पर कई VPS, हर एक का अपना OS | पूरी physical machine सिर्फ़ एक ग्राहक की
+
+Root access | नहीं, सिर्फ़ cPanel जैसा control panel | हाँ, full root | हाँ, full root और IPMI से out-of-band access
+
+RAM और CPU | साझा, plan की limits के साथ | RAM आपके लिए reserved, vCPU fair-share | पूरी machine के cores और RAM आपके
+
+Software | Hosting कंपनी तय करती है, आम तौर पर PHP और MySQL | जो चाहें install करें | जो चाहें install करें
+
+Server कौन संभालता है | Hosting कंपनी | Unmanaged में आप, managed में कंपनी | डिफ़ॉल्ट रूप से आप, managed add-on के साथ कंपनी
+
+Bigdomainhost पर शुरुआती कीमत | ₹49/माह 3 साल के प्लान पर, मासिक भुगतान पर ₹149/माह | ₹674 प्रति 30 दिन | ₹14,499/माह से, enquiry पर
+
+VPS और dedicated server के बीच एक और विकल्प है: VDS, जिसमें vCPU साझा नहीं होते बल्कि पूरे physical cores आपके server के लिए तय होते हैं। Bigdomainhost पर VDS enquiry से मिलता है। Shared और VPS की विस्तृत तुलना VPS vs shared hosting गाइड में है।
+
+## VPS का use कब करें
+
+एक छोटे blog या business website के लिए shared hosting अक्सर काफ़ी होती है। VPS तब काम आता है जब आपको अपना software चलाना हो, server पर पूरा कंट्रोल चाहिए, या shared plan की limits बार-बार आड़े आ रही हों। भारत में VPS के आम इस्तेमाल ये हैं:
+
+- बड़ी या कई websites: कई WordPress sites, WooCommerce store या Laravel app, जहाँ database और caching पर अपना कंट्रोल चाहिए।
+
+- Apps और APIs: Node.js, Python या Docker वाले projects। Shared cPanel plans PHP sites और WordPress के लिए बने हैं, इसलिए ऐसे apps के लिए VPS सही जगह है।
+
+- Tally: TallyPrime एक Windows software है। Windows Server वाले VPS पर इसे Remote Desktop (RDP) से कहीं से भी खोला जा सकता है। अगर server ख़ुद नहीं संभालना, तो Bigdomainhost की अलग Tally on Cloud सेवा देखें।
+
+- Trading bots और terminals: MT5 या algo trading bot को लगातार चालू रहना होता है, जो घर के PC पर मुश्किल है। MT5 Windows software है, इसलिए इसके लिए Windows Server वाला VPS चुनें (Tally की तरह RDP से); Python/API वाले bots Linux VPS पर चल जाते हैं। अगर आपका broker API orders सिर्फ़ registered IP से लेता है, तो VPS का अपना public IPv4 address इस काम आता है।
+
+- n8n और automation: n8n जैसे workflow automation tool को अपने VPS पर self-host करके WhatsApp, Google Sheets और CRM के काम अपने आप चलाए जा सकते हैं।
+
+- Minecraft server: दोस्तों या community के लिए game server, जिसमें mods और plugins आप ख़ुद तय करते हैं।
+
+VPS कब न लें: अगर आपकी एक छोटी website है और आपके पास server update करने, firewall और backups देखने का समय या जानकारी नहीं है। ऐसे में shared hosting सस्ती भी है और आसान भी।
+
+## Managed vs unmanaged VPS, और कितनी RAM चाहिए
+
+Unmanaged VPS सबसे सस्ता तरीका है। Hosting कंपनी hardware, network और hypervisor को ठीक रखती है, लेकिन operating system से ऊपर की हर चीज़ आपकी ज़िम्मेदारी है: updates, firewall, web server, database और backups। अगर आप SSH और Linux commands से सहज हैं, तो यह सही है।
+
+Managed VPS में OS patching, security hardening और monitoring जैसे काम कंपनी के engineers करते हैं; अक्सर इसके साथ cPanel या Plesk जैसा control panel भी मिलता है, जिसका licence अलग से लगता है। अगर server पर clients की websites रहेंगी या आपका समय server संभालने में नहीं लगना चाहिए, तो managed लेना समझदारी है।
+
+### कितनी RAM चाहिए?
+
+RAM का सही अंदाज़ा आपके workload से आता है, किसी एक नियम से नहीं। Bigdomainhost के VPS पेज पर दी गई sizing guide मोटे तौर पर यह कहती है:
+
+- 2 vCPU, 4 GB: कुछ WordPress या Laravel sites, staging environment, एक Node API या छोटा game server।
+
+- 4 vCPU, 8 GB: उसी server पर database के साथ एक production site, या cPanel के पीछे 10 से 20 छोटी sites।
+
+- 8 vCPU, 16 GB: busy WooCommerce, Redis या Elasticsearch node, CI runners।
+
+अगर आपके पास पहले से कोई Linux server है, तो free -h चलाकर देखें कि असल में कितनी memory इस्तेमाल हो रही है। हर workload के हिसाब से विस्तार "VPS को कितनी RAM चाहिए" गाइड में है। छोटे plan से शुरू करना ठीक है: Bigdomainhost पर upgrade करने पर vCPU, RAM और disk उसी server पर बढ़ जाते हैं, बस एक reboot होता है।
+
+## VPS का खर्च India में: 30-day prepaid billing कैसे काम करती है
+
+भारत में VPS की कीमत RAM, CPU, storage, location, managed या unmanaged, और licence पर निर्भर करती है। सिर्फ़ सबसे कम कीमत न देखें, यह भी देखें कि renewal पर कीमत वही रहेगी या नहीं।
+
+Bigdomainhost के VPS plans (नवंबर 2026):
+
+Plan | vCPU | RAM | NVMe | Transfer | हर 30 दिन
+
+Starter | 2 | 4 GB | 40 GB | 5 TB | ₹674
+
+Standard | 4 | 8 GB | 80 GB | 5 TB | ₹1,348
+
+Performance | 8 | 16 GB | 160 GB | 5 TB | ₹2,696
+
+Power | 16 | 32 GB | 240 GB | 5 TB | ₹5,017
+
+सभी कीमतों पर 18% GST अलग से जुड़ता है। कोई setup fee नहीं है, और renewal उसी कीमत पर होता है जिस पर आपने order किया था। Billing ऐसे चलती है:
+
+- Wallet: आपके account में एक prepaid रुपया wallet होता है, जिसे UPI, card, net banking या bank transfer से top-up किया जाता है।
+
+- Order: Server deploy करते ही पहले 30 दिन का पैसा wallet से कटता है। 30 दिन उसी पल से गिने जाते हैं, महीने की पहली तारीख़ से नहीं।
+
+- Renewal: जिन 30 दिनों का भुगतान हो चुका है, उनके ख़त्म होने से 3 दिन पहले renewal invoice बनता है। Auto-renew पहले से चालू रहता है, इसलिए wallet में पैसा हो तो server बिना रुके चलता रहता है।
+
+- पहले से renew: चाहें तो 1, 3, 6 या 12 periods एक साथ renew कर सकते हैं। इस पर कोई छूट नहीं है।
+
+- भुगतान न होने पर: Due date के 2 दिन बाद server suspend होता है, और suspension के 7 दिन बाद data के साथ हटा दिया जाता है।
+
+- बीच में delete करने पर: बचे हुए दिनों का पैसा वापस नहीं मिलता। ज़रूरत ख़त्म हो जाए तो period के अंत में cancel सेट करना बेहतर है।
+
+- Upgrade: बड़े plan पर जाने का पैसा बचे हुए period के हिसाब से (pro rata) लगता है।
+
+ध्यान रखें: VPS का कोई free trial नहीं है, और 7 दिन की money-back guarantee सिर्फ़ shared hosting पर है, servers पर नहीं। एक दिन की testing के लिए भी 30 दिन का भुगतान होता है। पूरी जानकारी server billing कैसे होती है पेज पर है।
+
+## पहला VPS लेने के बाद क्या करें
+
+Unmanaged VPS मिलते ही कुछ बुनियादी काम कर लेने चाहिए, ताकि server सुरक्षित रहे। नीचे के commands Ubuntu के लिए हैं। नवंबर 2026 में Ubuntu का सबसे नया LTS version 26.04 है, जो अप्रैल 2026 में आया था, और हर LTS release को 5 साल का standard security maintenance मिलता है। Bigdomainhost पर अभी Ubuntu 24.04 LTS image मिलती है; नीचे के commands 24.04 और 26.04 दोनों पर एक जैसे चलते हैं।
+
+- SSH key बनाएँ: Order से पहले अपने computer पर key बना लें और उसकी public key (.pub file) order के समय paste करें।
+
+- Login करें: Control panel में दिख रहे IP address पर root user से SSH करें।
+
+- Updates चलाएँ: पहले package list update करें, फिर installed packages upgrade करें। अगर /var/run/reboot-required file मौजूद है, तो server reboot करें, ताकि नया kernel लागू हो।
+
+- अलग user बनाएँ: रोज़ के काम के लिए एक नया user बनाकर उसे sudo group में डालें, और root की SSH key इस user को भी copy करें।
+
+- Firewall चालू करें: ufw में पहले SSH को allow करें, उसके बाद ही firewall enable करें, वरना आप ख़ुद server से बाहर हो सकते हैं।
+
+# अपने laptop/PC पर (Ed25519 key)
+ssh-keygen -t ed25519
+
+# server पर login (203.0.113.10 की जगह अपना IP डालें)
+ssh root@203.0.113.10
+
+# server पर, root के रूप में
+apt update
+apt upgrade
+[ -f /var/run/reboot-required ] && reboot
+
+# reboot के बाद फिर root से login करें
+adduser deploy
+adduser deploy sudo
+rsync --archive --chown=deploy:deploy ~/.ssh /home/deploy
+ufw allow ssh
+ufw enable
+ufw status
+
+Root वाला session बंद करने से पहले एक नया terminal खोलें और ssh deploy@203.0.113.10 से login करके sudo -v चलाएँ। यह चल जाए, तभी root session बंद करें या SSH hardening शुरू करें।
+
+अगर firewall की किसी गलती से SSH बंद हो जाए, तो Bigdomainhost के control panel में out-of-band console से server में फिर से जाया जा सकता है। कोई बड़ा बदलाव करने से पहले snapshot ले लेना अच्छी आदत है। SSH hardening, swap और automatic updates जैसे अगले कदम "Ubuntu VPS initial setup" गाइड में हैं।
+
+## Bigdomainhost VPS: मुंबई और दिल्ली NCR
+
+Bigdomainhost सितंबर 2026 से काम कर रही एक भारतीय hosting कंपनी है। Bigdomainhost के KVM VPS मुंबई (BOM-1) और दिल्ली NCR (DEL-1) के data centres में चलते हैं, दोनों भारत के अंदर।
+
+- हर VPS एक KVM virtual machine है: अपना kernel, reserved RAM, NVMe storage और full root access।
+
+- Ubuntu, Debian, Rocky, AlmaLinux, CentOS Stream और Windows Server images, साथ में snapshots।
+
+- Order के समय SSH key, control panel में out-of-band console, और Linux server आम तौर पर 60 सेकंड के अंदर तैयार।
+
+- ₹674 प्रति 30 दिन से (2 vCPU, 4 GB RAM, 40 GB NVMe), साथ में 18% GST, 30 दिन के prepaid periods में। कोई free trial नहीं। कीमतें 23 November 2026 की हैं; order से पहले pricing page देख लें।
+
+- Dedicated cores वाले VDS और dedicated servers enquiry से।
+
+- सपोर्ट: WhatsApp पर +91 75994 50220 कभी भी, उसी नंबर पर फ़ोन IST working hours में, हिंदी या अंग्रेज़ी में।
+
+यह गाइड AI की मदद से तैयार की गई है। इसके तथ्य और commands नीचे दिए official sources से 23 November 2026 को जाँचे गए।
+
+## Sources
+- KVM project: Kernel Virtual Machine (KVM) main page (https://linux-kvm.org/page/Main_Page)
+- The Linux Kernel documentation: KVM (https://docs.kernel.org/virt/kvm/index.html)
+- Red Hat: What is a hypervisor? (https://www.redhat.com/en/topics/virtualization/what-is-a-hypervisor)
+- Ubuntu: Ubuntu release cycle (https://ubuntu.com/about/release-cycle)
+- Ubuntu Server documentation: Firewalls (ufw) (https://ubuntu.com/server/docs/how-to/security/firewalls/)
+- Ubuntu Server documentation: User management (https://ubuntu.com/server/docs/how-to/security/user-management/)
+
+## Frequently asked questions
+
+VPS server kya hai?
+VPS यानी Virtual Private Server एक बड़े physical server का वह हिस्सा है जिसे hypervisor software से अलग करके एक पूरे server की तरह दिया जाता है। इसमें आपका अपना operating system, reserved RAM, storage, IP address और full root access होता है। आप इस पर अपनी पसंद का software install कर सकते हैं।
+
+VPS ka full form kya hai?
+VPS का full form Virtual Private Server है। Virtual का मतलब है कि यह software से बनी machine है, Private का मतलब है कि इसके resources और login सिर्फ़ आपके हैं, और Server वह computer है जो आपकी website या app चलाता है।
+
+VPS aur shared hosting mein kya antar hai?
+Shared hosting में कई websites एक ही server, एक ही OS और उसके resources साझा करती हैं, और आपको सिर्फ़ cPanel जैसा panel मिलता है। VPS में आपका अपना OS, reserved RAM और root access होता है, इसलिए आप कोई भी software चला सकते हैं। छोटी website के लिए shared hosting सस्ती और आसान है, apps और बड़ी sites के लिए VPS बेहतर है।
+
+KVM VPS क्या होता है?
+KVM यानी Kernel-based Virtual Machine, Linux kernel में बना एक Type 1 hypervisor है। KVM VPS में हर server अपना kernel boot करता है और उसे अपना virtual hardware मिलता है, इसलिए आप Linux, Windows Server या custom ISO चला सकते हैं। Container वाले VPS में सभी ग्राहक host का एक ही kernel साझा करते हैं।
+
+क्या VPS पर Tally और Windows चल सकता है?
+हाँ, KVM VPS पर Windows Server चल सकता है, और उस पर TallyPrime को Remote Desktop से इस्तेमाल किया जा सकता है। Bigdomainhost पर Windows Server images उपलब्ध हैं। अगर server ख़ुद नहीं संभालना चाहते, तो managed Tally on Cloud सेवा अलग से मिलती है।
+
+VPS kitne ka milta hai aur kya free trial hai?
+Bigdomainhost पर सबसे छोटा VPS plan (2 vCPU, 4 GB RAM, 40 GB NVMe) ₹674 प्रति 30 दिन का है, साथ में 18% GST। भुगतान prepaid wallet से 30 दिन के periods में होता है। VPS पर कोई free trial नहीं है और बीच में server delete करने पर बचे दिनों का पैसा वापस नहीं मिलता।
+
+---
+
+# Japanese keyword hack in WordPress: clean it and stop it
+
+Source: https://bigdomainhost.com/guide-wordpress-japanese-keyword-hack.html
+
+WordPress hacked with Japanese spam pages or redirects: how to clean it and stop it coming back
+
+Japanese titles under your domain in Google, or visitors bounced to a spam shop, mean the site has been compromised. This guide walks through confirming the hack, finding the files that cause it, cleaning or restoring, closing the hole, and clearing the spam out of Google.
+
+Short answer: The Japanese keyword hack creates thousands of spam pages with Japanese text on a hacked WordPress site, often shown only to Googlebot. To fix it: copy the infected site, change every password and the wp-config salts, remove unknown admins and Search Console owners, check files with wp core verify-checksums and wp plugin verify-checksums --all, reinstall code from official sources or restore a clean backup, update or remove vulnerable and nulled plugins, make the spam URLs return 404, and request a review in the Search Console Security issues report.
+
+## What the Japanese keyword hack is, and how to confirm you have it
+
+The Japanese keyword hack is a spam attack in which someone gets into your WordPress site and creates thousands of pages full of auto-generated Japanese text, usually selling fake branded goods through affiliate links. Google indexes those pages under your domain, so Japanese titles appear when people search for your site, and some visitors arriving from Google get redirected to a spam shop. The fix is to remove the attacker's access and files, then clean up what Google has indexed.
+
+Confirm it in three ways before you change anything:
+
+- A site: search. Search Google for site:example.in and page through the results. Spam pages usually sit in random-looking folders, such as /abc123/?id=48291, with Japanese titles. Try site:example.in on Bing too.
+
+- Search Console. Open the Security issues report. If Google has detected hacked content, it is listed there with sample URLs. Also check Settings > Users and permissions for an owner you do not recognise. Attackers often verify themselves as owners so they can submit their own sitemaps.
+
+- Cloaking. Many infections show the spam only to Googlebot, or only to visitors who arrive from a Google results page. You open the URL directly and see a normal 404 or your home page. Put one of the spam URLs into the URL Inspection tool and view the crawled page to see what Google indexed, then select Test live URL to see what your server sends Googlebot right now.
+
+If the spam only appears when you click from Google on a phone, while typing the address works, that is cloaking too. Do not take "it looks fine in my browser" as proof the site is clean.
+
+## The first hour: preserve, lock out, change secrets
+
+Resist the urge to start deleting files. Work in this order:
+
+- Take a copy of the infected state. Download the files and export the database, or take a snapshot if you are on a VPS. You may need it to work out how the attacker got in, and it is your fallback if a clean-up step breaks something. Label it clearly so nobody restores it by mistake.
+
+- Change every password that touches the site. Hosting control panel, cPanel, every WordPress administrator, FTP and SFTP accounts, the database user (then update DB_PASSWORD in wp-config.php), and the email account that receives password resets. Do it from a computer you have scanned for malware, because a keylogger on your own laptop would hand the new passwords straight back.
+
+- Log everyone out. Replacing the secret keys and salts in wp-config.php invalidates every login cookie. With WP-CLI: wp config shuffle-salts.
+
+- Remove unknown owners from Search Console, and delete their verification token. Google's own clean-up guide notes this is usually an HTML file in the site root, or a rewrite rule in .htaccess that fakes one for any google*.html request.
+
+- Consider maintenance mode if the site is redirecting your customers to spam. A short "back soon" page is better than sending them to a scam shop.
+
+## Find the infection
+
+The spam pages are the symptom. The real problem is the code that creates them and the back door that lets the attacker return. Check each of these places. The commands below use WP-CLI, which you can run on a VPS or on any hosting plan that gives you SSH access. Run them from the WordPress folder, and add --skip-plugins --skip-themes to each one (for example wp core verify-checksums --skip-plugins --skip-themes). WP-CLI normally loads WordPress, including the infected plugins and theme, and those flags stop that code running, hiding itself or changing the output while you inspect the site. Code injected into wp-config.php or mu-plugins still loads, so if WP-CLI crashes or behaves oddly, inspect the files directly.
+
+### Administrator accounts
+
+wp user list --role=administrator --skip-plugins --skip-themes
+
+Delete any administrator you did not create, after checking its registration date. Attackers often pick names that look like plugins or support staff.
+
+### Modified core files
+
+wp core verify-checksums --skip-plugins --skip-themes
+wp core verify-checksums --include-root --skip-plugins --skip-themes
+
+This downloads the official checksums from WordPress.org for your installed version and lists every core file that does not match. The --include-root option also warns about files in the root folder that are not part of WordPress, a common place for a dropped script or verification token. (--include-root needs WP-CLI 2.8 or newer; check with wp cli version.)
+
+### Modified plugins
+
+wp plugin verify-checksums --all --skip-plugins --skip-themes
+
+This compares plugin files against WordPress.org's checksums. Premium plugins that are not hosted on WordPress.org cannot be checked this way, so treat them as suspect and reinstall them from the vendor's download.
+
+### PHP files where they do not belong
+
+The uploads folder should hold images and documents, never PHP. List any PHP files there, and any PHP files changed recently:
+
+find wp-content/uploads -type f -name "*.php"
+find . -type f -name "*.php" -mtime -30
+find . -type f -name "*.php" -ctime -30
+
+Set the number of days to reach back to before the first spam URL appeared, not just the last few weeks. Attackers often use touch to make a file's modification time (-mtime) look old. The change time (-ctime) cannot be set back that way, but it also changes when you restore or copy files, so treat both as clues rather than proof.
+
+Open anything suspicious in a text editor rather than a browser. Signs of injected code include one extremely long line, and functions such as eval, base64_decode, gzinflate, str_rot13 or strrev wrapped around unreadable strings. Common targets include index.php, wp-load.php and a theme's 404.php.
+
+### .htaccess, wp-config.php and cron
+
+- .htaccess: look for every .htaccess file, including those in subfolders. Rewrite rules that send search-engine visitors or certain user agents elsewhere are how the redirects and cloaking work. Replace the root file with the standard WordPress block, unless you know you added custom rules.
+
+- wp-config.php: look for include or require lines pointing at unfamiliar files, and for code above the opening comment.
+
+- WordPress cron: wp cron event list --skip-plugins --skip-themes shows scheduled hooks. An unfamiliar hook can recreate files after you delete them. In cPanel, also check Cron Jobs for commands you did not add.
+
+### The database
+
+Spam can live in the database as well as in files. Check that siteurl and home are correct, and look in the options table (wp_options, or <prefix>options if $table_prefix in wp-config.php is not wp_) for options with unfamiliar names holding long encoded values. wp option list --search="*keyword*" --skip-plugins --skip-themes searches option names without opening the database. Search the posts table for injected <script> tags or hidden links. If you are not comfortable editing the database, restoring a clean backup is usually safer.
+
+## Clean or restore
+
+You have three options. Pick based on how long the site has been infected and whether you have a backup from before that date.
+
+Option | When it fits | Watch out for
+
+Restore a clean backup | You know roughly when the hack started and have a backup from before it | Content added since is lost. The hole is still open, so patch before going live.
+
+Reinstall code, keep content | No clean backup, but the database looks intact | Every file outside core, plugins and themes must be checked by hand, especially uploads.
+
+Rebuild | Infection is old, widespread, or keeps coming back | Takes longer, but you export only posts, pages and media, not code.
+
+To reinstall code from official sources while keeping your content:
+
+wp core download --skip-content --force --version=$(wp core version --skip-plugins --skip-themes) --skip-plugins --skip-themes
+for p in $(wp plugin list --status=active --field=name --skip-plugins --skip-themes); do
+  v=$(wp plugin get "$p" --field=version --skip-plugins --skip-themes)
+  wp plugin install "$p" --version="$v" --force --skip-plugins --skip-themes
+done
+
+The first command replaces WordPress core files without touching your themes and plugins. The --version part keeps the version you already run; leave it out to upgrade at the same time. It overwrites core files but does not delete extra files an attacker dropped into wp-admin or wp-includes. Delete those two folders first, or delete every file that verify-checksums reports as "File should not exist".
+
+The loop reinstalls each active plugin from WordPress.org at the version you already have, so nothing is upgraded by surprise. Run it again with --status=inactive. Without --version, wp plugin install --force fetches the latest release and updates every plugin at once. Premium plugins fail here, so reinstall them from the vendor. Must-use plugins and drop-ins cannot be reinstalled this way either: check wp-content/mu-plugins and the drop-in files (advanced-cache.php, object-cache.php, db.php in wp-content) by hand, because they are common places for malware to hide. Do the same for your theme, and delete themes and plugins you no longer use rather than leaving them deactivated. Remove PHP files from uploads and any unknown files found earlier. Then run the checksum commands again until they come back clean.
+
+If a reinstall leaves you with a blank page or a version clash, see the WordPress white screen of death fix.
+
+## Close the hole so it does not come back
+
+Google's guide warns that a site cleaned without fixing the cause is often hacked again quickly. The usual ways in:
+
+- Outdated plugins and themes with known vulnerabilities. Update everything, and remove what is abandoned by its developer.
+
+- Nulled themes and plugins. Pirated copies of paid products are a common source of infection, because the "free" download often contains a back door. Replace them with genuine copies or free alternatives.
+
+- Old PHP. PHP 8.1 and older no longer receive security fixes from the PHP project, and PHP 8.2 gets them only until 31 December 2026. WordPress.org recommends PHP 8.3 or newer. See what is PHP for how to check and change the version in cPanel.
+
+- Weak or reused passwords on admin accounts. Add two-factor authentication for every administrator, which the WordPress hardening guide recommends.
+
+- Plain FTP. FTP sends your password unencrypted. Use SFTP, as explained in FTP vs SFTP vs FTPS.
+
+- Loose file permissions. WordPress's hardening guide uses 755 for folders and 644 for files, with wp-config.php readable only by you and the web server.
+
+Also add define( 'DISALLOW_FILE_EDIT', true ); to wp-config.php. It switches off the theme and plugin editor in the dashboard, so a stolen admin login cannot be used to paste code straight into PHP files. It does not stop an admin uploading a malicious plugin or theme ZIP. To block that as well, use define( 'DISALLOW_FILE_MODS', true ); and update plugins through WP-CLI or the host instead.
+
+## Clean up Google after the site is clean
+
+Only start this once the checksums pass and the spam URLs no longer load. Otherwise Google will find the pages again.
+
+- Make spam URLs return 404 or 410. Google's documentation says it treats all 4xx codes except 429 the same way: the URL is removed from the index. So 404 and 410 both work, and you do not need to pick one for speed. Check that the URLs do not show a "not found" message with a 200 status, which Search Console reports as a soft 404. Test as a normal visitor, as Googlebot and as a visitor from Google, because cloaked spam may only show to the last two:
+curl -I https://example.in/spam-path/
+curl -I -A "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)" https://example.in/spam-path/
+curl -I -e https://www.google.com/ https://example.in/spam-path/
+Then confirm with Test live URL in the URL Inspection tool, since some infections check Google's real IP addresses.
+
+- Delete spam sitemaps. In Search Console, open Sitemaps and remove any sitemap you did not submit. Resubmit your real sitemap.
+
+- Hide the worst URLs temporarily. The Removals tool hides URLs or a URL prefix from Google results for about six months. It does not remove them from the index for good, so the 404s still have to be in place.
+
+- Request a review. If the Security issues report lists a problem, select Request Review and describe what you found and what you fixed. Google says reviews can take from several days to a few weeks. Do not resubmit while one is pending.
+
+Expect spam URLs to linger in search results for some weeks while Google recrawls them. Watch the site: results and the Pages report in Search Console. If new spam URLs keep appearing after the clean-up, something is still recreating them.
+
+## If you are on Bigdomainhost
+
+WordPress hosting and Web & cPanel hosting include Imunify360 malware scanning and a web application firewall, and the WordPress plans add a WordPress-aware firewall that blocks the usual wp-login and XML-RPC attacks. Both include daily backups kept for 30 days that you restore yourself from cPanel (JetBackup on Web & cPanel hosting, file by file or all at once), which is the quickest route back if you know when the hack started. PHP versions are selectable per domain in cPanel.
+
+What you do yourself: the clean-up, changing your passwords, and the Search Console steps, because only the site owner controls those. Scanning and the firewall reduce the risk, but they do not replace updating plugins and removing nulled code. If you cannot find your restore points or the scan results in cPanel, ask support. On a KVM VPS, take a snapshot of the infected server before cleaning so you can always go back.
+
+Bigdomainhost tip: Before you reinstall anything, check the daily backup restore points in cPanel. If one predates the spam, restoring it and then updating every plugin is usually faster than cleaning files by hand. Stuck? WhatsApp +91 75994 50220 at any time, or call in IST working hours.
+
+This guide was written with AI assistance and checked against the official documentation listed in its sources on 23 November 2026.
+
+## Sources
+- web.dev (Google): Fix the Japanese keyword hack (https://web.dev/articles/fix-the-japanese-keyword-hack)
+- Google Search Console Help: Security issues report (https://support.google.com/webmasters/answer/9044101)
+- Google Search Console Help: Removals and SafeSearch reports tool (https://support.google.com/webmasters/answer/9689846)
+- Google Search Central: How HTTP status codes and network errors affect Google Search (https://developers.google.com/search/docs/crawling-indexing/http-network-errors)
+- WordPress Developer Resources: wp core verify-checksums (WP-CLI) (https://developer.wordpress.org/cli/commands/core/verify-checksums/)
+- WordPress Developer Resources: Hardening WordPress (https://developer.wordpress.org/advanced-administration/security/hardening/)
+
+## Frequently asked questions
+
+What is the Japanese keyword hack?
+It is a spam attack on a hacked website that creates many new pages filled with auto-generated Japanese text, usually promoting fake branded goods through affiliate links. Google indexes the pages under your domain, so Japanese titles appear in search results for your site. The pages are often hidden from normal visitors and shown only to Googlebot.
+
+Why do I see Japanese characters in Google search results for my site but not on my website?
+That is cloaking. The injected code serves spam to Googlebot, or to visitors who arrive from Google, and a normal page to everyone else. Use the URL Inspection tool in Search Console to see what Google actually received for one of the spam URLs.
+
+Why is my WordPress site redirecting to a spam site?
+Usually a rewrite rule in .htaccess or injected PHP sends certain visitors, such as those coming from search engines or on mobile, to another domain. Check every .htaccess file, look for modified core files with wp core verify-checksums, and search for PHP files in the uploads folder.
+
+Will deleting the spam pages remove them from Google?
+Google removes a URL from its index when it returns a 404 or 410 status, but only after it recrawls the page, which can take weeks. The Search Console Removals tool hides URLs for about six months while that happens. If a Security issues warning is shown, request a review once the site is fully clean.
+
+Can I remove malware from WordPress in cPanel without a plugin?
+Yes. You can restore a clean backup from cPanel, replace WordPress core, themes and plugins with fresh copies from official sources, and delete unknown files with File Manager. With SSH access, WP-CLI checksum commands make it much easier to find modified files.
+
+How do I stop my WordPress site getting hacked again?
+Find and fix the way in: update or remove outdated plugins and themes, replace any nulled copies, run a supported PHP version, use SFTP instead of FTP, and turn on two-factor authentication for administrators. Disabling the dashboard file editor in wp-config.php also limits what a stolen login can do.
+
+---
+
 # What Is cPanel? Meaning, Features & cPanel vs WHM
 
 Source: https://bigdomainhost.com/guide-what-is-cpanel.html

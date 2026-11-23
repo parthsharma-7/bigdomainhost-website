@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How to install Docker on an Ubuntu VPS (official repo method)</title>
+<meta name="description" content="Install Docker on Ubuntu 24.04 or 26.04 from Docker&#x27;s apt repo: docker-ce, Compose v2/v5, docker group, the ufw port bypass, log rotation and prune.">
+<meta name="keywords" content="install docker on ubuntu, install docker ubuntu 24.04, install docker ubuntu 26.04, install docker on ubuntu vps, docker compose install ubuntu, docker-compose-plugin, docker.io vs docker-ce, docker permission denied /var/run/docker.sock, docker without sudo, docker group, docker ufw, DOCKER-USER, docker log rotation, docker system prune, kvm vps docker">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.com/guide-install-docker-ubuntu.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.com/guide-install-docker-ubuntu.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.com/guide-install-docker-ubuntu.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.com/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-23">
+<meta property="article:modified_time" content="2026-11-23">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="How to install Docker on an Ubuntu VPS (official repo method)">
+<meta property="og:description" content="Install Docker on Ubuntu 24.04 or 26.04 from Docker&#x27;s apt repo: docker-ce, Compose v2/v5, docker group, the ufw port bypass, log rotation and prune.">
+<meta property="og:url" content="https://bigdomainhost.com/guide-install-docker-ubuntu.html">
+<meta property="og:image" content="https://bigdomainhost.com/assets/img/og-guide-install-docker-ubuntu-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="How to install Docker on an Ubuntu VPS (official repo method)">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="How to install Docker on an Ubuntu VPS (official repo method)">
+<meta name="twitter:description" content="Install Docker on Ubuntu 24.04 or 26.04 from Docker&#x27;s apt repo: docker-ce, Compose v2/v5, docker group, the ufw port bypass, log rotation and prune.">
+<meta name="twitter:image" content="https://bigdomainhost.com/assets/img/og-guide-install-docker-ubuntu-v3.png">
+<meta name="twitter:image:alt" content="How to install Docker on an Ubuntu VPS (official repo method)">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the theme and currency before first paint, so neither flashes.
+     Currency: the visitor's own choice if they made one; otherwise a guess from
+     the device's time zone (India: rupees, Europe: euros, elsewhere: dollars).
+     Crawlers keep the rupee default, so search engines index INR prices. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+  (function () {
+    var d = document.documentElement, c = null, z = '';
+    try { c = localStorage.getItem('currency'); } catch (e) {}
+    if (c !== 'inr' && c !== 'usd' && c !== 'eur') {
+      c = 'inr';
+      if (!/bot|crawl|spider|slurp|google|inspectiontool|lighthouse|headless|preview/i.test(navigator.userAgent || '')) {
+        try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+        if (z && !/^Asia\/(Kolkata|Calcutta)$/.test(z)) {
+          c = /^(Europe\/|Atlantic\/(Azores|Madeira|Canary)$|Asia\/(Nicosia|Famagusta)$)/.test(z) &&
+            !/^Europe\/(London|Guernsey|Jersey|Isle_of_Man|Moscow|Kirov|Volgograd|Saratov|Ulyanovsk|Astrakhan|Samara|Simferopol|Kaliningrad|Minsk|Istanbul|Gibraltar)$/.test(z)
+            ? 'eur' : 'usd';
+        }
+      }
+    }
+    if (c !== 'inr') d.setAttribute('data-currency', c);
+    // Euro prices are written by main.js; if it never runs, show the dollar ones.
+    if (c === 'eur') setTimeout(function () { d.setAttribute('data-cur-ready', ''); }, 3000);
+  })();
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=8497330e">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.com/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.com/",
+      "logo": "https://bigdomainhost.com/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026-09-28",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.com/#website",
+      "url": "https://bigdomainhost.com/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.com",
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.com/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Install Docker on Ubuntu",
+          "item": "https://bigdomainhost.com/guide-install-docker-ubuntu.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How do I install Docker on Ubuntu 24.04?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Remove any old Docker packages, add Docker's GPG key and apt repository, then run sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin. Test the install with sudo docker run hello-world. The same commands work on Ubuntu 22.04, 26.04 and 26.10."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the difference between docker.io and docker-ce?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "docker.io is Ubuntu's own build of Docker from the Ubuntu archive, and its version follows Ubuntu's packaging. docker-ce comes from Docker's apt repository and gets every Docker Engine release as it is published. Docker's install guide treats docker.io as a conflicting package and uses docker-ce."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I fix permission denied on /var/run/docker.sock?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Your user cannot access the Docker socket. Either run the command with sudo, or add the user to the docker group with sudo usermod -aG docker $USER and log out and back in. Be aware that docker group membership gives root-level access to the server."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I install Docker Compose on Ubuntu?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Install the docker-compose-plugin package from Docker's repository, which the standard install command already includes. Then use docker compose with a space, for example docker compose up -d. The old docker-compose v1 command is no longer supported."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why can I reach a Docker port even though ufw blocks it?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Docker writes its own iptables rules for published ports, and that traffic is redirected before it reaches the chains ufw uses. Publish ports on 127.0.0.1 when only a local reverse proxy needs them, or add rules to the DOCKER-USER chain. Do not disable Docker's iptables handling; Docker's docs say that is not appropriate for most users and is likely to break container networking."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I run Docker on any VPS?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Docker needs a VPS with its own kernel, which a KVM VPS has. Container-based plans such as OpenVZ or LXC share the host kernel, so Docker often fails to start or misses networking features there. Check the virtualisation type before you buy."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "Install Docker Engine and Docker Compose on Ubuntu, step by step",
+      "description": "Install Docker on Ubuntu 24.04 or 26.04 from Docker's apt repo: docker-ce, Compose v2/v5, docker group, the ufw port bypass, log rotation and prune.",
+      "url": "https://bigdomainhost.com/guide-install-docker-ubuntu.html",
+      "datePublished": "2026-11-23",
+      "dateModified": "2026-11-23",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.com/guide-install-docker-ubuntu.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "Install Docker Engine on Ubuntu",
+          "url": "https://docs.docker.com/engine/install/ubuntu/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Docker Docs"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Linux post-installation steps for Docker Engine",
+          "url": "https://docs.docker.com/engine/install/linux-postinstall/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Docker Docs"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Packet filtering and firewalls (Docker and ufw)",
+          "url": "https://docs.docker.com/engine/network/packet-filtering-firewalls/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Docker Docs"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Docker with iptables (DOCKER-USER chain)",
+          "url": "https://docs.docker.com/engine/network/firewall-iptables/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Docker Docs"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Configure logging drivers",
+          "url": "https://docs.docker.com/engine/logging/configure/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Docker Docs"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "History and development of Docker Compose",
+          "url": "https://docs.docker.com/compose/intro/history/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Docker Docs"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.com/assets/img/og-guide-install-docker-ubuntu-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd>/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch currency: rupees, dollars or euros">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">Install Docker on Ubuntu</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>Install Docker Engine and Docker Compose on Ubuntu, step by step</h1>
+    <p class="sec-lede">Docker's own apt repository is the cleanest way to put Docker on an Ubuntu server. This guide follows Docker's documentation command by command, then covers the parts most tutorials skip: the docker group's root access, ports that slip past ufw, and logs that fill the disk.</p>
+    <p class="short-answer"><strong>Short answer:</strong> To install Docker on Ubuntu, remove old packages such as docker.io, add Docker's GPG key and apt repository, then run sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin. Test with sudo docker run hello-world. Use docker compose (with a space), remember that the docker group equals root access, and bind published ports to 127.0.0.1 because Docker ports bypass ufw.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-23">23 November 2026</time> <span>·</span> 10 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>How to install Docker on Ubuntu: the short version</h2>
+<p>To install Docker on Ubuntu, remove any old or unofficial Docker packages, add Docker's own apt repository and signing key, then install <code>docker-ce</code>, <code>docker-ce-cli</code>, <code>containerd.io</code>, <code>docker-buildx-plugin</code> and <code>docker-compose-plugin</code> with apt. Check it with <code>sudo docker run hello-world</code>. The whole job takes a few minutes on a fresh VPS, and the install commands in Steps 1 to 4 follow Docker's documentation as it stood on 23 November 2026.</p>
+<p>On that date Docker's Ubuntu page listed four supported 64-bit releases: Ubuntu 26.10, 26.04 LTS, 24.04 LTS and 22.04 LTS. The newest Docker Engine release was 29.10.0, published on 16 November 2026, and the latest Docker Compose release was v5.8.0. Run <code>lsb_release -a</code> first if you are not sure which release you have; our guide on <a href="guide-check-ubuntu-version.html">how to check your Ubuntu version</a> covers the other ways.</p>
+<aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> Docker needs a server with its own kernel. A Bigdomainhost <a href="vps-hosting.html">KVM VPS</a> boots its own kernel, runs Docker natively, and comes with full root access and an Ubuntu image in Mumbai or Delhi NCR.</p><p class="cta-row" style="margin:12px 0 0"><a href="vps-hosting.html" class="btn btn--accent">Run Docker on a KVM VPS</a></p></aside>
+
+<h2>Before you start: KVM vs container-based VPS</h2>
+<p>Docker containers share the kernel of the machine they run on. Docker Engine uses kernel features such as namespaces, cgroups and iptables to isolate containers and route their traffic. That works on a dedicated server or a full virtual machine, because each one runs its own kernel.</p>
+<p>It often does not work on a container-based VPS. OpenVZ and LXC plans share the host's kernel between every customer, so you cannot load kernel modules or change kernel settings, and Docker either fails to start or runs with missing networking features. A KVM VPS is a full virtual machine with its own kernel, so Docker installs on it the same way it does on a physical server. If you are unsure what your provider sells, our explainer on <a href="guide-what-is-vps.html">what a VPS is</a> has a section on KVM vs OpenVZ and LXC.</p>
+<p>Also do the basic hardening first: a sudo user, SSH keys, ufw and automatic security updates. Our <a href="guide-ubuntu-vps-initial-setup.html">Ubuntu VPS initial setup</a> guide walks through each step. The commands below assume you are logged in as that sudo user.</p>
+<h3>Quick checklist</h3>
+<ul>
+<li>64-bit Ubuntu 22.04, 24.04, 26.04 or 26.10 on a KVM VPS or a dedicated server.</li>
+<li>A sudo user, not a root login.</li>
+<li>ufw already allowing SSH (you will see below why ufw does not cover Docker ports).</li>
+<li>Enough disk for images: they add up faster than most people expect.</li>
+</ul>
+
+<h2>docker.io vs docker-ce: which package to install</h2>
+<p>Ubuntu's own archive has a package called <code>docker.io</code>. It is built and maintained by Ubuntu, not by Docker, and its version follows Ubuntu's release cycle. <code>docker-ce</code> (Community Edition) comes from Docker's own apt repository at <code>download.docker.com</code> and gets each new Docker Engine release as Docker publishes it.</p>
+<div class="prose-table"><table><thead><tr><th></th><th><code>docker.io</code></th><th><code>docker-ce</code></th></tr></thead><tbody>
+<tr><td>Built by</td><td>Ubuntu</td><td>Docker</td></tr>
+<tr><td>Repository</td><td>Ubuntu archive (no setup)</td><td>Docker's apt repository (added once)</td></tr>
+<tr><td>Updates</td><td>Follow Ubuntu's packaging</td><td>Each upstream Docker Engine release</td></tr>
+<tr><td>Compose</td><td>Separate Ubuntu packages</td><td><code>docker-compose-plugin</code> from Docker</td></tr>
+<tr><td>Docker's install docs</td><td>Listed as a conflicting package to remove</td><td>The documented method</td></tr>
+</tbody></table></div>
+<p>This guide uses <code>docker-ce</code>, because it matches Docker's documentation and you get fixes as soon as they ship. Do not install both: they conflict.</p>
+
+<h2>Step 1: remove old or conflicting packages</h2>
+<p>Docker's docs list the unofficial packages to remove first: <code>docker.io</code>, <code>docker-compose</code>, <code>docker-compose-v2</code>, <code>docker-doc</code>, <code>docker-buildx</code> and <code>podman-docker</code>. Docker Engine also ships its own bundle of containerd and runc as <code>containerd.io</code>, so separately installed <code>containerd</code> or <code>runc</code> packages have to go too. This one command removes whichever of them are installed:</p>
+<pre><code>sudo apt remove $(dpkg --get-selections docker.io docker-compose docker-compose-v2 docker-doc docker-buildx podman-docker containerd runc | cut -f1)</code></pre>
+<p>On a fresh VPS, apt will usually report that none of them are installed. That is fine. Removing packages does not delete images, containers or volumes stored in <code>/var/lib/docker/</code>, so data from an earlier install stays where it is.</p>
+
+<h2>Step 2: add Docker's apt repository and GPG key</h2>
+<p>Download Docker's signing key into <code>/etc/apt/keyrings</code>, then add the repository as a deb822 <code>.sources</code> file. The <code>Suites</code> line reads your Ubuntu codename from <code>/etc/os-release</code>, so the same block works on every supported release.</p>
+<pre><code># Add Docker's official GPG key:
+sudo apt update
+sudo apt install ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+
+# Add the repository to Apt sources:
+sudo tee /etc/apt/sources.list.d/docker.sources &lt;&lt;EOF
+Types: deb
+URIs: https://download.docker.com/linux/ubuntu
+Suites: $(. /etc/os-release &amp;&amp; echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+sudo apt update</code></pre>
+<p>If the last <code>apt update</code> shows a line for <code>download.docker.com</code> without errors, the repository is set up. A <code>NO_PUBKEY</code> error means the key file did not download, so run the <code>curl</code> line again and check the server can reach the internet.</p>
+
+<h2>Step 3: install Docker Engine, the CLI, containerd, Buildx and Compose</h2>
+<p>Install the five packages in one go:</p>
+<pre><code>sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin</code></pre>
+<p>On Ubuntu the Docker service starts automatically and is enabled at boot. Check it, then run the test image:</p>
+<pre><code>sudo systemctl status docker
+sudo docker run hello-world
+docker --version
+docker compose version</code></pre>
+<p><code>hello-world</code> downloads a tiny image, prints a confirmation message and exits. If the service is not running, start it with <code>sudo systemctl start docker</code>.</p>
+<h3>Installing a specific version</h3>
+<p>To pin a version, for example to match another server, list what the repository offers and install that exact string for both <code>docker-ce</code> and <code>docker-ce-cli</code>:</p>
+<pre><code>apt list --all-versions docker-ce
+VERSION_STRING=5:29.10.0-1~ubuntu.24.04~noble
+sudo apt install docker-ce=$VERSION_STRING docker-ce-cli=$VERSION_STRING containerd.io docker-buildx-plugin docker-compose-plugin</code></pre>
+<p>The string above is the Ubuntu 24.04 build of 29.10.0. Copy the exact one that <code>apt list</code> prints on your server. To upgrade later, run <code>sudo apt update</code> and <code>sudo apt install</code> the packages again; normal <code>apt upgrade</code> runs pick them up too.</p>
+<h3>Use docker compose, not docker-compose</h3>
+<p>The <code>docker-compose-plugin</code> package adds Compose as a subcommand, so you type <code>docker compose up -d</code> with a space. The old hyphenated <code>docker-compose</code> was Compose v1, written in Python, and it is no longer supported. Docker's docs name Compose v2 and Compose v5 as the supported versions today; v5 works the same way as v2 and adds an official Go SDK. Old tutorials that start a <code>compose.yaml</code> with a <code>version:</code> line still work, because current Compose ignores that element.</p>
+<p>Docker also offers a convenience script at <code>get.docker.com</code>. Its own docs say it is not recommended for production, because it installs the latest release without asking and can bring unexpected major upgrades. On a server, use the repository method above.</p>
+
+<h2>Step 4: run Docker without sudo (and what that costs)</h2>
+<p>By default the Docker daemon runs as root and listens on a Unix socket, <code>/var/run/docker.sock</code>. Only root and members of the <code>docker</code> group can use that socket. That is why a plain <code>docker ps</code> from your own user fails with:</p>
+<pre><code>permission denied while trying to connect to the docker API at unix:///var/run/docker.sock</code></pre>
+<p>Docker 28 and earlier worded it as "permission denied while trying to connect to the Docker daemon socket at", so you will still find that phrase in older answers.</p>
+<p>To use Docker without typing <code>sudo</code> each time, add your user to the group:</p>
+<pre><code>sudo groupadd docker
+sudo usermod -aG docker $USER
+newgrp docker
+docker run hello-world</code></pre>
+<p>On Ubuntu the package normally creates the group already, so <code>groupadd</code> may report that it exists. Log out and back in so every new session picks up the membership; <code>newgrp</code> only applies it to the current shell.</p>
+<p><strong>The trade-off:</strong> Docker's documentation warns that the <code>docker</code> group grants root-level privileges. Anyone in it can start a container that mounts the host's root filesystem and change any file on the server. Treat group membership exactly like sudo access without a password. Add only the people who already have sudo, never a web application user, and never mount <code>docker.sock</code> into a container unless you trust that container with root. If you need real separation, Docker supports rootless mode, where the daemon runs as an ordinary user.</p>
+<p>If you see <code>permission denied</code> on <code>~/.docker/config.json</code> after joining the group, you ran Docker with sudo earlier and the folder is owned by root. Fix it with:</p>
+<pre><code>sudo chown "$USER":"$USER" /home/"$USER"/.docker -R
+sudo chmod g+rwx "$HOME/.docker" -R</code></pre>
+
+<h2>Step 5: Docker and ufw (published ports bypass your firewall)</h2>
+<p>This catches many people on a new VPS. Docker's docs state it plainly: when you publish a container port, that traffic is diverted in the nat table before it reaches the INPUT and OUTPUT chains that ufw uses. So <code>docker run -p 8080:80 nginx</code> makes port 8080 reachable from the whole internet, even if <code>ufw status</code> says 8080 is denied.</p>
+<p>Three ways to keep control:</p>
+<ol>
+<li><strong>Bind to localhost.</strong> If a reverse proxy such as Nginx or Caddy on the same server is the only thing that should reach the container, publish the port on 127.0.0.1 only:
+<pre><code>docker run -d -p 127.0.0.1:8080:80 nginx</code></pre>
+In a <code>compose.yaml</code> file, write the same thing in the <code>ports</code> list:
+<pre><code>services:
+  web:
+    image: nginx
+    ports:
+      - "127.0.0.1:8080:80"</code></pre>
+</li>
+<li><strong>Do not publish at all.</strong> Containers on the same user-defined network reach each other by service name. A database container that only your app uses needs no <code>ports</code> entry.</li>
+<li><strong>Filter in the DOCKER-USER chain.</strong> Docker processes rules in this chain before its own. To allow only one source address to reach published ports, replace <code>eth0</code> with your external interface and 203.0.113.10 with the allowed IP:
+<pre><code>sudo iptables -I DOCKER-USER -i eth0 ! -s 203.0.113.10 -j DROP
+sudo iptables -I DOCKER-USER -m state --state RELATED,ESTABLISHED -j ACCEPT</code></pre>
+Run the second command after the first. Because <code>-I</code> inserts at the top of the chain, the ACCEPT rule ends up above the DROP rule, so replies to connections your containers open themselves (image pulls, apt, API calls) still get through. These are IPv4 rules only. If your VPS has IPv6 and containers publish on <code>[::]</code>, add the same pair with <code>ip6tables</code>, replacing 2001:db8::10 with your allowed IPv6 address:
+<pre><code>sudo ip6tables -I DOCKER-USER -i eth0 ! -s 2001:db8::10 -j DROP
+sudo ip6tables -I DOCKER-USER -m state --state RELATED,ESTABLISHED -j ACCEPT</code></pre>
+Rules added this way are not saved across reboots unless you persist them, so most single-server setups are better served by option 1, which covers IPv4 and IPv6 alike.</li>
+</ol>
+<p>Do not try to fix this by setting <code>"iptables": false</code> in the daemon configuration. Docker's docs say that is not appropriate for most users and is likely to break container networking. Docker also supports only iptables-nft and iptables-legacy for its rules; rulesets you write directly with <code>nft</code> are not supported on a host running Docker. Docker 29 adds an experimental nftables backend (set <code>"firewall-backend": "nftables"</code> in <code>daemon.json</code>), but the iptables backend remains the default and the documented choice.</p>
+<p>After starting your containers, run <code>sudo ss -tlnp</code> and check which addresses each port listens on. Anything on <code>0.0.0.0</code> or <code>[::]</code> is public.</p>
+
+<h2>Step 6: logs, disk use and clean-up</h2>
+<p>By default Docker uses the <code>json-file</code> logging driver and does not rotate its logs. A chatty container can fill a small NVMe disk on its own. Set rotation for all new containers in <code>/etc/docker/daemon.json</code>:</p>
+<pre><code>{
+  "log-driver": "json-file",
+  "log-opts": {
+    "max-size": "10m",
+    "max-file": "3"
+  }
+}</code></pre>
+<p>Then restart the daemon with <code>sudo systemctl restart docker</code>. The values must be strings in quotes. The setting applies only to containers created after the change, so re-create existing ones (<code>docker compose up -d --force-recreate</code>). Docker's docs also suggest the <code>local</code> logging driver, set with <code>"log-driver": "local"</code>, which rotates by default and uses a more compact format.</p>
+<p>To see where disk space goes and reclaim it:</p>
+<pre><code>docker system df
+docker system prune
+docker system prune -a</code></pre>
+<p><code>docker system prune</code> removes stopped containers, unused networks, dangling images and unused build cache, and asks before it does. Adding <code>-a</code> also removes every image not used by a container, so the next deploy has to pull them again. Volumes are kept unless you add <code>--volumes</code>, and even then only anonymous volumes are removed. Check what a volume holds before you delete it: a database volume is your data.</p>
+
+<h2>Common errors after installing Docker</h2>
+<div class="prose-table"><table><thead><tr><th>Error</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+<tr><td><code>permission denied ... /var/run/docker.sock</code></td><td>Your user is not in the docker group yet</td><td>Use sudo, or add the user and log in again (Step 4)</td></tr>
+<tr><td><code>failed to connect to the docker API at unix:///var/run/docker.sock</code> (older versions: <code>Cannot connect to the Docker daemon</code>)</td><td>The service is stopped</td><td><code>sudo systemctl start docker</code>, then read <code>journalctl -u docker</code></td></tr>
+<tr><td><code>docker-compose: command not found</code></td><td>You typed the v1 command</td><td>Use <code>docker compose</code> with a space</td></tr>
+<tr><td>Conflicts during <code>apt install</code></td><td><code>docker.io</code> or <code>containerd</code> still installed</td><td>Run the removal command in Step 1</td></tr>
+<tr><td>Port open despite ufw</td><td>Published ports skip ufw</td><td>Bind to 127.0.0.1 or use DOCKER-USER (Step 5)</td></tr>
+</tbody></table></div>
+<p>With Docker running you can move on to real projects, such as <a href="guide-deploy-python-app-vps.html">deploying a Python app on a VPS</a>, <a href="guide-deploy-nodejs-app-vps.html">deploying a Node.js app</a> or <a href="guide-n8n-self-host-vps-india.html">self-hosting n8n</a> with Docker Compose.</p>
+
+<h2>Docker on a Bigdomainhost VPS</h2>
+<p>The entry <a href="vps-hosting.html">KVM VPS</a> plan has 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer, which is enough for a reverse proxy and a few small containers; the current price is on the <a href="pricing.html">pricing page</a>. Take a snapshot before a major Docker upgrade so you can roll back in minutes if a container breaks. Billing is prepaid in 30-day periods, with no free trial. Support is on WhatsApp at +91 75994 50220 at any time, and by phone in IST working hours.</p>
+<p><em>Written by the Bigdomainhost team with AI assistance; facts checked against the linked sources.</em></p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-23">23 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>Docker Docs: <a href="https://docs.docker.com/engine/install/ubuntu/" rel="noopener">Install Docker Engine on Ubuntu</a></li>
+          <li>Docker Docs: <a href="https://docs.docker.com/engine/install/linux-postinstall/" rel="noopener">Linux post-installation steps for Docker Engine</a></li>
+          <li>Docker Docs: <a href="https://docs.docker.com/engine/network/packet-filtering-firewalls/" rel="noopener">Packet filtering and firewalls (Docker and ufw)</a></li>
+          <li>Docker Docs: <a href="https://docs.docker.com/engine/network/firewall-iptables/" rel="noopener">Docker with iptables (DOCKER-USER chain)</a></li>
+          <li>Docker Docs: <a href="https://docs.docker.com/engine/logging/configure/" rel="noopener">Configure logging drivers</a></li>
+          <li>Docker Docs: <a href="https://docs.docker.com/compose/intro/history/" rel="noopener">History and development of Docker Compose</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-ubuntu-vps-initial-setup.html">Ubuntu VPS initial setup</a></li>
+          <li><a href="guide-what-is-vps.html">What is a VPS? KVM vs OpenVZ explained</a></li>
+          <li><a href="guide-deploy-python-app-vps.html">Deploy a Python app on a VPS</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM does a VPS need?</a></li>
+          <li><a href="guide-check-ubuntu-version.html">How to check your Ubuntu version</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>How do I install Docker on Ubuntu 24.04?</summary><p>Remove any old Docker packages, add Docker's GPG key and apt repository, then run sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin. Test the install with sudo docker run hello-world. The same commands work on Ubuntu 22.04, 26.04 and 26.10.</p></details>
+      <details><summary>What is the difference between docker.io and docker-ce?</summary><p>docker.io is Ubuntu's own build of Docker from the Ubuntu archive, and its version follows Ubuntu's packaging. docker-ce comes from Docker's apt repository and gets every Docker Engine release as it is published. Docker's install guide treats docker.io as a conflicting package and uses docker-ce.</p></details>
+      <details><summary>How do I fix permission denied on /var/run/docker.sock?</summary><p>Your user cannot access the Docker socket. Either run the command with sudo, or add the user to the docker group with sudo usermod -aG docker $USER and log out and back in. Be aware that docker group membership gives root-level access to the server.</p></details>
+      <details><summary>How do I install Docker Compose on Ubuntu?</summary><p>Install the docker-compose-plugin package from Docker's repository, which the standard install command already includes. Then use docker compose with a space, for example docker compose up -d. The old docker-compose v1 command is no longer supported.</p></details>
+      <details><summary>Why can I reach a Docker port even though ufw blocks it?</summary><p>Docker writes its own iptables rules for published ports, and that traffic is redirected before it reaches the chains ufw uses. Publish ports on 127.0.0.1 when only a local reverse proxy needs them, or add rules to the DOCKER-USER chain. Do not disable Docker's iptables handling; Docker's docs say that is not appropriate for most users and is likely to break container networking.</p></details>
+      <details><summary>Can I run Docker on any VPS?</summary><p>Docker needs a VPS with its own kernel, which a KVM VPS has. Container-based plans such as OpenVZ or LXC share the host kernel, so Docker often fails to start or misses networking features there. Check the virtualisation type before you buy.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Message any time · phone in IST hours</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20" /></svg>X</a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=dcdfc884"></script>
+</body>
+</html>

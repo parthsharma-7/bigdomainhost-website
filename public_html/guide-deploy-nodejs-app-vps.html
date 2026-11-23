@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deploy a Node.js app on a VPS: PM2, Nginx and free SSL</title>
+<meta name="description" content="Deploy a Node.js or MERN app on an Ubuntu 24.04 VPS: Node.js 26 LTS, PM2 or systemd, Nginx reverse proxy with WebSockets, Certbot SSL and common errors.">
+<meta name="keywords" content="deploy node js app on vps, host node js app on vps, node js hosting india, pm2 vs systemd, mern stack hosting, nginx reverse proxy node js, pm2 startup, pm2 save, node js websocket nginx, certbot nginx node, node js lts, eaddrinuse, eacces port 80, ubuntu 24.04 node js">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.com/guide-deploy-nodejs-app-vps.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.com/guide-deploy-nodejs-app-vps.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.com/guide-deploy-nodejs-app-vps.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.com/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-23">
+<meta property="article:modified_time" content="2026-11-23">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="Deploy a Node.js app on a VPS: PM2, Nginx and free SSL">
+<meta property="og:description" content="Deploy a Node.js or MERN app on an Ubuntu 24.04 VPS: Node.js 26 LTS, PM2 or systemd, Nginx reverse proxy with WebSockets, Certbot SSL and common errors.">
+<meta property="og:url" content="https://bigdomainhost.com/guide-deploy-nodejs-app-vps.html">
+<meta property="og:image" content="https://bigdomainhost.com/assets/img/og-guide-deploy-nodejs-app-vps-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Deploy a Node.js app on a VPS: PM2, Nginx and free SSL">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="Deploy a Node.js app on a VPS: PM2, Nginx and free SSL">
+<meta name="twitter:description" content="Deploy a Node.js or MERN app on an Ubuntu 24.04 VPS: Node.js 26 LTS, PM2 or systemd, Nginx reverse proxy with WebSockets, Certbot SSL and common errors.">
+<meta name="twitter:image" content="https://bigdomainhost.com/assets/img/og-guide-deploy-nodejs-app-vps-v3.png">
+<meta name="twitter:image:alt" content="Deploy a Node.js app on a VPS: PM2, Nginx and free SSL">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the theme and currency before first paint, so neither flashes.
+     Currency: the visitor's own choice if they made one; otherwise a guess from
+     the device's time zone (India: rupees, Europe: euros, elsewhere: dollars).
+     Crawlers keep the rupee default, so search engines index INR prices. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+  (function () {
+    var d = document.documentElement, c = null, z = '';
+    try { c = localStorage.getItem('currency'); } catch (e) {}
+    if (c !== 'inr' && c !== 'usd' && c !== 'eur') {
+      c = 'inr';
+      if (!/bot|crawl|spider|slurp|google|inspectiontool|lighthouse|headless|preview/i.test(navigator.userAgent || '')) {
+        try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+        if (z && !/^Asia\/(Kolkata|Calcutta)$/.test(z)) {
+          c = /^(Europe\/|Atlantic\/(Azores|Madeira|Canary)$|Asia\/(Nicosia|Famagusta)$)/.test(z) &&
+            !/^Europe\/(London|Guernsey|Jersey|Isle_of_Man|Moscow|Kirov|Volgograd|Saratov|Ulyanovsk|Astrakhan|Samara|Simferopol|Kaliningrad|Minsk|Istanbul|Gibraltar)$/.test(z)
+            ? 'eur' : 'usd';
+        }
+      }
+    }
+    if (c !== 'inr') d.setAttribute('data-currency', c);
+    // Euro prices are written by main.js; if it never runs, show the dollar ones.
+    if (c === 'eur') setTimeout(function () { d.setAttribute('data-cur-ready', ''); }, 3000);
+  })();
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=8497330e">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.com/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.com/",
+      "logo": "https://bigdomainhost.com/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026-09-28",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.com/#website",
+      "url": "https://bigdomainhost.com/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.com",
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.com/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Deploy a Node.js app",
+          "item": "https://bigdomainhost.com/guide-deploy-nodejs-app-vps.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Which Node.js version should I use on a VPS in 2026?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Use an LTS release. In November 2026 the Active LTS line is Node.js 26, codename Lithium, supported until April 2029. Node.js 24 and 22 are still supported in maintenance, so existing apps on them are fine, but new deployments should start on 26."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "PM2 vs systemd: which is better for a Node.js app?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Both keep the app running and restart it at boot. PM2 adds cluster mode across all CPU cores, pm2 reload for deploys without downtime, and its own log commands. A systemd unit needs no extra software and logs to the journal, which suits a single process. Use one of them per app, never both."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does my Node.js app stop when I close the SSH session?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Starting it with node server.js ties the process to your SSH session, and it also does not come back after a crash or reboot. Run it under PM2, then run the line that pm2 startup prints and pm2 save, or create a systemd service with systemctl enable."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I run Node.js directly on port 80?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Ports below 1024 need root privileges on Linux, so a normal user gets listen EACCES. Running Node as root is a security risk. Keep the app on a local port such as 3000 and let Nginx listen on 80 and 443 and proxy to it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I make WebSockets or Socket.IO work behind Nginx?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Set proxy_http_version 1.1 and pass the Upgrade and Connection headers in the location block, because Nginx does not forward these hop-by-hop headers by default. Nginx also closes an idle proxied connection after 60 seconds, so send pings from the app or raise proxy_read_timeout."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I host a Node.js app on shared cPanel hosting?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not on Bigdomainhost's cPanel plans, which run PHP and WordPress only. A Node.js or MERN app needs a long-running process, a process manager and a reverse proxy, so use a VPS where you have root to install Node.js, PM2, Nginx and, if you want, MongoDB."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "How to deploy a Node.js or MERN app on an Ubuntu 24.04 VPS",
+      "description": "Deploy a Node.js or MERN app on an Ubuntu 24.04 VPS: Node.js 26 LTS, PM2 or systemd, Nginx reverse proxy with WebSockets, Certbot SSL and common errors.",
+      "url": "https://bigdomainhost.com/guide-deploy-nodejs-app-vps.html",
+      "datePublished": "2026-11-23",
+      "dateModified": "2026-11-23",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.com/guide-deploy-nodejs-app-vps.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "Node.js releases",
+          "url": "https://nodejs.org/en/about/previous-releases",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Node.js"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Node.js binary distributions",
+          "url": "https://github.com/nodesource/distributions",
+          "publisher": {
+            "@type": "Organization",
+            "name": "NodeSource"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Startup script",
+          "url": "https://pm2.keymetrics.io/docs/usage/startup/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "PM2"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Cluster mode",
+          "url": "https://pm2.keymetrics.io/docs/usage/cluster-mode/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "PM2"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "WebSocket proxying",
+          "url": "https://nginx.org/en/docs/http/websocket.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "nginx"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Certbot instructions: Nginx on Linux (snap)",
+          "url": "https://certbot.eff.org/instructions?ws=nginx&os=snap",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Certbot (EFF)"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.com/assets/img/og-guide-deploy-nodejs-app-vps-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd>/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch currency: rupees, dollars or euros">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">Deploy a Node.js app</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>How to deploy a Node.js or MERN app on an Ubuntu 24.04 VPS</h1>
+    <p class="sec-lede">This guide takes a Node.js app from a Git repository to a live HTTPS site on Ubuntu 24.04: the current LTS, PM2 or systemd, an Nginx reverse proxy that handles WebSockets, Certbot, and fixes for the errors you are most likely to hit.</p>
+    <p class="short-answer"><strong>Short answer:</strong> To deploy a Node.js app on a VPS, install the current LTS (Node.js 26 in November 2026) from NodeSource or nvm, run the app on 127.0.0.1:3000 under PM2 (pm2 startup, then pm2 save) or a systemd unit, and put Nginx in front on ports 80 and 443 as a reverse proxy with the Upgrade and Connection headers for WebSockets. Then run Certbot for a free Let's Encrypt certificate.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-23">23 November 2026</time> <span>·</span> 10 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>The short version: Node on localhost, Nginx in front, a process manager keeping it alive</h2>
+<p>To deploy a Node.js app on a VPS, run the app on a local port such as <code>127.0.0.1:3000</code>, keep it alive with PM2 or a systemd service so it restarts after crashes and reboots, and put Nginx in front on ports 80 and 443 as a reverse proxy. Certbot then adds a free Let's Encrypt certificate to Nginx, so visitors reach the app over HTTPS.</p>
+<p>That gives three layers. <strong>Node.js</strong> runs your code (Express, Fastify, Next.js, NestJS or a plain <code>http</code> server). <strong>PM2 or systemd</strong> starts it at boot and restarts it if it dies. <strong>Nginx</strong> faces the internet, terminates HTTPS, can serve static files and passes everything else to Node. Node itself never listens on a public interface.</p>
+<p>The steps below assume a fresh Ubuntu 24.04 LTS server that has been through the Ubuntu VPS initial setup (linked at the end of this guide), a sudo user called <code>deploy</code> for administration, and a domain whose A record already points at the server. The app itself runs as a separate user without sudo rights, created in the next section. Replace <code>myapp</code> and <code>example.in</code> with your own names.</p>
+<aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> PM2, Nginx and Certbot all need root to install, which shared cPanel plans (PHP and WordPress only) do not give you. On a <a href="vps-hosting.html">KVM VPS</a> in Mumbai or Delhi NCR you get root on Ubuntu 24.04 with NVMe storage, and a Linux VPS is usually provisioned in under 60 seconds.</p><p class="cta-row" style="margin:12px 0 0"><a href="vps-hosting.html" class="btn btn--accent">Get a VPS for your Node.js app</a></p></aside>
+
+<h2>Quick checklist</h2>
+<ol>
+<li>Install the current Node.js LTS from NodeSource or with nvm, and create an app user without sudo rights.</li>
+<li>Clone the app as that user, install dependencies and make it listen on <code>127.0.0.1</code>.</li>
+<li>Keep secrets in an environment file that only the right user can read.</li>
+<li>Run the app under PM2 or a systemd unit, and check it survives a reboot.</li>
+<li>Add an Nginx server block with the WebSocket headers.</li>
+<li>Open ports 80 and 443, then run Certbot.</li>
+</ol>
+
+<h2>Install Node.js LTS and create an app user</h2>
+<p>Production servers should run an LTS release. On 23 November 2026 the Node.js releases page lists <strong>Node.js 26 (codename Lithium)</strong> as the Active LTS line, supported until April 2029. Node.js 24 is in maintenance and Node.js 22 is still supported, so either is acceptable for an existing app, but start new deployments on 26. Ubuntu 24.04's own <code>nodejs</code> package is Node.js 18, which is end-of-life upstream, so do not use it.</p>
+<div class="prose-table"><table><thead><tr><th>Method</th><th>Where Node lives</th><th>Good for</th></tr></thead><tbody>
+<tr><td>NodeSource apt repository</td><td><code>/usr/bin/node</code>, for every user</td><td>One app per server, updates through <code>apt</code>, simple systemd units</td></tr>
+<tr><td>nvm</td><td><code>~/.nvm</code>, for one user only</td><td>Several apps that need different Node versions</td></tr>
+</tbody></table></div>
+<h3>Option 1: NodeSource</h3>
+<pre><code>curl -fsSL https://deb.nodesource.com/setup_26.x -o nodesource_setup.sh
+sudo -E bash nodesource_setup.sh
+sudo apt install -y nodejs git
+node -v</code></pre>
+<p>The script adds NodeSource's signed apt repository for the 26.x line. Read it before running it if you prefer, and later Node.js updates within that line arrive with <code>sudo apt upgrade</code>.</p>
+<h3>Option 2: nvm</h3>
+<p>nvm installs Node for one user only, so create the app user first (next step) and run these commands as that user, after <code>sudo -iu myapp</code>:</p>
+<pre><code>curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash
+source ~/.bashrc
+nvm install 26
+node -v</code></pre>
+<p>v0.41.0 is the latest nvm release at the time of writing. Because nvm installs Node inside your home directory, systemd units and cron jobs must use the full path to the binary, which <code>which node</code> prints.</p>
+<h3>Create an app user, clone the app and bind it to localhost</h3>
+<p>Do not run the app as <code>deploy</code>, which is in the sudo group. Create a user with no password and no sudo rights, so a compromised Node process cannot use sudo, and switch to it:</p>
+<pre><code>sudo adduser --disabled-password --gecos "" myapp
+sudo -iu myapp</code></pre>
+<p>Then, as <code>myapp</code>, clone the app into <code>/home/myapp/myapp</code>:</p>
+<pre><code>cd ~
+git clone https://github.com/you/myapp.git
+cd myapp
+npm ci --omit=dev</code></pre>
+<p><code>npm ci</code> installs exactly what <code>package-lock.json</code> says. If the app needs a build step (TypeScript, Next.js), run <code>npm ci</code> without <code>--omit=dev</code>, then <code>npm run build</code>. If you use pnpm instead, the npm vs pnpm guide linked at the end has the equivalent commands.</p>
+<p>Make the app listen on the loopback address so it cannot be reached directly from the internet. In Express that is:</p>
+<pre><code>const port = process.env.PORT || 3000;
+app.listen(port, '127.0.0.1', () =&gt; console.log(`listening on ${port}`));</code></pre>
+<p>Test it with <code>node server.js</code> as <code>myapp</code>, then from a second SSH session run <code>curl -I http://127.0.0.1:3000</code>.</p>
+
+<h2>Environment variables and secrets</h2>
+<p>Never commit database passwords, JWT secrets or API keys to Git. Keep them in a file on the server, one <code>KEY=value</code> per line:</p>
+<pre><code>NODE_ENV=production
+PORT=3000
+MONGODB_URI=mongodb://127.0.0.1:27017/myapp
+JWT_SECRET=change-me</code></pre>
+<p>Where the file lives depends on the process manager:</p>
+<ul>
+<li><strong>systemd:</strong> as <code>deploy</code>, create the directory and the file, and make it readable by root only: <code>sudo mkdir -p /etc/myapp &amp;&amp; sudo nano /etc/myapp/env &amp;&amp; sudo chmod 600 /etc/myapp/env</code>. systemd reads it as root and passes the values to your process through <code>EnvironmentFile=</code>.</li>
+<li><strong>PM2:</strong> PM2 runs as the app user, so as <code>myapp</code> save the file as <code>/home/myapp/myapp/.env</code>, run <code>chmod 600 .env</code>, add <code>.env</code> to <code>.gitignore</code>, and load it at the top of your entry file with Node's built-in loader: <code>process.loadEnvFile('/home/myapp/myapp/.env');</code></li>
+</ul>
+<p>Node.js has supported <code>.env</code> files natively since 20.6 (<code>--env-file</code>) and 20.12 (<code>process.loadEnvFile()</code>), and both stopped being experimental in 24.10, so the <code>dotenv</code> package is optional on current versions. Values already set in the real environment take precedence over the file.</p>
+
+<h2>Keep it running: PM2 or a systemd unit</h2>
+<p>Running <code>node server.js</code> in an SSH session ties the process to that session, and it does not restart after a crash or a reboot. Pick one of the two tools below. Do not use both for the same app.</p>
+<div class="prose-table"><table><thead><tr><th></th><th>PM2</th><th>systemd unit</th></tr></thead><tbody>
+<tr><td>Install</td><td><code>sudo npm install -g pm2</code></td><td>Already part of Ubuntu</td></tr>
+<tr><td>Start at boot</td><td><code>pm2 startup</code> then <code>pm2 save</code></td><td><code>systemctl enable</code></td></tr>
+<tr><td>Several processes on all cores</td><td>Built-in cluster mode, <code>-i max</code></td><td>Your own code, or several units</td></tr>
+<tr><td>Reload without dropping requests</td><td><code>pm2 reload</code> in cluster mode</td><td>Not built in; a restart has a short gap</td></tr>
+<tr><td>Logs</td><td><code>~/.pm2/logs</code>, <code>pm2 logs</code></td><td>The journal, <code>journalctl -u myapp</code></td></tr>
+</tbody></table></div>
+<h3>Option A: PM2</h3>
+<p>Install PM2 as <code>deploy</code>, then start the app as <code>myapp</code>:</p>
+<pre><code>sudo npm install -g pm2@latest
+sudo -iu myapp
+cd ~/myapp
+pm2 start server.js --name myapp
+pm2 startup</code></pre>
+<p><code>pm2 startup</code> detects systemd and prints one command that begins with <code>sudo env PATH=</code>. Because <code>myapp</code> has no sudo rights, type <code>exit</code> to return to <code>deploy</code> and run that line there: it installs a boot service for the <code>myapp</code> user. Then switch back with <code>sudo -iu myapp</code> and save the current process list so it is restored at boot:</p>
+<pre><code>pm2 save</code></pre>
+<p>Reboot once with <code>sudo reboot</code> and check <code>pm2 status</code> afterwards. Run <code>pm2 save</code> again whenever you add or remove apps. After upgrading Node.js, PM2's docs say to run <code>pm2 unstartup</code> and then <code>pm2 startup</code> again, so the boot service points at the new binary. With nvm, install PM2 as <code>myapp</code> without <code>sudo</code>.</p>
+<h3>Option B: a systemd unit</h3>
+<p>Create <code>/etc/systemd/system/myapp.service</code>:</p>
+<pre><code>[Unit]
+Description=myapp Node.js server
+After=network.target
+
+[Service]
+User=myapp
+Group=myapp
+WorkingDirectory=/home/myapp/myapp
+EnvironmentFile=/etc/myapp/env
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target</code></pre>
+<p>With nvm, replace <code>/usr/bin/node</code> with the full path that <code>which node</code> prints for <code>myapp</code>. Then, as <code>deploy</code>, start it and enable it at boot:</p>
+<pre><code>sudo systemctl daemon-reload
+sudo systemctl enable --now myapp
+systemctl status myapp</code></pre>
+
+<h2>Nginx reverse proxy, WebSocket headers and HTTPS</h2>
+<p>Install Nginx with <code>sudo apt install -y nginx</code> and create <code>/etc/nginx/sites-available/myapp</code>:</p>
+<pre><code>map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 80;
+    server_name example.in www.example.in;
+    client_max_body_size 10m;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}</code></pre>
+<p><code>Upgrade</code> and <code>Connection</code> are hop-by-hop headers, so Nginx does not pass them on unless you set them, and without them Socket.IO and other WebSocket connections fail. Nginx's documentation notes that <code>proxy_http_version 1.1</code> is needed before version 1.29.7. Ubuntu 24.04 ships an older Nginx, so keep the line. Nginx also closes a proxied WebSocket that sends nothing for 60 seconds by default, so either send pings from the app or raise <code>proxy_read_timeout</code>. In Express, add <code>app.set('trust proxy', 1)</code> so <code>req.ip</code> and <code>req.protocol</code> reflect the visitor rather than Nginx.</p>
+<p>Enable the site, remove the default one, test and reload:</p>
+<pre><code>sudo ln -s /etc/nginx/sites-available/myapp /etc/nginx/sites-enabled/
+sudo rm /etc/nginx/sites-enabled/default
+sudo nginx -t &amp;&amp; sudo systemctl reload nginx</code></pre>
+<p>Open ports 80 and 443 in every firewall in front of the server. With UFW, allow SSH first so you do not lock yourself out, and do not open port 3000:</p>
+<pre><code>sudo ufw allow OpenSSH
+sudo ufw allow 'Nginx Full'
+sudo ufw enable</code></pre>
+<p>Then install Certbot from its snap, as Certbot's instructions recommend, and let it edit the Nginx block. If certbot was installed with apt, remove it first with <code>sudo apt remove certbot</code>. snapd must be installed; it is on standard Ubuntu 24.04 server images.</p>
+<pre><code>sudo snap install --classic certbot
+sudo ln -s /snap/bin/certbot /usr/local/bin/certbot
+sudo certbot --nginx -d example.in -d www.example.in
+sudo certbot renew --dry-run</code></pre>
+<p>Certbot adds the certificate, redirects HTTP to HTTPS and sets up automatic renewal. Port 80 must stay open for validation. For when a paid certificate is worth it, see <a href="guide-free-vs-paid-ssl.html">free vs paid SSL</a>.</p>
+
+<h2>MERN extras: the React build and where MongoDB runs</h2>
+<h3>Build the React front end once, then serve files</h3>
+<p>Do not run the React development server in production. Build static files with <code>npm run build</code>. Vite writes them to <code>dist/</code> by default. Copy them to a folder Nginx can read, such as <code>/var/www/myapp</code>, because Ubuntu home directories are not readable by other users. As <code>deploy</code>, copy the build with <code>sudo mkdir -p /var/www/myapp &amp;&amp; sudo cp -r /home/myapp/myapp/client/dist/. /var/www/myapp/</code>, adjusting the path to where your front end lives. Then let Nginx serve the files and send only API and Socket.IO traffic to Node. Replace the earlier <code>location /</code> block with the following, inside the same <code>server</code> block; two <code>location /</code> blocks make <code>nginx -t</code> fail with a duplicate location error:</p>
+<pre><code>    root /var/www/myapp;
+
+    location / {
+        try_files $uri /index.html;
+    }
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:3000;
+        # same proxy_set_header lines as above
+    }
+
+    location /socket.io/ {
+        proxy_pass http://127.0.0.1:3000;
+        # same proxy_set_header lines, including Upgrade and Connection
+    }</code></pre>
+<p>The <code>try_files</code> fallback lets client-side routes such as <code>/orders/42</code> load <code>index.html</code> instead of returning 404. Express can serve the build with <code>express.static</code> instead, but Nginx handles static files without involving Node.</p>
+<h3>MongoDB: Atlas or on the VPS</h3>
+<ul>
+<li><strong>MongoDB Atlas</strong> is the managed service. Atlas only accepts connections from addresses in the project's IP access list, so add your VPS's public IPv4 address there and keep the connection string in the environment file. Choose a region close to the VPS, because every query crosses the network.</li>
+<li><strong>MongoDB on the VPS</strong> keeps data next to the app and costs nothing extra, but backups, updates and memory are your job. Install it from MongoDB's own repository using its Ubuntu guide, connect over <code>127.0.0.1:27017</code>, and never open port 27017 in the firewall. Check that the plan has enough RAM for MongoDB alongside Node.js before you install it.</li>
+</ul>
+
+<h2>Zero-downtime deploys and logs</h2>
+<p>A simple deploy with PM2, run as <code>myapp</code>, looks like this:</p>
+<pre><code>cd ~/myapp
+git pull
+npm ci --omit=dev
+pm2 reload myapp</code></pre>
+<p>If the app has a build step (TypeScript, Next.js), run <code>npm ci</code> without <code>--omit=dev</code> and then <code>npm run build</code> before <code>pm2 reload</code>, or the reload serves stale or missing compiled files. For a React front end, rebuild it and copy <code>dist/</code> to <code>/var/www/myapp</code> again.</p>
+<p><code>pm2 reload</code> replaces processes one at a time, but only in cluster mode. The app started earlier runs in fork mode, and running the start command again with <code>-i max</code> only reports that it is already running, so switch it over once and save the new process list:</p>
+<pre><code>pm2 delete myapp &amp;&amp; pm2 start server.js --name myapp -i max &amp;&amp; pm2 save</code></pre>
+<p> PM2's docs say the app must be stateless for this: keep sessions and caches in Redis or the database, not in process memory. In fork mode, and with a single systemd service, a restart leaves a short gap during which Nginx returns 502. Many small apps accept that. If yours cannot, use PM2 cluster mode or run two instances behind an Nginx <code>upstream</code> and restart them one after the other.</p>
+<p>Where to look when something breaks:</p>
+<ul>
+<li>PM2: <code>pm2 logs myapp</code>, files in <code>~/.pm2/logs</code>. Install the <code>pm2-logrotate</code> module with <code>pm2 install pm2-logrotate</code> so the files do not fill the disk.</li>
+<li>systemd: <code>sudo journalctl -u myapp -f</code></li>
+<li>Nginx: <code>sudo tail -f /var/log/nginx/error.log</code></li>
+</ul>
+
+<h2>Common errors and their fixes</h2>
+<div class="prose-table"><table><thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+<tr><td>502 Bad Gateway, Nginx log says <code>connect() failed (111: Connection refused)</code></td><td>The app is not running, crashed at start-up, or listens on a different port</td><td>Check <code>pm2 logs</code> or <code>journalctl -u myapp</code>; match the port in <code>proxy_pass</code></td></tr>
+<tr><td><code>Error: listen EADDRINUSE: address already in use 127.0.0.1:3000</code></td><td>Another process already holds the port, often an old copy started by hand or both PM2 and systemd running the app</td><td>Find it with <code>sudo ss -ltnp | grep 3000</code>, stop it, and use only one process manager</td></tr>
+<tr><td>App stops when you close the SSH window</td><td>It was started with <code>node server.js</code> in the session</td><td>Run it under PM2 or systemd as shown above</td></tr>
+<tr><td>App is gone after a reboot under PM2</td><td><code>pm2 startup</code> line not run, or <code>pm2 save</code> forgotten</td><td>Run both, then reboot to test</td></tr>
+<tr><td><code>Error: listen EACCES: permission denied 0.0.0.0:80</code></td><td>Ports below 1024 need root privileges on Linux</td><td>Keep Node on 3000 and let Nginx listen on 80 and 443; do not run Node as root</td></tr>
+<tr><td>WebSocket or Socket.IO keeps falling back or reconnecting</td><td><code>Upgrade</code> and <code>Connection</code> headers not set</td><td>Add the map and the two headers, then reload Nginx</td></tr>
+<tr><td><code>npm error code EACCES</code> during a global install</td><td>Global npm folder belongs to root with NodeSource</td><td>Use <code>sudo</code> for global tools, or nvm; see <a href="guide-npm-cache-clean.html">clearing the npm cache</a> for cache errors</td></tr>
+</tbody></table></div>
+<p>For a wider list of 502 causes, see the 502 Bad Gateway guide linked at the end.</p>
+
+<h2>Running Node.js on Bigdomainhost</h2>
+<p>Every step above works as written on the Ubuntu 24.04 image of a Bigdomainhost KVM VPS. The VPS control panel has its own firewall, and by default it only lets SSH (port 22) in. Open 80 and 443 there as well as in UFW, or Nginx and Certbot's HTTP check will time out (see the <a href="docs.html#networking">networking docs</a>). If you lock yourself out with UFW, log in through the panel's out-of-band console and run <code>sudo ufw allow OpenSSH</code>.</p>
+<p>Servers are in Mumbai (BOM-1) and Delhi NCR (DEL-1) and are prepaid in 30-day periods. The current price is on the <a href="pricing.html">pricing page</a>. Support is on WhatsApp at +91 75994 50220 at any time, and by phone in IST working hours.</p>
+<p><em>This guide was written with AI assistance and checked against the official documentation listed in its sources on 23 November 2026.</em></p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-23">23 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>Node.js: <a href="https://nodejs.org/en/about/previous-releases" rel="noopener">Node.js releases</a></li>
+          <li>NodeSource: <a href="https://github.com/nodesource/distributions" rel="noopener">Node.js binary distributions</a></li>
+          <li>PM2: <a href="https://pm2.keymetrics.io/docs/usage/startup/" rel="noopener">Startup script</a></li>
+          <li>PM2: <a href="https://pm2.keymetrics.io/docs/usage/cluster-mode/" rel="noopener">Cluster mode</a></li>
+          <li>nginx: <a href="https://nginx.org/en/docs/http/websocket.html" rel="noopener">WebSocket proxying</a></li>
+          <li>Certbot (EFF): <a href="https://certbot.eff.org/instructions?ws=nginx&amp;os=snap" rel="noopener">Certbot instructions: Nginx on Linux (snap)</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-ubuntu-vps-initial-setup.html">Ubuntu VPS initial setup</a></li>
+          <li><a href="guide-deploy-python-app-vps.html">Deploy a Python app on an Ubuntu VPS</a></li>
+          <li><a href="guide-point-domain-to-vps.html">Point a domain to a VPS</a></li>
+          <li><a href="guide-502-bad-gateway.html">502 Bad Gateway: causes and fixes</a></li>
+          <li><a href="guide-npm-vs-pnpm.html">npm vs pnpm: differences and commands</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>Which Node.js version should I use on a VPS in 2026?</summary><p>Use an LTS release. In November 2026 the Active LTS line is Node.js 26, codename Lithium, supported until April 2029. Node.js 24 and 22 are still supported in maintenance, so existing apps on them are fine, but new deployments should start on 26.</p></details>
+      <details><summary>PM2 vs systemd: which is better for a Node.js app?</summary><p>Both keep the app running and restart it at boot. PM2 adds cluster mode across all CPU cores, pm2 reload for deploys without downtime, and its own log commands. A systemd unit needs no extra software and logs to the journal, which suits a single process. Use one of them per app, never both.</p></details>
+      <details><summary>Why does my Node.js app stop when I close the SSH session?</summary><p>Starting it with node server.js ties the process to your SSH session, and it also does not come back after a crash or reboot. Run it under PM2, then run the line that pm2 startup prints and pm2 save, or create a systemd service with systemctl enable.</p></details>
+      <details><summary>Can I run Node.js directly on port 80?</summary><p>Ports below 1024 need root privileges on Linux, so a normal user gets listen EACCES. Running Node as root is a security risk. Keep the app on a local port such as 3000 and let Nginx listen on 80 and 443 and proxy to it.</p></details>
+      <details><summary>How do I make WebSockets or Socket.IO work behind Nginx?</summary><p>Set proxy_http_version 1.1 and pass the Upgrade and Connection headers in the location block, because Nginx does not forward these hop-by-hop headers by default. Nginx also closes an idle proxied connection after 60 seconds, so send pings from the app or raise proxy_read_timeout.</p></details>
+      <details><summary>Can I host a Node.js app on shared cPanel hosting?</summary><p>Not on Bigdomainhost's cPanel plans, which run PHP and WordPress only. A Node.js or MERN app needs a long-running process, a process manager and a reverse proxy, so use a VPS where you have root to install Node.js, PM2, Nginx and, if you want, MongoDB.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Message any time · phone in IST hours</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20" /></svg>X</a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=dcdfc884"></script>
+</body>
+</html>

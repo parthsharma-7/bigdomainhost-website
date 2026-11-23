@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>413 Request Entity Too Large: fix Nginx, Apache, PHP, WordPress</title>
+<meta name="description" content="Fix 413 Request Entity Too Large: find which layer refused the upload, then raise client_max_body_size, LimitRequestBody, PHP upload limits or Cloudflare&#x27;s cap.">
+<meta name="keywords" content="413 request entity too large, 413 request entity too large nginx, client_max_body_size, LimitRequestBody, the uploaded file exceeds the upload_max_filesize directive, upload_max_filesize, post_max_size, increase upload size wordpress cpanel, MultiPHP INI Editor, 413 payload too large, 413 content too large, cloudflare 413, express payload too large">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.com/guide-413-request-entity-too-large.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.com/guide-413-request-entity-too-large.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.com/guide-413-request-entity-too-large.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.com/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-23">
+<meta property="article:modified_time" content="2026-11-23">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="413 Request Entity Too Large: fix Nginx, Apache, PHP, WordPress">
+<meta property="og:description" content="Fix 413 Request Entity Too Large: find which layer refused the upload, then raise client_max_body_size, LimitRequestBody, PHP upload limits or Cloudflare&#x27;s cap.">
+<meta property="og:url" content="https://bigdomainhost.com/guide-413-request-entity-too-large.html">
+<meta property="og:image" content="https://bigdomainhost.com/assets/img/og-guide-413-request-entity-too-large-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="413 Request Entity Too Large: fix Nginx, Apache, PHP, WordPress">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="413 Request Entity Too Large: fix Nginx, Apache, PHP, WordPress">
+<meta name="twitter:description" content="Fix 413 Request Entity Too Large: find which layer refused the upload, then raise client_max_body_size, LimitRequestBody, PHP upload limits or Cloudflare&#x27;s cap.">
+<meta name="twitter:image" content="https://bigdomainhost.com/assets/img/og-guide-413-request-entity-too-large-v3.png">
+<meta name="twitter:image:alt" content="413 Request Entity Too Large: fix Nginx, Apache, PHP, WordPress">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the theme and currency before first paint, so neither flashes.
+     Currency: the visitor's own choice if they made one; otherwise a guess from
+     the device's time zone (India: rupees, Europe: euros, elsewhere: dollars).
+     Crawlers keep the rupee default, so search engines index INR prices. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+  (function () {
+    var d = document.documentElement, c = null, z = '';
+    try { c = localStorage.getItem('currency'); } catch (e) {}
+    if (c !== 'inr' && c !== 'usd' && c !== 'eur') {
+      c = 'inr';
+      if (!/bot|crawl|spider|slurp|google|inspectiontool|lighthouse|headless|preview/i.test(navigator.userAgent || '')) {
+        try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+        if (z && !/^Asia\/(Kolkata|Calcutta)$/.test(z)) {
+          c = /^(Europe\/|Atlantic\/(Azores|Madeira|Canary)$|Asia\/(Nicosia|Famagusta)$)/.test(z) &&
+            !/^Europe\/(London|Guernsey|Jersey|Isle_of_Man|Moscow|Kirov|Volgograd|Saratov|Ulyanovsk|Astrakhan|Samara|Simferopol|Kaliningrad|Minsk|Istanbul|Gibraltar)$/.test(z)
+            ? 'eur' : 'usd';
+        }
+      }
+    }
+    if (c !== 'inr') d.setAttribute('data-currency', c);
+    // Euro prices are written by main.js; if it never runs, show the dollar ones.
+    if (c === 'eur') setTimeout(function () { d.setAttribute('data-cur-ready', ''); }, 3000);
+  })();
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=8497330e">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.com/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.com/",
+      "logo": "https://bigdomainhost.com/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026-09-28",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.com/#website",
+      "url": "https://bigdomainhost.com/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.com",
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.com/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "413 Request Entity Too Large",
+          "item": "https://bigdomainhost.com/guide-413-request-entity-too-large.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What does 413 Request Entity Too Large mean?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It means the server refused the request because the body was larger than a configured limit. It usually appears when uploading a large file or sending a big form or API payload. The current HTTP standard, RFC 9110, calls the same status 413 Content Too Large."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I fix 413 Request Entity Too Large in Nginx?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Add client_max_body_size with a larger value, for example 64m, to the http, server or location block. Run sudo nginx -t to test the configuration and then reload Nginx. The default is 1m, which is why large uploads fail on a fresh Nginx server."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I fix 'the uploaded file exceeds the upload_max_filesize directive in php.ini'?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Raise upload_max_filesize in PHP, and set post_max_size to a larger value, because the PHP manual says post_max_size must be larger than upload_max_filesize. On cPanel, use Software and then MultiPHP INI Editor for the domain. On your own server, edit the php.ini used by PHP-FPM and restart it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I increase the upload size in WordPress on cPanel?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Open the MultiPHP INI Editor in cPanel, pick the domain, and raise upload_max_filesize and post_max_size. WordPress shows the smaller of these two as its Maximum upload file size. Defining WP_MEMORY_LIMIT in wp-config.php does not change the upload limit."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the Cloudflare upload size limit?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Cloudflare's documentation lists 100 MB on the Free and Pro plans, 200 MB on Business and up to 5 GB on Enterprise. Bigger requests to a proxied domain get a 413 from Cloudflare before they reach your server. You can split uploads, use a DNS-only record for uploads, or change plan."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is 413 Payload Too Large in Node.js or Express?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Express's express.json() and express.urlencoded() reject bodies larger than their limit option, which defaults to 100kb, with status 413. Pass a larger limit, such as express.json({ limit: '5mb' }), only as large as you need. If Nginx is in front, its client_max_body_size must also be large enough."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "How to fix a 413 Request Entity Too Large error",
+      "description": "Fix 413 Request Entity Too Large: find which layer refused the upload, then raise client_max_body_size, LimitRequestBody, PHP upload limits or Cloudflare's cap.",
+      "url": "https://bigdomainhost.com/guide-413-request-entity-too-large.html",
+      "datePublished": "2026-11-23",
+      "dateModified": "2026-11-23",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.com/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.com/guide-413-request-entity-too-large.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "Module ngx_http_core_module: client_max_body_size",
+          "url": "https://nginx.org/en/docs/http/ngx_http_core_module.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "nginx"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Apache Core Features: LimitRequestBody",
+          "url": "https://httpd.apache.org/docs/2.4/mod/core.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Apache HTTP Server"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Description of core php.ini directives",
+          "url": "https://www.php.net/manual/en/ini.core.php",
+          "publisher": {
+            "@type": "Organization",
+            "name": "PHP Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "MultiPHP INI Editor for cPanel",
+          "url": "https://docs.cpanel.net/cpanel/software/multiphp-ini-editor-for-cpanel/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "cPanel Docs"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Error 413",
+          "url": "https://developers.cloudflare.com/support/troubleshooting/http-status-codes/4xx-client-error/error-413/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Cloudflare Docs"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "RFC 9110: HTTP Semantics, 413 Content Too Large",
+          "url": "https://www.rfc-editor.org/rfc/rfc9110.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "IETF"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "express() API: express.json() and express.urlencoded()",
+          "url": "https://expressjs.com/en/5x/api/express/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Express"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "body-parser middleware: errors",
+          "url": "https://expressjs.com/en/resources/middleware/body-parser.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Express"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.com/assets/img/og-guide-413-request-entity-too-large-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd>/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch currency: rupees, dollars or euros">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">413 Request Entity Too Large</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>How to fix a 413 Request Entity Too Large error</h1>
+    <p class="sec-lede">A 413 means something between the browser and your code decided the upload was too big. This guide shows how to tell which layer said no, and how to raise the limit in Nginx, Apache, PHP, WordPress, Cloudflare and Express.</p>
+    <p class="short-answer"><strong>Short answer:</strong> 413 Request Entity Too Large means the server refused a request because its body, usually an upload, was larger than a configured limit. Find which layer sent it, then raise that limit and every one behind it: client_max_body_size in Nginx (default 1m), LimitRequestBody in Apache, upload_max_filesize and post_max_size in PHP, the plan limit on Cloudflare, or the body-parser limit in a Node.js app.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-23">23 November 2026</time> <span>·</span> 9 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>What a 413 Request Entity Too Large error means</h2>
+<p>A 413 error means a server refused your request because the body was bigger than it is set to accept. It almost always happens during an upload: a large image, a video, a theme or plugin zip, a database import or a big JSON payload sent to an API. The fix is to find which layer sent the 413 and raise the limit on that layer, plus every layer behind it.</p>
+<p>The name has changed over the years. RFC 2616 called it "Request Entity Too Large", RFC 7231 renamed it "Payload Too Large", and RFC 9110, the current HTTP standard, calls it "413 Content Too Large". All three names mean the same status code, and servers still print whichever name they were built with.</p>
+<aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> On Bigdomainhost <a href="cpanel-hosting.html">cPanel hosting</a> and WordPress hosting, PHP upload limits are set per domain in cPanel's MultiPHP INI Editor, so you can raise them without editing server files.</p><p class="cta-row" style="margin:12px 0 0"><a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a></p></aside>
+
+<h2>Which layer sent the 413?</h2>
+<p>A request can pass through several pieces of software before it reaches your code, and each one can have its own size limit. The lowest limit on the path wins.</p>
+<ul>
+<li><strong>A CDN or proxy in front</strong>, such as Cloudflare. If the error page carries Cloudflare's branding, the request never reached your server.</li>
+<li><strong>The web server</strong>: Nginx, Apache or LiteSpeed. Nginx's default error page shows "413 Request Entity Too Large" with "nginx" underneath.</li>
+<li><strong>PHP</strong>. When a PHP limit is exceeded, the request usually reaches your site and the application reports an error, for example WordPress saying the file "exceeds the upload_max_filesize directive in php.ini", instead of a bare 413 page.</li>
+<li><strong>The application itself</strong>, such as a Node.js app whose body parser rejects large payloads with a 413.</li>
+</ul>
+<p>Open your browser's developer tools, go to the Network tab and look at the failing request. The response headers and body usually name the server. Nginx's documentation also warns that browsers cannot always display this error correctly, so an upload form may just stall or show a generic failure.</p>
+<div class="prose-table"><table><thead><tr><th>Layer</th><th>Setting</th><th>Default</th><th>Where to change it</th></tr></thead><tbody>
+<tr><td>Nginx</td><td><code>client_max_body_size</code></td><td>1m</td><td><code>http</code>, <code>server</code> or <code>location</code> block</td></tr>
+<tr><td>Apache 2.4</td><td><code>LimitRequestBody</code></td><td>1073741824 bytes (1 GiB) in current releases; 0 (unlimited) in 2.4.53 and earlier</td><td>Server config, virtual host, directory or <code>.htaccess</code></td></tr>
+<tr><td>PHP</td><td><code>upload_max_filesize</code></td><td>2M</td><td><code>php.ini</code>, <code>.user.ini</code>, or <code>.htaccess</code> when PHP is an Apache module</td></tr>
+<tr><td>PHP</td><td><code>post_max_size</code></td><td>8M</td><td>Same as above</td></tr>
+<tr><td>Cloudflare</td><td>Maximum Upload Size</td><td>100 MB on Free and Pro, 200 MB on Business, up to 5 GB on Enterprise</td><td>Set by the plan</td></tr>
+<tr><td>Express (Node.js)</td><td><code>limit</code> on <code>express.json()</code> and <code>express.urlencoded()</code></td><td>100kb</td><td>Application code</td></tr>
+</tbody></table></div>
+<p>The PHP defaults are the values in PHP's own manual. Hosting companies and Linux distributions often ship different values, so always check what your server is actually using.</p>
+
+<h2>Quick checklist</h2>
+<ol>
+<li>Note the exact size of the file or request that fails, and the exact error text.</li>
+<li>Find which layer answered: CDN, web server, PHP or the app.</li>
+<li>Raise the limit on that layer to a little above the size you need, not to unlimited.</li>
+<li>Raise every layer behind it too. A bigger Nginx limit does not help if PHP still stops at 2M.</li>
+<li>Reload the service, or wait for cached settings to expire.</li>
+<li>Test the upload again and confirm the new values took effect.</li>
+</ol>
+
+<h2>Nginx: client_max_body_size</h2>
+<p>Nginx checks the size of every request body against <code>client_max_body_size</code>. The default is <code>1m</code>, which is too small for most media uploads, so this is the most common cause of a 413 on a VPS running Nginx. The directive is allowed in the <code>http</code>, <code>server</code> and <code>location</code> contexts. Setting it to <code>0</code> disables the check, which is not a good idea on a public site.</p>
+<p>To raise it for one site, add it to that site's <code>server</code> block, for example in <code>/etc/nginx/sites-available/example.com</code> on Ubuntu:</p>
+<pre><code>server {
+    server_name example.com;
+    client_max_body_size 64m;
+    # rest of the server block
+}</code></pre>
+<p>To allow large bodies only on an upload endpoint, put it in a <code>location</code> block instead, such as <code>location /api/upload</code>. To change it for every site on the server, put it in the <code>http</code> block of <code>/etc/nginx/nginx.conf</code>. A value in a more specific block overrides the one above it.</p>
+<p>Test the configuration, then reload Nginx so it picks up the change without dropping connections:</p>
+<pre><code>sudo nginx -t
+sudo nginx -s reload</code></pre>
+<p>On a systemd distribution such as Ubuntu, <code>sudo systemctl reload nginx</code> does the same job. If Nginx passes PHP requests to PHP-FPM, raise the PHP limits as well (see below).</p>
+
+<h2>Apache: LimitRequestBody</h2>
+<p>Apache's <code>LimitRequestBody</code> sets the maximum request body in bytes, and <code>0</code> means unlimited. The Apache documentation records that the default changed: in 2.4.53 and earlier it was 0 (unlimited), and current 2.4 releases default to 1073741824 bytes, which is 1 GiB. So a server that never had a body limit can start refusing very large uploads after an upgrade, and a hosting company or control panel may also have set a lower value.</p>
+<p>The directive works in the server config, a virtual host, a <code>&lt;Directory&gt;</code> section or <code>.htaccess</code>. For example, to allow up to 100 MiB in one folder:</p>
+<pre><code>&lt;Directory "/var/www/example.com/uploads"&gt;
+    LimitRequestBody 104857600
+&lt;/Directory&gt;</code></pre>
+<p>Check the syntax and reload Apache on Ubuntu or Debian:</p>
+<pre><code>sudo apachectl configtest
+sudo systemctl reload apache2</code></pre>
+<p>The value is in bytes, not megabytes. Writing <code>100</code> means 100 bytes, which would break almost every form on the site.</p>
+
+<h2>PHP: upload_max_filesize, post_max_size and memory_limit</h2>
+<p>For PHP sites, including WordPress, three settings control uploads:</p>
+<ul>
+<li><strong><code>upload_max_filesize</code></strong>: the largest single uploaded file. PHP's default is 2M.</li>
+<li><strong><code>post_max_size</code></strong>: the largest whole POST request, including all files and form fields together. PHP's default is 8M. The PHP manual says it must be larger than <code>upload_max_filesize</code>. If the POST data is bigger than this, <code>$_POST</code> and <code>$_FILES</code> arrive empty.</li>
+<li><strong><code>memory_limit</code></strong>: the most memory one script may use. PHP's default is 128M, and the manual says that, generally speaking, it should be larger than <code>post_max_size</code>.</li>
+</ul>
+<p>There is also <code>max_file_uploads</code>, the number of files allowed in one request, which defaults to 20. The three size settings above accept the shorthand K, M and G.</p>
+<p><code>upload_max_filesize</code> and <code>post_max_size</code> have the mode <code>INI_PERDIR</code>. That means they can be set in <code>php.ini</code>, <code>.htaccess</code>, <code>httpd.conf</code> or <code>.user.ini</code>, but not with <code>ini_set()</code> inside a script. A line of PHP code in your application cannot raise them.</p>
+<h3>On cPanel: MultiPHP INI Editor</h3>
+<ol>
+<li>Log in to cPanel and open <strong>Software &gt; MultiPHP INI Editor</strong>.</li>
+<li>In <strong>Basic Mode</strong>, choose the domain from the menu, or Home Directory to apply the change to all your sites.</li>
+<li>Set <code>upload_max_filesize</code>, then set <code>post_max_size</code> to a higher value, and adjust <code>memory_limit</code> if needed.</li>
+<li>Click <strong>Apply</strong>.</li>
+</ol>
+<p>cPanel writes the change to <code>php.ini</code>, <code>.user.ini</code> and <code>.htaccess</code>, in each file only where that file supports the directive.</p>
+<h3>By hand: php.ini or .user.ini</h3>
+<p>On your own server, edit the <code>php.ini</code> that the web server uses. With PHP-FPM on Ubuntu or Debian that is <code>/etc/php/&lt;version&gt;/fpm/php.ini</code>, for example <code>/etc/php/8.3/fpm/php.ini</code> on Ubuntu 24.04, whose default PHP is 8.3. Newer releases ship a newer PHP, so check your version first with <code>php -v</code> or <code>ls /etc/php</code>. The <code>php --ini</code> command shows the command-line configuration, which can be a different file, so confirm the "Loaded Configuration File" line in a <code>phpinfo()</code> page served through the web server. Then set, for example:</p>
+<pre><code>upload_max_filesize = 64M
+post_max_size = 72M
+memory_limit = 256M</code></pre>
+<p>Restart PHP-FPM with <code>sudo systemctl restart php8.3-fpm</code>, changing 8.3 to the version you found. Delete any <code>phpinfo()</code> file once you are done, because it exposes server details.</p>
+<p>Where PHP runs as CGI or FastCGI, you can also put the same lines in a <code>.user.ini</code> file in the site's folder. PHP re-reads these files every 300 seconds by default (<code>user_ini.cache_ttl</code>), so a change can take up to five minutes to show. If PHP runs as an Apache module instead, use <code>php_value</code> lines in <code>.htaccess</code>. Our <a href="guide-what-is-php.html">PHP guide</a> explains how to check and change the PHP version.</p>
+
+<h2>WordPress: media, theme and plugin uploads</h2>
+<p>WordPress shows the current limit on <strong>Media &gt; Add New Media File</strong> as "Maximum upload file size". That figure comes from PHP: WordPress takes the smaller of <code>upload_max_filesize</code> and <code>post_max_size</code>. The same limit applies when you upload a theme or plugin zip from the dashboard.</p>
+<p>Two common mistakes:</p>
+<ul>
+<li><strong>Editing wp-config.php.</strong> <code>WP_MEMORY_LIMIT</code> in <code>wp-config.php</code> only sets how much memory WordPress asks for. It does not raise the upload limit, and because the upload settings are <code>INI_PERDIR</code>, an <code>ini_set()</code> line there cannot either. Change the PHP settings as described above.</li>
+<li><strong>Raising only upload_max_filesize.</strong> If <code>post_max_size</code> stays smaller, large uploads still fail. WordPress may then report that the file is empty and suggest that <code>post_max_size</code> is smaller than <code>upload_max_filesize</code>.</li>
+</ul>
+<p>If the dashboard upload fails with a 413 page rather than a WordPress message, the web server or a CDN stopped it before PHP saw it. For a large theme or plugin you can also skip the browser: upload the zip over SFTP or cPanel's File Manager and extract it into <code>wp-content/themes</code> or <code>wp-content/plugins</code>.</p>
+
+<h2>Proxies, CDNs and Node.js apps</h2>
+<h3>Cloudflare and other CDNs</h3>
+<p>When a domain is proxied through Cloudflare, Cloudflare enforces its own upload limit before the request reaches your server. Its documentation lists 100 MB on the Free and Pro plans, 200 MB on Business, and up to 5 GB on Enterprise. Larger requests get a 413 from Cloudflare, and no setting on your server changes that.</p>
+<p>Cloudflare suggests three ways around it: split the upload into smaller requests if your application supports that, set the DNS record used for uploads to DNS-only so it is not proxied, or move to a higher plan. Our guide to <a href="guide-what-is-cdn.html">what a CDN is</a> explains proxying in more detail. Other reverse proxies and load balancers have their own limits too, so check every hop.</p>
+<h3>Node.js and Express</h3>
+<p>Express's <code>express.json()</code> and <code>express.urlencoded()</code> middleware reject bodies over their <code>limit</code> option, which defaults to <code>100kb</code>. The error has status 413 and type <code>entity.too.large</code>. Raise it to what your API really needs:</p>
+<pre><code>app.use(express.json({ limit: '5mb' }));</code></pre>
+<p>Keep the limit modest. Large JSON bodies cost memory and time to parse, and files are better sent as multipart uploads. If Nginx sits in front of the app, its <code>client_max_body_size</code> must be at least as large as the app's limit, or Nginx answers with a 413 first. If Nginx instead reports that the app failed, see the <a href="guide-502-bad-gateway.html">502 Bad Gateway guide</a>.</p>
+
+<h2>Fixing a 413 on Bigdomainhost hosting</h2>
+<p>Bigdomainhost's <a href="cpanel-hosting.html">Web &amp; cPanel hosting</a> and <a href="wordpress-hosting.html">WordPress hosting</a> run on LiteSpeed with cPanel, on servers in Mumbai. Change the PHP upload settings for each domain in the MultiPHP INI Editor as described above. If a 413 continues after that, the limit is probably set at the web server or at a CDN such as Cloudflare in front of the site. Check the error page first. If it is not a CDN's page, send the domain name and the file size to support on WhatsApp at +91 75994 50220 at any time, or call the same number in IST working hours.</p>
+<p>On a <a href="vps-hosting.html">KVM VPS</a> you have full root access, so you set the Nginx, Apache and PHP limits yourself. Servers are in Mumbai and Delhi NCR and are prepaid in 30-day periods.</p>
+<p><em>This guide was drafted with AI assistance and checked against the official documentation listed in the sources on 23 November 2026.</em></p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-23">23 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>nginx: <a href="https://nginx.org/en/docs/http/ngx_http_core_module.html" rel="noopener">Module ngx_http_core_module: client_max_body_size</a></li>
+          <li>Apache HTTP Server: <a href="https://httpd.apache.org/docs/2.4/mod/core.html" rel="noopener">Apache Core Features: LimitRequestBody</a></li>
+          <li>PHP Manual: <a href="https://www.php.net/manual/en/ini.core.php" rel="noopener">Description of core php.ini directives</a></li>
+          <li>cPanel Docs: <a href="https://docs.cpanel.net/cpanel/software/multiphp-ini-editor-for-cpanel/" rel="noopener">MultiPHP INI Editor for cPanel</a></li>
+          <li>Cloudflare Docs: <a href="https://developers.cloudflare.com/support/troubleshooting/http-status-codes/4xx-client-error/error-413/" rel="noopener">Error 413</a></li>
+          <li>IETF: <a href="https://www.rfc-editor.org/rfc/rfc9110.html" rel="noopener">RFC 9110: HTTP Semantics, 413 Content Too Large</a></li>
+          <li>Express: <a href="https://expressjs.com/en/5x/api/express/" rel="noopener">express() API: express.json() and express.urlencoded()</a></li>
+          <li>Express: <a href="https://expressjs.com/en/resources/middleware/body-parser.html" rel="noopener">body-parser middleware: errors</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-500-internal-server-error.html">How to fix a 500 Internal Server Error</a></li>
+          <li><a href="guide-502-bad-gateway.html">How to fix a 502 Bad Gateway error</a></li>
+          <li><a href="guide-403-forbidden.html">How to fix a 403 Forbidden error</a></li>
+          <li><a href="guide-what-is-php.html">What is PHP?</a></li>
+          <li><a href="guide-what-is-cdn.html">What is a CDN?</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>What does 413 Request Entity Too Large mean?</summary><p>It means the server refused the request because the body was larger than a configured limit. It usually appears when uploading a large file or sending a big form or API payload. The current HTTP standard, RFC 9110, calls the same status 413 Content Too Large.</p></details>
+      <details><summary>How do I fix 413 Request Entity Too Large in Nginx?</summary><p>Add client_max_body_size with a larger value, for example 64m, to the http, server or location block. Run sudo nginx -t to test the configuration and then reload Nginx. The default is 1m, which is why large uploads fail on a fresh Nginx server.</p></details>
+      <details><summary>How do I fix 'the uploaded file exceeds the upload_max_filesize directive in php.ini'?</summary><p>Raise upload_max_filesize in PHP, and set post_max_size to a larger value, because the PHP manual says post_max_size must be larger than upload_max_filesize. On cPanel, use Software and then MultiPHP INI Editor for the domain. On your own server, edit the php.ini used by PHP-FPM and restart it.</p></details>
+      <details><summary>How do I increase the upload size in WordPress on cPanel?</summary><p>Open the MultiPHP INI Editor in cPanel, pick the domain, and raise upload_max_filesize and post_max_size. WordPress shows the smaller of these two as its Maximum upload file size. Defining WP_MEMORY_LIMIT in wp-config.php does not change the upload limit.</p></details>
+      <details><summary>What is the Cloudflare upload size limit?</summary><p>Cloudflare's documentation lists 100 MB on the Free and Pro plans, 200 MB on Business and up to 5 GB on Enterprise. Bigger requests to a proxied domain get a 413 from Cloudflare before they reach your server. You can split uploads, use a DNS-only record for uploads, or change plan.</p></details>
+      <details><summary>What is 413 Payload Too Large in Node.js or Express?</summary><p>Express's express.json() and express.urlencoded() reject bodies larger than their limit option, which defaults to 100kb, with status 413. Pass a larger limit, such as express.json({ limit: '5mb' }), only as large as you need. If Nginx is in front, its client_max_body_size must also be large enough.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Message any time · phone in IST hours</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20" /></svg>X</a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=dcdfc884"></script>
+</body>
+</html>
