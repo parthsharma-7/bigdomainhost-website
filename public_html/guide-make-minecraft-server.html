@@ -44,7 +44,7 @@ function gtag(){dataLayer.push(arguments);}
 
 <meta property="og:type" content="article">
 <meta property="article:published_time" content="2026-11-17">
-<meta property="article:modified_time" content="2026-11-17">
+<meta property="article:modified_time" content="2026-11-26">
 <meta property="og:site_name" content="Bigdomainhost">
 <meta property="og:locale" content="en_IN">
 <meta property="og:title" content="How to make a Minecraft server on a Linux VPS (Java)">
@@ -273,6 +273,22 @@ function gtag(){dataLayer.push(arguments);}
             "@type": "Answer",
             "text": "Not directly. Install the Geyser plugin on your Paper server so Bedrock players on phones and consoles can join, and open its port, 19132 by default. Add Floodgate if Bedrock players do not own a Java account. Alternatively, run Mojang's separate Bedrock Dedicated Server, which only Bedrock players can join."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I join a Minecraft server?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In Java Edition choose Multiplayer, then Add Server, type the server address (add :port only if it is not 25565), choose Done and Join Server. In Bedrock Edition choose Play, open the Servers tab, choose Add Server and enter the name, address and port, which is 19132 by default."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can you make a Minecraft server for free?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Partly. The vanilla server.jar and Paper cost nothing, so you can run a server free on your own PC if your connection has a public IPv4 address or you use a tunnel, but the PC has to stay on. Free Minecraft hosts exist for testing, usually with limits on RAM, plugins or uptime."
+          }
         }
       ]
     },
@@ -282,7 +298,7 @@ function gtag(){dataLayer.push(arguments);}
       "description": "How to make a Minecraft server on a Linux VPS: install Java 25, run Paper, accept the EULA, use systemd, open port 25565 and add Bedrock crossplay.",
       "url": "https://bigdomainhost.in/guide-make-minecraft-server.html",
       "datePublished": "2026-11-17",
-      "dateModified": "2026-11-17",
+      "dateModified": "2026-11-26",
       "inLanguage": "en-IN",
       "author": {
         "@id": "https://bigdomainhost.in/#organization"
@@ -326,6 +342,15 @@ function gtag(){dataLayer.push(arguments);}
           "@type": "CreativeWork",
           "name": "Geyser setup",
           "url": "https://geysermc.org/wiki/geyser/setup/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "GeyserMC Wiki"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Using Geyser with consoles",
+          "url": "https://geysermc.org/wiki/geyser/using-geyser-with-consoles/",
           "publisher": {
             "@type": "Organization",
             "name": "GeyserMC Wiki"
@@ -447,7 +472,7 @@ function gtag(){dataLayer.push(arguments);}
     <p class="sec-lede">A Minecraft server on a VPS stays online when your PC is off and avoids the port-forwarding problems of home broadband. This guide takes you from a fresh Ubuntu server to friends joining on port 25565.</p>
     <p class="short-answer"><strong>Short answer:</strong> To make a Minecraft server, install Java 25 on a Linux VPS, download Paper or the vanilla server.jar, run it once and set eula=true in eula.txt. Start it with matching -Xms and -Xmx values under systemd, open TCP 25565 in ufw and your provider's firewall, enable the whitelist and online-mode, then players join using the server's IP.</p>
     <aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> Rather not use the command line? <a href="minecraft-server-hosting.html">Bigdomainhost Minecraft server hosting</a> is a KVM VPS in Mumbai or Delhi NCR with the Pterodactyl panel pre-installed on request, so you can start the server and upload worlds from a browser.</p><p class="cta-row" style="margin:12px 0 0"><a href="minecraft-server-hosting.html" class="btn btn--accent">See Minecraft server plans</a></p></aside>
-    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-17">17 November 2026</time> <span>·</span> 8 min read <span>·</span> Bigdomainhost</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-17">17 November 2026</time> <span>·</span> <span>Updated <time data-updated datetime="2026-11-26">26 November 2026</time></span> <span>·</span> 8 min read <span>·</span> Bigdomainhost</p>
   </div>
 
   <section class="section">
@@ -570,8 +595,31 @@ sudo systemctl start minecraft</code></pre>
 <li><strong>Geyser</strong>: a Paper plugin that lets Bedrock players join your Java server for crossplay. Put the jar in <code>plugins</code>, restart, and open its port (19132 by default). Geyser's setup docs ask for that port on both TCP and UDP, for example <code>sudo ufw allow 19132</code>. The optional Floodgate plugin lets Bedrock players join without a Java account.</li>
 </ul>
 
-<h2>How players connect</h2>
-<p>In Minecraft Java, players choose <strong>Multiplayer</strong>, then <strong>Add Server</strong>, and enter your VPS IP address. On the default port, no <code>:25565</code> suffix is needed. To use a name such as <code>play.example.com</code>, create a DNS A record pointing at the server IP with your DNS provider. Bedrock players add the same address with port 19132.</p>
+<h2>How to join a Minecraft server (Java &amp; Bedrock)</h2>
+<p>To join a Minecraft server you need its address (an IP address or a hostname such as <code>play.example.com</code>) and, if it is not the default, the port. The steps differ by edition.</p>
+<h3>Java Edition</h3>
+<ol>
+<li>Open Minecraft and choose <strong>Multiplayer</strong>.</li>
+<li>Choose <strong>Add Server</strong>, give it any name, and type the address in <strong>Server Address</strong>. On the default port 25565 no suffix is needed; on another port add it after a colon, for example <code>203.0.113.10:25570</code>.</li>
+<li>Choose <strong>Done</strong>, select the server in the list and choose <strong>Join Server</strong>.</li>
+</ol>
+<h3>Bedrock Edition (phones, Windows, consoles)</h3>
+<ol>
+<li>Choose <strong>Play</strong>, then open the <strong>Servers</strong> tab.</li>
+<li>Choose <strong>Add Server</strong>, enter a name, the address and the port. Bedrock's default port is <strong>19132</strong>.</li>
+<li>Save it and join from the list.</li>
+</ol>
+<p>Bedrock players can join a Java server only if it runs Geyser (see above). On Xbox, PlayStation and Switch, the Geyser documentation notes that consoles cannot join third-party servers out of the box; it describes workarounds such as BedrockConnect and MCXboxBroadcast.</p>
+<p>To use a name such as <code>play.example.com</code> instead of the IP, create a DNS A record pointing at the server IP with your DNS provider.</p>
+
+<h2>Can you make a Minecraft server for free?</h2>
+<p>Partly. The server software costs nothing: the vanilla <code>server.jar</code> is a free download from minecraft.net and Paper is open source. What costs money, or effort, is a computer that stays online with an address your friends can reach. The free options, honestly:</p>
+<ul>
+<li><strong>Your own PC at home.</strong> Free, but it only works if your connection has a public IPv4 address you can forward port 25565 to, and the server goes offline whenever the PC sleeps or the power cuts (see below).</li>
+<li><strong>A tunnel.</strong> If you are behind CGNAT, a tunnelling service can give players a public address for a server on your PC; the Geyser setup guide mentions playit.gg as one option. The PC still has to stay on.</li>
+<li><strong>Free Minecraft hosts.</strong> They exist, and they are fine for trying things out. Read their terms before you build a world you care about: free plans are usually limited in RAM, plugins or how long the server stays up.</li>
+</ul>
+<p>For a server that is always on, a VPS or a managed plan is the dependable route. Our <a href="guide-minecraft-server-ram.html">Minecraft server RAM guide</a> helps you size one.</p>
 
 <h3>How to host a Minecraft server at home in India</h3>
 <p>If you are working out how to make a Minecraft server on a home PC instead, you must forward port 25565 on your router to that PC. That only works if your connection has a public IPv4 address, and many Indian broadband ISPs, and every mobile network, put customers behind CGNAT. If the WAN address in your router's status page does not match the public IP that websites show you, you are behind CGNAT and port forwarding cannot work. Home connections also change IP and lose power. A VPS avoids all of this.</p>
@@ -584,9 +632,10 @@ sudo systemctl start minecraft</code></pre>
           <li>PaperMC Docs: <a href="https://docs.papermc.io/misc/downloads-service/" rel="noopener">Downloads service (Fill API)</a></li>
           <li>PaperMC Docs: <a href="https://docs.papermc.io/paper/reference/server-properties/" rel="noopener">server.properties reference</a></li>
           <li>GeyserMC Wiki: <a href="https://geysermc.org/wiki/geyser/setup/" rel="noopener">Geyser setup</a></li>
+          <li>GeyserMC Wiki: <a href="https://geysermc.org/wiki/geyser/using-geyser-with-consoles/" rel="noopener">Using Geyser with consoles</a> (checked 25 November 2026)</li>
         </ul>
       <h2>How Bigdomainhost can help</h2>
-      <p>Would rather skip the command line? Bigdomainhost <a href="minecraft-server-hosting.html">Minecraft server hosting</a> is the same kind of KVM VPS in Mumbai and Delhi NCR, with the Pterodactyl panel pre-installed on request at no charge, so you start the server, edit configs and upload worlds from a browser. Players in Mumbai and Delhi NCR typically see 6&ndash;14 ms ping, and you pay for vCPU, RAM and NVMe rather than per player slot.</p>
+      <p>Would rather skip the command line? Bigdomainhost <a href="minecraft-server-hosting.html">Minecraft server hosting India</a> is the same kind of KVM VPS in Mumbai and Delhi NCR, with the Pterodactyl panel pre-installed on request at no charge, so you start the server, edit configs and upload worlds from a browser. Players in Mumbai and Delhi NCR typically see 6&ndash;14 ms ping, and you pay for vCPU, RAM and NVMe rather than per player slot.</p>
       <ul>
         <li>Java and Bedrock both supported, with any modpack or plugin.</li>
         <li>Free DDoS filtering included.</li>
@@ -601,7 +650,8 @@ sudo systemctl start minecraft</code></pre>
           <li><a href="guide-ubuntu-vps-initial-setup.html">Ubuntu VPS initial setup: secure a 24.04 server</a></li>
           <li><a href="guide-ssh-keys.html">What is an SSH key? Generate, add and use one safely</a></li>
           <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM does a VPS need?</a></li>
-          <li><a href="minecraft-server-hosting.html">Minecraft server hosting in India</a></li>
+          <li><a href="minecraft-server-hosting.html">Minecraft server hosting India</a></li>
+          <li><a href="guide-minecraft-server-ram.html">How much RAM does a Minecraft server need?</a></li>
           <li><a href="vps-hosting.html">KVM VPS hosting with root access</a></li>
         </ul>
       </nav>
@@ -620,6 +670,8 @@ sudo systemctl start minecraft</code></pre>
       <details><summary>What Java version does a Minecraft server need?</summary><p>Minecraft Java Edition 26.1 and later needs Java 25. Versions 1.20.5 to 1.21.11 need Java 21, 1.18 to 1.20.4 need Java 17, and 1.17 needs Java 16. On Ubuntu 24.04 you can install the runtime with sudo apt install openjdk-25-jre-headless, then check it with java -version before starting the server.</p></details>
       <details><summary>How do I host a Minecraft server for free at home?</summary><p>You can run it on your own PC and forward port 25565 on your router, but only if your connection has a public IPv4 address. Many Indian broadband ISPs and all mobile networks use CGNAT, which blocks this. Your IP may also change, and the server goes offline whenever the PC or power does.</p></details>
       <details><summary>Can Bedrock players join my Java Minecraft server?</summary><p>Not directly. Install the Geyser plugin on your Paper server so Bedrock players on phones and consoles can join, and open its port, 19132 by default. Add Floodgate if Bedrock players do not own a Java account. Alternatively, run Mojang's separate Bedrock Dedicated Server, which only Bedrock players can join.</p></details>
+      <details><summary>How do I join a Minecraft server?</summary><p>In Java Edition choose Multiplayer, then Add Server, type the server address (add :port only if it is not 25565), choose Done and Join Server. In Bedrock Edition choose Play, open the Servers tab, choose Add Server and enter the name, address and port, which is 19132 by default.</p></details>
+      <details><summary>Can you make a Minecraft server for free?</summary><p>Partly. The vanilla server.jar and Paper cost nothing, so you can run a server free on your own PC if your connection has a public IPv4 address or you use a tunnel, but the PC has to stay on. Free Minecraft hosts exist for testing, usually with limits on RAM, plugins or uptime.</p></details>
     </div>
   </section>
 
@@ -753,6 +805,6 @@ sudo systemctl start minecraft</code></pre>
   <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
 </div>
 
-<script type="module" src="assets/js/main.min.js?v=2fd197e6"></script>
+<script type="module" src="assets/js/main.min.js?v=2aec56f8"></script>
 </body>
 </html>

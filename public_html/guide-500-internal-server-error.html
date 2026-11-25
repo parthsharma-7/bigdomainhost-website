@@ -44,7 +44,7 @@ function gtag(){dataLayer.push(arguments);}
 
 <meta property="og:type" content="article">
 <meta property="article:published_time" content="2026-11-16">
-<meta property="article:modified_time" content="2026-11-16">
+<meta property="article:modified_time" content="2026-11-26">
 <meta property="og:site_name" content="Bigdomainhost">
 <meta property="og:locale" content="en_IN">
 <meta property="og:title" content="500 Internal Server Error: causes and how to fix it">
@@ -236,6 +236,14 @@ function gtag(){dataLayer.push(arguments);}
       "mainEntity": [
         {
           "@type": "Question",
+          "name": "How to fix 500 internal server error?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Read the server error log for the time of the error, then undo your last change. Rename .htaccess to test it, check for PHP fatal errors and memory exhaustion, set folders to 755 and files to 644, confirm the PHP version and extensions, and on WordPress disable plugins and the theme by renaming their folders."
+          }
+        },
+        {
+          "@type": "Question",
           "name": "What does 500 Internal Server Error mean?",
           "acceptedAnswer": {
             "@type": "Answer",
@@ -282,7 +290,7 @@ function gtag(){dataLayer.push(arguments);}
       "description": "A 500 Internal Server Error is a generic server-side failure. Read the error log, then fix .htaccess, PHP errors, permissions or the PHP version.",
       "url": "https://bigdomainhost.in/guide-500-internal-server-error.html",
       "datePublished": "2026-11-16",
-      "dateModified": "2026-11-16",
+      "dateModified": "2026-11-26",
       "inLanguage": "en-IN",
       "author": {
         "@id": "https://bigdomainhost.in/#organization"
@@ -465,25 +473,29 @@ function gtag(){dataLayer.push(arguments);}
     <p class="sec-lede">A 500 Internal Server Error tells you the server failed but not why. This guide shows where to find the real message in the error log and how to fix the six causes behind most 500s.</p>
     <p class="short-answer"><strong>Short answer:</strong> A 500 Internal Server Error is the generic code a server returns when an unexpected condition stops it completing a request. The browser page never shows the cause; the server error log does. The usual culprits are a broken .htaccess line, a PHP fatal error or memory limit, 777 permissions or wrong ownership, the wrong PHP version or a missing extension, and failing CGI scripts.</p>
     <aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> On Bigdomainhost <a href="cpanel-hosting.html">Web &amp; cPanel hosting</a> you pick the PHP version per domain (5.6 to 8.4), and JetBackup keeps daily restore points for 30 days that you restore yourself, so a change that caused a 500 can be rolled back from cPanel.</p><p class="cta-row" style="margin:12px 0 0"><a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a></p></aside>
-    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-16">16 November 2026</time> <span>·</span> 8 min read <span>·</span> Bigdomainhost</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-16">16 November 2026</time> <span>·</span> <span>Updated <time data-updated datetime="2026-11-26">26 November 2026</time></span> <span>·</span> 8 min read <span>·</span> Bigdomainhost</p>
   </div>
 
   <section class="section">
     <article class="prose reveal">
 
-<h2>What a 500 Internal Server Error means</h2>
+<h2>What is a 500 internal server error?</h2>
 <p>A 500 Internal Server Error means the server hit an unexpected condition that stopped it from completing the request. RFC 9110 defines it that way, and it is the generic catch-all for server-side failures: the server knows something went wrong but has no more specific 5xx code to send. The browser page tells you almost nothing. The real cause is written to a log on the server.</p>
 <p>Each common cause leaves a different message in the error log, so read the log before you change anything.</p>
 
-<h2>Quick-fix checklist for site owners</h2>
+<h2>How to fix 500 internal server error</h2>
+<p>To fix a 500 internal server error, read the server error log for the time of the error, undo your last change, then rule out the usual causes one by one. In order:</p>
 <ol>
-<li>Note the exact time and URL of the error, then reload once. A 500 that clears straight away was often a deploy or restart in progress.</li>
-<li>Read the error log for that time. In cPanel, open <strong>Metrics</strong> and then <strong>Errors</strong>. On a VPS, run <code>sudo tail -n 50</code> on the Apache, Nginx or PHP-FPM log listed below.</li>
-<li>Undo your last change: a plugin or theme update, an edit to <code>.htaccess</code>, a PHP version switch or a code deploy.</li>
-<li>Rename <code>.htaccess</code> to <code>.htaccess.bak</code> and test again. If the site loads, the problem is in that file.</li>
-<li>Check permissions: files <code>644</code>, folders <code>755</code>, and nothing set to <code>777</code>.</li>
-<li>Check the PHP version selected for the domain matches what your application supports, and that its required extensions are enabled.</li>
+<li><strong>Reload once and note the time and URL.</strong> A 500 that clears straight away was often a deploy or restart in progress.</li>
+<li><strong>Read the error log for that time.</strong> In cPanel, open <strong>Metrics</strong> and then <strong>Errors</strong>. On a VPS, run <code>sudo tail -n 50</code> on the Apache, Nginx or PHP-FPM log listed below. The log line usually names the file and the problem.</li>
+<li><strong>Undo your last change:</strong> a plugin or theme update, an edit to <code>.htaccess</code>, a PHP version switch or a code deploy.</li>
+<li><strong>Test without .htaccess.</strong> Rename <code>.htaccess</code> to <code>.htaccess.bak</code> and reload. If the site loads, the problem is a line in that file.</li>
+<li><strong>Check PHP memory and fatal errors.</strong> If the log says <code>Allowed memory size ... exhausted</code>, raise <code>memory_limit</code> moderately and find what is using the memory.</li>
+<li><strong>Fix permissions:</strong> files <code>644</code>, folders <code>755</code>, nothing set to <code>777</code>, and files owned by the account that runs PHP.</li>
+<li><strong>Check the PHP version and extensions</strong> selected for the domain match what your application supports.</li>
+<li><strong>On WordPress, disable plugins and the theme</strong> by renaming their folders, as described under WordPress checks below.</li>
 </ol>
+<p>Each step is explained in detail below, with the log messages that point to each cause.</p>
 
 <h2>Where to find the real error</h2>
 <div class="prose-table"><table><thead><tr><th>Server</th><th>Where the log is</th></tr></thead><tbody>
@@ -592,6 +604,7 @@ sudo systemctl restart php8.3-fpm</code></pre>
       <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
     </div>
     <div class="faq reveal">
+      <details><summary>How to fix 500 internal server error?</summary><p>Read the server error log for the time of the error, then undo your last change. Rename .htaccess to test it, check for PHP fatal errors and memory exhaustion, set folders to 755 and files to 644, confirm the PHP version and extensions, and on WordPress disable plugins and the theme by renaming their folders.</p></details>
       <details><summary>What does 500 Internal Server Error mean?</summary><p>It means the server ran into an unexpected condition that stopped it from completing the request. It is a generic server-side error, used when no more specific 5xx code fits. The browser page does not say what went wrong; the server's error log records the actual cause, such as a PHP fatal error or a bad .htaccess line.</p></details>
       <details><summary>Is a 500 Internal Server Error my fault as a visitor?</summary><p>No. A 500 is caused on the server, not by your browser, device or connection. Reload after a minute or two, and if it keeps happening, let the site owner know the page address and the time. Clearing cookies only helps in the rare case where a broken session cookie triggers the error for you alone.</p></details>
       <details><summary>How do I find the cause of a 500 error in cPanel?</summary><p>Open Metrics and then Errors in cPanel to see the latest web server errors for your account, and check for an error_log file in the folder of the script that failed. Match the entries to the time you saw the error. The message usually names the file and line, or the .htaccess directive at fault.</p></details>
@@ -730,6 +743,6 @@ sudo systemctl restart php8.3-fpm</code></pre>
   <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
 </div>
 
-<script type="module" src="assets/js/main.min.js?v=2fd197e6"></script>
+<script type="module" src="assets/js/main.min.js?v=2aec56f8"></script>
 </body>
 </html>

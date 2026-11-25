@@ -50,8 +50,10 @@ def convert(s):
     n['formerly'] = s.count('Bigdomainhost (bigdomainhost.com)')
     # Organization alternateName list: add .in, keep .com.
     alt_old = '        "bigdomainhost.com"\n      ],'
-    n['alternateName-list'] = s2.count(alt_old)
-    s2 = s2.replace(alt_old, '        "bigdomainhost.in",\n        "bigdomainhost.com"\n      ],')
+    alt_new = '        "bigdomainhost.in",\n        "bigdomainhost.com"\n      ],'
+    # Idempotent: only add .in where it isn't already listed.
+    n['alternateName-list'] = s2.count(alt_old) - s2.count(alt_new)
+    s2 = s2.replace(alt_new, '\0ALTDONE\0').replace(alt_old, alt_new).replace('\0ALTDONE\0', alt_new)
     s2, n['url'] = URL_RE.subn('https://' + NEW, s2)
     # Google Translate proxy host for the Hindi guides' "Translate to English" links.
     n['translate.goog'] = s2.count('bigdomainhost-com.translate.goog')

@@ -5763,7 +5763,7 @@ Tally, TallyPrime and Tally.NET are trademarks of Tally Solutions, named here fo
 
 ## Further reading
 
-- TallyPrime Cloud Access vs Tally on Cloud: which to use
+- TallyPrime Cloud Access vs Tally on Cloud (2026 comparison)
 
 - Tally on mobile: using TallyPrime on Android and iPhone
 
@@ -21921,6 +21921,658 @@ Not if the platform runs on your broker's infrastructure. NSE's retail algo FAQ 
 
 Is Kite Connect free?
 The Personal plan is free and covers orders, GTT, alerts and portfolio data. The Connect plan, with live streaming and historical candles, is ₹500 a month. Since 5 November 2026, Zerodha credits ₹500 a month to paid Connect users who paid at least ₹500 in brokerage the previous month. API orders need a registered static IP.
+
+---
+
+# Couldn't open connection to server: causes and fixes
+
+Source: https://bigdomainhost.in/guide-couldnt-open-connection-to-server.html
+
+Couldn't open connection to server: fixes for telnet, FTP, MySQL, Minecraft and Tally
+
+The same failure shows up as "could not open connection to the host" in telnet, "could not connect to server" in FileZilla and PostgreSQL, and error 2003 in MySQL. Here is how to test the port and fix it in each program.
+
+Short answer: "Couldn't open connection to server" means your computer could not open a TCP connection to that address and port: nothing is listening, a firewall blocks it, or the host or port is wrong. Test the port with Test-NetConnection host -Port 3306 on Windows or nc -zv host 3306 on Linux, then check the service and firewall.
+
+## What "couldn't open connection to server" means
+
+"Couldn't open connection to server" and "could not connect to server" mean your computer never completed a TCP connection to the address and port it tried. The program has not reached the login stage, so your password is not the problem. One of three things is wrong: nothing is listening on that port, a firewall is in the way, or the host name or port is wrong.
+
+The wording varies by program, but the underlying error is usually one of three:
+
+Underlying error | Code | What it means | Look at first
+
+Connection refused | 111 on Linux (ECONNREFUSED), 10061 on Windows (WSAECONNREFUSED) | The server was reached, but nothing accepted the connection on that port | Is the service running, and on that port and address?
+
+Connection timed out | 110 on Linux (ETIMEDOUT), 10060 on Windows (WSAETIMEDOUT) | No reply at all: packets were dropped on the way | Firewalls, the wrong IP, or the server being down
+
+Host not found | Varies by program | The name did not resolve to an IP address | DNS and spelling of the host name
+
+Microsoft's Winsock reference explains that a refusal "usually results from trying to connect to a service that is inactive on the foreign host". PostgreSQL's documentation makes the same point: "Connection refused" does not mean the server received your request and turned it down. In a web browser these errors appear as ERR_CONNECTION_REFUSED and ERR_CONNECTION_TIMED_OUT. A connection that opens and is then cut off is a different problem, covered in connection reset.
+
+## The error message for each app, in one table
+
+Program | Typical message | Default port | Usual cause
+
+Telnet on Windows | Could not open connection to the host, on port 23: Connect failed | 23, or the port you type | Nothing listening, or a firewall
+
+Telnet on Linux | telnet: Unable to connect to remote host: Connection refused | 23, or the port you type | Nothing listening on that port
+
+FileZilla (FTP) | Error: Could not connect to server, often after Connection timed out after 20 seconds of inactivity | 21 (FTP), 22 (SFTP) | Wrong protocol or port, or a firewall
+
+MySQL and MariaDB | ERROR 2003 (HY000): Can't connect to MySQL server on '...' (111) | 3306 | Server only listening on 127.0.0.1, or the port is closed
+
+PostgreSQL | could not connect to server: Connection refused (older) or connection to server at "..." failed (newer) | 5432 | listen_addresses or the firewall
+
+Minecraft Java | Failed to connect to the server with a "Connection refused" or "timed out" line | TCP 25565 | Server stopped, wrong port, or firewall
+
+Minecraft Bedrock | A connection error (wording varies by device) | UDP 19132 | UDP port not open
+
+TallyPrime | Unable to access the configured Tally Gateway Server | Set in TallyPrime | Gateway Server not running on the network
+
+SSH | ssh: connect to host ... port 22: Connection refused | 22 | See our SSH connection refused guide
+
+## Step 1: test the port from your own computer
+
+First find out whether the port answers at all. This tells you whether to look at the network or the application.
+
+Windows (PowerShell):
+
+Test-NetConnection db.example.in -Port 3306
+
+Look at the last line. TcpTestSucceeded : True means the port is open and the problem is in the application, such as the username, password or database settings. False means the connection itself fails. Add -InformationLevel Quiet to get a plain True or False.
+
+Linux and macOS:
+
+nc -zv -w 5 db.example.in 3306
+
+In the OpenBSD netcat that Ubuntu ships, -z only checks whether something is listening, -v prints the result and -w 5 gives up after 5 seconds. "succeeded" means the port is open. "Connection refused" comes back at once. A wait followed by a timeout means packets are being dropped.
+
+If the host name may be stale, compare nslookup db.example.in with the server's real IP; a stale answer is fixed by clearing the DNS cache.
+
+## Step 2: check that the service is listening on the server
+
+On the server, check whether the program is listening, and on which address.
+
+Linux:
+
+sudo ss -tlnp
+sudo ss -ulnp    # UDP, for Minecraft Bedrock
+
+Here -t shows TCP sockets, -u UDP, -l only listening ones, -n numeric ports and -p the process. The Local Address column matters most. 127.0.0.1:3306 accepts connections only from the server itself. 0.0.0.0:3306 or *:3306 accepts them on every interface. If the port is missing, start the service, for example with sudo systemctl status mysql and then start.
+
+Windows Server:
+
+netstat -ano | findstr :3306
+
+Here -a includes listening ports, -n keeps them numeric and -o adds the process ID. A LISTENING line means the program is up.
+
+## Step 3: open the firewall, and only to who needs it
+
+If the service is listening but Step 1 still fails, a firewall is blocking it, either on the server or in your provider's network.
+
+# Ubuntu and Debian (ufw)
+sudo ufw allow 25565/tcp
+sudo ufw allow proto tcp from 203.0.113.5 to any port 3306
+
+# AlmaLinux and Rocky (firewalld)
+sudo firewall-cmd --permanent --add-port=25565/tcp
+sudo firewall-cmd --reload
+
+# Windows Server (PowerShell as administrator)
+New-NetFirewallRule -DisplayName "MySQL from office" -Direction Inbound -Protocol TCP -LocalPort 3306 -RemoteAddress 203.0.113.5 -Action Allow
+
+Ubuntu's ufw manual notes that deny drops traffic silently while reject tells the sender, which is why one blocked port times out and another is refused. Game ports can be open to everyone; open database and admin ports only to fixed addresses, as in the second and last lines.
+
+## Telnet: "Could not open connection to the host"
+
+Most people see this while using Telnet to test a port, not to log in. Microsoft's documentation for the message lists two causes: the server is listening on a different port, or the service is not running at all.
+
+- Give the port. telnet example.in tries port 23. To test a mail or web port, type it after the host: telnet example.in 587.
+
+- "'telnet' is not recognized as an internal or external command": the client is not installed. Microsoft's telnet reference notes that the client must be installed before the command works. Install it from an elevated prompt with dism /online /Enable-Feature /FeatureName:TelnetClient, or use Test-NetConnection from Step 1, which needs no install.
+
+- Port 25: "Could not open connection to the host, on port 25" from a server or a home connection usually means outbound port 25 is blocked by the network you are on. That is normal on most hosts and ISPs. Read why port 25 is closed and send mail on 587 instead; the ports are listed in email port numbers.
+
+## FTP: "Could not connect to server" in FileZilla
+
+FileZilla writes the attempt in its message log, and the last line is Error: Could not connect to server. The lines above it give the reason:
+
+- ECONNREFUSED: nothing accepts connections on that port. The usual cause is a protocol and port mismatch: SFTP sent to port 21, or FTP sent to port 22. Set the protocol explicitly in Site Manager instead of typing a bare host name.
+
+- Connection timed out after 20 seconds of inactivity, before login: a firewall is dropping the control connection, or the host name points at the wrong server.
+
+- Login works, then the directory listing times out: FTP uses a second connection for data. FileZilla's network configuration guide recommends passive mode. If the client is already passive, the server's passive port range is closed in its firewall.
+
+Our guide to FTP vs SFTP vs FTPS covers the ports and the cPanel settings, and cPanel port numbers lists the rest.
+
+## MySQL: "Can't connect to MySQL server" (error 2003 and 2002)
+
+MySQL's manual separates two errors. Error 2002 means the client could not reach a local server through its Unix socket: mysqld is not running, or the client is looking for the socket file in the wrong place. Error 2003 means a network connection was refused. The number in brackets is the operating system's code: (111) on Linux, (10061) on Windows.
+
+For error 2003, the manual lists these server settings:
+
+- skip_networking turned on: the server accepts no TCP/IP connections at all.
+
+- bind_address = 127.0.0.1: the server listens only on the loopback interface, so remote clients are refused.
+
+- port: the client must use the same port, 3306 by default.
+
+- A firewall blocking 3306.
+
+# on the server
+sudo ss -tlnp | grep 3306
+mysqladmin -h 127.0.0.1 --port=3306 version
+
+Do not open 3306 to the whole internet just to make the error go away. Allow only the addresses that need it, or keep MySQL on 127.0.0.1 and connect through an SSH tunnel. If WordPress shows "Error establishing a database connection", follow that guide, which also covers wrong credentials.
+
+PostgreSQL reports the same failure as could not connect to server: Connection refused in older versions and connection to server at "..." failed: Connection refused in current ones, followed by "Is the server running on that host and accepting TCP/IP connections?". The documented common cause is listen_addresses not allowing remote TCP connections. Change it, allow the client in pg_hba.conf, and restart PostgreSQL.
+
+## Minecraft: can't connect to the server
+
+Java Edition shows "Failed to connect to the server" with a longer line underneath. "Connection refused" means you reached the machine but the game server is not listening on that port. "Connection timed out" means the packets never got an answer.
+
+- Port and protocol: the Minecraft Wiki lists Java Edition's server-port as TCP 25565 by default. Bedrock Dedicated Server uses UDP, with 19132 as the default IPv4 port. Opening the TCP port does nothing for Bedrock players.
+
+- Address: if the server runs on another port, players must type it as ip:port. Leave server-ip in server.properties empty, as the wiki recommends, so the server listens on every interface.
+
+- Is it running? Check the server console or sudo ss -tlnp | grep 25565.
+
+- Firewall: open the port in ufw and in your provider's firewall. A server on a home PC also needs port forwarding on the router, which some connections behind carrier-grade NAT cannot do.
+
+nc -zv -w 5 your-ip 25565 tests a Java server from another machine. UDP has no handshake, so test a Bedrock server by joining from a phone on mobile data. The full setup is in how to make a Minecraft server, and sizing is in Minecraft server RAM.
+
+## Tally: could not connect to the server or Tally Gateway
+
+TallyPrime has several connection paths, and each fails with its own message:
+
+- "Unable to access the configured Tally Gateway Server": TallyHelp says this appears when the Tally Gateway Server is not running on the network, or cannot connect to TallyPrime. Its fix is to reactivate the licence, or choose Use License from Network on the Start-up or Manage License screen.
+
+- "Activation/reactivation failed due to Gateway Server installation failure": for this separate error, TallyHelp says to make sure TallyPrime and TallyPrime Server have their inbound and outbound rules enabled in Windows Defender Firewall.
+
+- Integrations, Excel or ODBC cannot connect: TallyPrime listens for these on a port you configure, 9000 by default. If another program already uses that port, TallyHelp says to set a different one. TallyHelp shows it under Help > About (its ODBC page opens Help with Alt+F1), in the Client/Server and ODBC Services section.
+
+- Data synchronisation fails: the server and port are set under Alt+Z (Exchange) > Configure > Client/Server Configuration, and the connection log is under F1 (Help) > Troubleshooting > Event Log.
+
+- Remote users cannot reach a shared data folder: never expose Windows file sharing or Remote Desktop to the internet. Our guides on Tally multi user setup and Tally remote access cover the safer options.
+
+## Connection problems on a Bigdomainhost server
+
+Every Bigdomainhost KVM VPS in Mumbai or Delhi NCR comes with full root access and a dedicated IPv4 address, so you control which services listen and which ports are open. Game servers and Tally on Cloud are set up on request: enquire about an application server or about Tally on Cloud. If a connection still fails, WhatsApp us at +91 75994 50220 at any time with the error and the port test output, or call in IST working hours.
+
+This guide was written by the Bigdomainhost team with AI assistance; messages, commands and options were checked against the linked sources on 25 November 2026.
+
+## Sources
+- Microsoft Learn: Error message: could not open a connection to host on port 23 (archived) (https://web.archive.org/web/20150109215453/http://technet.microsoft.com/en-us/library/cc754782(v=ws.10).aspx)
+- Microsoft Learn: telnet command reference (https://web.archive.org/web/20261021052940/https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/telnet)
+- Microsoft Learn: Installing Telnet Client via command line (archived blog) (https://web.archive.org/web/20240606092350/https://learn.microsoft.com/en-us/archive/blogs/danielmauser/tip-installing-telnet-client-via-command-line)
+- Microsoft Learn: Test-NetConnection cmdlet (https://web.archive.org/web/20261114170755/https://learn.microsoft.com/en-us/powershell/module/nettcpip/test-netconnection?view=windowsserver2025-ps)
+- Microsoft Learn: Windows Sockets error codes (https://web.archive.org/web/20261117083337/https://learn.microsoft.com/en-us/windows/win32/winsock/windows-sockets-error-codes-2)
+- Microsoft Learn: netstat command reference (https://web.archive.org/web/20261117121625/https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/netstat)
+- Microsoft Learn: New-NetFirewallRule cmdlet (https://web.archive.org/web/20261102130709/https://learn.microsoft.com/en-us/powershell/module/netsecurity/new-netfirewallrule?view=windowsserver2025-ps)
+- Linux kernel: asm-generic/errno.h (ECONNREFUSED 111, ETIMEDOUT 110) (https://github.com/torvalds/linux/blob/master/include/uapi/asm-generic/errno.h)
+- Ubuntu Manpages: nc_openbsd(1) (https://manpages.ubuntu.com/manpages/noble/man1/nc_openbsd.1.html)
+- man7.org: ss(8) manual page (https://man7.org/linux/man-pages/man8/ss.8.html)
+- Ubuntu Manpages: ufw(8) (https://manpages.ubuntu.com/manpages/noble/man8/ufw.8.html)
+- FileZilla: Network Configuration wiki (archived) (https://web.archive.org/web/20261006114511/https://wiki.filezilla-project.org/Network_Configuration)
+- MySQL 8.4 Reference Manual: Can't connect to [local] MySQL server (https://dev.mysql.com/doc/refman/8.4/en/can-not-connect-to-server.html)
+- PostgreSQL Documentation: Starting the database server: client connection problems (https://www.postgresql.org/docs/current/server-start.html)
+- PostgreSQL Documentation: Version 13: client connection problems (older message format) (https://www.postgresql.org/docs/13/server-start.html)
+- PostgreSQL Documentation: The pg_hba.conf file (https://www.postgresql.org/docs/current/auth-pg-hba-conf.html)
+- firewalld: firewall-cmd manual (https://firewalld.org/documentation/man-pages/firewall-cmd.html)
+- Minecraft Wiki: server.properties (https://web.archive.org/web/20261116201302/https://minecraft.wiki/w/Server.properties)
+- Minecraft Wiki: Bedrock Dedicated Server (https://web.archive.org/web/20261110045056/https://minecraft.wiki/w/Bedrock_Dedicated_Server)
+- TallyHelp: Gateway Server errors and resolutions (https://help.tallysolutions.com/gateway-server-errors-resolutions/)
+- TallyHelp: Data source name not found (ODBC port) (https://help.tallysolutions.com/data-source-name-not-found/)
+- TallyHelp: Set up for data synchronisation (https://help.tallysolutions.com/set-up-for-data-synchronisation/)
+
+## Frequently asked questions
+
+What does "couldn't open connection to server" mean?
+It means your computer could not open a TCP connection to that address and port. Nothing is listening on the port, a firewall is blocking it, or the host name or port is wrong. It happens before any login, so your password is not the cause.
+
+How do I fix "Could not open connection to the host, on port 23: Connect failed"?
+Type the port you actually want after the host, for example telnet example.in 587, because telnet uses port 23 by default. If the port is right, the service is not running or a firewall blocks it. On Windows you can test the same port with Test-NetConnection example.in -Port 587.
+
+Why does MySQL say Can't connect to MySQL server on port 3306?
+Error 2003 means the network connection was refused. MySQL's manual lists skip_networking being on, bind_address set to 127.0.0.1, a different port, or a firewall. Allow only the addresses that need 3306, or use an SSH tunnel instead of opening it to everyone.
+
+Why can't my friends connect to my Minecraft server?
+Check that the server is running, that Java players use TCP 25565 (or the port you set, typed as ip:port) and Bedrock players UDP 19132, and that the port is open in the server's firewall and your provider's firewall. A home PC also needs port forwarding on the router.
+
+What does Unable to access the configured Tally Gateway Server mean?
+TallyHelp says the Tally Gateway Server is not running on the network or cannot connect to TallyPrime. Its fix is to reactivate the licence, or choose Use License from Network on the Start-up or Manage License screen so TallyPrime uses the licence served on your network.
+
+---
+
+# VDS vs VPS: Dedicated Cores vs Shared vCPU, India Prices
+
+Source: https://bigdomainhost.in/guide-vds-vs-vps.html
+
+VDS vs VPS: dedicated CPU cores or shared vCPU?
+
+A VPS and a VDS look the same once you log in. The difference is whether your CPU cores are shared with other customers. This guide explains what that changes, how to spot it with steal time, and when each one is worth paying for, with real prices from our own plans.
+
+Short answer: A VPS shares physical CPU cores between servers; a VDS pins whole physical cores to yours, so CPU performance stays steady. Pick a VPS for bursty work such as websites and a VDS for long CPU-heavy jobs. At Bigdomainhost, KVM VPS from ₹674 per 30 days; VDS 4 (4 dedicated cores, 16 GB RAM, 240 GB NVMe) is ₹3,576, plus GST.
+
+## VDS vs VPS: the difference in one table
+
+A VPS and a VDS are both virtual machines on the same kind of host. You get your own kernel, root or Administrator access, reserved RAM and NVMe storage on both. The difference is the CPU: on a VPS your vCPUs take turns on physical cores that other customers also use, and on a VDS whole physical cores are reserved for you. Here they are at the same core count, using our own plans in Mumbai and Delhi NCR.
+
+KVM VPS Standard vs VDS 4 at Bigdomainhost, prices per prepaid 30-day period, excluding 18% GST
+ | VPS (shared vCPU) | VDS (dedicated cores)
+
+CPU | 4 vCPU, fair-share on physical cores other instances also use | 4 physical cores pinned to your server, never shared
+
+CPU model the server sees | A generic virtual CPU | The host's own CPU model and instruction set (for example AVX2)
+
+CPU steal time | Can appear when neighbours are busy | Should stay near zero, because no other instance runs on your cores
+
+Noisy neighbours | Can slow CPU-heavy jobs at busy times | No effect on your cores; L3 cache, memory bandwidth, disk and network are still shared
+
+RAM | 8 GB, reserved | 16 GB, reserved
+
+NVMe / transfer | 80 GB / 5 TB | 240 GB / 10 TB
+
+Price | ₹1,348 (US$15.32) | ₹3,576 (US$40.64)
+
+Ordering | Online, usually ready in under 60 seconds | By enquiry
+
+Best for | Websites, APIs, WordPress, staging, small databases | Builds, video encoding, game servers, ERP, long reports
+
+## Dedicated cores vs shared vCPU
+
+On a VPS, each vCPU is a thread that the hypervisor schedules onto whichever physical core is free. Most of the time a core is free the moment you need it, because most servers spend most of their time idle. That sharing is what makes a VPS cheap, and it suits bursty work: a web request uses the CPU for a few milliseconds and then waits on the database or the network.
+
+On a VDS, each of your vCPUs is pinned to a physical core that no other customer's server is scheduled on. On KVM this is done with CPU pinning; in libvirt, for example, the vcpupin setting names the host physical CPUs a guest vCPU is pinned to. A VDS does not make a single core faster. What it removes is the waiting: when your job needs the CPU, its cores are there, every minute of the day.
+
+Some things stay shared even on a VDS. The L3 cache, memory bandwidth, disks and network belong to the whole host, so a VDS is far steadier than a VPS but not identical to a dedicated server, where the whole machine is yours.
+
+## What is CPU steal time, and how to check it
+
+Steal time is the time your virtual CPU was ready to run but had to wait while the hypervisor served another virtual machine. The Linux kernel's /proc documentation calls it "involuntary wait", and the top manual describes the st figure as time stolen from the VM by the hypervisor. You can see it on any Linux VPS:
+
+- vmstat: run vmstat 5 during a busy period and read the st column at the far right.
+
+- top: the st value is on the CPU line; press 1 to see it for each vCPU.
+
+- mpstat: from the sysstat package, mpstat -P ALL 5 shows %steal for each CPU.
+
+A few percent now and then is normal on any shared vCPU. Steal that stays high for minutes while your own jobs slow down means your server is waiting for the CPU, and adding more shared vCPU may not help. That is the case a VDS is built for.
+
+## VDS or VPS: which one fits your workload?
+
+### Choose a VPS when
+
+Your load comes in bursts: a business website, WordPress or WooCommerce, an API, a staging server, a Python or Node.js bot, a small database. A VPS gives you the most vCPU and RAM per rupee, and you can move up a plan with one reboot. If you run out of memory before you run out of CPU, a bigger VPS is also the better answer, because pinned cores do not add RAM.
+
+### Choose a VDS when
+
+A core is busy for minutes or hours at a time and you need run times to stay the same from one day to the next: CI runners and build servers, video transcoding, a game server's tick loop, a busy MSSQL or reporting database, or an ERP or Tally deployment that a whole office uses all day.
+
+### When to move from a VPS to a VDS
+
+- Your monitoring shows steal time that stays high during your busy hours.
+
+- The same job takes noticeably longer at some times of day than others, with no change in your own load.
+
+- CPU, not RAM or disk, is what runs out first.
+
+- You need the host CPU's instruction set, such as AVX2, which a generic virtual CPU may not expose.
+
+If none of these apply, stay on a VPS. Measure first: run the workload on a VPS for a period and move only when the numbers say so.
+
+## VPS vs VDS price in India: our plans as an example
+
+These are Bigdomainhost's own prices, so you can see what dedicated cores cost against shared vCPU from one provider. Every price covers one 30-day period, paid in advance, with no setup fee and the same price at renewal, and excludes 18% GST. Both regions, Mumbai (BOM-1) and Delhi NCR (DEL-1), cost the same.
+
+Bigdomainhost KVM VPS and VDS plans, checked 25 November 2026
+Plan | CPU | RAM | NVMe | Transfer | Price per 30 days
+
+VPS Starter | 2 shared vCPU | 4 GB | 40 GB | 5 TB | ₹674 (US$7.66)
+
+VPS Standard | 4 shared vCPU | 8 GB | 80 GB | 5 TB | ₹1,348 (US$15.32)
+
+VPS Performance | 8 shared vCPU | 16 GB | 160 GB | 5 TB | ₹2,696 (US$30.64)
+
+VPS Power | 16 shared vCPU | 32 GB | 240 GB | 5 TB | ₹5,017 (US$57.01)
+
+VDS 4 | 4 dedicated cores | 16 GB | 240 GB | 10 TB | ₹3,576 (US$40.64)
+
+VDS 8 | 8 dedicated cores | 32 GB | 400 GB | 10 TB | ₹6,908 (US$78.50)
+
+Windows VDS 4 | 4 dedicated cores | 16 GB | 240 GB | 10 TB | ₹4,499 (US$51.13), licence included
+
+Windows VDS 8 | 8 dedicated cores | 32 GB | 400 GB | 10 TB | ₹9,199 (US$104.53), licence included
+
+Read the table across, not down. For about the price of VDS 4 you could rent a 16 vCPU VPS Power with twice the RAM, which wins for memory-hungry or bursty work. VDS 4 wins when four cores must be available all the time. For comparison, our entry dedicated server is ₹14,499 (US$164.76) a month: worth it only when you need the whole machine, specific hardware or a licence tied to physical cores.
+
+KVM VPS plans are ordered online from the cloud panel. VDS plans are set up after an enquiry; tell us the workload and the region, and we will tell you if a VPS would do the same job for less.
+
+Bigdomainhost wrote this guide and sells both products compared here. Prices are our own, as listed on 25 November 2026.
+
+## Sources
+- The Linux Kernel documentation: The /proc Filesystem (steal: involuntary wait) (https://docs.kernel.org/filesystems/proc.html)
+- man7.org: top(1), Linux manual page (https://man7.org/linux/man-pages/man1/top.1.html)
+- man7.org: vmstat(8), Linux manual page (https://man7.org/linux/man-pages/man8/vmstat.8.html)
+- man7.org: mpstat(1), Linux manual page (https://man7.org/linux/man-pages/man1/mpstat.1.html)
+- libvirt: Domain XML format: CPU tuning (vcpupin) (https://libvirt.org/formatdomain.html)
+
+## Frequently asked questions
+
+What is the difference between a VDS and a VPS?
+Both are virtual machines with root access, reserved RAM and NVMe storage. On a VPS, your vCPUs share physical cores with other customers' servers. On a VDS, whole physical cores are pinned to your server and never shared, so CPU performance stays steady when neighbours are busy. Cache, memory bandwidth, disks and network are still shared on the host.
+
+Is a VDS faster than a VPS?
+Not core for core. A VDS does not make one core faster; it stops you waiting for one. Under steady, CPU-heavy load a VDS gives more consistent run times, while for bursty websites a VPS at a similar price, with more vCPU and RAM, is usually the better buy.
+
+What is CPU steal time on a VPS?
+Steal time is the time your virtual CPU was ready to run but waited while the hypervisor served another virtual machine. It shows as st in top and vmstat, and as %steal in mpstat. Occasional low steal is normal; steal that stays high during your busy hours is a sign to move to dedicated cores.
+
+How much does a VDS cost compared with a VPS in India?
+At Bigdomainhost, VDS 4, with 4 pinned physical cores and 16 GB RAM, is ₹3,576 per prepaid 30-day period plus 18% GST, and a 4 vCPU / 8 GB KVM VPS costs well under half that; current VPS prices are in the table above. VDS 8, with 8 pinned physical cores and 32 GB RAM, is ₹6,908. Windows VDS plans with the licence included are ₹4,499 and ₹9,199.
+
+Do I need a VDS for a website?
+Usually not. Most websites, including WordPress and WooCommerce, are bursty and run well on a VPS. Choose a VDS when a CPU-heavy job runs for long stretches, such as builds, encoding, a game server or an ERP, and your monitoring shows steal time or uneven run times.
+
+Can I move from a VPS to a VDS later?
+Yes, but a VDS is a separate plan ordered by enquiry, so it is a migration rather than a one-click resize. Tell us the server you have and we will plan the move with you.
+
+---
+
+# What Is a Bare Metal Server? vs VPS, VDS & Cloud
+
+Source: https://bigdomainhost.in/guide-what-is-bare-metal-server.html
+
+What is a bare metal server? Bare metal vs VPS, VDS and cloud
+
+Bare metal is the hosting term for a physical server that belongs to one customer. This guide explains what that means, how it differs from a VPS, a VDS and a cloud server, and when it is worth the extra cost.
+
+Short answer: A bare metal server is a physical server rented to a single customer, with no hypervisor or other tenants between your operating system and the hardware. In hosting it means the same as a dedicated server. Choose it for workloads that keep a whole machine busy; otherwise a VPS or VDS costs less.
+
+## What is a bare metal server?
+
+A bare metal server is a physical server rented to one customer, with no hypervisor or other tenants between your operating system and the hardware. You get every CPU core, all the RAM and all the disks to yourself. In hosting, "bare metal server" and "dedicated server" mean the same thing: single-tenant hardware in a data centre.
+
+The name comes from virtualisation. Red Hat describes a type 1 hypervisor as one that "runs directly on the host's hardware", which is why it is also called a bare metal hypervisor. A bare metal server is the machine before anything is layered on it: your operating system, or your own hypervisor if you choose to add one, runs straight on the hardware.
+
+## Bare metal vs VPS vs VDS vs cloud server
+
+All four run on the same kind of physical machine in a data centre. What differs is how many customers share it and what sits between your software and the hardware.
+
+ | Bare metal (dedicated) | VDS | VPS | Cloud server
+
+Tenants on the hardware | One: you | Several | Many | Many
+
+Hypervisor | None, unless you install one | Yes | Yes | Yes
+
+CPU cores | All physical cores are yours | Physical cores pinned to you | Shared vCPUs | Usually shared vCPUs
+
+Noisy neighbours | None | Little CPU contention; disk and network shared | Possible | Possible
+
+Hardware access | IPMI, BIOS, RAID, your own ISO | Virtual console | Virtual console | Provider console and API
+
+Set-up time | Hours to days | Minutes to hours | Minutes | Minutes
+
+Typical use | Busy databases, licences tied to physical cores, compliance, very large RAM or disk | Steady CPU-heavy apps that do not need a whole machine | Websites, apps, dev and test | Elastic workloads that scale up and down
+
+A VPS (virtual private server) is a virtual machine that shares a physical host with other customers through a hypervisor such as KVM. A VDS (virtual dedicated server) is still a virtual machine, but with physical CPU cores reserved for it, so other tenants cannot take its CPU time. Our VPS guide covers virtual servers in more detail.
+
+## Bare metal vs a hypervisor host
+
+A bare metal server can become a hypervisor host. If you install KVM, Proxmox or Hyper-V on it, you run your own virtual machines on hardware nobody else shares. This is common for teams that want many small VMs, a private cloud or a lab, without paying for each VM separately. The difference from a VPS provider's host is who controls the hypervisor: on your own bare metal server, you do.
+
+On Windows, licensing decides how many VMs you may run: Microsoft's Windows Server pricing page lists Standard edition with two virtual machines per licence and Datacenter with unlimited virtual machines.
+
+## When to choose a bare metal server
+
+- The workload keeps the machine busy all day: a large database, a build farm, video encoding or analytics.
+
+- You need more than virtual plans offer: 64 cores, 128 GB RAM or tens of terabytes of disk.
+
+- A software licence is tied to physical cores or to a physical machine.
+
+- A client or auditor requires single-tenant hardware in India.
+
+- You want hardware control: a specific CPU, hardware RAID set up your way, or your own hypervisor.
+
+## When a VPS or VDS is enough
+
+Most websites, online stores, small business apps and Tally for a few users do not need a whole machine. A KVM VPS starts at ₹674 (US$7.66) per 30 days, and a VDS with pinned physical cores is ₹3,576 (US$40.64) per 30 days for 4 cores or ₹6,908 (US$78.50) for 8 cores and 32 GB RAM. Start there, and move to bare metal when you can show the server is the bottleneck rather than the code or the database design.
+
+Bigdomainhost tip: If you are not sure which one you need, call +91 75994 50220 in IST hours or WhatsApp the same number at any time, and describe the workload. We would rather sell you a VDS that fits than a bare metal server you do not use.
+
+## Bare metal server price in India
+
+Bare metal costs more than a VPS because you pay for the whole machine. At Bigdomainhost, bare metal starts at ₹14,499 (US$164.76)/mo plus 18% GST for 8 cores / 16 threads, 32 GB RAM and 2 × 960 GB NVMe with unmetered transfer. The full price list, with the compute and storage models, is on the dedicated server hosting in India page, and our server cost guide compares renting with buying.
+
+## Bare metal servers at Bigdomainhost
+
+Bigdomainhost rents single-tenant bare metal servers in its Mumbai (BOM-1) and Delhi NCR (DEL-1) regions, hosted in Tier III data centres, at the same price in both. Each one comes with IPMI out-of-band access, RAID set up before handover, unmetered transfer, free DDoS filtering and 4-hour hardware replacement. Choose Linux (see the Linux dedicated server guide) or a Windows dedicated server with the licence included for the first 180 days. For the city choice, see dedicated server in Mumbai. Dedicated servers are ordered by enquiry; stock configurations are handed over in 2–4 hours during working hours.
+
+This guide was written by the Bigdomainhost team with AI assistance; facts were checked against the linked sources on 25 November 2026.
+
+## Sources
+- Red Hat: What is a hypervisor? (https://www.redhat.com/en/topics/virtualization/what-is-a-hypervisor)
+- Red Hat: What is a virtual machine (VM)? (https://www.redhat.com/en/topics/virtualization/what-is-a-virtual-machine)
+- Microsoft: Windows Server licensing and pricing (https://www.microsoft.com/en-us/windows-server/pricing)
+
+## Frequently asked questions
+
+What is a bare metal server?
+A bare metal server is a physical server rented to one customer, with no hypervisor or other tenants between your operating system and the hardware. You get every CPU core, all the RAM and all the disks. In hosting it means the same as a dedicated server.
+
+Is a bare metal server the same as a dedicated server?
+In practice, yes. Both mean a whole physical machine used by one customer. Some providers say bare metal to stress that there is no virtualisation layer between your operating system and the hardware.
+
+What is the difference between bare metal and a VPS?
+A VPS is a virtual machine that shares a physical host with other customers through a hypervisor. A bare metal server is the whole physical machine for one customer, with no hypervisor unless you install one yourself.
+
+What is the difference between bare metal and a VDS?
+A VDS is still a virtual machine on a shared host, but with physical CPU cores pinned to it. Bare metal gives you the whole machine: all the RAM, disks and network port as well as the cores, plus IPMI and RAID control.
+
+Can I run virtual machines on a bare metal server?
+Yes. You can install a hypervisor such as KVM, Proxmox or Hyper-V and run your own virtual machines. On Windows Server, the edition you license decides how many VMs are covered.
+
+How much does a bare metal server cost in India?
+At Bigdomainhost, bare metal starts at ₹14,499 (US$164.76)/mo plus 18% GST for 8 cores / 16 threads, 32 GB RAM and 2 × 960 GB NVMe with unmetered transfer. The full price list is on the dedicated servers page.
+
+When should I choose a bare metal server over a VPS?
+When a workload keeps CPU, RAM or disk busy all day, needs more resources than virtual plans offer, needs a licence tied to physical cores, or must run on single-tenant hardware for compliance. Otherwise a VPS or VDS is cheaper and usually enough.
+
+---
+
+# What is web hosting? Types and prices in India
+
+Source: https://bigdomainhost.in/guide-what-is-web-hosting.html
+
+What is web hosting? Types, how it works and prices in India
+
+Every website lives on a server somewhere. This guide explains what web hosting is, how a visit reaches your site, the six main types of hosting, and what each one costs in India in November 2026.
+
+Short answer: Web hosting is a service that stores your website's files and database on a server that stays online, so anyone who types your domain can open the site. At Bigdomainhost, shared cPanel hosting starts at ₹49 a month on a 3-year term, KVM VPS from ₹674 per 30 days, and dedicated servers at ₹14,499 a month, plus 18% GST.
+
+## What is web hosting?
+
+Web hosting is a service that keeps your website's files and database on a server that is always switched on and connected to the internet, so anyone who types your domain can open the site. You rent space and computing power on that server from a hosting company instead of running a machine yourself. "Website hosting" means the same thing.
+
+Wikipedia describes a web hosting service as one that provides the infrastructure required to host websites. In practice that infrastructure is a server in a data centre, a fast and steady internet connection, a fixed IP address, and software that answers visitors' browsers. MDN, Mozilla's developer documentation, gives the reasons most people do not host a site on their own computer: a dedicated web server stays online, keeps the same IP address, and is maintained by a third party. That third party is your host.
+
+This is the English version of our Hindi guide, web hosting kya hai.
+
+## How website hosting works
+
+Every visit to a website follows the same short path:
+
+- The visitor types your domain, for example example.in. A domain is only a name, and it does not store any pages.
+
+- DNS turns the name into an IP address. The domain's DNS records point to the IP address of the server where your site is hosted.
+
+- The browser connects to that server and asks for a page over HTTP or HTTPS.
+
+- The web server software answers. MDN calls a server that sends files as they are a static web server. A dynamic one adds an application server and a database, which is how WordPress or a PHP shop builds each page before sending it.
+
+- The page loads in the visitor's browser, usually in well under a second when the server is close to the visitor.
+
+So a website needs two separate things: a domain, which is the address, and hosting, which is where the files actually live. Our guide to domain vs hosting explains the difference in more detail. For a deeper look at the server software itself, see what is a web server.
+
+## Types of web hosting
+
+The types of web hosting differ in two ways: how much of a server you get, and how much control you have over it. Cheaper types share one machine among many customers and give you a control panel. Dearer types give you a whole virtual or physical server with root or administrator access.
+
+Type | What you get | Your control | Best for | Bigdomainhost price (from)
+
+Shared (cPanel) hosting | An account on a server shared with other sites | cPanel only | Business sites, blogs, portfolios | ₹49 (US$0.56)/mo on a 3-year term
+
+WordPress hosting | Shared hosting set up for WordPress | cPanel and WordPress admin | WordPress sites and WooCommerce shops | ₹149 (US$1.69)/mo on a 3-year term
+
+Reseller hosting | Many cPanel accounts you create and sell | WHM and cPanel | Agencies and freelancers | ₹499 (US$5.67)/mo on a 3-year term
+
+VPS hosting | A virtual server with a fair share of CPU | Full root | Growing sites, apps, custom software | ₹674 (US$7.66) per 30 days
+
+VDS hosting | A virtual server with dedicated CPU cores | Full root | Steady CPU-heavy work, game servers | ₹3,576 (US$40.64) per 30 days
+
+Dedicated server | A whole physical machine for you alone | Full root or administrator | Large sites, databases, heavy workloads | ₹14,499 (US$164.76)/mo
+
+All prices are before 18% GST and were checked on our pricing page on 25 November 2026.
+
+### Shared hosting
+
+Wikipedia's definition is simple: in shared hosting, multiple websites are hosted on the same server and share its computing resources. The host looks after the server, its updates and its security. You manage your site from a control panel such as cPanel, which our guide to what cPanel is covers. It is the cheapest option and enough for most first websites. Our cPanel hosting runs in Mumbai with free SSL, 30 days of backups and free migration.
+
+### WordPress hosting
+
+WordPress hosting is shared hosting prepared for WordPress, with the software pre-installed and the server tuned for it. WordPress's own documentation notes that many hosts offer tools that install WordPress for you, so beginners never touch code. Our WordPress hosting runs on LiteSpeed with LSCache in Mumbai.
+
+### Reseller hosting
+
+Reseller hosting lets you buy hosting and resell it to your own clients. You create a separate cPanel account for each client from WHM and can put your own brand on it. Our reseller hosting plans run on servers in Germany, not India, so check that this suits your clients. The limits of white-label hosting are covered in white label reseller hosting.
+
+### VPS hosting
+
+A VPS (virtual private server) is a virtual machine on a larger physical server. Red Hat describes KVM, the technology our VPS plans use, as a way to turn Linux into a hypervisor that runs several isolated virtual machines on one host. You get root access, so you can install any software, but updates, security and backups become mostly your job. Read what is a VPS, or compare the two options in VPS vs shared hosting. Our KVM VPS plans run in Mumbai or Delhi NCR.
+
+### VDS hosting
+
+A VDS (virtual dedicated server) is also a virtual machine, but its physical CPU cores are pinned to you and never shared with other customers. That makes performance steady for work that keeps the CPU busy for long periods. Memory bandwidth, disks and the network are still shared on the host. See VDS hosting; VDS is set up on request, so use the enquiry form.
+
+### Dedicated servers
+
+With a dedicated server, one customer gets a whole physical machine and full control of it, while the hosting company still owns the hardware and looks after the data centre. It is the most expensive option and is chosen for large or heavy projects. See dedicated servers and enquire for a build.
+
+## Web hosting prices in India (November 2026)
+
+The price of web hosting in India depends on the type, the resources and how long you pay for at once. The table below lists Bigdomainhost's own current starting prices, checked on 25 November 2026. GST at 18% is added at checkout on all of them.
+
+Plan | Lowest price | Billed monthly | What you get
+
+Web & cPanel (Arsenic) | ₹49 (US$0.56)/mo on a 3-year term | ₹149 (US$1.69)/mo | 1 domain, 5 GB storage, 3 databases, free SSL, 30 days of backups, Mumbai
+
+WordPress Starter | ₹149 (US$1.69)/mo on a 3-year term | ₹299 (US$3.40)/mo | 1 domain, 10 GB NVMe, LiteSpeed, WordPress pre-installed, Mumbai
+
+Reseller Starter | ₹499 (US$5.67)/mo on a 3-year term | ₹1,099 (US$12.49)/mo | 25 cPanel accounts, 30 GB NVMe, WHM, Germany
+
+KVM VPS Starter | ₹674 (US$7.66) per 30 days | Prepaid in 30-day periods | 2 vCPU, 4 GB RAM, 40 GB NVMe, 5 TB transfer, Mumbai or Delhi NCR
+
+VDS 4 | ₹3,576 (US$40.64) per 30 days | Prepaid in 30-day periods | 4 dedicated cores, 16 GB RAM, 240 GB NVMe, 10 TB transfer
+
+Dedicated DS-Entry | ₹14,499 (US$164.76)/mo | On enquiry | 8 cores / 16 threads, 32 GB RAM, 2 × 960 GB
+
+A few billing details are worth knowing before you compare hosts:
+
+- Renewals: our hosting plans renew at the price you signed up at. Many hosts advertise a low first-term price and renew much higher, so always check the renewal rate.
+
+- Refunds: Web & cPanel, WordPress and reseller hosting carry a 7-day money-back guarantee. VPS, VDS and dedicated servers are not covered.
+
+- Servers: VPS and VDS are prepaid from a rupee wallet in 30-day periods. Deleting a server early does not refund the rest of the period, so even a short test costs one full period. There is no free trial.
+
+For a wider view, including what other Indian hosts charge, read best web hosting in India, what a website costs in India and GST on web hosting.
+
+## What is cloud hosting?
+
+"Cloud hosting" is a marketing term more than a separate technology. Wikipedia describes it as hosting based on clustered, load-balanced servers. In practice most cloud hosting plans are virtual machines, the same idea as a VPS, running on a pool of physical servers so that a failed machine can be replaced quickly. Bigdomainhost does not sell a separate cloud hosting product. If you want a virtual server, look at a KVM VPS or a VDS.
+
+## Can you host a website for free?
+
+Yes, for simple static sites. GitHub's documentation describes GitHub Pages as a static site hosting service: it serves HTML, CSS and JavaScript files. Published sites may be no larger than 1 GB and have a soft bandwidth limit of 100 GB a month. GitHub also says Pages should not be used as free hosting for an online business, an e-commerce site or commercial software as a service.
+
+Free hosting is therefore fine for a portfolio or a project page. It does not suit WordPress, a PHP application, a contact form that sends email from the server, or a business that needs support. Those need paid hosting. Our step-by-step guide on how to host a website covers both routes.
+
+## How to choose a web hosting plan
+
+Price is only one line on the comparison. Check these before you pay:
+
+- Type: start with shared or WordPress hosting unless you need root access or software a control panel cannot run.
+
+- Server location: if most visitors are in India, a server in India answers them faster. Our latency test shows the difference from your own connection.
+
+- Renewal price: compare the price you will pay in year two, not only the first term.
+
+- Storage and databases: make sure the plan holds your files, images and the number of databases you need.
+
+- Free SSL and backups: both should be included. Check how many days of backups are kept and whether you can restore them yourself.
+
+- GST: check whether the displayed price includes 18% GST or adds it at checkout.
+
+- Support: find out whether you can phone a person, and in which hours.
+
+- Uptime: a 99.9% SLA still allows about 43 minutes of downtime a month. Our guide to what 99.9% uptime means works through the numbers.
+
+## Which type of hosting do you need?
+
+- A first website, blog or business site: shared cPanel hosting.
+
+- A WordPress site or WooCommerce shop: WordPress hosting.
+
+- Sites for several clients under your brand: reseller hosting.
+
+- A Node.js or Python app, Docker, n8n or a game server: a VPS.
+
+- Steady, CPU-heavy work where speed must not vary: a VDS.
+
+- A large database, heavy traffic, or rules that require a single-tenant machine: a dedicated server.
+
+Bigdomainhost tip: Moving up later is easy, so you do not need to buy for the size you hope to reach. Start on the plan that fits today. When you outgrow shared hosting, we migrate the site to a VPS for free.
+
+## Web hosting at Bigdomainhost
+
+Bigdomainhost has been selling hosting to customers across India since September 2026. Web & cPanel and WordPress hosting run in our Mumbai region, hosted in a Tier III data centre. KVM VPS, VDS and dedicated servers run in our Mumbai and Delhi NCR regions, and reseller hosting runs on servers in Germany. We do not register domains, so you keep your domain with any registrar and point it at your hosting. You can order hosting online from the pricing page, and a KVM VPS from our cloud panel. Phone support runs in IST working hours, and you can WhatsApp us at +91 75994 50220 at any time.
+
+This guide was written by the Bigdomainhost team with AI assistance; definitions were checked against the linked sources and prices against our pricing page on 25 November 2026.
+
+## Sources
+- Wikipedia: Web hosting service (https://en.wikipedia.org/wiki/Web_hosting_service)
+- MDN Web Docs: What is a web server? (https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Web_mechanics/What_is_a_web_server)
+- MDN Web Docs: What is a domain name? (https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Web_mechanics/What_is_a_domain_name)
+- Red Hat: What is KVM? (https://www.redhat.com/en/topics/virtualization/what-is-KVM)
+- cPanel & WHM Documentation: The cPanel Interface (https://docs.cpanel.net/cpanel/the-cpanel-interface/the-cpanel-interface/)
+- WordPress Developer Resources: How to install WordPress (https://developer.wordpress.org/advanced-administration/before-install/howto-install/)
+- GitHub Docs: What is GitHub Pages? (https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
+- GitHub Docs: GitHub Pages limits (https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)
+- Bigdomainhost: Hosting and server prices (checked 25 November 2026) (https://bigdomainhost.in/pricing.html)
+
+## Frequently asked questions
+
+What is web hosting in simple words?
+Web hosting is renting space on a server that is always online, so your website's files and database can be opened by anyone who types your domain. The hosting company runs the server, its internet connection and its security, and you upload your site to it.
+
+What is website hosting?
+Website hosting is the same thing as web hosting: a company keeps your site's files and database on a server that stays online, with a fixed IP address, so anyone who types your domain can open the site. You rent that server space instead of running a machine yourself.
+
+A website is hosted on a ____. What fills the blank?
+A server. A website is hosted on a web server: a computer that stores the site's files and runs software that answers browsers over HTTP or HTTPS. Hosting companies keep these servers in data centres with fixed IP addresses and constant power and network.
+
+What are the main types of web hosting?
+Shared (cPanel) hosting, WordPress hosting, reseller hosting, VPS hosting, VDS hosting and dedicated servers. They differ in how much of a server you get and how much control you have, from a control panel on a shared machine to full root access on a physical server of your own.
+
+How much does web hosting cost in India?
+At Bigdomainhost, Web & cPanel hosting starts at ₹49 a month on a 3-year term or ₹149 billed monthly, WordPress hosting at ₹149 on a 3-year term, KVM VPS from ₹674 per 30 days, and dedicated servers at ₹14,499 a month. GST at 18% is added at checkout.
+
+Is web hosting the same as a domain?
+No. A domain is the address people type, and hosting is the server where the site's files live. You need both, and DNS records connect them by pointing the domain at the hosting server's IP address. Bigdomainhost does not register domains, so you buy the domain from any registrar.
+
+Can I host a website for free?
+For a simple static site, yes. GitHub Pages hosts HTML, CSS and JavaScript sites up to 1 GB with a soft limit of 100 GB of bandwidth a month, but GitHub says it should not be used for an online business or e-commerce. WordPress and PHP sites need paid hosting.
 
 ---
 
