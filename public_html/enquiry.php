@@ -29,7 +29,7 @@ const THANKS_URL = SITE_BASE . '/thank-you.html';
 
 // The form posts here from bigdomainhost.com; this file is also served from
 // api.bigdomainhost.com, so the page's origin is allowed to read the JSON reply.
-const ALLOWED_ORIGINS = ['https://bigdomainhost.com', 'https://www.bigdomainhost.com'];
+const ALLOWED_ORIGINS = ['https://bigdomainhost.com', 'https://www.bigdomainhost.com', 'https://bigdomainhost.in', 'https://www.bigdomainhost.in'];
 
 // Most spam this form will ever see is stopped by the honeypot field. If that
 // stops being enough, put a Cloudflare Turnstile secret here and the site key

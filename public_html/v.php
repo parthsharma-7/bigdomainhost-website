@@ -15,7 +15,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 
 // Only accept beacons from our own pages.
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-if ($origin !== '' && !preg_match('#^https://(www\.)?bigdomainhost\.com$#', $origin)) {
+if ($origin !== '' && !preg_match('#^https://(www\.)?bigdomainhost\.(com|in)$#', $origin)) {
     http_response_code(403);
     exit;
 }
@@ -60,7 +60,7 @@ try {
     $refHost = '';
     if ($ref !== null) {
         $refHost = strtolower((string) parse_url($ref, PHP_URL_HOST));
-        if ($refHost === '' || preg_match('/(^|\.)bigdomainhost\.com$/', $refHost) && $refHost !== 'cloud.bigdomainhost.com') {
+        if ($refHost === '' || preg_match('/(^|\.)bigdomainhost\.(com|in)$/', $refHost) && $refHost !== 'cloud.bigdomainhost.com') {
             $ref = null;
             $refHost = '';
         } else {
