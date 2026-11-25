@@ -14,7 +14,7 @@ import os, re, sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public_html')
 os.chdir(ROOT)
-SITE = 'https://bigdomainhost.com/'
+SITE = 'https://bigdomainhost.in/'
 # Hindi guide -> English guide on the same topic (true counterparts only, not merely related articles).
 EN_PAIRS = {
     'guide-vps-server-kya-hai.html': 'guide-what-is-vps.html',
@@ -31,7 +31,7 @@ def hindi_bar(f):
     if en:
         link = f'<a class="lang-bar__btn" href="{en}" hreflang="en" lang="en">Read in English {ARROW}</a>'
     else:
-        url = f'https://bigdomainhost-com.translate.goog/{f}?_x_tr_sl=hi&amp;_x_tr_tl=en&amp;_x_tr_hl=en'
+        url = f'https://bigdomainhost-in.translate.goog/{f}?_x_tr_sl=hi&amp;_x_tr_tl=en&amp;_x_tr_hl=en'
         link = (f'<a class="lang-bar__btn" href="{url}" rel="nofollow noopener" target="_blank" lang="en">'
                 f'Translate to English {ARROW}</a>')
     hint = 'अंग्रेज़ी में पढ़ें' if en else 'अंग्रेज़ी में अनुवाद करें'

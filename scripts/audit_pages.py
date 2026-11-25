@@ -70,8 +70,8 @@ for f in pages:
         if o['desc'] == d['desc']: err(f'duplicate description with {g}')
         if o['p'].h1 and p.h1 and o['p'].h1[0] == p.h1[0]: err(f'duplicate H1 with {g}')
     if len(p.h1) != 1: err(f'{len(p.h1)} H1 tags')
-    if f'<link rel="canonical" href="https://bigdomainhost.com/{f}">' not in s: err('canonical missing or wrong')
-    og = re.search(r'<meta property="og:image" content="https://bigdomainhost.com/([^"]+)"', s)
+    if f'<link rel="canonical" href="https://bigdomainhost.in/{f}">' not in s: err('canonical missing or wrong')
+    og = re.search(r'<meta property="og:image" content="https://bigdomainhost.in/([^"]+)"', s)
     if not og or not os.path.exists(og.group(1)): err(f'og:image file missing: {og and og.group(1)}')
     for im in p.imgs:
         if 'alt' not in im: err(f'img without alt attribute: {im.get("src")}')
@@ -84,15 +84,15 @@ for f in pages:
         if h.startswith(('mailto:', 'tel:', 'https://wa.me/')): continue
         if h.startswith('http://'): err(f'http link {h}')
         if h.startswith('https://'):
-            if not h.startswith('https://bigdomainhost.com/') and 'cloud.bigdomainhost.com' not in h: ext_urls.add(h)
+            if not h.startswith('https://bigdomainhost.in/') and 'cloud.bigdomainhost.com' not in h: ext_urls.add(h)
             continue
         path, _, frag = h.partition('#')
         path = path.split('?')[0] or f
         if not os.path.exists(path): err(f'broken internal link {h}'); continue
         if frag and '=' not in frag and frag not in site.get(path, {'p': P()})['p'].ids: err(f'missing anchor {h}')  # #plan=... is read by JS
-    incoming = [g for g, o in site.items() if g != f and re.search(r'href="(?:https://bigdomainhost\.com/)?' + re.escape(f) + r'(?:[#"])', o['s'])]
+    incoming = [g for g, o in site.items() if g != f and re.search(r'href="(?:https://bigdomainhost\.in/)?' + re.escape(f) + r'(?:[#"])', o['s'])]
     if len(incoming) < 2: err(f'only {len(incoming)} incoming internal links')
-    if f'<loc>https://bigdomainhost.com/{f}</loc>' not in sitemap: err('not in sitemap.xml')
+    if f'<loc>https://bigdomainhost.in/{f}</loc>' not in sitemap: err('not in sitemap.xml')
     print(f'{f}: title {len(t)}, desc {len(de)}, words {words}, incoming {len(incoming)}')
 
 if EXTERNAL:

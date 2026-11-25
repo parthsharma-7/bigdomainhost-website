@@ -383,7 +383,7 @@ function qurl(array $over): string
 
 $channelLabel = fn(string $k) => '<a href="' . h(qurl(['channel' => $k])) . '">' . h($k) . '</a>';
 $countryLabel = fn(string $k) => ($k === 'Unknown' ? 'Unknown' : flag($k) . ' ' . h(country_name($k)));
-$pageLabel = fn(string $k) => '<a href="https://bigdomainhost.com' . h(preg_replace('/\s.*/', '', $k)) . '" target="_blank" rel="noopener">' . h($k) . '</a>';
+$pageLabel = fn(string $k) => '<a href="https://bigdomainhost.in' . h(preg_replace('/\s.*/', '', $k)) . '" target="_blank" rel="noopener">' . h($k) . '</a>';
 $refLabel = fn(string $k) => '<a href="' . h($k) . '" target="_blank" rel="noopener noreferrer">' . h(mb_strimwidth(preg_replace('#^https?://(www\.)?#', '', $k), 0, 70, '…')) . '</a>';
 $clickNames = ['order' => 'Order button', 'register' => 'Create account', 'login' => 'Client login', 'whatsapp' => 'WhatsApp', 'call' => 'Phone call', 'email' => 'Email', 'enquiry' => 'Enquiry form', 'outbound' => 'Other external link'];
 $clickLabel = fn(string $k) => h($clickNames[$k] ?? $k);

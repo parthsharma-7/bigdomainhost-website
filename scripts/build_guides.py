@@ -36,8 +36,8 @@ def rw(path, fn):
 
 def build_page(sp):
     slug = sp['slug']
-    url = f'https://bigdomainhost.com/{slug}.html'
-    img = f'https://bigdomainhost.com/assets/img/og-{slug}-v3.png'
+    url = f'https://bigdomainhost.in/{slug}.html'
+    img = f'https://bigdomainhost.in/assets/img/og-{slug}-v3.png'
     s = tpl
     t_title = re.search(r'<title>(.*?)</title>', s).group(1)
     t_desc = re.search(r'<meta name="description" content="([^"]*)"', s).group(1)
@@ -48,7 +48,7 @@ def build_page(sp):
     s = s.replace(f'content="{t_desc}"', f'content="{esc(sp["description"])}"')     # description, og, twitter
     s = s.replace(f'content="{t_kw}"', f'content="{esc(sp["keywords"])}"', 1)
     s = re.sub(r'(<meta property="article:(?:published|modified)_time" content=")[^"]*', r'\g<1>' + date, s)
-    s = s.replace(f'og-{T_SLUG}-v3.png', f'og-{slug}-v3.png').replace(f'https://bigdomainhost.com/{T_SLUG}.html', url)
+    s = s.replace(f'og-{T_SLUG}-v3.png', f'og-{slug}-v3.png').replace(f'https://bigdomainhost.in/{T_SLUG}.html', url)
     # JSON-LD
     blocks = re.findall(r'<script type="application/ld\+json">\n?(.*?)</script>', s, re.S)
     for b in blocks:
@@ -116,7 +116,7 @@ def build_page(sp):
     </div>
   </section>'''
     s = s[:start] + body + s[end:]
-    leftovers = [k for k in (f'https://bigdomainhost.com/{T_SLUG}.html', f'og-{T_SLUG}-v3.png', t_title, t_desc[:60]) if k in s]
+    leftovers = [k for k in (f'https://bigdomainhost.in/{T_SLUG}.html', f'og-{T_SLUG}-v3.png', t_title, t_desc[:60]) if k in s]
     assert not leftovers, f'template leftovers in {slug}: {leftovers}'
     open(f'{slug}.html', 'w', encoding='utf8', newline='\n').write(s)
     return slug
@@ -144,7 +144,7 @@ by = {sp['slug']: sp for sp in specs}
 # blog.html: ItemList entries + post cards (inserted before the first existing card)
 def blog(s):
     for sp in specs:
-        url = f'https://bigdomainhost.com/{sp["slug"]}.html'
+        url = f'https://bigdomainhost.in/{sp["slug"]}.html'
         if f'href="{sp["slug"]}.html"' in s:
             continue
         item = ('        {\n          "@type": "ListItem",\n          "position": 0,\n          "url": "%s",\n          "name": %s\n        },\n'
@@ -179,7 +179,7 @@ print('docs', rw('docs.html', docs))
 # feed.xml
 def feed(s):
     for sp in specs:
-        url = f'https://bigdomainhost.com/{sp["slug"]}.html'
+        url = f'https://bigdomainhost.in/{sp["slug"]}.html'
         if url in s:
             continue
         item = (f'<item>\n<title>{esct(sp["h1"])}</title>\n<link>{url}</link>\n<guid isPermaLink="true">{url}</guid>\n'
@@ -208,7 +208,7 @@ def llms(s):
     a = '\n## Engineering notes'
     add = ''
     for sp in specs:
-        url = f'https://bigdomainhost.com/{sp["slug"]}.html'
+        url = f'https://bigdomainhost.in/{sp["slug"]}.html'
         if url in s:
             continue
         add += f'- [{sp["search_title"]}]({url}): {sp["llms_line"]}\n'
@@ -221,7 +221,7 @@ print('llms', rw('llms.txt', llms))
 # llms-full.txt: one section per guide, before "# What is cPanel"
 def full(s):
     for sp in specs:
-        url = f'https://bigdomainhost.com/{sp["slug"]}.html'
+        url = f'https://bigdomainhost.in/{sp["slug"]}.html'
         if f'Source: {url}' in s:
             continue
         faqs = '\n\n'.join(f'{f["q"]}\n{f["a"]}' for f in sp['faqs'])
@@ -236,12 +236,12 @@ print('llms-full', rw('llms-full.txt', full))
 # sitemap.xml
 def sitemap(s):
     for sp in specs:
-        url = f'https://bigdomainhost.com/{sp["slug"]}.html'
+        url = f'https://bigdomainhost.in/{sp["slug"]}.html'
         if url in s:
             continue
         a = '</urlset>'
         s = s.replace(a, f'  <url>\n    <loc>{url}</loc>\n    <lastmod>{date}</lastmod>\n    </url>\n{a}', 1)
     for p in ('blog.html', 'docs.html'):
-        s = re.sub(r'(<loc>https://bigdomainhost.com/%s</loc>\s*<lastmod>)[^<]+' % re.escape(p), r'\g<1>' + date, s)
+        s = re.sub(r'(<loc>https://bigdomainhost.in/%s</loc>\s*<lastmod>)[^<]+' % re.escape(p), r'\g<1>' + date, s)
     return s
 print('sitemap', rw('sitemap.xml', sitemap))

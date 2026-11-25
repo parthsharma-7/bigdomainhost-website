@@ -1,6 +1,6 @@
 <?php
 /**
- * Cloud pricing renderer for bigdomainhost.com
+ * Cloud pricing renderer for bigdomainhost.in
  *
  * Reads the live catalogue from the cloud panel API (GET /api/v1/deploy/config) and writes the
  * current KVM VPS / VDS prices into the static site. Also reads the hosting catalogue
@@ -904,7 +904,7 @@ foreach ($files as $path) {
 // Works with a flat sitemap.xml or with sitemap.xml as a <sitemapindex> over sitemap-*.xml category files:
 // a changed page gets today's <lastmod> in whichever <urlset> lists it, and the index entry of that file follows.
 if ($mainChanged) {
-    $pageLocs = array_map(static fn ($f) => 'https://bigdomainhost.com/' . ($f === 'index.html' ? '' : $f), $mainChanged);
+    $pageLocs = array_map(static fn ($f) => 'https://bigdomainhost.in/' . ($f === 'index.html' ? '' : $f), $mainChanged);
     $touchedChildren = [];
     foreach (glob("$root/sitemap*.xml") ?: [] as $smPath) {
         $sm = $oldSm = (string) file_get_contents($smPath);
