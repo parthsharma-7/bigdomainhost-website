@@ -6,10 +6,11 @@
 
 Updated: 2026-11-23
 
-Pages in this file (11):
+Pages in this file (12):
 
-- https://bigdomainhost.in/guide-what-is-mcp-server.html
+- https://bigdomainhost.in/guide-what-is-ntp-server.html
 - https://bigdomainhost.in/guide-what-is-php.html
+- https://bigdomainhost.in/guide-what-is-proxy-server.html
 - https://bigdomainhost.in/guide-what-is-vps.html
 - https://bigdomainhost.in/guide-what-is-web-hosting.html
 - https://bigdomainhost.in/guide-what-is-web-server.html
@@ -20,246 +21,224 @@ Pages in this file (11):
 - https://bigdomainhost.in/guide-who-hosts-a-website.html
 - https://bigdomainhost.in/guide-wordpress-speed-optimization-india.html
 
-# What Is an MCP Server? Model Context Protocol Explained
+# What Is an NTP Server? Time Sync on Linux and Windows
 
-Source: https://bigdomainhost.in/guide-what-is-mcp-server.html
+Source: https://bigdomainhost.in/guide-what-is-ntp-server.html
 
-What is an MCP server? The Model Context Protocol explained
+What is an NTP server, and how do you keep a server's clock right?
 
-MCP servers are how AI apps such as Claude, ChatGPT and VS Code reach your files, databases and services. This guide explains what an MCP server is, how local and remote servers differ, how each app connects, what can go wrong, and how to run your own on a VPS with HTTPS and authentication.
+Every log line, SSL check, login code and scheduled job depends on the server knowing the time. Network Time Protocol is how computers agree on it. This guide explains what an NTP server does, how stratum levels work, which time servers to use in India, and the commands to check and fix time sync on Linux and Windows.
 
-Short answer: An MCP server is a program that gives AI applications such as Claude, ChatGPT or VS Code access to tools, data and prompt templates through the Model Context Protocol, an open standard Anthropic released in November 2024. A local MCP server runs on your computer over stdio; a remote one runs as a web service over Streamable HTTP.
+Short answer: An NTP server is a computer that tells other computers the exact time using the Network Time Protocol, over UDP port 123. Clients ask it regularly and adjust their clocks to match, correcting for network delay. In India, CSIR-NPL, which maintains Indian Standard Time, runs time.nplindia.org, and the NIC runs samay1.nic.in and samay2.nic.in.
 
-## What is an MCP server?
+## What is an NTP server?
 
-An MCP server is a program that exposes tools, data and prompt templates to AI applications through the Model Context Protocol (MCP). Anthropic released MCP as an open standard on 25 November 2024, and it is now supported by Claude, ChatGPT, Visual Studio Code and many other AI tools. Instead of every AI app writing its own plug-in for GitHub, a database or your company's API, the service is wrapped once as an MCP server and any MCP-compatible app can use it.
+An NTP server is a machine that answers time requests using the Network Time Protocol. A client, such as your laptop, a VPS or a router, sends it a small packet; the server replies with timestamps; the client works out how far its own clock is off, allowing for the time the packet spent on the network, and corrects itself. Repeated every few minutes to hours, this keeps clocks across the internet within milliseconds to tens of milliseconds of each other.
 
-The MCP documentation splits every setup into three roles:
+The current version, NTPv4, is defined in RFC 5905. It runs over UDP on port 123, assigned by IANA. The RFC states that primary servers on modern machines are precise to within a few tens of microseconds, and that clients on fast local networks stay within a few hundred microseconds. Over the public internet the result depends on the network path; a few to a few tens of milliseconds is typical.
 
-- MCP host: the AI application you use, such as Claude Desktop, ChatGPT or VS Code.
+## What is NTP and how does it work?
 
-- MCP client: a connection object the host creates for each server. One host can hold many clients, one per server.
+NTP does not simply copy the server's clock. Each exchange records four timestamps: when the client sent the request, when the server received it, when the server replied, and when the client received the reply. From these the client calculates two numbers:
 
-- MCP server: the program that provides the context, whether it runs on your laptop or on a server across the internet.
+- Offset: how far the local clock is ahead of or behind the server.
 
-An MCP server is not an AI model. It does not think or generate text. It lists what it can do, the AI model decides when to use it, and the host sends the request and returns the result to the model.
+- Delay: the round-trip network time, so the offset can be corrected for it.
 
-### What an MCP server provides: tools, resources and prompts
+A good client asks several servers, discards ones that disagree with the majority, and then adjusts the clock gradually (slewing) rather than jumping it, so programs never see time go backwards. Large errors, such as after a server has been powered off for days, are corrected with a single step, usually at boot.
 
-The three MCP server primitives, from the MCP architecture overview
-Primitive | What it is | Example | Main methods
+NTP always carries UTC. Your time zone, such as IST (UTC+5:30), is applied by the operating system when it displays the time, which is why setting a server's time zone and syncing its clock are separate jobs.
 
-Tools | Functions the AI model can call to take an action | Run a database query, create a GitHub issue, fetch a weather report | tools/list, tools/call
+## NTP stratum levels explained
 
-Resources | Data sources that give the model context (read by the client with resources/read) | A file's contents, a database schema, an API response | resources/list, resources/read
+NTP organises servers in layers called strata, by distance from a reference clock. RFC 5905 defines them as follows:
 
-Prompts | Reusable templates for a task | A "review this pull request" template with few-shot examples | prompts/list, prompts/get
+NTP stratum values as defined in RFC 5905
+Stratum | Meaning | Example
 
-Messages between client and server use JSON-RPC 2.0. The client asks tools/list what tools exist, passes their names, descriptions and input schemas to the model, and calls tools/call when the model picks one.
+0 | Unspecified or invalid; reference clocks are commonly described as stratum 0 | An atomic clock or GPS receiver
 
-## What is an MCP server in AI?
+1 | Primary server, directly connected to a reference clock | A national lab or GPS-fed time server
 
-A large language model on its own only knows its training data and what you type. To read your files, query your sales figures or open a ticket, it needs tools. Before MCP, every AI product had its own plug-in format, so a company that wanted its service available in three AI apps had to build three integrations. MCP replaces that with one protocol: build the server once, and every host that speaks MCP can connect to it.
+2 to 15 | Secondary server, synchronised over NTP to the stratum above | Public pool servers, company time servers
 
-The MCP documentation is explicit that MCP only covers the exchange of context. It does not decide which model you use or how the app uses what the server returns.
+16 | Unsynchronised | A client that has lost all its sources
 
-## How does an MCP server work?
+A higher stratum number does not mean worse time in practice. A stratum 3 server one network hop away often gives a more accurate result than a stratum 1 server across the world, because network delay and jitter matter more than the stratum count.
 
-In protocol version 2026-07-28, MCP is stateless: every request carries the protocol version and the client's capabilities in its _meta field, so the server can handle each request on its own. A typical exchange looks like this:
+## NTP servers in India: NPL, NIC and the pool
 
-- Discovery (optional). The client sends server/discover, which every server must implement, and gets back the protocol versions, capabilities and identity the server supports.
+Indian Standard Time is maintained by CSIR-National Physical Laboratory (NPL) in New Delhi. NPL describes its NTP service as using its UTC(NPLI) time scale as the reference, and publishes the hostnames time.nplindia.org and time.nplindia.in. The National Informatics Centre (NIC) runs samay1.nic.in and samay2.nic.in.
 
-- Listing. The client calls tools/list (and resources/list or prompts/list if the server offers them) and hands the tool names, descriptions and input schemas to the model.
+Public NTP servers relevant to India (checked 26 November 2026)
+Hostname | Run by | Notes
 
-- Calling. When the model decides a tool is needed, the host sends tools/call with the arguments, usually after showing it to you for approval.
+time.nplindia.org / time.nplindia.in | CSIR-NPL | The national time reference; NPL's page describes multiple server stacks
 
-- Result. The server runs the action, for example a database query or an API request, and returns text, images or structured JSON, which the host passes back to the model.
+samay1.nic.in, samay2.nic.in | National Informatics Centre | Listed by CERT-In alongside NPL
 
-If the server needs more input during a call, such as a confirmation from you, it returns an "input required" result and the client retries the call with the answer. Servers built for the older handshake-based versions (2025-11-25 and earlier) start with an initialize request instead; the specification describes how newer clients detect them and fall back.
+0.in.pool.ntp.org to 3.in.pool.ntp.org | NTP Pool Project volunteers | The India zone listed 39 active IPv4 and 35 IPv6 servers when checked
 
-## MCP server vs API
+time.windows.com | Microsoft | The default for Windows machines not joined to a domain
 
- | Ordinary REST API | MCP server
+There is also a compliance angle. CERT-In's cyber security directions of 28 April 2022 require service providers, intermediaries, data centres, body corporates and government organisations to synchronise their ICT system clocks with the NTP servers of NIC or NPL, or with servers traceable to them. CERT-In's FAQs (May 2022) clarify that other accurate, standard time sources may be used as long as they do not deviate from NPL and NIC, that system clocks do not have to be set to IST, and that customers using a cloud's native time service may keep using it. If your organisation falls under the directions, check with your compliance team; adding NPL or NIC as sources on your own servers is a simple way to show traceability.
 
-Written for | Developers writing code against documented endpoints | AI applications that discover tools at run time
+## Why server time sync matters
 
-Discovery | Read the docs, then code each call | tools/list returns names, descriptions and JSON Schemas the model reads
+What breaks when a server's clock drifts
+System | What goes wrong | Tolerance
 
-Message format | Any (usually JSON over HTTP verbs) | JSON-RPC 2.0 over stdio or Streamable HTTP
+SSL/TLS certificates | A clock outside the certificate's validity dates makes valid certificates look expired or not yet valid | Any error past the validity window
 
-Who decides the call | Your code | The AI model, usually with the user approving it
+Two-factor login codes (TOTP) | Codes are rejected because client and server compute different time windows | RFC 6238 uses 30-second steps by default
 
-Relationship | Many MCP servers are thin wrappers that call an existing API on the model's behalf
+Kerberos / Active Directory logins | Authentication fails between client and domain controller | 5 minutes by default (Microsoft)
 
-## MCP transports: stdio vs Streamable HTTP
+Logs and incident response | Events from different servers cannot be put in the right order | Ideally milliseconds
 
-The specification defines two standard transports. The messages are the same on both; only the way they are carried changes.
+Cron jobs and trading bots | Scheduled tasks fire early or late, for example around the 9:15 IST market open | Depends on the job; seconds can matter
 
-MCP transports in protocol version 2026-07-28
- | stdio (local) | Streamable HTTP (remote)
+Databases and replication | Timestamps and time-based conflict resolution go wrong | Ideally milliseconds
 
-Where the server runs | On the same machine, launched by the client as a subprocess | As an independent web service, anywhere on a network
+A wrong clock on a visitor's device causes the browser error explained in our guide to NET::ERR_CERT_DATE_INVALID; a wrong clock on your server causes the same class of failure for every outbound HTTPS call it makes.
 
-How messages travel | Newline-delimited JSON-RPC on stdin and stdout | Each message is an HTTP POST to one MCP endpoint, such as https://example.com/mcp
+## How to check time sync on a Linux VPS
 
-Responses | On stdout, one message per line | A single JSON object, or a Server-Sent Events (SSE) stream for that request
+Start with the command that works on every systemd distribution:
 
-Clients served | Typically one | Typically many
+timedatectl
 
-Authentication | Credentials come from environment variables | HTTP authentication; the spec's authorization section is based on OAuth 2.1
+Look for two lines: System clock synchronized: yes and NTP service: active. If either says no or inactive, the server is not keeping time.
 
-Logging | stderr only; anything else on stdout breaks the protocol | Normal server logs
+Which time service is running depends on the release. Ubuntu's documentation says that since Ubuntu 25.10, chrony is used by default; older releases, including Ubuntu 24.04 LTS, use systemd-timesyncd, a lightweight SNTP client. On upgraded systems timesyncd may still be the active service. Debian, AlmaLinux and Rocky Linux servers commonly use chrony too.
 
-Good for | Desktop tools, file access, developer tools on your own machine | Shared team tools, SaaS integrations, servers that ChatGPT or Claude on the web must reach
+### With chrony
 
-Two details trip people up. First, a stdio server must never print to stdout: the official build guide warns that a stray print() or console.log() corrupts the JSON-RPC stream. Log to stderr instead. Second, Streamable HTTP has changed between versions. It replaced the older HTTP+SSE transport in protocol version 2025-03-26, and version 2026-07-28 removed protocol-level sessions (the Mcp-Session-Id header) and the separate GET stream. Every request now carries its protocol version, and the client sends an MCP-Protocol-Version header with each POST. If a tutorial shows session IDs, it was written for an earlier revision; the specification describes how clients and servers fall back to talk to older versions.
+chronyc tracking
+chronyc sources -v
 
-## How Claude, ChatGPT and VS Code connect to an MCP server
+tracking shows the current source, its stratum and the system time offset. In sources, the line starting with ^* is the server currently selected; ^+ marks good alternatives and ^? marks sources that are unreachable. To step a badly wrong clock immediately:
 
-Checked against each vendor's documentation on 25 November 2026
-Client | Local (stdio) servers | Remote servers | Remote authentication
+sudo chronyc makestep
 
-Claude Desktop | Yes, listed in claude_desktop_config.json under mcpServers with a command and args | Yes, as a custom connector | OAuth, no sign-in, or fixed request headers such as an API key or bearer token
+### With systemd-timesyncd
 
-Claude on the web | No | Yes: Customize > Connectors, then + Add > Add custom connector (on Team and Enterprise, an owner adds it first) | As above
+timedatectl timesync-status
+sudo timedatectl set-ntp true
 
-ChatGPT (custom MCP servers, on the web) | No local command servers; a private or local server can be reached through a Secure MCP Tunnel linked to the ChatGPT workspace | Yes, by server URL; SSE and streaming HTTP | OAuth, no authentication, or mixed (OAuth or no authentication)
+### Set the time zone separately
 
-VS Code | Yes, as a command (stdio) server | Yes, as an HTTP server (HTTP or SSE) | As the server publisher documents; review any trust request before accepting it
+sudo timedatectl set-timezone Asia/Kolkata
 
-The point that matters most for hosting: Claude's custom connectors reach your server from Anthropic's cloud, not from your laptop. Anthropic's help article says this applies even in Claude Desktop: the server must be reachable over the public internet from Anthropic's IP ranges, on the standard HTTPS port, and Claude cannot connect to a URL that names another port. A server that listens only on localhost cannot be used as a custom connector. A server behind a firewall can be, if you allowlist the outbound IP ranges Anthropic publishes for MCP tool calls (the "Outbound IP addresses" section of platform.claude.com/docs/en/api/ip-addresses). For a Claude custom connector you therefore need a public HTTPS endpoint, which is what the VPS section below sets up.
+This changes only how time is displayed; NTP keeps working in UTC underneath. Our Ubuntu VPS initial setup guide includes this step.
 
-ChatGPT works differently. Its custom MCP server setup takes either a server URL or a Secure MCP Tunnel: a tunnel-client inside your network long-polls OpenAI and forwards each request to the private server, so OpenAI's documentation says the server does not need a public listener or an open inbound firewall port. Creating a tunnel and selecting it need tunnel permissions in your OpenAI organisation, and the tunnel must be linked to the ChatGPT workspace you use. A public HTTPS endpoint on a VPS is still the simpler option when you want the server online all the time or shared with clients outside your workspace.
+## How to point a Linux server at Indian NTP servers
 
-On Claude Desktop, the config file is at %APPDATA%\Claude\claude_desktop_config.json on Windows, ~/Library/Application Support/Claude/claude_desktop_config.json on macOS and ~/.config/Claude/claude_desktop_config.json on Linux. Restart the app after editing it.
+For chrony, add server lines to /etc/chrony/chrony.conf on Debian and Ubuntu (/etc/chrony.conf on RHEL-family systems), or to a file in /etc/chrony/sources.d/ where your release supports it:
 
-## MCP server security: authentication, least privilege and prompt injection
+server time.nplindia.org iburst
+server samay1.nic.in iburst
+server samay2.nic.in iburst
+pool in.pool.ntp.org iburst
 
-An MCP server lets an AI model act with real permissions, so it deserves the same care as any other public API, plus a few risks that are specific to AI.
+Then restart and confirm:
 
-### Authentication
+sudo systemctl restart chrony
+chronyc sources -v
 
-- Authorization is optional in the specification, but any remote server holding private data needs it. For HTTP servers the spec builds on OAuth 2.1: the server publishes OAuth 2.0 Protected Resource Metadata (RFC 9728), and clients must use Resource Indicators (RFC 8707) so each token names the server it is for.
+For systemd-timesyncd, set NTP=time.nplindia.org samay1.nic.in samay2.nic.in under [Time] in /etc/systemd/timesyncd.conf and run sudo systemctl restart systemd-timesyncd. List at least three sources: with only two, a client cannot tell which one is wrong when they disagree. Some networks cannot reach every public time server, so check chronyc sources after any change and keep the pool as a fallback.
 
-- Servers must check that every token was issued for them and reject anything else. Passing a client's token straight through to another API ("token passthrough") is explicitly forbidden.
+## How to check and fix time on a Windows VPS
 
-- Tokens go in the Authorization: Bearer header on every request, never in the URL query string.
+Windows uses the Windows Time service (W32Time). Open Command Prompt as administrator; Microsoft's documentation notes that w32tm needs local administrator rights:
 
-- A static bearer token is simpler and works with Claude's request headers, but ChatGPT's documentation lists only OAuth or no authentication. Choose based on the clients you need.
+w32tm /query /status
+w32tm /query /peers
+w32tm /resync
 
-### Least privilege
+To use Indian sources instead of the default time.windows.com:
 
-- Give the server its own API key or database user with only the rights its tools need: read-only where possible, one schema, one repository.
+w32tm /config /manualpeerlist:"time.nplindia.org samay1.nic.in samay2.nic.in" /syncfromflags:manual /update
+w32tm /resync
 
-- Expose few, narrow tools. A run_sql tool that accepts any query is far riskier than get_order_status(order_id).
+Microsoft recommends three or more time servers when you list several peers. A server joined to an Active Directory domain normally takes its time from the domain hierarchy instead, so change this only on stand-alone servers or on the domain's top time source. Our guide to Windows Server covers editions and roles.
 
-- If you use OAuth scopes, the security best-practices page recommends a small starting scope set and asking for more only when a privileged tool is first used. Wildcard or omnibus scopes such as *, all or full-access are listed as a common mistake.
+## Time sync inside a virtual machine
 
-- Mark read-only tools with the readOnlyHint annotation. ChatGPT treats tools without it as write actions and asks the user to confirm them.
+A VPS is a virtual machine, and its clock is a little different from a physical server's. On KVM, Linux guests normally use the paravirtual kvm-clock clock source, which reads time from the host efficiently and does not drift the way an emulated hardware clock can. You can see which clock source is in use with:
 
-### Prompt injection and untrusted servers
+cat /sys/devices/system/clocksource/clocksource0/current_clocksource
 
-Prompt injection is text that changes what the model does. The indirect kind arrives through content the model reads, such as a web page, an email or a file returned by a tool. Through MCP, a poisoned document can tell the model to call another tool and send data somewhere it should not go. The tools specification asks for a human in the loop who can deny tool calls, and says clients must treat tool annotations as untrusted unless they come from a trusted server. In practice:
+A good clock source keeps time ticking smoothly, but it does not make the time correct: the guest still needs NTP to stay aligned with UTC, especially after a snapshot restore or a migration, when the guest clock can be minutes or hours behind. That is the moment chrony's step correction at boot earns its keep. If timedatectl shows synchronised after a restore, you are fine; if not, run sudo chronyc makestep.
 
-- Keep approval prompts on for any tool that writes, deletes, pays or sends.
+The firewall is the other common cause of a VPS that never syncs. NTP clients send from the server to UDP port 123 on the time server, so outbound UDP 123 must be allowed. Most default firewall policies, including ufw's, allow outbound traffic, but hand-written iptables or nftables rules that drop outbound UDP will silently stop time sync.
 
-- Do not connect servers from unknown publishers. A local stdio server runs with your user account's permissions, and a malicious one can run any command you could.
+## NTP vs SNTP vs NTS
 
-- Validate all tool inputs on the server, rate-limit tool calls and sanitise outputs. The specification lists all of these as server MUSTs.
+Time protocols compared
+ | NTP | SNTP | NTS
 
-- Avoid connecting a tool that reads untrusted content and a tool that can send data out in the same session unless a person reviews each call.
+What it is | The full protocol: multiple sources, filtering, gradual clock discipline | A simplified client mode of the same packets | Network Time Security: authentication added to NTP
 
-## How to self-host a remote MCP server on a VPS in India
+Standard | RFC 5905 | Covered in RFC 5905 (previously RFC 4330) | RFC 8915
 
-A remote MCP server is just a small web service. A Linux VPS with a public IP, a domain name and a TLS certificate gives Claude's custom connectors the public HTTPS endpoint they need, and lets ChatGPT connect by URL without a tunnel. Running it on a server in Mumbai or Delhi NCR keeps the MCP server and any database it uses in India, close to Indian users. Tool results are still sent to the AI provider you connect, and tools that call outside services such as GitHub handle data wherever those services run.
+Ports | UDP 123 | UDP 123 | TCP 4460 for key exchange, then UDP 123
 
-- Set up the server. Start with a fresh Ubuntu VPS, create a non-root user, use SSH keys and turn on a firewall that allows only SSH, 80 and 443. Our Ubuntu VPS initial setup guide covers each step.
+Example software | chrony, ntpd, W32Time | systemd-timesyncd, many routers | chrony (Ubuntu 25.10 and later enable it by default)
 
-- Point a subdomain at it. Create an A record such as mcp.example.in pointing to the VPS IP. See how to point a domain to a VPS.
+Plain NTP is not authenticated, so an attacker on the network path could feed a server false time. NTS fixes that by using TLS to agree keys and then protecting each time packet, which is why newer distributions are switching to it.
 
-- Run your MCP server on localhost only. Build it with an official MCP SDK in its Streamable HTTP mode and bind it to 127.0.0.1 on a high port such as 8000, so only the reverse proxy can reach it. The specification recommends binding to localhost rather than all interfaces. Run it under systemd or in Docker (install Docker on Ubuntu) so it restarts after a reboot.
+## Should you run your own NTP server?
 
-- Put a reverse proxy with TLS in front. The proxy terminates HTTPS on port 443 and forwards to the server. Caddy is the shortest route because it gets and renews Let's Encrypt certificates on its own once DNS points to the server and ports 80 and 443 are open:
+Most single servers should be NTP clients only. Running an NTP server makes sense when you have several machines on a private network and want them all to agree with one internal source, or for devices that cannot reach the internet. With chrony, serving time to your own subnet takes one line, such as allow 10.0.0.0/24, plus a firewall rule for UDP 123 from that range only. Never leave an NTP server open to the whole internet without need; misconfigured NTP servers have been abused for amplification attacks.
 
-mcp.example.in {
-    @noauth not header Authorization "Bearer {$MCP_TOKEN}"
-    respond @noauth 401
-    reverse_proxy 127.0.0.1:8000
-}
+## Time sync on your Bigdomainhost server
 
-Caddy replaces {$MCP_TOKEN} with the environment variable when it loads the config, and it flushes text/event-stream responses immediately, so SSE replies are not held back. The token check is a simple gate for clients that send a fixed header; for ChatGPT, or for many users, implement OAuth in the server itself.
+A KVM VPS in Mumbai (BOM-1) or Delhi NCR (DEL-1), from ₹674 per 30 days, is a full virtual machine with root access, so it keeps its own clock and you control its time service, sources and time zone exactly as described above. The same applies to our Windows VPS, where W32Time does the job.
 
-- Or use nginx. If nginx already serves your sites, add a location block and get a certificate with Certbot:
+Bigdomainhost tip: Running a trading bot or scheduled jobs? Check timedatectl and chronyc tracking right after you set the server up, and add NPL and NIC as sources. A few seconds of drift is invisible in a browser but very visible to a job that has to fire at 9:15:00 IST. See our trading VPS page for region and static IP notes.
 
-location /mcp {
-    proxy_pass http://127.0.0.1:8000;
-    proxy_http_version 1.1;
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_buffering off;
-    proxy_read_timeout 3600s;
-}
+If your server's clock will not stay in sync, message us on WhatsApp at +91 75994 50220 at any time, or call during IST working hours.
 
-nginx buffers proxied responses by default, which delays SSE events. The spec asks servers to send X-Accel-Buffering: no, and proxy_buffering off covers servers that do not. The default proxy_read_timeout is 60 seconds between two reads, so a quiet subscriptions/listen stream can be cut unless you raise it or the server sends SSE keep-alive comments, which the spec encourages.
-
-- Check the server's own protections. It must validate the Origin header and return 403 for an invalid one, and it should authenticate every request.
-
-- Connect a client. In Claude, add a custom connector with https://mcp.example.in/mcp and the authentication you chose. In ChatGPT on the web, add it as a custom MCP server with the same URL. Test it first with the official MCP Inspector to see the tool list and try calls.
-
-### What size VPS does an MCP server need?
-
-Most MCP servers are small processes that wait for a request, call an API or database, and return the result, so their own CPU and memory use is usually low. What sets the size is what runs beside them: a database, a headless browser for a scraping tool, or an automation tool such as n8n. Measure the memory of your server under real use rather than guessing, and use our guide on how much RAM a VPS needs to size the rest. We have not benchmarked specific MCP servers, so we do not quote RAM figures for them here.
-
-Our KVM VPS starts at ₹674 (US$7.66) per 30 days plus 18% GST for 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer, with full root access, in Mumbai (BOM-1) or Delhi NCR (DEL-1). Each 30-day period is paid in advance, Linux servers are usually ready in under 60 seconds, and you can move up a plan later. See KVM VPS plans.
-
-This guide was written by the Bigdomainhost team with AI assistance; Bigdomainhost sells the VPS plans mentioned. Protocol details were checked against the MCP specification, version 2026-07-28, and client details against each vendor's documentation on 25 November 2026. MCP changes quickly, so check the linked pages before you build.
+This guide was written by the Bigdomainhost team with AI assistance; facts and commands were checked against the linked sources on 26 November 2026.
 
 ## Sources
-- Model Context Protocol: Architecture overview (hosts, clients, servers, primitives) (https://modelcontextprotocol.io/docs/learn/architecture)
-- Model Context Protocol: Specification 2026-07-28: Transports (https://modelcontextprotocol.io/specification/2026-07-28/basic/transports)
-- Model Context Protocol: Specification 2026-07-28: stdio transport (https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio)
-- Model Context Protocol: Specification 2026-07-28: Streamable HTTP transport (https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
-- Model Context Protocol: Specification 2026-07-28: Authorization (https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-- Model Context Protocol: Specification 2026-07-28: Tools (security considerations) (https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
-- Model Context Protocol: Security best practices (https://modelcontextprotocol.io/specification/latest/basic/security_best_practices)
-- Model Context Protocol: Versioning (current version 2026-07-28) (https://modelcontextprotocol.io/specification/versioning)
-- Model Context Protocol: Connect to local MCP servers (Claude Desktop config) (https://modelcontextprotocol.io/docs/develop/connect-local-servers)
-- Model Context Protocol: Build an MCP server (stdout logging warning) (https://modelcontextprotocol.io/docs/develop/build-server)
-- Anthropic: Introducing the Model Context Protocol (25 November 2024) (https://www.anthropic.com/news/model-context-protocol)
-- Claude Help Center: Getting started with custom connectors using remote MCP (https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp)
-- Anthropic: IP addresses (outbound ranges used for MCP tool calls) (https://platform.claude.com/docs/en/api/ip-addresses)
-- OpenAI: Add custom MCP server (ChatGPT) (https://developers.openai.com/api/docs/guides/developer-mode)
-- OpenAI: Secure MCP Tunnel (private MCP servers) (https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
-- Visual Studio Code: Add and manage MCP servers in VS Code (https://code.visualstudio.com/docs/copilot/customization/mcp-servers)
-- OWASP GenAI Security Project: LLM01: Prompt Injection (https://genai.owasp.org/llmrisk/llm01-prompt-injection/)
-- Caddy: Automatic HTTPS (https://caddyserver.com/docs/automatic-https)
-- Caddy: reverse_proxy directive (flush_interval, text/event-stream) (https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
-- Caddy: Request matchers (https://caddyserver.com/docs/caddyfile/matchers)
-- Caddy: Caddyfile concepts: environment variables (https://caddyserver.com/docs/caddyfile/concepts)
-- nginx: ngx_http_proxy_module (proxy_buffering, proxy_read_timeout) (https://nginx.org/en/docs/http/ngx_http_proxy_module.html)
+- IETF (RFC Editor): RFC 5905: Network Time Protocol Version 4 (https://www.rfc-editor.org/rfc/rfc5905.html)
+- IETF (RFC Editor): RFC 8915: Network Time Security for NTP (https://www.rfc-editor.org/rfc/rfc8915.html)
+- IETF (RFC Editor): RFC 6238: TOTP: Time-Based One-Time Password Algorithm (https://www.rfc-editor.org/rfc/rfc6238.html)
+- CSIR-National Physical Laboratory: NTP time dissemination service (time.nplindia.org / time.nplindia.in) (https://www.nplindia.in/?p=43238)
+- CERT-In: Directions under section 70B(6) of the IT Act, 28 April 2022 (https://www.cert-in.org.in/PDF/CERT-In_Directions_70B_28.04.2022.pdf)
+- CERT-In: FAQs on Cyber Security Directions, May 2022 (Q40 to Q43, NIC and NPL NTP servers) (https://www.cert-in.org.in/PDF/FAQs_on_CyberSecurityDirections_May2022.pdf)
+- NTP Pool Project: India zone (in.pool.ntp.org) (https://www.ntppool.org/zone/in)
+- Ubuntu: About time synchronisation (https://ubuntu.com/server/docs/explanation/networking/about-time-synchronisation/)
+- Ubuntu: Synchronize time using chrony (https://ubuntu.com/server/docs/how-to/networking/chrony-client/)
+- chrony: chronyc command documentation (https://chrony-project.org/doc/latest/chronyc.html)
+- Linux kernel documentation: KVM-specific MSRs (kvmclock) (https://docs.kernel.org/virt/kvm/x86/msr.html)
+- Microsoft Learn: Windows Time service tools and settings (w32tm) (https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/windows-time-service-tools-and-settings)
+- Microsoft Learn: Maximum tolerance for computer clock synchronization (Kerberos) (https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/maximum-tolerance-for-computer-clock-synchronization)
 
 ## Frequently asked questions
 
-What is an MCP server in simple words?
-It is a small program that lets an AI app use something outside itself, such as your files, a database or a service like GitHub. The server lists its tools, the AI model picks one when it needs it, and the app runs the call and passes the result back, usually after you approve it.
+What is an NTP server in simple words?
+An NTP server is a computer that tells other computers the correct time. Devices ask it regularly over the Network Time Protocol on UDP port 123, work out how far off their own clock is after allowing for network delay, and correct themselves.
 
-What is an MCP server in AI?
-In AI, an MCP server is the bridge between a language model and the outside world. The model cannot read your database or call an API by itself; the MCP server offers those actions as tools with names, descriptions and input schemas, the model picks one, and the host app runs it through the server and returns the result.
+Which NTP server should I use in India?
+CSIR-NPL, which maintains Indian Standard Time, publishes time.nplindia.org, and the National Informatics Centre runs samay1.nic.in and samay2.nic.in. The NTP Pool's India zone, in.pool.ntp.org, is a good fallback. Use at least three sources.
 
-Is MCP only for Claude?
-No. Anthropic open-sourced the Model Context Protocol as an open standard on 25 November 2024, and other hosts support it, including ChatGPT and Visual Studio Code. An MCP server built once can be used by any compatible client, though each client supports different transports and sign-in methods.
+What port does NTP use?
+NTP uses UDP port 123 for both requests and replies. Network Time Security (NTS) adds a key exchange on TCP port 4460 before the normal time packets on UDP 123. Outbound UDP 123 must be allowed by the firewall for a client to sync.
 
-What is the difference between a local and a remote MCP server?
-A local server runs on your own computer: the AI app launches it and talks to it over stdio, its standard input and output. A remote server runs as a web service and uses the Streamable HTTP transport, so many users and cloud apps such as ChatGPT or Claude on the web can reach it over HTTPS.
+What is stratum in NTP?
+Stratum is the distance from a reference clock. Stratum 1 servers are connected directly to a reference such as GPS or an atomic clock, stratum 2 servers sync from stratum 1, and so on up to 15. Stratum 16 means unsynchronised.
 
-Is an MCP server safe to use?
-It is as safe as the server and the permissions you give it. A local server runs with your user account's rights, so install only servers from publishers you trust. Keep approval prompts on for actions that write or send data, give each server the narrowest API key it needs, and watch for prompt injection from content the tools read.
+How do I check if my Linux server's time is synced?
+Run timedatectl and look for System clock synchronized: yes and NTP service: active. With chrony, chronyc tracking shows the offset and chronyc sources -v shows which server is selected, marked with ^*.
 
-Can ChatGPT or Claude connect to an MCP server on localhost?
-Claude cannot. Its custom connectors connect from Anthropic's cloud, even in Claude Desktop, so the server must be reachable from the internet over HTTPS on the standard port 443; a server behind a firewall works only if you allowlist Anthropic's published outbound IP ranges, and one that listens only on localhost does not work. ChatGPT can reach a private or local server through OpenAI's Secure MCP Tunnel, which runs a tunnel client inside your network and needs tunnel permissions plus a tunnel linked to your ChatGPT workspace. Claude Desktop and VS Code can also run local stdio servers on your own machine.
+Does CERT-In require using NPL or NIC time servers?
+CERT-In's 28 April 2022 directions require covered entities to sync ICT system clocks with NIC or NPL NTP servers or servers traceable to them. Its May 2022 FAQs allow other accurate sources that do not deviate from NPL and NIC, and native cloud time services. Check with your compliance team whether the directions apply to you.
 
-Do I need a VPS to run an MCP server?
-Not for a local one; it runs on your own computer. You need a server with a public IP when the MCP server must be online all the time, be shared by a team, or be reached by Claude custom connectors, which need a public HTTPS endpoint. A small Linux VPS with a domain, a reverse proxy and a TLS certificate is enough for most.
+Should I set my server to IST or UTC?
+Either works, because NTP keeps the clock in UTC and the time zone only changes how it is displayed. Many teams in India set Asia/Kolkata so logs and cron schedules read naturally; CERT-In's FAQs say IST is not mandatory but the time zone should be recorded with the time.
 
 ---
 
@@ -452,6 +431,222 @@ Use a version that still receives security fixes and that your application suppo
 
 How do I change the PHP version in cPanel?
 Open MultiPHP Manager in the Software section of cPanel, tick the domain, pick a version from the PHP Version menu and click Apply. If the version you want is missing, the hosting provider has not installed or enabled it. Take a backup and test the site after switching.
+
+---
+
+# What Is a Proxy Server? Forward vs Reverse Proxy
+
+Source: https://bigdomainhost.in/guide-what-is-proxy-server.html
+
+What is a proxy server, and how does a reverse proxy differ?
+
+A proxy server sits between two computers and passes their traffic along. Which side it works for decides everything: a forward proxy acts for users, a reverse proxy acts for websites. This guide explains both, the common proxy types, how a proxy differs from a VPN, and how to set one up or remove one.
+
+Short answer: A proxy server is an intermediary that receives requests from a client and forwards them to another server, then returns the response. A forward proxy is chosen by the user or their organisation and acts on their behalf. A reverse proxy, such as Nginx in front of a web app, sits in front of servers and acts on the website's behalf.
+
+## What is a proxy server?
+
+A proxy server is a computer or program that stands between a client and the server it wants to reach. The client sends its request to the proxy; the proxy makes the request to the destination, receives the answer and passes it back. To the destination, the request appears to come from the proxy.
+
+The HTTP standard, RFC 9110, defines the two roles precisely. A proxy is "a message-forwarding agent that is chosen by the client, usually via local configuration rules". A gateway, which the RFC says is also known as a reverse proxy, "acts as an origin server for the outbound connection but translates received requests and forwards them inbound to another server or servers". In plain terms: a forward proxy works for the people browsing, a reverse proxy works for the website.
+
+A Hindi version of this explainer is available: proxy server kya hai.
+
+## How a proxy server works
+
+- Your browser or app is configured to use a proxy, or the network sends traffic through one automatically.
+
+- When you open a site, the request goes to the proxy instead of straight to the site.
+
+- The proxy checks its rules: is this user allowed, is this site blocked, is a cached copy available?
+
+- If allowed, the proxy connects to the site using its own IP address and fetches the response.
+
+- The proxy may log, filter, cache or modify the response, then sends it back to you.
+
+For HTTPS sites, a normal forward proxy cannot read the page. The browser asks the proxy to open a tunnel with the HTTP CONNECT method, and the encrypted traffic passes through untouched. RFC 9110 calls this blind relay a tunnel. Proxies that do read HTTPS traffic (common in corporate networks) need a certificate installed on every device, and that should only ever be done by your own organisation.
+
+## Forward proxy vs reverse proxy
+
+Forward proxy and reverse proxy compared
+ | Forward proxy | Reverse proxy
+
+Works on behalf of | Clients (users, office PCs, apps) | Servers (a website or API)
+
+Who configures it | The user or their IT team | The site owner
+
+Who knows it is there | The client; the website usually does not | The website; visitors usually do not
+
+Hides | The client's IP address from websites | The application servers' addresses from visitors
+
+Typical jobs | Filtering, access control, caching, a fixed outbound IP | HTTPS termination, load balancing, caching, compression, DDoS absorption
+
+Typical software | Squid, corporate secure web gateways | Nginx, HAProxy, Caddy, Apache, a CDN
+
+Default port | Varies; Squid normally listens on 3128 | 80 and 443, the website's own ports
+
+Most people use reverse proxies every day without knowing it. When you open a large website, you are almost always talking to a reverse proxy or a CDN edge server, not to the application itself.
+
+## Types of proxy servers
+
+Common proxy types and what they are used for
+Type | What it does | Typical use
+
+HTTP / HTTPS proxy | Forwards web requests; tunnels HTTPS with CONNECT | Office and school networks, developer testing
+
+SOCKS5 proxy | Relays any TCP connection (and UDP) without understanding HTTP; RFC 1928, conventionally port 1080 | Apps that are not browsers; an SSH dynamic tunnel (ssh -D) creates one
+
+Transparent proxy | Intercepts traffic without any setting on the device | ISP or network caching, captive Wi-Fi login pages
+
+Anonymous proxy | Forwards without revealing the client IP in headers | Privacy; trust depends entirely on the operator
+
+Caching proxy | Stores copies of responses to serve repeat requests | Saving bandwidth on a shared connection
+
+Reverse proxy | Accepts traffic for a site and passes it to back-end servers | Nginx in front of Node.js, Python or PHP apps
+
+The SOCKS row matters to server users: ssh -D 1080 user@your-server turns any SSH server into a private SOCKS5 proxy for your own browser. Our SSH tunnel guide shows the full command set.
+
+## Proxy vs VPN: what is the difference?
+
+Proxy server and VPN compared
+ | Proxy server | VPN
+
+What it covers | Only the apps or browser configured to use it | All traffic from the device, at the network level
+
+Encryption between you and it | Not by default (HTTPS sites stay encrypted end to end) | Yes, the whole tunnel is encrypted
+
+Changes the IP sites see | Yes, for proxied traffic | Yes, for all traffic
+
+Setup | An address and port in the browser or OS settings | A VPN app or OS VPN profile
+
+Who sees your traffic | The proxy operator | The VPN operator
+
+Neither one makes you anonymous to whoever runs it. A free proxy that you found on a list can read and alter any unencrypted traffic and log everything else, so use only proxies your organisation runs or ones you run yourself.
+
+## How to use a proxy server: set or remove it
+
+Most "how to use a proxy server" questions are really one of two things: an office asks you to enter a proxy, or something has set one and the internet stopped working. The settings are in the same places.
+
+### Windows 10 and 11
+
+- Open Settings, Network & internet, Proxy.
+
+- Under Automatic proxy setup, either turn on Automatically detect settings or enter the setup script address your IT team gave you.
+
+- Under Manual proxy setup, select Set up, turn on Use a proxy server, and enter the address and port.
+
+- To remove a proxy, turn Use a proxy server off. If a site still fails, check that no unknown setup script is listed.
+
+Chrome and Edge on Windows use these system settings. Firefox has its own under Settings, General, Network Settings, where "Use system proxy settings" makes it follow Windows.
+
+### Android
+
+Open Settings, Wi-Fi, tap the gear or long-press the connected network, choose Edit or Advanced options, and set Proxy to Manual with a hostname and port. This applies to that Wi-Fi network only, and some apps ignore it.
+
+### Linux servers and the command line
+
+export https_proxy=http://proxy.example.com:3128
+export http_proxy=http://proxy.example.com:3128
+export no_proxy=localhost,127.0.0.1
+
+Tools such as curl, wget and apt honour these variables. unset https_proxy http_proxy removes them for the session.
+
+If pages stop loading after a proxy change, the error usually reads ERR_CONNECTION_REFUSED or a proxy-specific message. Turning the proxy off is the first test.
+
+### Proxy auto-config (PAC) files
+
+Many offices do not ask you to type a proxy at all. Instead, the network or IT team gives a setup script address that ends in .pac. A PAC file is a small JavaScript function the browser runs for each URL to decide whether to go direct or through a proxy, so internal sites can skip the proxy while internet traffic uses it. "Automatically detect settings" in Windows uses WPAD to find such a script on the local network. If you are not on a managed network, there is no reason for a setup script to be listed.
+
+## Proxy server errors and what they mean
+
+Common proxy-related errors
+Error | Meaning | First thing to try
+
+ERR_PROXY_CONNECTION_FAILED (Chrome) | The browser is set to use a proxy that does not answer | Turn the proxy off in system settings, or correct the address and port
+
+ERR_TUNNEL_CONNECTION_FAILED | The proxy refused or failed to open a CONNECT tunnel for an HTTPS site | Check whether the proxy allows that site and port
+
+407 Proxy Authentication Required | The proxy needs a username and password (RFC 9110) | Enter proxy credentials, or ask IT
+
+502 Bad Gateway from your own site | Your reverse proxy could not get a valid answer from the app | Check the app is running on the port in proxy_pass
+
+504 Gateway Timeout | The app took longer than the proxy's timeout | Check slow queries, or raise proxy_read_timeout
+
+## What is a reverse proxy used for on a server?
+
+On a VPS, a reverse proxy is the standard way to put an application on the internet. Your Node.js or Python app listens only on 127.0.0.1:8000; Nginx listens on ports 80 and 443, holds the SSL certificate, and forwards requests to the app. This gives you:
+
+- One place for HTTPS. The certificate lives in Nginx, not in every app.
+
+- Several apps on one IP. Nginx routes by hostname, so app.example.com and api.example.com can reach different back ends.
+
+- Protection for the app. Slow or malformed requests hit Nginx first, and the app is not directly reachable.
+
+- Caching and compression without changing application code.
+
+A minimal Nginx reverse proxy, based on the example in the Nginx proxy module documentation:
+
+server {
+    listen 80;
+    server_name app.example.com;
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+
+Two details catch people out. By default Nginx sends the back end Host: 127.0.0.1:8000 (the $proxy_host value), so set Host $host if the app needs the real domain. And because every request now comes from Nginx, the app sees 127.0.0.1 as the visitor's address unless it reads X-Forwarded-For or the standard Forwarded header from RFC 7239, and only trust those headers from your own proxy. When the back end is down or slow, the proxy itself returns the error, which is where 502 Bad Gateway and 504 Gateway Timeout come from.
+
+## How to get a proxy server of your own
+
+If you need a forward proxy you control, for example a fixed outbound IP for API whitelisting or a private SOCKS proxy while travelling, a small Linux VPS is enough. The two simplest routes are an SSH SOCKS tunnel, which needs nothing installed beyond SSH, and Squid for an always-on HTTP proxy. Whatever you run, restrict it to your own IP addresses or require a password; an open proxy is quickly found and abused, and the abuse is traced to your server's IP. On our servers, our acceptable use policy requires our prior written approval before you run a public proxy, VPN exit node or Tor exit relay on a VPS or dedicated server; a private proxy restricted to your own IP addresses is not a public proxy.
+
+The SSH route takes one command on your own computer:
+
+ssh -D 1080 -N user@203.0.113.10
+
+The OpenSSH manual describes -D as dynamic application-level port forwarding: SSH opens a SOCKS proxy on port 1080 of your computer, and every connection sent to it leaves from the server. -N keeps the session open without running a remote command. Then set your browser's SOCKS host to 127.0.0.1, port 1080. Nothing listens on the server's public interface, so there is nothing for others to abuse, and the traffic between you and the server is encrypted by SSH.
+
+## Proxies and your Bigdomainhost server
+
+Bigdomainhost tip: Every KVM VPS in Mumbai (BOM-1) or Delhi NCR (DEL-1), from ₹674 per 30 days, has a dedicated IPv4 address and full root access, so you can run Nginx as a reverse proxy for your apps or a locked-down proxy for your own team. Bind the apps to 127.0.0.1 and open only ports 80, 443 and SSH in the firewall.
+
+Our guide to deploying a Node.js app on a VPS walks through a full Nginx reverse proxy with HTTPS. If you get stuck, message us on WhatsApp at +91 75994 50220 at any time, or call during IST working hours.
+
+This guide was written by the Bigdomainhost team with AI assistance; facts and configuration were checked against the linked sources on 26 November 2026.
+
+## Sources
+- IETF (RFC Editor): RFC 9110: HTTP Semantics, section 3.7 Intermediaries (https://www.rfc-editor.org/rfc/rfc9110.html#name-intermediaries)
+- IETF (RFC Editor): RFC 1928: SOCKS Protocol Version 5 (https://www.rfc-editor.org/rfc/rfc1928.html)
+- IETF (RFC Editor): RFC 7239: Forwarded HTTP Extension (https://www.rfc-editor.org/rfc/rfc7239.html)
+- nginx.org: Module ngx_http_proxy_module (proxy_pass, proxy_set_header, $proxy_add_x_forwarded_for) (https://nginx.org/en/docs/http/ngx_http_proxy_module.html)
+- Squid Cache: Squid configuration directive http_port (https://www.squid-cache.org/Doc/config/http_port/)
+- Microsoft Support: Use a proxy server in Windows (https://support.microsoft.com/en-us/windows/use-a-proxy-server-in-windows-03096c53-0554-4ffe-b6ab-8b1deee8dae1)
+- OpenBSD: ssh(1) manual: -D dynamic port forwarding (https://man.openbsd.org/ssh)
+
+## Frequently asked questions
+
+What is a proxy server in simple words?
+A proxy server is a middleman between your device and the internet. Your request goes to the proxy, the proxy fetches the page using its own IP address, and passes the result back. Companies use proxies to filter and log traffic; websites use reverse proxies to protect and speed up their servers.
+
+What is the difference between a forward proxy and a reverse proxy?
+A forward proxy is chosen by the user or their organisation and acts for clients, hiding their IP from websites. A reverse proxy is set up by the website owner and acts for servers, receiving visitor traffic and passing it to the application. RFC 9110 calls a reverse proxy a gateway.
+
+Is a proxy the same as a VPN?
+No. A proxy usually covers only the browser or app configured to use it and does not encrypt traffic by itself. A VPN tunnels all traffic from the device inside an encrypted connection. Both change the IP address websites see, and both operators can see your traffic.
+
+How do I turn off a proxy server on Windows?
+Open Settings, Network & internet, Proxy. Turn off Use a proxy server under Manual proxy setup, and remove any setup script you do not recognise under Automatic proxy setup. Then reload the page.
+
+Is Nginx a proxy server?
+Nginx is a web server that is very often used as a reverse proxy. With the proxy_pass directive it accepts requests on ports 80 and 443 and forwards them to an application running on the same or another server, while handling HTTPS, caching and compression.
+
+Are free proxy servers safe?
+Generally not. Whoever runs the proxy can log your activity and alter any unencrypted traffic, and free public proxies have no accountability. Use a proxy run by your organisation, or one you run yourself on a server you control and restrict to your own IP addresses.
 
 ---
 

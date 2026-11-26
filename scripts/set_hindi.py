@@ -19,6 +19,7 @@ SITE = 'https://bigdomainhost.in/'
 EN_PAIRS = {
     'guide-vps-server-kya-hai.html': 'guide-what-is-vps.html',
     'guide-web-server-kya-hai.html': 'guide-what-is-web-server.html',
+    'guide-proxy-server-kya-hai.html': 'guide-what-is-proxy-server.html',
 }
 ARROW = '<span aria-hidden="true">→</span>'
 BAR_RE = re.compile(r'<div class="lang-bar">.*?</div>\n', re.S)

@@ -6,19 +6,21 @@
 
 Updated: 2026-11-23
 
-Pages in this file (11):
+Pages in this file (13):
 
 - https://bigdomainhost.in/guide-n8n-self-host-vps-india.html
 - https://bigdomainhost.in/guide-npm-cache-clean.html
 - https://bigdomainhost.in/guide-npm-vs-pnpm.html
 - https://bigdomainhost.in/guide-pay-for-web-hosting-india.html
 - https://bigdomainhost.in/guide-point-domain-to-vps.html
+- https://bigdomainhost.in/guide-private-dns-doh.html
 - https://bigdomainhost.in/guide-python-hosting-india.html
 - https://bigdomainhost.in/guide-server-cost-india.html
 - https://bigdomainhost.in/guide-sftp-scp.html
 - https://bigdomainhost.in/guide-ssh-keys.html
 - https://bigdomainhost.in/guide-ssh-tunnel.html
 - https://bigdomainhost.in/guide-streak-shutdown-alternatives.html
+- https://bigdomainhost.in/guide-tier-3-data-centre.html
 
 # n8n self-hosted on a VPS in India: Docker, HTTPS, backups
 
@@ -1067,6 +1069,213 @@ DNS is working, but Nginx has no server block whose server_name matches your dom
 
 Which Cloudflare SSL mode should I use for a VPS?
 Use Full (strict). It needs a valid, unexpired certificate on the server that matches the hostname, from a public CA such as Let's Encrypt or from Cloudflare's Origin CA. Flexible sends traffic to your server over plain HTTP and causes a redirect loop when Nginx redirects HTTP to HTTPS.
+
+---
+
+# What Is Private DNS? DNS over HTTPS and DNS over TLS
+
+Source: https://bigdomainhost.in/guide-private-dns-doh.html
+
+What is Private DNS, and what is DNS over HTTPS?
+
+Android has a setting called Private DNS, Chrome has Secure DNS, Windows 11 has DNS over HTTPS. They all do the same basic thing: encrypt the lookups your device makes before it connects to a website. This guide explains the two protocols behind them, which hostname to type, and what encryption does and does not hide.
+
+Short answer: Private DNS is Android's name for encrypted DNS over TLS (DoT): your phone sends every DNS lookup to a chosen resolver, such as dns.google or one.one.one.one, inside an encrypted connection on port 853. DNS over HTTPS (DoH) does the same job inside ordinary HTTPS traffic on port 443. Both stop your network operator from reading or altering the names you look up.
+
+## What is Private DNS?
+
+Private DNS is a setting in Android, added in Android 9 (Pie), that encrypts your phone's DNS lookups. Normally, every time an app or browser needs an IP address, the phone sends the website name in plain text to the mobile operator's or Wi-Fi router's resolver. Anyone on the path can read it, and the operator can change the answer. With Private DNS on, the phone sends those lookups over an encrypted TLS connection instead.
+
+Google's announcement of the feature describes two behaviours. By default, the phone automatically upgrades to DNS over TLS when the network's own DNS server supports it. You can also enter the hostname of a specific Private DNS provider; if the phone then cannot reach that provider, Android marks the network as having no internet access rather than falling back to unencrypted DNS. In current Android the three choices are Off, Automatic and Private DNS provider hostname.
+
+## What is DNS over HTTPS?
+
+DNS over HTTPS (DoH), defined in RFC 8484, sends each DNS query as an HTTPS request to a URL on the resolver, such as https://dns.google/dns-query. Because it uses port 443 and the same TLS as every website, DoH traffic looks like any other HTTPS traffic to the network. Browsers adopted it first: Chrome calls it Secure DNS, and Firefox lists it as DNS over HTTPS in its privacy settings. Windows 11 and Windows Server 2022 support it in the operating system's own DNS client.
+
+## What is DNS over TLS?
+
+DNS over TLS (DoT), defined in RFC 7858, wraps normal DNS messages in a TLS connection on a dedicated port, TCP 853. It is the protocol behind Android's Private DNS. Because it uses its own port, a network administrator can see that DoT is in use (and block port 853), even though they cannot read the queries. That is the main practical difference from DoH.
+
+## DoH vs DoT vs plain DNS
+
+Plain DNS, DNS over TLS and DNS over HTTPS compared
+ | Plain DNS | DNS over TLS (DoT) | DNS over HTTPS (DoH)
+
+Standard | RFC 1035 | RFC 7858 (2016) | RFC 8484 (2018)
+
+Port | 53 (UDP and TCP) | 853 (TCP) | 443 (HTTPS)
+
+Encrypted | No | Yes | Yes
+
+You configure it with | An IP address | A hostname, such as dns.google | A URL template, such as https://dns.google/dns-query
+
+Easy for a network to spot | Yes, and to read | Yes (port 853), but not to read | Hard: it looks like web traffic
+
+Where you meet it | Default almost everywhere | Android Private DNS, some routers | Chrome, Edge, Firefox, Windows 11; Android for some providers
+
+The two encrypted options protect the same thing: the path between your device and the resolver. Choose whichever your device supports. On Android you set DoT through Private DNS; on a laptop the browser or Windows usually offers DoH.
+
+The line between them has blurred on phones. Google's security blog reported in July 2022 that Android 11 and later, through a Google Play system update, use DNS over HTTP/3 instead of DoT when Private DNS points at a well-known provider that supports it, starting with Google and Cloudflare. You still type the same hostname; Android picks the protocol.
+
+## Private DNS provider hostnames and DoH addresses
+
+These are the values published by the three best-known public resolvers. Use the hostname in Android's Private DNS field and the URL wherever a DoH template is asked for.
+
+Encrypted DNS settings for public resolvers, from each provider's documentation (checked 26 November 2026)
+Provider | Private DNS / DoT hostname | DoH URL | Plain IPv4
+
+Google Public DNS | dns.google | https://dns.google/dns-query | 8.8.8.8, 8.8.4.4
+
+Cloudflare | one.one.one.one | https://cloudflare-dns.com/dns-query | 1.1.1.1, 1.0.0.1
+
+Quad9 (blocks known malware domains) | dns.quad9.net | https://dns.quad9.net/dns-query | 9.9.9.9, 149.112.112.112
+
+A common mistake is typing an IP address such as 8.8.8.8 into Android's Private DNS field. It needs a hostname, because the phone checks the resolver's TLS certificate against that name. Which resolver answers fastest from your own connection is worth measuring before you choose; our comparison of the best DNS servers for India shows how.
+
+## How to turn on Private DNS on Android
+
+- Open Settings, then Network & internet. On some brands it is under Connections or More connection settings.
+
+- Tap Private DNS.
+
+- Choose Private DNS provider hostname.
+
+- Type dns.google, one.one.one.one or dns.quad9.net and tap Save.
+
+- Open a website to confirm it loads. If the network shows no internet access, the provider is blocked or mistyped: check the spelling, or switch back to Automatic.
+
+Unlike changing the DNS on a single Wi-Fi network, Private DNS applies on mobile data and every Wi-Fi network at once.
+
+## How to turn on DNS over HTTPS in Chrome, Firefox and Windows 11
+
+### Chrome and Edge
+
+In Chrome open Settings, Privacy and security, Security and find Use secure DNS. Turn it on and either keep your current provider (Chrome upgrades to DoH only if your current resolver supports it) or pick a provider from the list. Chrome on Android has the same switch under Settings, Privacy and security. Edge has the equivalent under Settings, Privacy, search, and services.
+
+### Firefox
+
+Open Settings, Privacy & Security and scroll to DNS over HTTPS. Choose a protection level and a provider. Firefox's stricter level does not fall back to your normal resolver if the DoH provider fails, so a site that will not load may be a DoH problem rather than a site problem.
+
+### Windows 11
+
+- Open Settings, Network & internet and select your Wi-Fi or Ethernet connection.
+
+- Next to DNS server assignment, select Edit and switch to Manual.
+
+- Turn on IPv4 and enter a resolver that Windows knows supports DoH, such as 1.1.1.1, 8.8.8.8 or 9.9.9.9.
+
+- Set the DNS over HTTPS (encryption) option to the encrypted setting, and save.
+
+Microsoft's documentation explains that the encryption option only appears for servers on Windows' list of known DoH servers, which by default contains the Cloudflare, Google and Quad9 addresses. You can view the list in PowerShell with Get-DnsClientDohServerAddress. The exact labels have changed between Windows releases, so look for the word "encrypted" next to the DNS fields.
+
+## Encrypted DNS on Linux and on servers
+
+Linux desktops and servers that use systemd-resolved can encrypt lookups with DNS over TLS too. The resolved.conf manual documents a DNSOverTLS= option with the values yes, opportunistic and no, and lets you add the server's TLS name after a # so the certificate can be checked. In /etc/systemd/resolved.conf:
+
+[Resolve]
+DNS=1.1.1.1#one.one.one.one 8.8.8.8#dns.google
+DNSOverTLS=yes
+
+Then run sudo systemctl restart systemd-resolved and check the result with resolvectl status. opportunistic tries TLS and falls back to plain DNS if it fails, much like Android's Automatic mode; yes refuses to fall back. On a production server, test with opportunistic first, because a resolver that cannot be reached over TLS means no name resolution at all, and with it no package updates or outbound API calls.
+
+## How to check that encrypted DNS is working
+
+Cloudflare runs a diagnostic page at one.one.one.one/help that reports whether your device is using 1.1.1.1 and whether the lookup arrived over DoH or DoT. For other providers, the simplest test is to set the provider hostname, open a few websites, and watch for failures. If Private DNS is set to a hostname and pages load, encryption is in use, because Android does not fall back to plain DNS in that mode.
+
+## What encrypted DNS hides, and what it does not
+
+What Private DNS and DoH protect against
+Threat | Protected? | Why
+
+Wi-Fi owner or ISP reading the names you look up | Yes | The DNS queries are encrypted on the way to the resolver
+
+Someone on the network changing DNS answers | Yes | The device checks the resolver's TLS certificate
+
+The resolver itself seeing your lookups | No | You have moved that visibility from your ISP to Google, Cloudflare or Quad9; read their privacy policy
+
+Your ISP seeing which IP addresses you connect to | No | The connection to the website still goes to its IP address
+
+Your ISP seeing the website name during the HTTPS handshake | Usually no | The name is often still visible in the TLS handshake (SNI) unless the site and browser support Encrypted Client Hello
+
+Malware and phishing sites | Only with a filtering resolver | Quad9 blocks known malicious domains; Google's and Cloudflare's main resolvers do not filter
+
+Encrypted DNS is a privacy and integrity improvement, not anonymity. It is not a VPN, it does not hide your IP address, and it does not bypass anything a website itself does.
+
+## When Private DNS breaks things
+
+Common Private DNS and DoH problems
+Symptom | Likely cause | Fix
+
+"Private DNS server cannot be accessed" or no internet on one Wi-Fi | That network blocks port 853 or the provider | Set Private DNS to Automatic for that network, or use another provider
+
+Hotel or airport Wi-Fi login page will not appear | The captive portal relies on intercepting DNS | Switch to Automatic, log in, then switch back
+
+Office intranet or VPN names do not resolve | Internal names exist only on the company's DNS server | Use Automatic, or ask IT for their policy
+
+A site works in Firefox but not in Chrome, or the reverse | One browser uses DoH with its own provider, the other uses the system resolver | Compare both, then clear the DNS cache in each
+
+DNS_PROBE_FINISHED_NXDOMAIN after a domain change | The DoH provider cached the old answer | Wait for the TTL, or use the provider's purge-cache page
+
+## Running your own encrypted resolver on a VPS
+
+If you would rather not send every lookup to a large public resolver, you can run your own. Open-source resolvers such as Unbound, or the filtering tool AdGuard Home, can run on a small Linux VPS and answer DoT or DoH for your own devices with a certificate for a hostname you control. Point Android's Private DNS at that hostname and every lookup from your phone goes, encrypted, to a server you run.
+
+Three rules keep this safe:
+
+- Do not run an open resolver. Restrict who may query it, by IP or by authentication, or it can be abused for DNS amplification attacks.
+
+- Use a real certificate for the resolver's hostname (Let's Encrypt works), because Android checks it.
+
+- Keep it updated. A resolver is internet-facing software and needs the same patching as a web server.
+
+Your own resolver still has to ask authoritative servers on the internet for answers, so it improves privacy on the device-to-resolver leg and gives you control and logs, but the authoritative servers still see queries from your VPS's IP address.
+
+## Encrypted DNS and your Bigdomainhost server
+
+Private DNS and DoH change how your devices look names up. They do not change your domain's records, and they do not affect how visitors reach your website. To understand that other side, the authoritative DNS for your domain, see what DNS is and what a DNS server does.
+
+Bigdomainhost tip: A Linux KVM VPS in Mumbai (BOM-1) or Delhi NCR (DEL-1), from ₹674 per 30 days, has a dedicated IPv4 address, which is all you need to run a private resolver for your own phones and laptops. Lock it to your devices with firewall rules or authentication so it never becomes an open resolver.
+
+If you are setting one up and get stuck, message us on WhatsApp at +91 75994 50220 at any time, or call during IST working hours.
+
+This guide was written by the Bigdomainhost team with AI assistance; facts were checked against the linked RFCs and official documentation on 26 November 2026.
+
+## Sources
+- IETF (RFC Editor): RFC 8484: DNS Queries over HTTPS (DoH) (https://www.rfc-editor.org/rfc/rfc8484.html)
+- IETF (RFC Editor): RFC 7858: Specification for DNS over Transport Layer Security (TLS) (https://www.rfc-editor.org/rfc/rfc7858.html)
+- Android Developers Blog: DNS over TLS support in Android P Developer Preview (13 April 2018) (https://android-developers.googleblog.com/2018/04/dns-over-tls-support-in-android-p.html)
+- Google Security Blog: DNS-over-HTTP/3 in Android (19 July 2022) (https://security.googleblog.com/2022/07/dns-over-http3-in-android.html)
+- Google Public DNS: DNS-over-TLS and DNS-over-HTTPS (secure transports) (https://developers.google.com/speed/public-dns/docs/secure-transports)
+- Cloudflare: 1.1.1.1 encryption: DoH and DoT (https://developers.cloudflare.com/1.1.1.1/encryption/)
+- Cloudflare: Make DoH API requests (cloudflare-dns.com/dns-query) (https://developers.cloudflare.com/1.1.1.1/encryption/dns-over-https/make-api-requests/)
+- Quad9: Service addresses and features (https://www.quad9.net/service/service-addresses-and-features/)
+- Microsoft Learn: Secure DNS Client over HTTPS (DoH) (https://learn.microsoft.com/en-us/windows-server/networking/dns/doh-client-support)
+- Google Chrome Help: Use secure DNS (Chrome on Android) (https://support.google.com/chrome/answer/10468685)
+- Mozilla Support: Firefox DNS over HTTPS (https://support.mozilla.org/en-US/kb/firefox-dns-over-https)
+- systemd: resolved.conf manual (DNSOverTLS=) (https://www.freedesktop.org/software/systemd/man/latest/resolved.conf.html)
+- Cloudflare: 1.1.1.1 diagnostic page (https://one.one.one.one/help/)
+- NLnet Labs: Unbound documentation: DNS-over-HTTPS (downstream, new in 1.12.0) (https://unbound.docs.nlnetlabs.nl/en/latest/topics/privacy/dns-over-https.html)
+- AdGuard: AdGuard Home: DNS encryption (DoT and DoH out of the box) (https://adguard-dns.io/kb/adguard-home/encryption/)
+
+## Frequently asked questions
+
+What is Private DNS on Android?
+Private DNS is an Android setting, available since Android 9, that encrypts your phone's DNS lookups using DNS over TLS. You can leave it on Automatic, which upgrades to encryption when the network supports it, or enter a provider hostname such as dns.google or one.one.one.one so every lookup goes to that provider encrypted.
+
+What should I enter as the Private DNS provider hostname?
+Enter a hostname, not an IP address. Common choices are dns.google for Google Public DNS, one.one.one.one for Cloudflare, and dns.quad9.net for Quad9, which also blocks known malware domains.
+
+Is Private DNS the same as a VPN?
+No. Private DNS encrypts only the DNS lookups between your device and the resolver. A VPN tunnels all of your traffic and changes the IP address websites see. With Private DNS, your network can still see which IP addresses you connect to.
+
+What is the difference between DNS over HTTPS and DNS over TLS?
+Both encrypt DNS. DNS over TLS (RFC 7858) uses its own port, TCP 853, so networks can see and block it. DNS over HTTPS (RFC 8484) sends queries as HTTPS requests on port 443, so it blends in with web traffic. Android Private DNS uses DoT; browsers and Windows 11 use DoH.
+
+Should I turn Private DNS off?
+Leave it on Automatic unless something breaks. Switch to Automatic or Off temporarily if a hotel Wi-Fi login page will not appear, an office network's internal names fail, or Android shows that the Private DNS server cannot be accessed.
+
+Does Private DNS make the internet faster?
+Not by itself. Encryption adds a little work per connection, while a fast nearby resolver can make lookups quicker. Measure resolvers from your own connection; the difference between good ones is usually a few milliseconds per lookup.
 
 ---
 
@@ -2235,3 +2444,156 @@ Not if the platform runs on your broker's infrastructure. NSE's retail algo FAQ 
 
 Is Kite Connect free?
 The Personal plan is free and covers orders, GTT, alerts and portfolio data. The Connect plan, with live streaming and historical candles, is ₹500 a month. Since 5 November 2026, Zerodha credits ₹500 a month to paid Connect users who paid at least ₹500 in brokerage the previous month. API orders need a registered static IP.
+
+---
+
+# What is a Tier 3 data center? Tier III, IV and certification
+
+Source: https://bigdomainhost.in/guide-tier-3-data-centre.html
+
+What is a Tier 3 data centre? Concurrent maintainability, Tier IV and checking a claim
+
+Hosting providers often say their servers sit in a Tier III facility. This guide explains what that tier actually guarantees, how it differs from Tier IV and TIA-942, and how to verify the claim yourself.
+
+Short answer: A Tier 3 data center is a facility built to Uptime Institute's Tier III standard, which means it is concurrently maintainable: every power and cooling component and distribution path can be removed for planned maintenance without shutting down the IT equipment. It usually uses N+1 redundancy, but unlike Tier IV it is not fault tolerant, so an unplanned failure can still cause an outage.
+
+## What is a Tier 3 data center?
+
+A Tier 3 data center (written Tier III by Uptime Institute) is a facility that is concurrently maintainable: every power and cooling component, and every path that carries power and cooling to the IT equipment, can be taken out of service for planned maintenance or replacement without switching off the servers. Uptime Institute, which created the Tier Classification System, places it third of four levels, between Tier II (redundant components) and Tier IV (fault tolerant).
+
+The key word is planned. A Tier III site can carry out scheduled work without an outage, but Uptime Institute states plainly that it is still exposed to an unplanned equipment failure or an operator error. Protection against those is what Tier IV adds.
+
+## Quick checklist for judging a Tier III claim
+
+- Ask whose standard: Uptime Institute Tier III, or a TIA-942 Rated-3 level. They are separate schemes.
+
+- Ask what was assessed: the design, the constructed facility, or the day-to-day operations.
+
+- Find the facility on the Uptime Institute awards list, or in TIA's directory of certified data centres, by operator and city.
+
+- Treat "Tier III design" or "Tier III compliant" as the operator's own description unless a certificate is shown.
+
+- Read the hosting provider's SLA separately. A building's tier is not an uptime promise to you.
+
+- Test the network path from your users yourself, because tiers say nothing about carriers or latency.
+
+## Uptime Institute tier levels: I, II, III and IV
+
+Uptime Institute tier levels describe four progressively stronger infrastructure designs, and each tier includes all the requirements of the tiers below it. Uptime Institute notes that a higher tier is not automatically better; it fits a different need and budget.
+
+Tier | Uptime Institute name | Planned maintenance | Unplanned failure
+
+Tier I | Basic Capacity | Needs a site-wide shutdown | Capacity or distribution failure hits the IT load
+
+Tier II | Redundant Capacity Components | Spare components can be serviced without a shutdown, but work on the single distribution path still needs one | Spare components help, but a distribution path failure hits the IT load
+
+Tier III | Concurrently Maintainable | No shutdown: any component or path can be removed on a planned basis | Still exposed to equipment failure or operator error
+
+Tier IV | Fault Tolerant | No shutdown | A single equipment failure or path interruption does not affect the IT load
+
+## What concurrently maintainable means in practice
+
+Concurrently maintainable means maintenance and IT operation happen at the same time, so engineers can isolate any single piece of plant without dropping the load. Two things make that possible:
+
+- Redundant capacity components. Sites are typically built N+1: if N generators, UPS modules or cooling units are needed for the load, at least one more is installed, so one can be serviced while the rest carry the load.
+
+- Redundant distribution paths. Power and cooling reach the IT room by more than one route, so one route can be isolated for work while the other keeps serving the equipment.
+
+Uptime Institute defines the tiers by these outcomes, not by a list of approved equipment. N+1 is the common way of reaching Tier III, but the standard does not prescribe a particular technology, which is why two Tier III sites can look quite different inside.
+
+## Tier 3 vs tier 4 data center
+
+The difference between a Tier 3 and a Tier 4 data center is fault tolerance: Tier III survives planned work without an outage, while Tier IV also survives an unplanned failure of one component or path without affecting the IT load. To get there, a Tier IV design uses several independent, physically isolated systems, so a single event cannot take out both. Uptime Institute notes that Tier IV also expects fault-tolerant power design on the IT equipment itself, in practice servers with dual power supplies, and continuous cooling.
+
+Tier IV costs far more to build and run. For most web, application and database workloads, a Tier III site combined with good backups and, where it matters, a second region is the more common choice.
+
+## The 99.982% figure: what the availability numbers really are
+
+The percentages often quoted next to each tier are older industry figures, not part of the current Uptime Institute standard. Uptime Institute's own journal explains that it removed references to expected downtime per year in 2009, and that the Tier Standard: Topology no longer assigns availability predictions to tiers, because operations affect real availability so heavily.
+
+Tier | Commonly quoted availability | Equivalent downtime per year
+
+Tier I | 99.671% | about 28.8 hours
+
+Tier II | 99.741% | about 22.7 hours
+
+Tier III | 99.982% | about 1.6 hours (95 minutes)
+
+Tier IV | 99.995% | about 26 minutes
+
+A tier is a design and construction outcome; it is not a measured uptime record and not a contractual guarantee. If a provider quotes 99.982% because a building is Tier III, ask for the SLA that actually binds them.
+
+## Design, Constructed Facility and Operational Sustainability certification
+
+Uptime Institute certifies a data centre in three separate stages, and a claim means very different things depending on which stage was reached.
+
+- Tier Certification of Design Documents (TCDD) confirms that the drawings and specifications meet the target tier. It says nothing about what was built, and Uptime Institute certifies designs for a period of two years.
+
+- Tier Certification of Constructed Facility (TCCF) confirms the building was built as designed and can perform as the target tier requires. Uptime Institute consultants visit the site and witness live demonstrations of the installed systems.
+
+- Tier Certification of Operational Sustainability (TCOS) assesses how the site is staffed, maintained and run, and the awards list shows it at Bronze, Silver or Gold. A separate Management and Operations (M&O) Stamp of Approval assesses operations against the same operational criteria.
+
+Uptime Institute says it is the only firm licensed to issue Tier Certification. Phrases such as "Tier III design", "Tier III compliant" or "built to Tier III standards" usually mean the operator has followed the standard without, or before, certification. The site may be well built, but that is not independently verified.
+
+### How to verify a claim
+
+Uptime Institute publishes its awards on a list searchable by country and by company, showing the city, facility name, award type (for example TCDD, TCCF or TCOS) and tier. Search by the operator's name, not the hosting brand, because hosts usually rent space in someone else's building. If the facility only shows a TCDD, you know the design was certified but the finished building was not.
+
+## TIA-942 Rated levels: a different scheme
+
+TIA-942 is a separate data centre infrastructure standard from the Telecommunications Industry Association, with its own levels named Rated-1 to Rated-4. TIA describes Rated-3 as concurrently maintainable and Rated-4 as fault tolerant, so the ideas line up with Uptime's tiers, but the requirements, the auditors and the certificates are different.
+
+TIA-942 certification is carried out by TIA-accredited auditors. As of November 2026, EPI, one such body, states that a site certification is valid for three years, with surveillance audits at the end of years one and two, and a design certification for one year. A "Rated-3" claim and a "Tier III" claim are therefore not interchangeable; check which one you have been shown.
+
+## What a tier does not cover
+
+A tier rating covers the building's power, cooling and supporting infrastructure, and nothing above it. In particular it does not cover:
+
+- Your server. A failed disk, power supply or motherboard is a hardware issue, whatever the tier. RAID, spares and replacement times matter here.
+
+- Network carriers. The Tier Standard rates site infrastructure, not upstream transit, peering or a fibre cut outside the building.
+
+- Software and configuration. A crashed database, a bad deployment or an expired certificate takes a site down in any facility.
+
+- Location risks. Uptime Institute says its topology and operations standards leave out building codes, regional weather and similar site factors, which vary case by case.
+
+Because the network is outside the tier, measure it. From a Linux or macOS machine where your users are, run:
+
+ping -c 20 203.0.113.10
+mtr -rwc 100 203.0.113.10
+
+Use your server's IP in place of the example address. ping gives round-trip time and loss; mtr shows each hop, so you can see whether delay or loss starts inside your ISP, at a carrier, or near the data centre. If mtr is missing, install it with sudo apt install mtr-tiny on Ubuntu or Debian, or brew install mtr on macOS. On Windows, tracert 203.0.113.10 gives a simpler hop list.
+
+## Tier III data centre India: how this applies on Bigdomainhost
+
+Bigdomainhost's servers sit in two Tier III facilities in India, Mumbai (BOM-1) and Delhi NCR (DEL-1); Bigdomainhost does not own these buildings. As set out on the data centre locations page, each site has N+1 power with dual utility feeds, diesel generators and UPS, N+1 precision cooling, multi-homed transit with peering at NIXI, biometric access control and always-on DDoS scrubbing.
+
+For dedicated servers, KVM VPS and VDS you choose BOM-1 or DEL-1 at checkout; web & cPanel and WordPress hosting run in Mumbai. If a compliance file needs the facility's certification type, ask support before ordering.
+
+Because the tier covers only the building, what binds Bigdomainhost is the uptime SLA: 99.9% network and 99.9% power availability per month, with service credits if it is missed, and hardware replacement within 4 hours of diagnosis. To check network distance from your own location, run the browser latency test against the Mumbai server. To compare hardware, see best dedicated servers in India. For questions, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
+
+## Sources
+- Uptime Institute: Tier Classification System (https://uptimeinstitute.com/tiers)
+- Uptime Institute: Tier Certification overview: Tier I to IV, TCDD, TCCF and TCOS (https://uptimeinstitute.com/tier-certification)
+- Uptime Institute Journal: Explaining Uptime Institute's Tier Classification System (https://journal.uptimeinstitute.com/explaining-uptime-institutes-tier-classification-system/)
+- Uptime Institute: Uptime Institute awards list (certified facilities) (https://uptimeinstitute.com/uptime-institute-awards/list)
+- Uptime Institute: Tier Standard: Topology (https://uptimeinstitute.com/resources/asset/tier-standard-topology)
+- EPI (TIA-942 certification body): TIA-942 Design Certification and Rated-1 to Rated-4 levels (https://www.epi-ap.com/services/9/15/128)
+- EPI (TIA-942 certification body): TIA-942 Site/Facilities Certification: validity and surveillance audits (https://www.epi-ap.com/services/9/15/129)
+
+## Frequently asked questions
+
+What is a Tier 3 data center?
+It is a facility that meets Uptime Institute's Tier III standard for concurrent maintainability. Every power and cooling component, and every path delivering power and cooling, can be taken offline for planned maintenance without shutting down IT equipment. It still has exposure to unplanned failures and operator errors, which Tier IV is designed to withstand.
+
+What is the difference between a Tier 3 and Tier 4 data center?
+Tier III is concurrently maintainable, so planned work causes no outage. Tier IV adds fault tolerance: a single equipment failure or distribution path interruption does not affect the IT load, because independent, physically isolated systems back each other up. Tier IV also expects dual-powered IT equipment and costs considerably more to build and operate.
+
+What are the Uptime Institute tier levels?
+There are four. Tier I is Basic Capacity, Tier II is Redundant Capacity Components, Tier III is Concurrently Maintainable and Tier IV is Fault Tolerant. Each tier includes the requirements of the ones below it. Uptime Institute certifies them separately for design documents, constructed facility and operational sustainability.
+
+Is a Tier 3 data center guaranteed 99.982% uptime?
+No. The 99.982% figure is an older industry number. Uptime Institute removed expected downtime from its Tier Standard in 2009 and does not assign availability predictions to tiers. A tier describes infrastructure design, so the uptime you can rely on is whatever your hosting provider commits to in its SLA.
+
+What does concurrently maintainable mean?
+It means any capacity component, such as a generator, UPS module or cooling unit, and any power or cooling distribution path can be removed for scheduled maintenance or replacement while the IT equipment keeps running. It is usually achieved with N+1 components and a second distribution path, and it defines Uptime Institute's Tier III.
