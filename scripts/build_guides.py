@@ -220,16 +220,19 @@ print('llms', rw('llms.txt', llms))
 
 # llms-full.txt: one section per guide, before "# What is cPanel"
 def full(s):
+    # Since 25 Nov 2026 llms-full.txt is an index and the page text lives in llms/full-*.txt
+    # (scripts/make_llm_txt.py). A new guide is appended to llms-full.txt; make_llm_txt.py moves it into its part.
+    have = s + ''.join(open(p, encoding='utf8').read() for p in sorted(glob.glob('llms/full-*.txt')))
     for sp in specs:
         url = f'https://bigdomainhost.in/{sp["slug"]}.html'
-        if f'Source: {url}' in s:
+        if f'Source: {url}' in have:
             continue
         faqs = '\n\n'.join(f'{f["q"]}\n{f["a"]}' for f in sp['faqs'])
         srcs = '\n'.join(f'- {c["publisher"]}: {c["name"]} ({c["url"]})' for c in sp['sources'])
         sec = (f'# {sp["title"]}\n\nSource: {url}\n\n{sp["h1"]}\n\n{sp["lede"]}\n\nShort answer: {sp["short_answer"]}\n\n'
                f'{to_text(sp["body_html"])}\n\n## Sources\n{srcs}\n\n## Frequently asked questions\n\n{faqs}\n\n---\n\n')
-        i = s.index('\n# What Is cPanel') + 1
-        s = s[:i] + sec + s[i:]
+        i = s.find('\n# What Is cPanel') + 1
+        s = s[:i] + sec + s[i:] if i else s.rstrip('\n') + '\n\n' + sec
     return s
 print('llms-full', rw('llms-full.txt', full))
 

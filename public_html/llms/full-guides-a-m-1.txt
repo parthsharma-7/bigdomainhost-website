@@ -1,0 +1,2077 @@
+# Bigdomainhost — full site content: Guides A to M (part 1 of 3)
+
+> Part of the plain-text copy of bigdomainhost.in, split by topic so that each file stays under 200 KB.
+> Index of all parts: https://bigdomainhost.in/llms-full.txt. Structured index: https://bigdomainhost.in/llms.txt.
+> Prices exclude 18% GST; servers are billed in 30-day periods.
+
+Updated: 2026-11-23
+
+Pages in this file (10):
+
+- https://bigdomainhost.in/guide-ai-server-india.html
+- https://bigdomainhost.in/guide-best-dedicated-server-india.html
+- https://bigdomainhost.in/guide-best-dns-india.html
+- https://bigdomainhost.in/guide-best-vps-hosting-india.html
+- https://bigdomainhost.in/guide-best-web-hosting-india.html
+- https://bigdomainhost.in/guide-check-sql-server-version.html
+- https://bigdomainhost.in/guide-check-ubuntu-version.html
+- https://bigdomainhost.in/guide-clear-dns-cache.html
+- https://bigdomainhost.in/guide-com-vs-in-domain.html
+- https://bigdomainhost.in/guide-cpanel-port-numbers.html
+
+# AI Server in India: Training vs Inference Hardware (2026)
+
+Source: https://bigdomainhost.in/guide-ai-server-india.html
+
+Home / Guides / AI servers in India
+
+Guide
+
+AI servers in India: what to rent for training and for inference
+
+An AI server for inference needs a GPU whose memory holds the model's weights plus its KV cache: a 24 GB card such as an RTX 4090 or L4 serves a 7B model. For training, budget about 18 bytes of GPU memory per parameter before activations, which means 48 GB cards for LoRA fine-tunes and 80 GB A100 or H100 cards, often several, for full training.
+
+Rule of thumb: weights take 2 bytes per parameter at 16-bit, 1 byte at 8-bit and about half a byte at 4-bit. Add a KV cache sized for your longest context and busiest moment, then about 20% more. If the total does not fit in one card's memory, you need a bigger card, a smaller model or several GPUs; if the model is small and traffic is light, a CPU server may do.
+
+15 November 2026 · 9 min read · Bigdomainhost
+
+## Training vs inference: what changes on the server
+
+NVIDIA describes training as adjusting a network's weights from data and feedback, and inference as a trained model making predictions on new data. For the server, the difference is mostly memory. During inference the GPU holds the model's weights and a working cache. During training it also holds a gradient for every weight, the optimiser's state for every weight, and the activations from each forward pass, which is why the same model needs several times more memory to train than to serve.
+
+The two jobs also run differently. Training is a batch job: it runs flat out for hours or days, then stops. Inference is a service that runs all day, and how quickly it answers each user depends heavily on how fast the card reads its own memory. NVIDIA notes that LLM inference is often limited by memory bandwidth rather than raw compute.
+
+| Inference (serving a model) | Training or fine-tuning
+
+Held in GPU memory | Weights, KV cache, runtime overhead | Weights, gradients, optimiser states, activations
+
+Memory grows with | Context length and concurrent requests | Model size, batch size and sequence length
+
+Usually limited by | Memory capacity, then memory bandwidth | Memory capacity, then compute
+
+Runs as | A service, all day | A job with an end
+
+## How much GPU memory do you need to run an LLM?
+
+Add up three things: the weights, the KV cache and some overhead.
+
+Weights are parameters multiplied by bytes per parameter. At 16-bit (fp16 or bf16) each parameter takes 2 bytes, so a 7B model needs about 14 GB for its weights alone, by NVIDIA's arithmetic. Hugging Face gives the same picture for an 8B model: about 16 GB in bf16, about 8 GB at 8-bit and about 4–5 GB at 4-bit. Quantising to fewer bits saves memory but costs some accuracy, so test a quantised model on your own prompts before you size hardware around it.
+
+The KV cache stores attention keys and values for every token being processed. Its size is batch size × sequence length × 2 × number of layers × hidden size × bytes per value, so it grows linearly with both the number of requests in flight and the context length. Doubling either roughly doubles the cache. It is easy to leave out of a sizing estimate, and it is the part that grows once real users arrive.
+
+Overhead. Hugging Face's memory estimator covers only what it takes to load a model, and its docs say to expect up to about 20% more for inference.
+
+So the working rule is: weights, plus a KV cache sized for your longest context and busiest moment, plus about 20%. If that total does not fit in one card's memory, you need a bigger card, a smaller or more heavily quantised model, or several GPUs.
+
+## How much GPU memory does training need?
+
+Training costs far more per parameter. Hugging Face's breakdown for mixed-precision training with the Adam optimiser comes to about 18 bytes per parameter before activations:
+
+- Weights: 6 bytes, an fp16 copy plus an fp32 copy.
+
+- Optimiser states: 8 bytes for Adam.
+
+- Gradients: 4 bytes.
+
+- Activations on top, growing with batch size and sequence length.
+
+At that rate a 7B model needs about 126 GB before a single activation is stored, which is more than any one card in this guide holds. Hugging Face's own example is a 4B model trained in mixed precision at batch size 16, which needs roughly 85 GB of GPU memory. Full training of anything mid-sized is therefore a multi-GPU job on 80 GB cards.
+
+Most teams do not need full training. Parameter-efficient fine-tuning (PEFT) methods such as LoRA train only a small number of extra parameters, which Hugging Face says cuts compute and storage costs significantly. Because the base weights are frozen, gradients and optimiser states are kept only for that small set, which is why a LoRA fine-tune fits on far less memory than a full one.
+
+## LLM VRAM requirements by model size
+
+These are the rough working figures we size GPU builds against, including some overhead. Add headroom for the KV cache on top, especially for long contexts or many simultaneous users.
+
+Model size | Inference, 8-bit | Inference, 16-bit | LoRA fine-tune | Full fine-tune
+
+7B | ~8 GB | ~16 GB | ~24 GB | ~80 GB
+
+13B | ~14 GB | ~28 GB | ~40 GB | Multi-GPU
+
+70B | ~70 GB | Multi-GPU | Multi-GPU | Multi-GPU
+
+Treat the full fine-tune column as a floor. A plain mixed-precision Adam run, at 18 bytes per parameter, needs more than ~80 GB for a 7B model, so plan for memory-saving settings or a second card.
+
+## Which GPU for AI: 24 GB, 48 GB or 80 GB?
+
+Pick the memory class first, then the card. These are the cards that come up most often for AI servers, with memory figures from NVIDIA's own pages:
+
+Card | Memory | Worth knowing | Typical AI job
+
+RTX 4090 | 24 GB | GeForce card | Serving a 7B–13B model, Stable Diffusion
+
+L4 | 24 GB | Data-centre card, 72 W maximum TDP | Serving a 7B–13B model, transcoding
+
+L40S | 48 GB GDDR6 with ECC | Data-centre card | LoRA and full fine-tunes of smaller models, larger batches
+
+RTX A6000 | 48 GB GDDR6 with ECC | Two cards can be joined by an NVLink bridge for 96 GB combined | LoRA and full fine-tunes of smaller models, larger batches
+
+A100 | 80 GB HBM2e | 1,935 GB/s (PCIe) or 2,039 GB/s (SXM) memory bandwidth | 70B models, multi-GPU training
+
+H100 SXM | 80 GB | 3.35 TB/s memory bandwidth | 70B models, multi-GPU training
+
+For one 7B or 13B model serving a modest number of users, a 24 GB card is usually the sensible starting point. Move to 48 GB when you fine-tune, need larger batches or want long contexts on a 13B model. Pay for 80 GB when the model itself needs it, as a 70B model does, or when training throughput matters more than the monthly figure. Because inference is often bandwidth-bound, the HBM memory on the A100 and H100 also helps serve large models to many users at once.
+
+## When one GPU is not enough
+
+A 70B model at 16-bit needs about 140 GB for its weights alone (70 billion × 2 bytes), so it cannot be served from any single 80 GB card. You have two choices: quantise it to 8-bit, which brings it to about 70 GB but leaves little room for the KV cache on an 80 GB card, or split it across GPUs. Serving engines such as vLLM can split a model across several GPUs with tensor parallelism when it does not fit on one card.
+
+When cards share work that closely, the link between them matters. NVLink is NVIDIA's direct GPU-to-GPU interconnect inside a server. Bandwidth depends on the generation: NVIDIA lists 900 GB/s per GPU for fourth-generation NVLink and 3 TB/s for the sixth, while two RTX A6000 cards joined by an NVLink bridge get up to 112 GB/s. For multi-GPU training or tensor-parallel inference, ask whether the cards in a build are NVLinked, not just how many there are.
+
+On the software side, the NVIDIA Container Toolkit lets you build and run GPU-accelerated containers, so a framework and its CUDA libraries can ship as one image rather than being installed by hand on the server.
+
+## Can you run AI inference on a CPU server?
+
+For small models, often yes. llama.cpp runs LLM inference on a wide range of hardware, uses AVX, AVX2, AVX512 and AMX on x86 CPUs, and supports quantisation from 1.5-bit to 8-bit. It can also split a model between CPU and GPU when the model is larger than the card's memory. A small quantised model on a CPU server is practical for internal tools, document processing and low-traffic assistants. It will not match a GPU for many simultaneous users, and it is not a way to train.
+
+If you go this way, check that the server exposes the CPU's instruction set. On our VDS plans the server sees the host's own CPU model with its full instruction set (such as AVX2), on dedicated cores that are never shared; VDS 8 has 8 dedicated cores and 32 GB of RAM at ₹6,908 (US$78.50)/mo for each 30-day period, excluding GST, and is set up after an enquiry for now. A KVM VPS uses fair-share vCPUs on a generic virtual CPU model, which is fine for experiments but less predictable for sustained inference.
+
+## Monthly GPU server or hourly cloud GPU?
+
+Hourly cloud GPUs from the large providers are the right tool for occasional experiments: start an instance, run the job, delete it. They are a poor fit for a model that serves users all day, because the hours add up when the card never stops.
+
+The crossover is usually around 200–300 hours a month. Past that, a dedicated card rented by the month normally costs less than the same hours bought one at a time, and it stays yours when a cloud region runs out of capacity. A month has about 730 hours, so an inference service that runs around the clock is well past the crossover, while a training run of a few days a month may not be.
+
+A dedicated GPU server also gives you the whole card: no time-slicing and no shared VRAM, which matters when you have sized memory tightly.
+
+## Why host an AI server in India
+
+- Data residency. If your training data or users' prompts must stay in the country, an overseas GPU cloud may be ruled out. Services in our Mumbai (BOM-1) and Delhi NCR (DEL-1) regions keep customer data inside India, which simplifies compliance under the DPDP Act, 2023.
+
+- Latency for inference. A server in Singapore is typically 55–70 ms from Indian cities and one on the US East coast 220–260 ms. For a chat interface that streams tokens to Indian users, that delay is added to every request.
+
+- Billing in rupees. No forex markup on a card, and no bill that moves with the exchange rate.
+
+Both data centres we use are Tier III, with N+1 power and precision cooling. See data centres and latency for details.
+
+## Renting an AI server from Bigdomainhost
+
+Our GPU servers are bare-metal NVIDIA servers in Mumbai and Delhi, in three classes: inference (RTX 4090 / L4 class, 24 GB), fine-tuning (L40S / A6000 class, 48 GB) and training (A100 / H100 class, 80 GB). Multi-GPU builds, NVLink and specific CUDA versions are quoted per build.
+
+There is no price list, because card supply and pricing move week to week. Each build is quoted within one working day, in rupees with no forex markup and excluding 18% GST. Monthly terms are possible; longer terms price considerably better because the card is bought for you. A build we have the parts for is provisioned in one to three working days, and if a card has to be sourced we tell you before you pay. Before handover we install Ubuntu LTS or the distribution you name, the NVIDIA driver, the CUDA toolkit version you ask for and, if you want it, Docker with the NVIDIA container toolkit, then check the card with nvidia-smi and a short burn-in. There is no refund once a build is provisioned, so ask every sizing question first.
+
+To get an accurate quote, send:
+
+- The model and its size, and the precision or quantisation you plan to run.
+
+- Whether it is training, fine-tuning (LoRA or full) or serving.
+
+- The batch size, the longest context and, for serving, how many requests at once.
+
+- The CUDA version or framework your code expects.
+
+- The term you have in mind, and whether data must stay in India.
+
+If the honest answer is that a CPU server will do, we will say so.
+
+Memory figures are estimates for planning; real use depends on the framework, settings and workload. Check a model's own documentation before you buy hardware for it.
+
+## Sources (checked 15 November 2026)
+
+- NVIDIA: What's the Difference Between Deep Learning Training and Inference?
+
+- NVIDIA: Mastering LLM Techniques: Inference Optimization
+
+- Hugging Face: GPU memory usage (Transformers docs)
+
+- Hugging Face: Overview - Quantization (Transformers docs)
+
+- Hugging Face: Model memory estimator (Accelerate docs)
+
+- Hugging Face: PEFT
+
+- NVIDIA: GeForce RTX 4090
+
+- NVIDIA: L4 Tensor Core GPU
+
+- NVIDIA: L40S GPU
+
+- NVIDIA: NVIDIA RTX A6000
+
+- NVIDIA: NVIDIA A100
+
+- NVIDIA: H100 GPU
+
+- NVIDIA: NVLink and NVLink Switch
+
+- vLLM: Conserving Memory (vLLM docs)
+
+- GitHub: NVIDIA/nvidia-container-toolkit
+
+- GitHub: ggml-org/llama.cpp: LLM inference in C/C++
+
+## Further reading
+
+- GPU server hosting in India
+
+- VDS hosting: dedicated CPU cores
+
+- Dedicated servers in Mumbai and Delhi
+
+- Data centres and latency
+
+- What is a VPS?
+
+- How much RAM does a VPS need?
+
+Answers
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+### How much GPU memory do I need to run a 7B model?
+
+At 16-bit the weights alone take about 14 GB, and at 8-bit about half that. Add room for the KV cache, which grows with context length and the number of requests in flight, plus up to about 20% overhead. A 24 GB card such as an RTX 4090 or L4 serves a 7B model at 8-bit with room left for the cache.
+
+### What is the difference between a GPU for training and a GPU for inference?
+
+Mostly memory. Inference holds the weights and a cache. Training also holds gradients, optimiser states and activations, about 18 bytes per parameter before activations in mixed precision with Adam, so the same model needs several times more memory to train than to serve. Inference speed per user is also often limited by memory bandwidth.
+
+### Can I run an LLM on a CPU without a GPU?
+
+Yes, for small quantised models. llama.cpp runs on x86 CPUs using AVX, AVX2, AVX512 and AMX, with 1.5-bit to 8-bit quantisation, and can split a larger model between CPU and GPU. It suits internal tools and light traffic. For many users at once, or for training, you want a GPU.
+
+### Which GPU do I need to fine-tune an LLM?
+
+For LoRA and other PEFT methods, which train only a small set of extra parameters, a 48 GB card in the L40S or A6000 class covers most 7B and 13B work. A full fine-tune stores gradients and optimiser states for every weight, so it needs 80 GB cards in the A100 or H100 class, or several GPUs.
+
+### Is it cheaper to rent a GPU by the hour or by the month?
+
+For occasional experiments, another provider's hourly cloud GPU is usually cheaper. For a card that runs most of the month, a monthly server usually wins; the crossover is typically around 200 to 300 hours a month. Bigdomainhost GPU servers are rented monthly and quoted per build.
+
+### Does Bigdomainhost publish GPU server prices?
+
+No. Card supply and pricing move week to week, so every build is quoted within one working day, in rupees with no forex markup and excluding 18% GST. Monthly terms are possible, longer terms price considerably better, and there is no refund once a build is provisioned.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
++91 75994 50220
+support@bigdomainhost.com
+WhatsApp
+
+## Sizing an AI server?
+
+Send the model, the batch size and whether it is training or serving. We will quote a GPU build within one working day, or tell you when a CPU server will do. Call +91 75994 50220 or email support@bigdomainhost.com.
+
+Ask for a GPU quote
+Call +91 75994 50220
+support@bigdomainhost.com
+
+---
+
+# Best Dedicated Server in India (2026): Providers Compared
+
+Source: https://bigdomainhost.in/guide-best-dedicated-server-india.html
+
+Home / Guides / Best dedicated servers in India
+
+Guide
+
+Best dedicated servers in India: an honest comparison for 2026
+
+The cheapest dedicated servers in India that we could verify are OVHcloud's RISE-1 in Mumbai at ₹5,500 a month and MilesWeb's DS 6C at ₹5,499 a month (renewing at ₹6,499). OVHcloud's price excludes GST; MilesWeb does not say. The best dedicated server for you depends less on that headline price than on bandwidth, setup fees, the renewal price and how quickly a failed disk is replaced, so we compared five providers on all of them.
+
+Short answer: For the lowest price with its terms written down, OVHcloud RISE-1 in Mumbai. For a similar price with Hindi support and an optional managed add-on, MilesWeb. For two Indian cities at one price, unmetered transfer and a stated 4-hour hardware swap, Bigdomainhost's DS-Entry, which costs more at ₹14,499 a month. If you only need dedicated CPU cores, a VDS is cheaper than any of them.
+
+15 November 2026 · 8 min read · Bigdomainhost
+
+## How we compared dedicated servers in India
+
+We looked for providers selling dedicated servers located in India, with a published entry price and a published spec. Everything below comes from each provider's own page, checked on 15 November 2026. Prices change often, so treat the figures as a starting point and confirm them before you order.
+
+Several well-known names are missing for plain reasons. HostingRaja's dedicated page gives only price ranges with no per-plan specs, and its list of dedicated server locations names only countries outside India. Cyfuture lists representative tiers in US dollars and names no city for them. Others either did not load for us or, like Hostinger, do not sell dedicated servers. We would rather leave a provider out than guess its prices.
+
+## Dedicated server price in India: entry plans compared
+
+These are the cheapest India-located plans we could confirm, plus OVHcloud's step up. All are monthly prices for one server.
+
+Provider and plan | Price a month | CPU | RAM | Storage | Bandwidth | Location
+
+MilesWeb DS 6C | ₹5,499, renews at ₹6,499; GST not stated | AMD EPYC 7C13, 6 cores / 12 threads | 32 GB DDR4 | 1 × 480 GB NVMe | 5 TB at 1 Gbps | Mumbai
+
+OVHcloud RISE-1 | ₹5,500 excl. GST | Intel Xeon-E 2386G, 6 cores / 12 threads | 32 GB (up to 128 GB) | 2 × 512 GB NVMe, software RAID | 1 Gbps, 25 TB a month | Mumbai
+
+Webyne Xeon Gold 6244 | ₹7,999; GST not stated | Intel Xeon Gold 6244, 8 cores | 64 GB DDR4 ECC | 1 TB NVMe | 32 TB at 1 Gbps | India, city not named
+
+Gcore entry server | US$109.99 excl. VAT | Intel E-2136 | 32 GB | 2 × 480 GB SSD, hardware RAID | 5 TB at 1 Gbps | Mumbai
+
+OVHcloud ADVANCE-1 | ₹12,600 excl. GST | AMD EPYC 4244P, 6 cores / 12 threads | 32 GB DDR5 ECC | 2 × 960 GB NVMe, software RAID | 1–5 Gbps | Mumbai
+
+Bigdomainhost DS-Entry | ₹14,499 excl. 18% GST | 8 cores / 16 threads | 32 GB | 2 × 960 GB NVMe | Unmetered, gigabit or 10 Gbps port | Mumbai or Delhi NCR
+
+A few notes on reading the table. OVHcloud's ₹5,500 is its configurator price for the Mumbai build; the same model elsewhere is shown at ₹5,250–7,350, and ADVANCE-1 is ₹11,700 outside Mumbai. Webyne's page quotes three different starting prices (₹6,500 in its FAQ, ₹9,999 in its headline and ₹7,999 on the cheapest plan card), so we used the card. Gcore prices in US dollars, so the rupee cost moves with the exchange rate.
+
+## Setup fees, bandwidth, GST and renewals
+
+The monthly figure is rarely the full first bill. Four things change what you actually pay:
+
+- Setup fees. OVHcloud charges an installation fee equal to one month's price, which it waives on Rise servers if you commit for 12 months or more. MilesWeb and Webyne say there are no setup fees. Gcore does not state one either way.
+
+- Traffic caps. Port speed is not the same as transfer. MilesWeb and Gcore include 5 TB a month, OVHcloud Rise includes 25 TB a month in Asia-Pacific, and Webyne 32 TB. For a busy media or download site, check what happens after the cap before you compare prices.
+
+- GST. OVHcloud and Bigdomainhost show prices excluding GST, and Gcore excludes VAT. MilesWeb and Webyne do not say. To compare like with like, add 18%: ₹5,500 becomes ₹6,490, and ₹14,499 becomes ₹17,108.82.
+
+- Renewal price. MilesWeb's ₹5,499 is a discounted first price shown against a struck-through ₹6,999, and the plan renews at ₹6,499 a month. Budget on the renewal price, since a dedicated server usually runs for years.
+
+## Hardware replacement, IPMI and support
+
+With a dedicated server you rent one physical machine, so a failed disk or power supply is your outage until someone swaps it. This is where providers differ most, and where several pages say nothing at all.
+
+Provider | Remote console (IPMI) | Hardware replacement | Uptime commitment | Support
+
+OVHcloud | IPMI over IP listed on Rise | Failed parts replaced free for the whole contract; no time stated | 99.95% network uptime on Advance, with service credits | Toll-free phone, Monday to Friday, 9am–5pm IST
+
+MilesWeb | Not stated | Not stated | 99.9% uptime guarantee | 24x7 email and live chat, English and Hindi
+
+Webyne | Full root plus IPMI/KVM-over-IP | 24×7 hardware support; no replacement time stated | 99.95% uptime SLA, with service credits | Phone and callback
+
+Gcore | Not stated | Not stated | 99.9% uptime SLA | 24/7
+
+Bigdomainhost | IPMI on every server | Within 4 hours of diagnosis, 24×7, spares on site | See our uptime SLA | Phone in IST hours, WhatsApp any time, and email, Hindi or English; 24×7 remote hands included
+
+IPMI, which some providers call KVM-over-IP, gives you the server's console over the network, so you can reboot it, watch it start and install an operating system from your own ISO even when the installed system will not boot. Without it, every stuck boot becomes a support ticket. If a page does not mention IPMI or a replacement time, ask before you pay rather than assume.
+
+## Which is the best dedicated server for you?
+
+- OVHcloud suits buyers who want the most terms in writing: a Mumbai price, a stated traffic allowance, IPMI, free part replacement and a network uptime guarantee on Advance. The trade-offs are the setup fee on shorter terms and a phone line open only in weekday office hours.
+
+- MilesWeb suits a first dedicated server on a tight budget, especially if you want support in Hindi or a managed add-on. It names two Mumbai data centres and one in Pune but not which one hosts the server, and it leaves IPMI, GST and replacement times unstated.
+
+- Webyne gives the most RAM and transfer for under ₹10,000 on paper, with IPMI, no setup fee and a 99.95% uptime SLA. The conflicting prices on its page and the lack of a named city mean you should get the price and location confirmed in writing.
+
+- Gcore suits teams happy to pay in US dollars who want hardware RAID, no long-term contract and a stated uptime SLA on a Mumbai server.
+
+- Bigdomainhost suits workloads that need a 10 Gbps port, unmetered transfer, a choice of Mumbai or Delhi NCR at the same price, or a fixed replacement time. It is the most expensive entry server here.
+
+## Dedicated server in Mumbai or Delhi NCR?
+
+For west and south India, or an audience spread across the country, a Mumbai server is fast enough. Typical round trips to our Mumbai region on wired broadband are 6–12 ms within the city, 14–22 ms from Pune, 24–34 ms from Hyderabad and 28–40 ms from Bangalore. Our Delhi NCR region serves the north at 8–14 ms within Delhi NCR and 18–26 ms from Jaipur. Those are small next to the time a slow application or database takes to answer.
+
+A second city matters more for resilience than speed: a standby server or backup copy in another region survives a problem that takes out one facility. You can test your own numbers with our latency test and read about the facilities on the data centres page.
+
+## Managed vs unmanaged dedicated servers
+
+Almost every entry price above is for an unmanaged server: you get root access and the hardware, and you look after the operating system, updates, firewall, backups and monitoring. MilesWeb also offers managed dedicated servers, and we sell managed administration as an add-on. If no one on your team is comfortable patching a Linux server at 2am, price the managed option in from the start, or pick a host whose support will at least handle hardware and console problems around the clock. Our guide to dedicated server management covers what each side looks after.
+
+## Do you need a dedicated server at all?
+
+A dedicated server makes sense when you need the whole machine: steady heavy CPU use, large local NVMe or hard-disk storage, licensing tied to physical cores, or strict rules about sharing hardware. If what you actually want is guaranteed CPU without noisy neighbours, a VDS gives you dedicated cores on shared hardware for much less. Our VDS 8, with 8 dedicated cores, 32 GB RAM, 400 GB NVMe and 10 TB of transfer, is ₹6,908 a month, and VDS 4 is ₹3,576. Smaller sites are usually better served by a VPS.
+
+## Bigdomainhost's dedicated servers
+
+Our servers are in Tier III facilities in Mumbai (BOM-1) and Delhi NCR (DEL-1), at the same price in both, and your data stays in India. The price covers the hardware, the operating system, unmetered transfer, free DDoS filtering, IPMI, 24×7 remote hands and 4-hour hardware replacement. Control-panel licences (at vendor cost), extra IPv4 addresses, managed administration and off-site backup storage cost extra.
+
+Plan | Cores | RAM | Storage | Price a month, excl. GST
+
+DS-Entry | 8 cores / 16 threads | 32 GB | 2 × 960 GB NVMe | ₹14,499
+
+DS-Compute | 64 cores | 128 GB | 4 × 1.92 TB NVMe | ₹40,699
+
+DS-Storage | 16 cores | 64 GB | 12 × 16 TB HDD (192 TB raw) | ₹51,999
+
+You can run Ubuntu LTS, Debian, Rocky Linux, AlmaLinux or your own ISO through IPMI, or Windows Server 2019 or 2022, installed and activated with RDP ready and the licence included for the first 180 days; the operating system does not change the hardware price. RAID is set up before handover and a private VLAN is available. Servers are ordered by enquiry: stock builds are handed over in 2–4 hours during working hours, and custom builds are quoted within a working day and delivered in 1–3 working days. There are no setup fees. Dedicated servers are not covered by our 7-day money-back guarantee, and there is no refund once a server is provisioned. Full details are on the dedicated servers page.
+
+Competitor prices and terms are taken from each provider's own website on 15 November 2026 and may have changed since. Check the provider's page before ordering.
+
+## Sources (checked 15 November 2026)
+
+- OVHcloud: Rise dedicated servers
+
+- OVHcloud: Dedicated Server India
+
+- OVHcloud: Advance dedicated servers
+
+- MilesWeb: Dedicated Server Mumbai
+
+- MilesWeb: Dedicated Servers
+
+- Webyne: Dedicated Server
+
+- Gcore: Dedicated server hosting in India
+
+- HostingRaja: Dedicated Servers
+
+- Cyfuture Cloud: Dedicated Server
+
+## Further reading
+
+- Dedicated servers in India: plans and what is included
+
+- Dedicated server in Mumbai and Delhi NCR
+
+- Server cost in India (2026): VPS, dedicated and GPU prices
+
+- Dedicated server management: managed vs unmanaged
+
+- VDS hosting: dedicated CPU cores
+
+- Best VPS hosting in India (2026): an honest comparison
+
+Answers
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+### What is the cheapest dedicated server in India?
+
+Of the plans we could verify on 15 November 2026, MilesWeb DS 6C at ₹5,499 a month and OVHcloud RISE-1 in Mumbai at ₹5,500 a month are the cheapest, both with 6 cores and 32 GB RAM. MilesWeb renews at ₹6,499 and does not say whether GST is included. OVHcloud excludes GST and charges a setup fee equal to one month unless you commit for 12 months.
+
+### Are dedicated server prices in India shown with GST?
+
+Not always. OVHcloud shows prices excluding GST, Gcore excludes VAT, and MilesWeb and Webyne do not say. Bigdomainhost prices exclude 18% GST. To compare fairly, add 18% to any price shown without tax: ₹5,500 becomes ₹6,490.
+
+### Is Mumbai or Delhi better for a dedicated server?
+
+For west and south India, or an all-India audience, Mumbai is fine: typical round trips are 6–12 ms within Mumbai and 28–40 ms from Bangalore. Delhi NCR suits the north, at 8–14 ms within Delhi NCR. A second city matters more for resilience, such as a standby server or backups in another region, than for speed.
+
+### Why does IPMI matter on a dedicated server?
+
+IPMI, sometimes called KVM-over-IP, gives you the server's console over the network. You can reboot it, watch it start and install an operating system from your own ISO even when the installed system will not boot. OVHcloud, Webyne and Bigdomainhost list it; MilesWeb and Gcore do not mention it on their pages.
+
+### Should I choose a dedicated server or a VDS?
+
+Choose a dedicated server when you need the whole machine: heavy CPU use all day, large local storage or licensing tied to physical cores. If you only need guaranteed CPU, a VDS is much cheaper. Our VDS 8 has 8 dedicated cores and 32 GB RAM for ₹6,908 a month, against ₹14,499 for our entry dedicated server.
+
+### Can I get a refund on a dedicated server?
+
+Check before ordering, because hardware is set up for you. MilesWeb lists a 7-day money-back guarantee among its dedicated plan features. At Bigdomainhost, dedicated servers are not covered by the 7-day money-back guarantee and there is no refund after provisioning, but there are no setup fees and you can cancel before the next renewal.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
++91 75994 50220
+support@bigdomainhost.com
+WhatsApp
+
+## Need a dedicated server in Mumbai or Delhi NCR?
+
+Tell us the workload and the cores, RAM and storage you need, and we will quote a build within a working day. Call +91 75994 50220 or email support@bigdomainhost.com.
+
+See dedicated plans
+Call +91 75994 50220
+support@bigdomainhost.com
+
+---
+
+# Best DNS for India: Fastest Resolvers, Measured & Compared
+
+Source: https://bigdomainhost.in/guide-best-dns-india.html
+
+Home  Guides  The fastest DNS resolvers for India
+
+Guide
+
+The fastest DNS resolvers for India
+
+Every list of "fastest DNS" is written from somewhere else. What matters is which resolver is fastest from your connection, in your city — and that takes about two minutes to measure properly.
+
+Short answer: Usually Cloudflare (1.1.1.1) or Google (8.8.8.8), both of which have nodes inside India. Which of the two wins depends on your ISP and city, so measure rather than assume — the difference between them is often smaller than the difference between either and your ISP default.
+
+28 September 2026 · Updated 13 November 2026 · 6 min read · Bigdomainhost
+
+## What a resolver actually does
+
+Type a domain, and before your browser can request anything it has to turn that name into an IP address. That lookup goes to a resolver — by default, one your ISP runs.
+
+ISP resolvers are frequently slow, occasionally misconfigured, and sometimes return an advertising page instead of an honest NXDOMAIN for a name that does not exist. Public resolvers are usually faster and better behaved.
+
+## The candidates
+
+Resolver | Primary | Secondary | Notes |
+
+Cloudflare | 1.1.1.1 | 1.0.0.1 | Nodes in Mumbai, Delhi, Chennai, Bengaluru, Hyderabad. Strong privacy stance. |
+
+Google | 8.8.8.8 | 8.8.4.4 | Nodes in India. Very reliable, logs more than Cloudflare. |
+
+Quad9 | 9.9.9.9 | 149.112.112.112 | Blocks known malicious domains. Slightly slower from India. |
+
+Cloudflare Family | 1.1.1.3 | 1.0.0.3 | Same speed, filters malware and adult content. |
+
+Your ISP | — | — | Sometimes fastest, being closest. Often not. Measure it. |
+
+## Measure it yourself — this is the whole point
+
+Published rankings are averages across the world, and they tell you nothing about your line in your city. Two minutes of measurement beats any list:
+
+# Linux or macOS — compare three resolvers
+for dns in 1.1.1.1 8.8.8.8 9.9.9.9; do
+echo -n "$dns  "
+dig @$dns google.com +noall +stats | grep "Query time"
+done
+
+# Windows (PowerShell) — time each resolver
+foreach ($dns in '1.1.1.1','8.8.8.8','9.9.9.9') { "$dns  " + (Measure-Command { Resolve-DnsName google.com -Server $dns -DnsOnly }).TotalMilliseconds + " ms" }
+
+Run each several times against a few different domains. First lookups are slower than cached ones, so a single measurement tells you very little. What you want is the consistent winner over a dozen queries.
+
+Typical query times from an Indian broadband connection to a resolver with local nodes are 5–25 ms. If yours is over 60 ms, changing resolver is worth doing.
+
+## How much does it actually matter?
+
+Honestly: less than the people recommending it suggest. A DNS lookup happens once per domain, then it is cached for the duration of the TTL. Saving 40 ms on the first request to each new domain is real but modest, and it does nothing at all for bandwidth.
+
+Where it is genuinely noticeable: browsing lots of new sites, pages that pull resources from many different domains, and connections whose ISP resolver is badly overloaded at peak hours — which in India is a real phenomenon on some networks between 8pm and 11pm.
+
+## Changing it
+
+On the router is best — every device on the network benefits and you do it once. Look under WAN or Internet settings for primary and secondary DNS.
+
+Windows: Settings → Network → Change adapter options → right-click your adapter → Properties → IPv4 → Use the following DNS server addresses.
+
+macOS: System Settings → Network → your connection → Details → DNS.
+
+Android and iOS: on Android 9+, go to Settings → Private DNS and enter one.one.one.one or dns.google. It applies on mobile data as well as Wi-Fi. iOS has no such field, so install the provider's app (e.g. Cloudflare 1.1.1.1) or an encrypted-DNS profile.
+
+Always set a secondary. If your only resolver goes down, nothing resolves and the internet appears to be broken.
+
+## A different question: DNS for your domain
+
+Everything above is about the resolver you query. Your website has the opposite problem — the authoritative nameservers that answer when someone else looks your domain up.
+
+There, what matters is that the nameservers are anycast, have presence in India, and answer quickly for visitors. If you host with us on Web & cPanel hosting, you keep your domain where it is registered and point it at our nameservers; its DNS zone then lives in your cPanel account alongside your hosting.
+
+If your site feels slow to start loading and you have already dealt with hosting location and caching, authoritative DNS is a reasonable next place to look. It is rarely the biggest problem, and it is worth ruling out.
+
+## Sources (checked 13 November 2026)
+
+- Cloudflare: 1.1.1.1 (DNS Resolver)
+
+- Cloudflare: Set up 1.1.1.1, including 1.1.1.1 for Families
+
+- Cloudflare: Set up 1.1.1.1 on Android
+
+- Google Public DNS: Get started with Google Public DNS
+
+- Quad9: Service addresses & features
+
+## Further reading
+
+- How to migrate a website to a new host without downtime
+
+- .com vs .in: which domain should an Indian business buy?
+
+- WordPress speed optimization for an Indian audience
+
+- Web & cPanel hosting in India
+
+Answers
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+**Which is the best DNS for India?**
+
+Usually Cloudflare (1.1.1.1) or Google (8.8.8.8), both of which have nodes inside India. Which of the two wins depends on your ISP and city, so measure rather than assume — the difference between them is often smaller than the difference between either and your ISP default.
+
+**Is changing DNS going to make my internet faster?**
+
+It makes name lookups faster, which is a fraction of page load time — typically 20 to 120 milliseconds on the first request to each new domain. It does nothing for download speed. Worth doing, but it is not a bandwidth upgrade.
+
+**What DNS should I use for my website, as opposed to my laptop?**
+
+Different question entirely. Your laptop uses a resolver; your domain uses authoritative nameservers. For the domain, use your registrar or host’s nameservers, or an anycast provider with Indian presence if you need the extra resilience.
+
+**Is 1.1.1.1 safe to use?**
+
+Yes. Cloudflare publishes a privacy policy stating it does not write querying IP addresses to disk (apart from a tiny troubleshooting sample) and deletes resolver logs within 25 hours. Whether you trust that is a judgement, but it is a stronger commitment than most ISP resolvers make.
+
+**How do I change DNS on my router?**
+
+Log into the router, find WAN or Internet settings, and set the primary and secondary DNS servers. Doing it at the router covers every device on the network at once, which is much less work than configuring each one.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
+## Want this done for you?
+
+Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainhost.com.
+
+---
+
+# Best VPS Hosting in India (2026): An Honest Comparison
+
+Source: https://bigdomainhost.in/guide-best-vps-hosting-india.html
+
+Home  Guides  Best VPS hosting in India (2026): an honest comparison
+
+Guide
+
+Best VPS hosting in India (2026): an honest comparison
+
+Six VPS providers with Indian data centres, compared on the facts their own pricing pages state: entry price, what it renews at, the term it needs, specs and where the servers are.
+
+12 November 2026 · Updated 15 November 2026 · 11 min read · Bigdomainhost
+
+Disclosure: we wrote this, and we are one of the options
+
+This guide is written by Bigdomainhost, an Indian hosting provider launched in September 2026 that sells KVM VPS plans, so read it knowing that. Bigdomainhost (bigdomainhost.in, formerly bigdomainhost.com) is not connected with the US company Big Domain Host LLC (bigdomainhost.net). Every competitor fact below comes from that provider's own pricing page, checked on 12 November 2026 and linked in the table. Where a fact could not be checked, it is left out. Prices change often, so confirm on the provider's site before you buy.
+
+## The short answer
+
+There is no single best VPS hosting in India; the right one depends on what you are optimising for. On price for the resources, OVHcloud's VPS-1 (₹420/mo ex. GST for 2 vCores and 4 GB RAM in Mumbai) and Webyne's ₹499/mo plans, which can be billed monthly (with a ₹150 setup fee), lead the providers we checked. For an entry price that does not rise at renewal, DomainRacer's IND-EX2 is ₹399/mo. Hostinger and OVHcloud are large international companies, and DomainRacer offers the most locations.
+
+Bigdomainhost, who wrote this guide, is the fit if you want a KVM VPS in Mumbai or Delhi NCR billed in 30-day periods from a prepaid rupee wallet rather than a long upfront term, the same price at renewal, and a phone that an engineer answers in IST hours, with WhatsApp at any time. Our entry plan is a KVM VPS from ₹674/mo + GST. We do not compete on the lowest headline price, so compare it with the other entry plans in the table below.
+
+## How to choose a VPS in India: a checklist
+
+- KVM, not a container. KVM is full virtualisation: your VPS boots its own kernel, so you can run Docker, load kernel modules and install any operating system. Container-based VPS (OpenVZ, LXC) share the host's kernel and cannot do all of that. If a provider's page does not say which it uses, ask.
+
+- An Indian data centre, ideally a named city. Round-trip time from Mumbai to Singapore is roughly 55–70 ms, and to the US East coast 220–260 ms, against around 6–12 ms from our Mumbai region to users within Mumbai. "India" with no city is less useful than "Mumbai" or "Delhi NCR" if your users are concentrated in one part of the country. Measure from your own connection with our latency test.
+
+- NVMe storage, and the bandwidth rules. NVMe is markedly faster than SATA SSD for databases. Read the transfer allowance and the port speed, and look for quotas: some plans slow the port after a monthly allowance is used.
+
+- Root access, managed or unmanaged. Every VPS should give you root. Decide whether you want to run the operating system yourself (unmanaged, cheaper) or pay for a control panel and patching (managed).
+
+- The renewal price, not just the intro price. Many headline prices are introductory. Compare the price you will pay in year two and year three, not the first month.
+
+- The billing term and tax. Check how long a term the advertised price needs (some need 12 or 24 months paid upfront), whether monthly billing exists, whether there is a setup fee, and whether the price includes 18% GST.
+
+- Support you can reach. Check the channels (phone, chat, ticket), the hours, and whether support for an unmanaged VPS covers anything beyond the network and hardware.
+
+- Backups and snapshots. Find out whether backups are included, an add-on, or entirely your job.
+
+## Comparison: entry VPS plans in India
+
+The smallest Linux VPS plan each provider listed on its own Indian pricing page on 12 November 2026. "Specs" are as the provider states them.
+
+Provider | Entry plan | Listed price | Term and renewal | Specs | Indian data centre | Source |
+
+Hostinger | KVM 1 | ₹599/mo, excl. GST | Intro price on a 24-month term paid upfront (₹14,376); renews at ₹999/mo | 1 vCPU, 4 GB RAM, 50 GB NVMe, 4 TB bandwidth | India (city not named); 10 data centres worldwide | Pricing page
+Checked 12 Nov 2026 |
+
+MilesWeb | Cloud VPS SM-L1 | ₹549/mo | Renews at ₹949/mo; the plan card does not state the term | 1 vCPU, 4 GB RAM, 50 GB NVMe, 4 TB bandwidth, dedicated IP, 1 Gbps | India (city not named) | Pricing page
+Checked 12 Nov 2026 |
+
+DomainRacer | IND-EX2 | ₹399/mo | "Renew at same discount price"; the order link uses annual billing | 2 × 4.0 GHz processor, 2 GB RAM, 70 GB NVMe, 1 Gbps | Mumbai and Delhi NCR, plus nine other countries | Pricing page
+Checked 12 Nov 2026 |
+
+OVHcloud | VPS-1 | From ₹420/mo, excl. GST | The page does not state a commitment term | 2 vCores, 4 GB RAM, 40 GB NVMe, daily backup; 500 GB monthly traffic quota in Mumbai, then 10 Mbps | Mumbai | Pricing page
+Checked 12 Nov 2026 |
+
+Webyne | Gold VPS Linux 1 | ₹499/mo | Monthly (plus ₹150 setup) or yearly at the same monthly rate | 2 vCPU, 4 GB RAM, 50 GB SSD, 200 Mbps | India, in data centres Webyne says it owns (city not named) | Pricing page
+Checked 12 Nov 2026 |
+
+Bigdomainhost (author of this guide) | Starter | KVM VPS from ₹674/mo, excl. GST | 30-day periods paid in advance from a rupee wallet, no long term; renews at the same price | 2 vCPU, 4 GB RAM, 40 GB NVMe, 5 TB transfer, KVM | Mumbai and Delhi NCR | Our VPS page
+Checked 12 Nov 2026 |
+
+Read the price column with the term column: an intro price that needs two years upfront is not the same as a monthly price. Hostinger and OVHcloud state that their prices exclude GST, as do we; the MilesWeb, DomainRacer and Webyne plan cards we checked did not say either way. MilesWeb's page also says its platform uses AMD EPYC processors and KVM, and DomainRacer's names KVM; the OVHcloud and Webyne pages we checked did not name their virtualisation.
+
+Not in the table: HostingRaja, whose page loads its prices in the browser from a separate checkout system, and BigRock and GoDaddy, whose pages refused our automated check. That is a limit of our checking, not a judgement on them; compare them yourself on their sites.
+
+## Who each provider is best for
+
+Hostinger: the large, established option
+
+A large international host with 10 data centres, including VPS locations in India, Indonesia and Malaysia. The KVM 1 plan's ₹599/mo is lower than our entry price. The catch is the term: that price needs 24 months paid upfront, and the plan renews at ₹999/mo. Best for buyers who want a big brand and are happy to prepay two years.
+
+MilesWeb: an Indian company with a long track record
+
+MilesWeb describes itself as an Indian company in business since 2012. Its SM-L1 plan has the same 1 vCPU / 4 GB / 50 GB NVMe shape as Hostinger's at ₹549/mo, renewing at ₹949/mo, with a dedicated IP and a 1 Gbps port. Best for buyers who want an established Indian brand at a low first-term price.
+
+DomainRacer: low price that holds at renewal, many locations
+
+The lowest headline price we found, ₹399/mo for 2 GB RAM and 70 GB NVMe, and the page says it renews at the same discounted price. It names both Mumbai and Delhi NCR and offers nine other countries, more locations than we have. Best for small projects that fit in 2 GB of RAM, and for anyone who wants Indian and overseas servers from one provider.
+
+OVHcloud: the most resources per rupee from a global provider
+
+A large international provider with a Mumbai data centre. VPS-1 gives 2 vCores, 4 GB RAM and 40 GB NVMe from ₹420/mo ex. GST, with a daily backup included. Watch the bandwidth: in Mumbai, VPS-1 has a 500 GB monthly quota, after which the port is limited to 10 Mbps. Best for low-traffic workloads that want a big provider at a low price.
+
+Webyne: generous specs and monthly billing
+
+Webyne says it runs its own Indian data centres. Its Gold VPS Linux 1 (2 vCPU, 4 GB, 50 GB SSD) is ₹499/mo, and its Speed VPS1 lists 4 vCPU, 8 GB RAM and 200 GB SSD at the same ₹499/mo: on paper the most resources for the money of any plan we checked. Storage is SSD rather than NVMe, the port is 200 Mbps, monthly billing adds a ₹150 setup fee, and the page did not state the virtualisation type. Best for buyers who want the most RAM and disk per rupee and can live with those trade-offs.
+
+Bigdomainhost: Mumbai or Delhi NCR, 30-day billing, phone support
+
+That is us. Every plan is KVM with fair-share vCPU, reserved RAM and NVMe, in Mumbai (BOM-1) or Delhi NCR (DEL-1). Linux servers are usually ready in under 60 seconds; each 30-day period is paid in advance from your rupee wallet and renews at the same price, with no setup fee. cPanel, Plesk or CyberPanel can be added for a managed VPS. Support is by phone and email in IST hours, and on WhatsApp at any time, in Hindi or English.
+
+Where others are better: we do not compete on the lowest headline price; we have two regions, against Hostinger's ten data centres and DomainRacer's locations in ten countries; we are a young company, launched in September 2026; and Hostinger and MilesWeb advertise a 30-day money-back guarantee on VPS, while our VPS plans are not covered by the 7-day money-back guarantee that applies to our shared hosting. Best for buyers who value Indian locations they can name, monthly flexibility and a human on the phone over the lowest first-term price.
+
+## Managed vs unmanaged VPS in India
+
+An unmanaged VPS is the plain server: the provider keeps the hardware, network and hypervisor healthy, and everything from the operating system up is your job. You get root access, pick the distribution, and look after updates, the firewall and backups yourself. It is the cheapest way to run your own server, and the right choice if you are comfortable with SSH, firewalls and package updates.
+
+A managed VPS adds a control panel and someone looking after the operating system: OS patching, security hardening and help when something breaks. It costs more, partly because cPanel and Plesk are licensed per server, but it pays for itself if your time is worth more than the licence fee, or if the server is going to hold client websites.
+
+When you compare managed VPS hosting in India, ask what "managed" actually covers: whether the panel licence is included or extra, who applies OS updates, and whether support goes beyond the network and hardware. On a Bigdomainhost KVM VPS both options run on the same plans. Take the bare Linux or Windows Server image for an unmanaged VPS, or have cPanel and WHM, Plesk or CyberPanel pre-installed at order time (or added later) for a managed one, with the licence billed at the vendor price with no markup. Plans start at ₹674/mo + GST; the details are on our VPS India page.
+
+## Bigdomainhost's current VPS and VDS plans
+
+Prices exclude GST and are refreshed automatically from our control panel. A VDS pins physical CPU cores to your server alone; see VDS hosting.
+
+Plan | Type | vCPU | RAM | NVMe | Transfer | Monthly |
+
+Starter | KVM VPS | 2 | 4 GB | 40 GB | 5 TB | ₹674 |
+
+Standard Popular | KVM VPS | 4 | 8 GB | 80 GB | 5 TB | ₹1,348 |
+
+Performance | KVM VPS | 8 | 16 GB | 160 GB | 5 TB | ₹2,696 |
+
+Power | KVM VPS | 16 | 32 GB | 240 GB | 5 TB | ₹5,017 |
+
+VDS 4 | Dedicated cores | 4 | 16 GB | 240 GB | 10 TB | ₹3,576 |
+
+VDS 8 | Dedicated cores | 8 | 32 GB | 400 GB | 10 TB | ₹6,908 |
+
+Every plan we sell, with current prices, is on our pricing page. Not sure of the size? How much RAM does a VPS need? works through it by workload. Full details are on our KVM VPS hosting page.
+
+## When a VPS is the wrong answer
+
+- A small website or blog. Shared cPanel hosting is cheaper and needs no server administration. VPS vs shared hosting lists the signals that mean you have outgrown it, and Best web hosting in India compares the shared plans.
+
+- Steady, heavy CPU work. Video encoding, large builds or an ERP running all day want cores nobody else uses: a VDS.
+
+- Machine-learning training or inference that needs a GPU. The VPS plans compared here do not include one; see GPU server hosting in India.
+
+- A whole machine's worth of load, or a need for physical isolation: a dedicated server.
+
+## Further reading
+
+- How much RAM does a VPS actually need?
+
+- VPS vs shared hosting: which one do you actually need?
+
+- Best web hosting in India (2026): cPanel, WordPress and reseller compared
+
+- KVM VPS hosting in India
+
+Answers
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+**Which is the best VPS hosting in India?**
+
+It depends on what you need. On the providers' own pages, checked on 12 November 2026: OVHcloud VPS-1 (₹420/mo ex. GST, 2 vCores, 4 GB RAM, Mumbai) and Webyne (₹499/mo, monthly billing available with a ₹150 setup fee) are the cheapest for the resources; DomainRacer IND-EX2 (₹399/mo) renews at the same price; Hostinger and OVHcloud are large international companies. Bigdomainhost, which wrote this guide, suits buyers who want a KVM VPS in Mumbai or Delhi NCR billed in 30-day periods, with no long upfront term and the same price on renewal.
+
+**What is VPS hosting?**
+
+VPS hosting rents you a virtual private server: a virtual machine carved out of a physical server, with its own operating system, its own share of CPU, RAM and disk, and root access. It sits between shared hosting, where you get an account on someone else's server, and a dedicated server, where you rent the whole machine.
+
+**What is a VPS server used for?**
+
+Running websites and online shops that have outgrown shared hosting, web apps and APIs (Node.js, Python, PHP, Java), databases, staging and test environments, VPNs, CI runners, game servers and business software such as ERP or accounting tools. Anything that needs root access or software a shared host will not install is a VPS job.
+
+**Is VPS hosting faster than shared hosting?**
+
+Under load, usually yes, because RAM and disk are reserved for you and CPU time is shared fairly, instead of everything being shared with every account on the server. For a small, well-cached site the difference can be negligible. Where the server is located matters as much: a VPS in Mumbai or Delhi answers Indian visitors far faster than one in the US.
+
+**What is a managed VPS?**
+
+A managed VPS is one where the provider also looks after the operating system: updates, security hardening, a control panel such as cPanel or Plesk, and help when something breaks. With an unmanaged VPS the provider keeps the hardware and network running and everything above that is your job. Unmanaged is cheaper; managed saves time.
+
+**What is Linux VPS hosting?**
+
+A VPS that runs a Linux distribution such as Ubuntu, Debian, AlmaLinux or Rocky Linux. It is the most common and usually the cheapest kind of VPS, because there is no operating-system licence to pay, and it is what most web software (WordPress, Laravel, Node.js, Docker) is built for.
+
+**What is a cloud VPS server?**
+
+A VPS sold the way cloud platforms sell servers: you deploy it yourself from a control panel in minutes, resize it on demand, and on some platforms pay by the hour (ours bill in 30-day periods). Technically it is still a virtual machine with a fixed allocation of CPU, RAM and disk; "cloud" describes how it is provisioned and billed.
+
+**How do I buy a VPS server in India?**
+
+Decide the size first (2 vCPU and 4 GB RAM is a common start), pick a provider with a data centre in India, check what the plan renews at and how long a term the advertised price needs, then choose an operating system and a region at checkout. Prices are usually shown before GST, so add 18% to compare what you will actually pay.
+
+**How do I secure a VPS?**
+
+Update the operating system on day one and keep automatic security updates on, log in with SSH keys and disable password logins, do not log in as root directly, close every port you do not use with a firewall, install fail2ban or similar, and keep backups or snapshots somewhere other than the server itself.
+
+**Can I install cPanel on a VPS?**
+
+Yes, on a KVM VPS running a supported Linux distribution. cPanel is licensed separately, so the licence adds to the server price. On a Bigdomainhost VPS, cPanel and WHM, Plesk or CyberPanel can be pre-installed at order time or added later, with the licence billed at the vendor price.
+
+**How do I install WordPress on a VPS?**
+
+Either add a control panel such as cPanel and use its one-click installer, or install a web server (Nginx or Apache), PHP and MySQL or MariaDB yourself, create a database, download WordPress and run its installer in the browser. Point your domain at the server's IP address and add a free Let's Encrypt SSL certificate.
+
+**How much does a VPS cost in India?**
+
+Entry plans from the other providers we checked on 12 November 2026 ranged from ₹399/mo to ₹599/mo, and Bigdomainhost's KVM VPS from ₹674/mo. The headline price often needs a 12- or 24-month term paid upfront and can renew higher: Hostinger's KVM 1 is ₹599/mo on a 24-month term and renews at ₹999/mo. Most prices are quoted before 18% GST.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
+## Want help choosing?
+
+Tell us the workload and we will tell you which size fits, including when another provider or a smaller plan would do. Call +91 75994 50220 or email support@bigdomainhost.com.
+
+---
+
+# Best Hosting in India (2026): Web, cPanel & WordPress
+
+Source: https://bigdomainhost.in/guide-best-web-hosting-india.html
+
+Home  Guides  Best web hosting in India (2026): cPanel, WordPress and reseller compared
+
+Guide
+
+Best web hosting in India (2026): cPanel, WordPress and reseller compared
+
+An answer-first comparison of the hosts most Indian buyers shortlist, built from their own plan pages: what you pay now, what you pay at renewal, where the servers are and which panel you get. Bigdomainhost wrote it and is one of the options.
+
+12 November 2026 · Updated 15 November 2026 · 14 min read · Bigdomainhost
+
+Disclosure
+
+This guide is written and published by Bigdomainhost, an Indian hosting provider launched in September 2026, and Bigdomainhost is one of the hosts compared. We have tried to be fair: competitor details come only from each company's official plan page, checked on 12 November 2026, with links so you can verify them, and we say where other hosts are the better choice. Bigdomainhost (bigdomainhost.in, formerly bigdomainhost.com) has no connection with Big Domain Host LLC, a separate US company that uses bigdomainhost.net.
+
+## The short answer
+
+There is no single best web hosting company in India for everyone. In short: for the lowest advertised price among the other hosts, DomainRacer, then Hostinger and BigRock; for cPanel on servers in India, MilesWeb, BigRock, DomainRacer, HostingRaja and Bigdomainhost (which wrote this guide and renews every plan at the same price); for several sites on one cheap plan, Bluehost; and for size and track record, Hostinger, GoDaddy, Bluehost and BigRock. The detail, from the official plan pages we checked on 12 November 2026:
+
+- Lowest advertised price among the other hosts we checked: DomainRacer BASIC (₹58/mo on a 3-year term), then Hostinger Single and BigRock STANDARD (both ₹69/mo). Check the renewal: Hostinger shows ₹289/mo and BigRock ₹409/mo.
+
+- cPanel on servers in India: MilesWeb, BigRock, DomainRacer, HostingRaja and Bigdomainhost. Hostinger uses its own hPanel, GoDaddy its own control panel and Bluehost its own dashboard.
+
+- A free domain with the entry plan: Hostinger Single (the plan card lists a free domain), MilesWeb Single (1 year) and Bluehost Starter (first year).
+
+- Several sites on the cheapest plan: Bluehost Starter allows 10 websites; most other entry plans allow one.
+
+- A price that does not jump at renewal: Bigdomainhost renews every plan at the same rate, with Web & cPanel hosting from ₹49/mo, WordPress hosting from ₹149/mo and reseller hosting from ₹499/mo, each on a 3-year term paid upfront, plus GST (shorter terms, including monthly billing, cost more per month). Of the other entry plans we checked, every one that showed a renewal price renews higher.
+
+- Scale and track record: Hostinger, GoDaddy, Bluehost and BigRock are far larger and older than Bigdomainhost, which hosts websites from one location, Mumbai (VPS also runs in Delhi NCR; reseller hosting runs in Germany).
+
+## Best hosting in India by use case
+
+The best hosting in India depends less on the brand than on what you are putting online. Matched to the plans we checked:
+
+What you are hosting | What to look for | Plans worth shortlisting |
+
+A small business or brochure site | cPanel, servers in India and a renewal price you can live with | DomainRacer BASIC if 1 GB is enough; MilesWeb Single or BigRock STANDARD for more room; Bigdomainhost Arsenic (5 GB, Mumbai, same price at renewal) |
+
+A WordPress blog or WooCommerce shop | LiteSpeed or another server-level cache, NVMe storage and staging | Bigdomainhost WordPress hosting (LSCache configured, staging from the Advanced plan up); MilesWeb Single also lists LiteSpeed |
+
+Several small sites on one plan | How many websites the entry plan allows | Bluehost Starter (10 websites); most other entry plans allow one |
+
+Client sites for an agency or freelancer | WHM, private nameservers and per-account backups | Reseller hosting, covered further down; Bigdomainhost's reseller plans run in Germany |
+
+An app or busy site that has outgrown shared hosting | Root access, dedicated resources and a data centre in India | A VPS: Bigdomainhost KVM VPS in Mumbai or Delhi NCR, or see Best VPS hosting in India |
+
+A site whose visitors are mostly abroad | A data centre near those visitors | A host with servers in that region, such as GoDaddy (North America and Europe) |
+
+Whatever the use case, compare what you will pay over the whole term, renewal included, rather than the monthly headline.
+
+## How to choose web hosting in India: a checklist
+
+- Intro price versus renewal price. The headline figure is usually a per-month rate on the longest term, paid upfront, and the renewal is often several times higher. Hostinger Single is ₹69/mo on a 48-month plan (₹3,312 paid today) and renews at ₹289/mo; BigRock STANDARD is ₹69/mo and renews at ₹409/mo. Work out what you will pay over three or four years, not just in the first month.
+
+- Servers in India. If your visitors are in India, a server in India answers them faster. Look for a host that says plainly that its servers are in India, ideally naming the city. You can measure it yourself with our latency test.
+
+- cPanel or a custom panel. cPanel is the panel most Indian developers already know, and moving a cPanel account between hosts is routine. Custom panels such as hPanel can be perfectly good, but switching away later takes more work. More in What is cPanel, and do you need it?
+
+- Backups. Check how often they run, how long they are kept and whether you can restore them yourself. Of the entry plans we checked, Hostinger and Bluehost list weekly backups; MilesWeb lists daily ones, and BigRock lists daily backups with an asterisk (its FAQ describes weekly backups and a paid backup add-on).
+
+- Websites and storage per plan. Most entry plans host one website. Storage ranged from 1 GB (DomainRacer BASIC) to 20 GB (BigRock STANDARD) on the plans we checked.
+
+- Support. Hours, telephone, language and who actually answers. The simplest test is to ask a pre-sales question late at night and see what comes back.
+
+- GST and refunds. Hosting prices in India are usually quoted before 18% GST (see GST on web hosting). Money-back terms differ too: Hostinger, MilesWeb, GoDaddy and Bluehost state 30 days, BigRock states 30 days but not on 1-month purchases, and Bigdomainhost offers 7 days.
+
+## Entry shared hosting plans compared
+
+Every figure below was read from the provider's official page on 12 November 2026. Prices change often and are usually promotional, so follow the source link before you buy. Where we could not confirm a price or its billing term, we have left it out.
+
+Host | Entry plan | Advertised price | Renewal shown | Control panel | Servers in India | Sites and storage | Source |
+
+Hostinger India | Web Hosting, Single | ₹69/mo on the 48-month plan (₹3,312 upfront) | ₹289/mo | hPanel (Hostinger's own) | Yes, per Hostinger's server-locations page (no city named for web plans; checked 12 Nov 2026) | 1 website, 10 GB SSD | Official page, checked 12 Nov 2026 |
+
+MilesWeb | cPanel Hosting, Single | ₹99/mo on 36 months (₹3,564 upfront); ₹199/mo on 12 months | Renews at ₹249/mo on the 36-month term (₹349/mo on 12 months) | cPanel | Yes, “India server location” (no city) | 1 website, 10 GB NVMe | Official page, checked 12 Nov 2026 |
+
+BigRock (now includes HostGator India) | Linux Hosting, STANDARD | ₹69/mo (term not shown on the plan card) | ₹409/mo | cPanel | Yes, India or USA selectable (no city) | 1 website, 20 GB NVMe | Official page, checked 12 Nov 2026 |
+
+GoDaddy India | Web Hosting, Starter | ₹89/mo for the first 3-year term | Not shown | GoDaddy Control Panel | No: data centres listed in North America and Europe | 1 website, 10 GB NVMe | Official page, checked 12 Nov 2026 |
+
+Bluehost India | Web Hosting, Starter | ₹199/mo on a 36-month term | ₹349/mo | Bluehost's own dashboard | Not stated (global data centres, including Asia) | 10 websites, 10 GB NVMe | Official page, checked 12 Nov 2026 |
+
+DomainRacer | NVMe cPanel Web Hosting, BASIC | ₹58/mo on 3 years; ₹78/mo on 2 years; ₹82/mo on 1 year | Not shown | cPanel | Yes, India is one of its locations (no city) | 1 website, 1 GB NVMe | Official page, checked 12 Nov 2026 |
+
+HostingRaja | cPanel Hosting | Not quoted: we could not confirm a single price and billing term from its pages on 12 November 2026; check at checkout | Not shown | cPanel | Yes, “cPanel Hosting/Servers in India” (no city) | “Unlimited NVMe Disk” on its cPanel cards | Official page, checked 12 Nov 2026 |
+
+Bigdomainhost (author of this guide) | Web & cPanel hosting, Arsenic | Web & cPanel hosting from ₹49/mo on the 3-year term, paid upfront; shorter terms, including monthly billing, cost more per month | Same price | cPanel | Yes: Mumbai | 1 domain, 5 GB storage | Plan page, live price |
+
+Notes. Hostinger's page says its prices are listed without GST, and MilesWeb's checkout lines say “+ GST”; the other plan cards showed no GST note. HostGator India's shared hosting page now redirects to BigRock with the message that the two have joined forces, so HostGator India is not listed separately. hostinger.in and bluehost.in redirect to the hostinger.com/in and bluehost.com/in pages linked above.
+
+## Who each host is best for
+
+Hostinger India
+
+Best if you want a large international company at a low long-term price and do not mind leaving cPanel behind. The Single plan includes free weekly backups and a CDN, its plan card lists a free domain and a free mailbox, and Hostinger lists India among its server locations for web hosting. The catch is the jump from ₹69/mo to ₹289/mo at renewal.
+
+MilesWeb
+
+Best if you want cPanel on an Indian server with a free domain for the first year. The Single plan lists daily backups, LiteSpeed and 10 GB of NVMe, and renews at ₹249/mo on the 36-month term. MilesWeb describes itself as an Indian company operating since 2012. It allows one email account on the entry plan, fewer than BigRock or DomainRacer.
+
+BigRock
+
+Best if you want the most storage on an entry plan and a choice between Indian and US servers. STANDARD lists 20 GB of NVMe, 10 email accounts, unlimited databases and cPanel. HostGator India customers now land here too. Budget for the renewal at ₹409/mo, and note the plan card does not state the billing term behind the ₹69/mo price.
+
+GoDaddy India
+
+Best if you already manage domains and other services at GoDaddy and want them in one account, and like Hostinger, MilesWeb, Bluehost and BigRock it offers a 30-day money-back guarantee. Its web hosting page lists data centres in North America and Europe rather than India, and its plans use the GoDaddy Control Panel rather than cPanel. The Starter card does not list a free domain or email; the Economy plan adds them (the page header advertises free SSL for all sites).
+
+Bluehost India
+
+Best if you want several sites on one cheap plan: Starter allows 10 websites, with a free domain for the first year and free SSL. It is also the most expensive entry price here at ₹199/mo, renewing at ₹349/mo, and the page does not say whether any servers are in India.
+
+DomainRacer
+
+Best for a single small site at the lowest advertised price among the other hosts we checked, with cPanel and LiteSpeed, and India among its server locations. The trade-off is room: BASIC lists 1 GB of NVMe and 5 GB of bandwidth, so it suits a brochure site rather than a growing blog or shop.
+
+HostingRaja
+
+Worth a look if you want cPanel and servers in India with generous storage: its cPanel cards advertise unlimited NVMe disk and 2 GB of RAM. We have not quoted a price for it, so confirm the exact amount and billing term at checkout.
+
+Bigdomainhost
+
+Best if you want cPanel on servers in Mumbai, a renewal price that stays the same, free migration done for you and a telephone that is answered in IST hours, with WhatsApp at any time. It is a small, young company: launched in September 2026, one web hosting location (Mumbai), and its entry plan has less storage than most entry plans above and no free domain. Details below.
+
+## Best cPanel web hosting in India
+
+If you want cPanel itself rather than a custom panel, five of the hosts we checked sell it on servers in India: MilesWeb, BigRock, DomainRacer, HostingRaja and Bigdomainhost. Hostinger, GoDaddy and Bluehost use their own panels instead. Among those five, the best cPanel web hosting for you comes down to three things the panel name does not tell you:
+
+- Room on the entry plan. BigRock STANDARD lists 20 GB of NVMe and MilesWeb Single 10 GB; DomainRacer BASIC lists 1 GB.
+
+- Backups you can restore yourself. MilesWeb lists daily backups on its entry plan. On Bigdomainhost Web & cPanel plans, JetBackup keeps 30 days of daily restore points that you restore from cPanel, file by file or all at once.
+
+- The renewal. MilesWeb renews at ₹249/mo on its 36-month term and BigRock at ₹409/mo; DomainRacer and HostingRaja did not show a renewal price.
+
+Bigdomainhost Web & cPanel hosting is Linux shared hosting on servers in Mumbai, with cPanel on every plan, LiteSpeed, Imunify360, PHP 5.6 to 8.4 selectable per domain, free SSL and free migration. It starts from ₹49/mo on the 3-year term, plus GST, and renews at the same price. New to the panel? What is cPanel, and do you need it? explains what it does.
+
+## Bigdomainhost: what we offer, and where others are better
+
+Every Bigdomainhost hosting plan includes cPanel, free Let's Encrypt SSL, free migration and LiteSpeed, on servers in Mumbai, except reseller plans, which run on servers in Germany. Web & cPanel and WordPress plans add Imunify360 security and 30 days of daily backups you can restore yourself; reseller plans keep 7 days of JetBackup restore points for each cPanel account. Prices exclude 18% GST and renew at the same rate.
+
+Product | Price | Entry plan | Good for |
+
+| Web & cPanel hosting | From ₹49/mo | Arsenic: 1 domain, 5 GB, 3 databases, 30 days of backups | Business sites, blogs, small PHP apps |
+
+| WordPress hosting | From ₹149/mo | WordPress Starter: 1 domain, 10 GB NVMe, LSCache configured | WordPress and WooCommerce sites |
+
+| Reseller hosting | From ₹499/mo | Reseller Starter: 25 cPanel accounts, 30 GB NVMe, WHM | Agencies and freelancers hosting client sites |
+
+Where other hosts are the better pick:
+
+- Size and history. Hostinger, GoDaddy, Bluehost and BigRock are much larger and have operated far longer. Bigdomainhost launched in September 2026.
+
+- Locations. Web & cPanel and WordPress hosting run in Mumbai only, and VPS in Mumbai or Delhi NCR; reseller hosting runs on servers in Germany. If your audience is mainly outside India, a host with data centres near them will serve them better.
+
+- Entry-plan storage. Arsenic has 5 GB of standard storage; NVMe starts on the next plan up. Hostinger, MilesWeb, GoDaddy and Bluehost list 10 GB and BigRock 20 GB on their entry plans.
+
+- Domains. We do not sell domains and include no free domain, while Hostinger, MilesWeb and Bluehost include one with the entry plan.
+
+- Refund window. Our money-back guarantee is 7 days; Hostinger, MilesWeb, GoDaddy, Bluehost and BigRock (on terms longer than one month) all state 30 days.
+
+## WordPress hosting in India: what to compare
+
+For this edition we verified entry shared plans only, so we do not quote other hosts' WordPress prices. What matters on any WordPress plan:
+
+- Server-level caching. LiteSpeed with LSCache, or an equivalent full-page cache, does more for speed than any theme.
+
+- Servers in India for Indian visitors, for the same latency reason as above.
+
+- Staging, backups and updates that you can run yourself, without a ticket.
+
+- Enough PHP workers and RAM for WooCommerce, because cart and checkout pages cannot be cached.
+
+Bigdomainhost offers WordPress hosting from ₹149/mo, with WordPress pre-installed, LSCache configured and one-click staging from the Advanced plan up. For tuning, read WordPress speed optimization for an Indian audience.
+
+## Reseller hosting in India: what to compare
+
+Again we have not quoted other hosts' reseller prices. When you compare reseller plans, check:
+
+- How many cPanel accounts you can create, and the storage behind them.
+
+- White-labelling: private nameservers on your own domain and a cPanel branded with your logo.
+
+- Billing integration with WHMCS, Blesta or HostBill for automatic sign-ups.
+
+- Per-account backups your clients can be restored from without waiting on the host.
+
+- Who your clients see when something breaks at 2am: you, with the host behind you, or the host's own brand.
+
+Bigdomainhost offers reseller hosting from ₹499/mo with full WHM, free private nameservers, white-label cPanel and free client migrations. Its reseller servers are in Germany, not India, so for client sites whose visitors are mostly in India, a host with reseller servers in India will answer them faster.
+
+## Switching hosts
+
+Whichever host you choose, moving should not take your site offline: copy everything first, test, then change DNS and keep the old account for a week. The full checklist is in How to migrate a website to a new host without downtime. Bigdomainhost does the migration for free if you move to us. If you need a new site rather than a new host, see our website design and development service.
+
+If you have outgrown shared hosting altogether, Best VPS hosting in India compares the VPS options on the same basis.
+
+## How we checked
+
+On 12 November 2026 we opened each provider's official Indian web hosting page and recorded the entry plan, the advertised price and its billing term, any renewal price, the control panel, the stated server locations and the plan's headline limits. We did not use review sites or affiliate listings. Bigdomainhost prices on this page are pulled from our live billing system. If you work for one of these companies and something here is wrong or out of date, write to support@bigdomainhost.com and we will correct it.
+
+## Further reading
+
+- What is cPanel, and do you need it?
+
+- WordPress speed optimization for an Indian audience
+
+- How to migrate a website to a new host without downtime
+
+- Web & cPanel hosting in India
+
+Answers
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+**Which is the best web hosting provider in India?**
+
+It depends on what you need. For one small site at the lowest advertised price, DomainRacer, Hostinger and BigRock had the cheapest entry plans among the other hosts we checked on 12 November 2026. For cPanel on Indian servers, MilesWeb, BigRock, DomainRacer, HostingRaja and Bigdomainhost all qualify. For a renewal price that does not rise, Bigdomainhost renews every plan at the same rate; of the other entry plans we checked, every one that showed a renewal price renews higher. Bigdomainhost wrote this guide, so check each provider's own page before you decide.
+
+**How much does web hosting cost in India?**
+
+The entry shared plans of the other hosts we checked on 12 November 2026 were advertised at ₹58 to ₹199 a month on long terms. Where a renewal price was shown, it was ₹249 to ₹409 a month. Bigdomainhost offers Web & cPanel hosting from ₹49/mo on its longest term and renews at the same rate. Compare the total for the whole term, including the renewal and 18% GST, not just the monthly headline.
+
+**What is web hosting?**
+
+Web hosting is rented space on a server that is always connected to the internet, where your website's files, databases and often email live. When someone types your domain, their browser fetches the site from that server. Shared web hosting puts many customers on one managed server, which is what keeps it cheap.
+
+**What is web hosting and domain?**
+
+A domain is your site's address, such as example.in, bought from a domain registrar. Web hosting is the server that stores and serves the site. You need both, and they do not have to come from the same company: you point the domain at your host by changing its nameservers or DNS records. Bigdomainhost does not sell domains, so you register the domain with a registrar and point it at your hosting.
+
+**What is cPanel web hosting?**
+
+cPanel web hosting is shared hosting managed through cPanel, a widely used hosting control panel. It puts a file manager, email accounts, databases with phpMyAdmin, DNS, cron jobs and one-click installers in one place. Because so many hosts use it, moving a cPanel site from one provider to another is usually straightforward.
+
+**What is WordPress hosting?**
+
+WordPress hosting is web hosting set up specifically for WordPress: the software is pre-installed, the server cache is tuned for it, and updates and backups are handled with WordPress in mind. At Bigdomainhost, managed WordPress hosting from ₹149/mo runs on LiteSpeed with LSCache configured and still includes cPanel.
+
+**What is reseller hosting?**
+
+Reseller hosting is a hosting account with WHM that you divide into separate cPanel accounts and sell to your own clients under your own brand and prices. The host runs and secures the servers; you look after the customers. Bigdomainhost offers white-label reseller hosting from ₹499/mo with free private nameservers.
+
+**Is reseller hosting profitable?**
+
+It can be, but the margin usually comes from service rather than from the hosting itself. Profit depends on how many paying accounts you fill, what you charge for them and how much support time each client needs. Many agencies and freelancers bundle hosting with design and maintenance, where the hosting covers its cost and the service earns the margin.
+
+**How to start a web hosting business in India?**
+
+Most people start with a reseller plan rather than their own servers: buy a WHM reseller account, set up private nameservers on your brand's domain, brand the cPanel, connect billing software such as WHMCS, and sell packages. Handle business registration, GST and invoicing as your accountant advises. Move to a VPS or dedicated server once clients need software or resources a reseller plan cannot provide.
+
+**Should I get web hosting in India or the US?**
+
+If most of your visitors are in India, host in India. A server in Mumbai or Delhi answers Indian visitors much faster than one in the US, where every request adds a long round trip before anything loads. A US or global host makes sense when most of your audience is abroad. Of the hosts in this guide, GoDaddy's web hosting page lists data centres only in North America and Europe, and Bluehost's page does not state an Indian location.
+
+**How to choose a web hosting provider?**
+
+Compare the renewal price as well as the intro price, check that the servers are in India if your visitors are, prefer cPanel if you want an easy move later, confirm how often backups run and whether you can restore them yourself, check how many websites and how much storage the plan allows, and test support before you pay.
+
+**Does web hosting include email?**
+
+Most cPanel shared plans include email accounts on your own domain, but the number varies: DomainRacer BASIC lists 10 email IDs, BigRock STANDARD 10 email accounts and MilesWeb Single 1. Bigdomainhost's Web & cPanel plans include mailboxes with webmail, spam filtering and SPF, DKIM and DMARC set up; it does not sell a separate business email service.
+
+**What is bandwidth in web hosting?**
+
+Bandwidth, or data transfer, is the amount of data your site sends to visitors each month. Plans either set a cap, such as 200 GB on BigRock STANDARD, or call it unmetered or unlimited under a fair-use policy, which still rules out using the account for file distribution. Most small sites use far less than any cap.
+
+**How do I migrate a WordPress site to a new host?**
+
+Take a full backup, copy the files and database to the new host, test the site there with a hosts-file entry or preview URL, lower your DNS TTL a day ahead, then switch DNS and keep the old account running for a week. Bigdomainhost does this migration for free on every hosting plan.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
+## Want this done for you?
+
+Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainhost.com.
+
+---
+
+# How to Check SQL Server Version: Query, SSMS and Linux
+
+Source: https://bigdomainhost.in/guide-check-sql-server-version.html
+
+How to check SQL Server version and edition
+
+Before you patch, upgrade, move a database or open a support ticket, you need the exact SQL Server version, update level and edition. This guide gives the query, the SSMS screen and the command for every situation, including a server you cannot log in to and SQL Server on Linux, and shows how to turn a build number into a CU.
+
+Short answer: To check the SQL Server version, connect to the instance and run SELECT @@VERSION; it returns the product (for example SQL Server 2022), update level (RTM-CU14), build number (16.0.4135.4), edition and operating system. SERVERPROPERTY('ProductVersion') and SERVERPROPERTY('ProductUpdateLevel') return the build and CU as separate values. Without a login, read the first lines of the ERRORLOG file.
+
+## How to check SQL Server version: every method in one table
+
+The quickest way to check the SQL Server version is to connect to the instance and run SELECT @@VERSION;. It returns one line with the product name (for example SQL Server 2022), the update level (such as RTM-CU14), the build number, the edition and the operating system. If you cannot connect, the error log and the Windows registry hold the same information. Microsoft's support article on finding your version and edition lists these methods; this table adds the command-line and Linux options.
+
+Ways to find the SQL Server version and edition
+Method | What you run or open | Needs a connection? | Best for
+
+T-SQL one-liner | SELECT @@VERSION; | Yes | A fast answer in any query window
+
+T-SQL properties | SERVERPROPERTY('ProductVersion'), 'ProductLevel', 'ProductUpdateLevel', 'Edition' | Yes | Scripts, inventories, monitoring
+
+SSMS | Object Explorer, or right-click the server and choose Properties | Yes | A quick visual check
+
+sqlcmd | sqlcmd -S localhost -Q "SELECT @@VERSION" | Yes | Servers without SSMS, and Linux
+
+PowerShell | Invoke-Sqlcmd -ServerInstance localhost -Query "SELECT @@VERSION" | Yes | Checking many servers in one script
+
+Error log | First lines of ERRORLOG (Windows) or /var/opt/mssql/log/errorlog (Linux) | No | An instance that will not start
+
+Registry | HKLM\SOFTWARE\Microsoft\Microsoft SQL Server\MSSQL{nn}.<instance>\Setup | No | Offline checks on Windows
+
+Linux package | apt list --installed mssql-server or yum info mssql-server | No | Linux servers
+
+## SELECT @@VERSION: check SQL Server version with a query
+
+Open a new query window in SQL Server Management Studio (SSMS), Azure Data Studio, VS Code or any other client, connect to the instance, and run:
+
+SELECT @@VERSION;
+
+Microsoft's own example output for SQL Server 2022 looks like this:
+
+Microsoft SQL Server 2022 (RTM-CU14) (KB5038325) - 16.0.4135.4 (X64)
+Jul 10 2024 14:09:09
+Copyright (C) 2022 Microsoft Corporation
+Developer Edition (64-bit) on Windows 11 Enterprise 10.0  (Build 22631: ) (Hypervisor)
+
+Read it from left to right:
+
+- Microsoft SQL Server 2022 is the product version, the name you would use in conversation.
+
+- (RTM-CU14) is the update level: the original release (RTM) plus cumulative update 14.
+
+- (KB5038325) is the Microsoft Knowledge Base article for that update.
+
+- 16.0.4135.4 is the build number, in major.minor.build.revision form. The major number, 16, means SQL Server 2022.
+
+- Developer Edition (64-bit) is the edition.
+
+- The text after on is the operating system. Microsoft notes that it comes from the host, virtual machine or container, and does not always match the retail name of the OS.
+
+@@VERSION works on every supported version, and on Azure SQL Database too. There the edition reads "Microsoft SQL Azure", and the version number is not comparable with SQL Server's: Microsoft's documentation points out that version 12 of Azure SQL Database is newer than version 16 of SQL Server.
+
+## SERVERPROPERTY: SQL Server version, edition and CU level as separate columns
+
+@@VERSION returns one long string. For scripts, use SERVERPROPERTY, which returns each value on its own. Microsoft recommends it over parsing the @@VERSION text. Any user can query server properties; no special permission is needed.
+
+SELECT
+  SERVERPROPERTY('ProductVersion')     AS ProductVersion,
+  SERVERPROPERTY('ProductLevel')       AS ProductLevel,
+  SERVERPROPERTY('ProductUpdateLevel') AS UpdateLevel,
+  SERVERPROPERTY('ProductUpdateReference') AS KB,
+  SERVERPROPERTY('Edition')            AS Edition,
+  SERVERPROPERTY('EngineEdition')      AS EngineEdition,
+  SERVERPROPERTY('ServerName')         AS ServerName;
+
+SERVERPROPERTY values for version checks, as documented on Microsoft Learn
+Property | What it returns | Example
+
+ProductVersion | Full version, major.minor.build.revision | 16.0.4135.4
+
+ProductMajorVersion | Major version only | 16
+
+ProductBuild | Build number only (SQL Server 2014 and later) | 4135
+
+ProductLevel | RTM, a service pack (SPn) or a preview (CTPn) | RTM
+
+ProductUpdateLevel | Cumulative update level, or NULL if none | CU14
+
+ProductUpdateReference | KB article for that release | KB5038325
+
+ProductBuildType | GDR or OD for a special build, NULL otherwise | NULL
+
+Edition | Edition name, with "(64-bit)" on 64-bit builds | Developer Edition (64-bit)
+
+EngineEdition | Number for the engine family: 2 Standard, 3 Enterprise, 4 Express, 5 Azure SQL Database, 8 Azure SQL Managed Instance | 3
+
+One detail catches people out. SQL Server 2017 and later are updated with cumulative updates rather than service packs (their build lists contain only CUs and GDRs), so ProductLevel says RTM even on a fully patched server. The CU number is in ProductUpdateLevel. If that column is NULL, no cumulative update is installed. EngineEdition 3 covers Enterprise, Developer and Evaluation together, so use Edition when you need the exact name.
+
+## How to check SQL Server version in SSMS
+
+SQL Server Management Studio shows the server version in two places without any query:
+
+- Object Explorer. Connect to the server. The top node shows the server name followed by the version number and your login in brackets, for example MYSERVER (SQL Server 16.0.4135.4 - sa).
+
+- Server Properties. Right-click the server in Object Explorer and choose Properties. The General page lists Product (the edition), Operating System, Platform and Version (the build number).
+
+Do not confuse this with Help, then About. That window shows the version of SSMS itself, which has been a separate download since SQL Server 2016 and says nothing about the server you are connected to.
+
+## How to check SQL Server version from the command line with sqlcmd
+
+sqlcmd runs a query and prints the result, which is handy on a server with no GUI or over a remote session. -Q runs the query and exits; -S names the server.
+
+:: Default instance on this machine, Windows authentication
+sqlcmd -S localhost -E -Q "SELECT @@VERSION"
+
+:: Named instance
+sqlcmd -S localhost\SQLEXPRESS -E -Q "SELECT @@VERSION"
+
+:: SQL authentication (you are prompted for the password)
+sqlcmd -S 203.0.113.10 -U sa -Q "SELECT @@VERSION"
+
+On the ODBC-based sqlcmd, -E (a trusted Windows connection) is the default when you give no user name. Newer versions are secure by default: the current ODBC sqlcmd treats encryption as mandatory (-Nm) unless you say otherwise. If the server uses a self-signed certificate, which is common on a fresh install, the connection fails until you add -C to trust the server certificate. Use -C only for servers you control. Microsoft also ships a Go-based sqlcmd that runs on Windows, macOS and Linux and accepts the same basic flags.
+
+## How to check SQL Server version with PowerShell
+
+The Invoke-Sqlcmd cmdlet in Microsoft's SqlServer PowerShell module runs the same queries:
+
+Install-Module SqlServer -Scope CurrentUser
+Invoke-Sqlcmd -ServerInstance "localhost" -TrustServerCertificate -Query "SELECT SERVERPROPERTY('ProductVersion') AS Version, SERVERPROPERTY('ProductUpdateLevel') AS CU, SERVERPROPERTY('Edition') AS Edition"
+
+For a named instance, use ComputerName\InstanceName. From version 22 of the module, connections are encrypted by default, so -TrustServerCertificate plays the same role as sqlcmd -C for a server with a self-signed certificate. To check several servers, pass a list to a loop and collect the results in one table.
+
+## Find the SQL Server version without logging in: error log and registry
+
+### The error log
+
+Every time SQL Server starts, it writes the same version line that @@VERSION returns at the top of its error log. This works when the service will not start or you have no login. On Windows the log is at C:\Program Files\Microsoft SQL Server\MSSQL{nn}.<instance>\MSSQL\Log\ERRORLOG; older logs are kept as ERRORLOG.1, ERRORLOG.2 and so on. Open it in Notepad and read the first few lines.
+
+### The Windows registry
+
+Each instance has a registry key named after its instance ID. Microsoft's file-locations documentation gives the pattern: MSSQL, then the major version number, then a period and the instance name. A default instance of SQL Server 2022 is MSSQL16.MSSQLSERVER. To list the instances and their IDs, run this in PowerShell:
+
+Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Microsoft SQL Server\Instance Names\SQL'
+
+Then read the Setup subkey of the instance you want:
+
+Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Microsoft SQL Server\MSSQL16.MSSQLSERVER\Setup' |
+  Select-Object Edition, Version, PatchLevel
+
+Microsoft documents PatchLevel (the build currently installed) and Version (usually the build originally installed) for the Setup keys of other SQL Server components, such as full-text search and Analysis Services. The Database Engine's Setup key uses the same value names, so read PatchLevel for the current build. The SQL Server Installation Center (Tools, then Installed SQL Server features discovery report) shows the same data for every instance on the machine in one page.
+
+## How to check SQL Server version on Linux
+
+SQL Server 2017 and later also run on Linux. Microsoft's Linux setup guide checks the version with sqlcmd -S localhost -U sa -Q 'select @@VERSION'. Microsoft's Ubuntu quickstart installs sqlcmd with the mssql-tools18 package in /opt/mssql-tools18/bin, so if that folder is not on your PATH, give the full path:
+
+/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -Q 'SELECT @@VERSION'
+
+Newer versions of sqlcmd encrypt connections by default. If the connection fails, the quickstart suggests adding -No to make encryption optional; on a server with a self-signed certificate you can instead add -C to trust it, as on Windows.
+
+On Linux the last line of the output names the distribution, for example on Linux (Ubuntu 24.04.3 LTS) <X64>. Without logging in to SQL Server, you have three other options:
+
+- Package version: apt list --installed mssql-server on Ubuntu, or yum info mssql-server on Red Hat Enterprise Linux. Either command shows the installed mssql-server package version.
+
+- Error log: sudo head -n 5 /var/opt/mssql/log/errorlog. /var/opt/mssql/log is the default log directory unless it was changed with mssql-conf.
+
+- Service status: systemctl status mssql-server --no-pager tells you whether the service is running, which is worth knowing before you try to connect.
+
+To find the Linux distribution itself, see our guide on how to check the Ubuntu version. Which SQL Server versions a distribution supports depends on both: SQL Server 2025 supports Ubuntu 22.04 and 24.04 and Red Hat Enterprise Linux 9 and 10, but not SUSE.
+
+## SQL Server version numbers: map a build to its version and CU
+
+The first number of the build tells you the product. The rest tells you the update. Microsoft keeps one build-versions page per product, listing every cumulative update and GDR security release with its build number and KB article. Its Latest updates and version history for SQL Server page links to them all.
+
+SQL Server major versions and the latest builds Microsoft listed on 25 November 2026
+Product | Build starts with | Instance ID / folder | Latest listed build
+
+SQL Server 2025 | 17.0 | MSSQL17 | 17.0.5065.9 (CU11)
+
+SQL Server 2022 | 16.0 | MSSQL16 | 16.0.4325.4 (CU28)
+
+SQL Server 2019 | 15.0 | MSSQL15 | 15.0.4510.2 (CU32 + GDR)
+
+SQL Server 2017 | 14.0 | MSSQL14 | 14.0.3570.2 (CU31 + GDR)
+
+SQL Server 2016 | 13.0 | MSSQL13 | 13.0.7095.1 (SP3 Azure Connect feature pack + GDR)
+
+SQL Server 2014 | 12.0 | MSSQL12 | 12.0.6449.1 (SP3 CU4 + GDR)
+
+SQL Server 2012 | 11.0 | MSSQL11 | 11.0.7512.11 (SP4 GDR)
+
+SQL Server 2008 R2 | 10.50 | MSSQL10_50 | 10.50.6785.2 (SP3 GDR)
+
+SQL Server 2008 | 10.0 | MSSQL10 | 10.0.6814.4 (SP4 GDR)
+
+The original release builds are a useful reference point too: SQL Server 2025 RTM is 17.0.1000.7, SQL Server 2022 RTM is 16.0.1000.6 and SQL Server 2019 RTM is 15.0.2000.5. If your build is close to one of these, the server has no cumulative update installed. It may still have security-only GDR updates, so look the build up on the list.
+
+To map a build exactly:
+
+- Run SELECT SERVERPROPERTY('ProductVersion'); and note the result, for example 16.0.4135.4.
+
+- The major number, 16, tells you which build-versions page to open: SQL Server 2022.
+
+- Search that page for the full build. The row gives the CU name, the KB article and the release date.
+
+- Compare it with the newest row on the same page to see how many updates behind you are.
+
+Two kinds of update appear in those lists. A cumulative update (CU) includes fixes and improvements and moves the build forward. A GDR is a security-only release; it appears either on its own or as "CU + GDR" when it sits on top of a cumulative update. Do not compare builds by size alone: security-only GDR releases for unpatched RTM servers keep a low build number (SQL Server 2022's November 2026 GDR is 16.0.1220.3), so always look the build up on the list.
+
+## Which SQL Server edition do I have?
+
+The edition decides what you are licensed to run and which limits apply. Read it from the end of the @@VERSION line, or from SERVERPROPERTY('Edition'). Common values are Enterprise, Standard, Web, Developer, Express and Evaluation. Microsoft lists Evaluation, Developer and Express as the freely licensed editions; the others need a paid licence. From SQL Server 2025, Developer is split into Enterprise Developer and Standard Developer. On Linux you choose the edition when you run mssql-conf setup, and you can change it later with mssql-conf set-edition.
+
+## Running SQL Server on a VPS or dedicated server
+
+Knowing the exact version and edition matters most before an upgrade, a migration or a support call, so note it down for every server you manage. SQL Server is licensed separately from Windows Server, so tell your host which edition you will run. On Linux, Microsoft lists 2 GB of memory as the minimum to start SQL Server, and in practice a production database wants a good deal more.
+
+Bigdomainhost tip: Our Windows VPS and Windows dedicated servers in Mumbai and Delhi NCR come with full Administrator access over RDP, so you can install the SQL Server edition you are licensed for. For SQL Server on Linux, a KVM VPS with Ubuntu works too. If you are not sure which size fits your database, message us on WhatsApp at any time, or call during IST working hours.
+
+This guide was written by the Bigdomainhost team with AI assistance; queries and commands were checked against the Microsoft Learn and Microsoft Support pages linked below on 25 November 2026.
+
+## Sources
+- Microsoft Learn: Find the version and edition of your SQL Server Database Engine (KB321185) (https://learn.microsoft.com/en-us/troubleshoot/sql/releases/find-my-sql-version)
+- Microsoft Learn: @@VERSION (Transact-SQL) (https://learn.microsoft.com/en-us/sql/t-sql/functions/version-transact-sql-configuration-functions)
+- Microsoft Learn: SERVERPROPERTY (Transact-SQL) (https://learn.microsoft.com/en-us/sql/t-sql/functions/serverproperty-transact-sql)
+- Microsoft Learn: Server Properties (General page) in SSMS (https://learn.microsoft.com/en-us/ssms/server-properties/general-page)
+- Microsoft Learn: Determine version information of SQL Server components and client tools (https://learn.microsoft.com/en-us/troubleshoot/sql/releases/components-client-tools-versions)
+- Microsoft Learn: sqlcmd utility (https://learn.microsoft.com/en-us/sql/tools/sqlcmd/sqlcmd-utility)
+- Microsoft Learn: Invoke-Sqlcmd (SqlServer module) (https://learn.microsoft.com/en-us/powershell/module/sqlserver/invoke-sqlcmd)
+- Microsoft Learn: File locations for default and named instances of SQL Server (https://learn.microsoft.com/en-us/sql/sql-server/install/file-locations-for-default-and-named-instances-of-sql-server)
+- Microsoft Learn: Installation guidance for SQL Server on Linux (check installed version) (https://learn.microsoft.com/en-us/sql/linux/sql-server-linux-setup)
+- Microsoft Learn: Install the sqlcmd and bcp command-line tools on Linux (https://learn.microsoft.com/en-us/sql/linux/sql-server-linux-setup-tools)
+- Microsoft Learn: Quickstart: Install SQL Server on Ubuntu (https://learn.microsoft.com/en-us/sql/linux/quickstart-install-connect-ubuntu)
+- Microsoft Learn: Configure SQL Server on Linux with mssql-conf (error log location) (https://learn.microsoft.com/en-us/sql/linux/sql-server-linux-configure-mssql-conf)
+- Microsoft Support: Latest updates and version history for SQL Server (https://support.microsoft.com/servicing/sql/kb321185-download-and-install-latest-updates)
+- Microsoft Support: SQL Server 2025 build versions (KB5005684) (https://support.microsoft.com/servicing/sql/sql-server-2025/kb5005684-build-versions)
+- Microsoft Support: SQL Server 2022 build versions (KB5023451) (https://support.microsoft.com/servicing/sql/sql-server-2022/kb5023451-build-versions)
+- Microsoft Support: SQL Server 2019 build versions (KB4518398) (https://support.microsoft.com/servicing/sql/sql-server-2019/kb4518398-build-versions)
+
+## Frequently asked questions
+
+What is the query to check SQL Server version?
+Run SELECT @@VERSION; in any query window connected to the instance. It returns the product name, update level such as RTM-CU14, build number, edition and operating system in one line. For separate values, use SERVERPROPERTY('ProductVersion'), SERVERPROPERTY('ProductUpdateLevel') and SERVERPROPERTY('Edition').
+
+How do I know which SQL Server version I have from the build number?
+Look at the first number of the build: 17 is SQL Server 2025, 16 is 2022, 15 is 2019, 14 is 2017, 13 is 2016, 12 is 2014 and 11 is 2012. Then search the full build on Microsoft's build-versions page for that product to find the CU, KB article and release date.
+
+Why does SERVERPROPERTY('ProductLevel') say RTM on a patched server?
+SQL Server 2017 and later are updated with cumulative updates rather than service packs, so ProductLevel stays RTM. The CU number is in SERVERPROPERTY('ProductUpdateLevel'), and the KB article in SERVERPROPERTY('ProductUpdateReference'). A NULL update level means no cumulative update is installed.
+
+How do I check SQL Server version from the command line?
+Use sqlcmd: sqlcmd -S localhost -E -Q "SELECT @@VERSION" for Windows authentication, or replace -E with -U and a login name. Current sqlcmd versions encrypt connections by default, so add -C if the server uses a self-signed certificate. In PowerShell, Invoke-Sqlcmd -ServerInstance localhost -Query "SELECT @@VERSION" does the same.
+
+How do I find the SQL Server version if the service will not start?
+Open the ERRORLOG file in the instance's MSSQL\Log folder; the first lines show the version and edition from the last start. You can also read PatchLevel and Edition from the registry key HKLM\SOFTWARE\Microsoft\Microsoft SQL Server\MSSQL{nn}.<instance>\Setup, or run the discovery report in the SQL Server Installation Center.
+
+How do I check SQL Server version on Linux?
+Run sqlcmd -S localhost -U sa -Q 'SELECT @@VERSION'. If sqlcmd is not on your PATH, use the full path /opt/mssql-tools18/bin/sqlcmd, and if the connection fails because of encryption, add -No (or -C for a self-signed certificate). Without logging in, check the installed package with apt list --installed mssql-server on Ubuntu or yum info mssql-server on Red Hat, or read /var/opt/mssql/log/errorlog.
+
+Is SSMS Help > About the SQL Server version?
+No. Help > About shows the version of SQL Server Management Studio, which is a separate download. To see the server version in SSMS, look at the top node in Object Explorer, or right-click the server, choose Properties and read Version on the General page.
+
+---
+
+# How to check Ubuntu version: 5 commands that work
+
+Source: https://bigdomainhost.in/guide-check-ubuntu-version.html
+
+How to find which Ubuntu version you are running
+
+Knowing your exact Ubuntu release tells you which instructions apply and whether you still get security updates. Here are the commands, what their output means and what to do if your release is near the end of support.
+
+Short answer: How to check Ubuntu version quickly: open a terminal and run lsb_release -a, which shows the release (for example 24.04.5 LTS) and codename. If it is missing, run cat /etc/os-release, or hostnamectl to see the release and kernel together. uname -r shows only the kernel, not the Ubuntu release. On a desktop, look under Settings, System, About.
+
+## How to check Ubuntu version: the short answer
+
+The quickest way to check your Ubuntu version is to open a terminal and run lsb_release -a. It prints the release number, such as 24.04.5 LTS, and the codename, such as noble. If that command is missing, cat /etc/os-release works on every current Ubuntu system, including minimal server and container images. Both read the installed release, not the kernel, so they answer the question "what version of Ubuntu do I have" directly.
+
+The same commands work on a desktop, on a laptop and on a remote server you reach over SSH. The sections below show each method, what its output means, and how to tell whether your release still gets security updates.
+
+## Quick checklist
+
+- Run lsb_release -a for the release number and codename.
+
+- If it is not installed, run cat /etc/os-release.
+
+- Run hostnamectl to see the release and the kernel together.
+
+- Run uname -r only when you need the kernel version.
+
+- Compare your release with the support table below, then run pro security-status.
+
+- If standard support has ended or ends soon, take a snapshot and plan an upgrade.
+
+## The Ubuntu version command: lsb_release
+
+lsb_release comes from the lsb-release package, which a normal Ubuntu desktop or server install includes. Run it with -a for all fields:
+
+lsb_release -a
+
+Typical output on Ubuntu 24.04 looks like this:
+
+No LSB modules are available.
+Distributor ID: Ubuntu
+Description:    Ubuntu 24.04.5 LTS
+Release:        24.04
+Codename:       noble
+
+The first line is a harmless notice and can be ignored. Description gives the full release including the point release, Release gives the base version, and Codename is the short name that appears in APT sources. For a single value in a script, use lsb_release -rs (release only) or lsb_release -cs (codename only).
+
+## How to find Ubuntu version with /etc/os-release
+
+Every systemd-based distribution ships /etc/os-release, so this is the most dependable method, and it needs no extra package:
+
+cat /etc/os-release
+
+Look at PRETTY_NAME (for example Ubuntu 24.04.5 LTS), VERSION_ID (24.04) and VERSION_CODENAME (noble). To print one line only, filter it:
+
+grep -E '^(PRETTY_NAME|VERSION_ID)=' /etc/os-release
+
+Ubuntu also keeps /etc/lsb-release, which holds the same details as DISTRIB_RELEASE and DISTRIB_CODENAME.
+
+## How to see Ubuntu version and kernel with hostnamectl
+
+hostnamectl is part of systemd and is mainly for setting the hostname, but with no arguments it shows a status summary:
+
+hostnamectl
+
+Read the Operating System line for the Ubuntu release and the Kernel line for the running kernel. It also shows the architecture and, on a VPS, the virtualisation type, such as kvm. That makes it a handy one-command overview when you log in to an unfamiliar server.
+
+## How to know Ubuntu version: other methods
+
+### /etc/issue
+
+cat /etc/issue prints the text shown before a console login, for example Ubuntu 24.04.5 LTS \n \l. The \n and \l are placeholders for the hostname and terminal. It is quick, but an administrator can edit this file to show a custom banner, so treat /etc/os-release as the authority.
+
+### The desktop: Settings, About
+
+On Ubuntu Desktop, open Settings and go to System, then About (in older releases, About sits directly in the Settings sidebar). The OS Name field shows the release, for example Ubuntu 24.04.5 LTS. There is no GUI on a server, so use the terminal methods there.
+
+## uname -r shows the kernel, not the Ubuntu release
+
+A common mistake is to run uname -r, see something like 6.8.0-xx-generic, and treat that as the Ubuntu version. It is the Linux kernel version. Ubuntu 24.04 shipped with a 6.8 kernel, but an LTS release can move to a newer hardware enablement (HWE) kernel during its life, and a container shares the host's kernel, so the kernel number does not reliably tell you the release. Use uname -r when a driver or tool asks for the kernel; use lsb_release or /etc/os-release for the release.
+
+## How to check Ubuntu version on a VPS over SSH
+
+You do not need to open an interactive session. Pass the command to ssh and it runs on the server and prints the result locally:
+
+ssh deploy@203.0.113.10 'cat /etc/os-release | grep PRETTY_NAME'
+ssh deploy@203.0.113.10 'hostnamectl'
+
+Replace the user and address with your own. Ubuntu servers also print the release in the login message (the "Welcome to Ubuntu" line), but that text depends on configuration, so run a command when you need certainty. If SSH will not connect at all, see SSH connection refused: causes and fixes.
+
+## What LTS and point releases mean
+
+Ubuntu releases every six months, in April and October, and the version number is the year and month: 24.04 means April 2024. Every second year the April release is a Long Term Support (LTS) release. Canonical gives LTS releases five years of standard security maintenance for the main repository, with Expanded Security Maintenance (ESM) available afterwards through Ubuntu Pro. Interim releases, such as 26.10, get nine months.
+
+A point release, such as 24.04.1 or 24.04.5, is not a new version. It is a refreshed install image that rolls up the updates published so far, sometimes with a newer kernel. A 24.04 system kept up to date with apt is the same release whatever its point number.
+
+## Ubuntu releases, codenames and support dates
+
+Release | Codename | Type | Standard support ends | ESM (Ubuntu Pro) ends
+
+20.04 | Focal Fossa (focal) | LTS | May 2025 (ended) | May 2030
+
+22.04 | Jammy Jellyfish (jammy) | LTS | May 2027 | May 2032
+
+24.04 | Noble Numbat (noble) | LTS | May 2029 | May 2034
+
+26.04 | Resolute Raccoon (resolute) | LTS | May 2031 | May 2036
+
+26.10 | Stonking Stingray (stonking) | Interim | July 2027 | Not offered
+
+Dates are from Canonical's release cycle page as of November 2026; check ubuntu.com/about/release-cycle before planning around them.
+
+## Check whether your release is still supported
+
+Ubuntu's Pro client, installed by default, reports coverage for the packages on your system:
+
+pro security-status
+
+On a release inside its LTS window, the output says the machine is receiving security patching for the Main/Restricted repository until a stated year. If the LTS period has ended and esm-infra is not enabled, it says plainly that the machine is not receiving security patches. pro status shows whether the machine is attached to an Ubuntu Pro subscription and which services are enabled. Older releases also shipped an ubuntu-security-status tool that gives a similar summary.
+
+## What to do next: upgrading your release
+
+If your release is out of standard support, or close to it, upgrade to the next LTS. Do it in this order:
+
+- Take a snapshot or a full backup, and check you can restore it.
+
+- Bring the current release fully up to date with sudo apt update and sudo apt full-upgrade, and reboot if /run/reboot-required exists.
+
+- Read the target release notes and check free disk space; PPAs and third-party repositories are disabled during the upgrade.
+
+- Run sudo do-release-upgrade and answer its prompts.
+
+LTS-to-LTS upgrades are offered only after the new release's first point release (.1), and you cannot skip an LTS: 20.04 goes to 22.04 first, then to 24.04. Once done, run lsb_release -a again to confirm the new version. On a fresh server, Ubuntu VPS initial setup covers the hardening steps.
+
+## Checking your Ubuntu version on a Bigdomainhost VPS
+
+A Bigdomainhost KVM VPS comes with full root access and Ubuntu 20.04, 22.04 and 24.04 images, in Mumbai (BOM-1) or Delhi NCR (DEL-1). Every method above works on it: log in over SSH and run lsb_release -a or hostnamectl. For a new server, 24.04 has the longest standard support of the three images.
+
+Before a release upgrade, take a snapshot in the control panel; the snapshots and backups docs explain how restore works and how snapshots differ from scheduled off-server backups. If an upgrade leaves SSH unreachable, the out-of-band console in the control panel still gets you in. New to servers? What is a VPS explains the basics. For help, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
+
+## Sources
+- Canonical: Ubuntu release cycle (https://ubuntu.com/about/release-cycle)
+- Ubuntu Server documentation: How to upgrade your release (https://ubuntu.com/server/docs/how-to/software/upgrade-your-release/)
+- Ubuntu Pro Client documentation: What does security-status do? (https://ubuntu.com/pro-client/docs/en/v35/explanations/how_to_interpret_the_security_status_command/)
+- Ubuntu Manpages: hostnamectl(1), Ubuntu 24.04 (https://manpages.ubuntu.com/manpages/noble/man1/hostnamectl.1.html)
+- freedesktop.org: os-release(5) (https://www.freedesktop.org/software/systemd/man/latest/os-release.html)
+
+## Frequently asked questions
+
+What version of Ubuntu do I have?
+Open a terminal and run lsb_release -a. The Description line shows the full release, such as Ubuntu 24.04.5 LTS, and the Codename line shows the short name, such as noble. If the command is not found, run cat /etc/os-release and read the PRETTY_NAME and VERSION_ID lines instead.
+
+What is the Ubuntu version command?
+The usual command is lsb_release -a. For just the number, use lsb_release -rs; for the codename, lsb_release -cs. cat /etc/os-release and hostnamectl give the same information and work even on minimal images where the lsb-release package is not installed. uname -r is not the release command; it prints the kernel version.
+
+How to know Ubuntu version without a terminal?
+On Ubuntu Desktop, open Settings, go to System and then About. The OS Name field shows the release, for example Ubuntu 24.04.5 LTS. Older releases list About directly in the Settings sidebar. A server has no graphical settings, so there you need SSH and a command such as lsb_release -a.
+
+Is uname -r the same as the Ubuntu version?
+No. uname -r prints the running Linux kernel version, such as 6.8.0-xx-generic. One Ubuntu release can run several kernel versions over its life because of hardware enablement kernels, and containers use the host's kernel. Use lsb_release -a or /etc/os-release for the Ubuntu release itself.
+
+How do I check if my Ubuntu version is still supported?
+Run pro security-status. It says whether the machine is receiving security patches for the Main/Restricted repository and until which year, or that patches have stopped because the LTS period ended. Then compare your release with Canonical's release cycle page. Ubuntu 20.04 standard support ended in May 2025; 22.04 ends May 2027 and 24.04 May 2029.
+
+---
+
+# ipconfig /flushdns: clear DNS cache on any device
+
+Source: https://bigdomainhost.in/guide-clear-dns-cache.html
+
+How to clear DNS cache on Windows, Mac, Linux, Chrome and Android
+
+A site moved to a new server, but your browser still shows the old one, or an error that should be gone. This guide gives the exact command to flush DNS on every common system, and explains when flushing will not help.
+
+Short answer: To clear DNS cache on Windows, run ipconfig /flushdns in Command Prompt. On a Mac run sudo killall -HUP mDNSResponder, on Ubuntu run sudo resolvectl flush-caches, and in Chrome open chrome://net-internals/#dns and click Clear host cache. On phones, toggle Airplane mode. Flushing only clears your own device: your ISP's resolver keeps its copy until the record's TTL expires.
+
+## How to clear DNS cache, in one table
+
+Each operating system and browser keeps its own DNS cache, so the command depends on where the stale answer sits. On Windows it is ipconfig /flushdns; macOS, Linux, the main browsers and phones each have their own command or page, listed below. Each one empties a single cache on your own device, so you may need two of them: one for the operating system and one for the browser.
+
+Where | Command or setting | Admin rights
+
+Windows 10 and 11 | ipconfig /flushdns or Clear-DnsClientCache | ipconfig /flushdns: usually no. Clear-DnsClientCache: yes (run PowerShell as administrator)
+
+macOS | sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder | Yes (sudo)
+
+Linux with systemd-resolved | sudo resolvectl flush-caches | Yes
+
+Linux with nscd | sudo nscd -i hosts | Yes
+
+Linux with dnsmasq | sudo killall -HUP dnsmasq | Yes
+
+Chrome, Edge, Brave | chrome://net-internals/#dns (Edge: edge://net-internals/#dns) | No
+
+Firefox | about:networking#dns, then Clear DNS Cache | No
+
+Android and iPhone | Airplane mode on and off, or restart | No
+
+## When flushing DNS helps, and when it does not
+
+Every DNS answer comes with a TTL (time to live), a number of seconds for which it may be cached. Your browser, your operating system, your Wi-Fi router and your ISP's resolver can each hold a copy until that TTL runs out. Flushing removes the copies held on your own device and nothing else.
+
+Flushing helps when:
+
+- A site's IP address changed and the record has already updated at the resolver you use, but your device still has the old answer.
+
+- You saw an error such as DNS_PROBE_FINISHED_NXDOMAIN while a domain was being set up. "Name does not exist" answers are cached too (negative caching), so the error can stay after the record is fixed.
+
+- You edited your hosts file, or switched VPN or DNS provider, and a few names still go to the old place.
+
+Flushing does not help when:
+
+- The ISP resolver (Jio, Airtel, BSNL or any other) still holds the old record. Your flush does not touch its cache, and it will keep serving the old answer until the TTL expires there.
+
+- The record itself is wrong. Flushing only makes you fetch the wrong answer again faster.
+
+- The problem is not DNS at all: the server is down, a firewall blocks you, or the SSL certificate is invalid. Our guide to "This site can't be reached" helps you tell these apart.
+
+Flushing also does not shorten a TTL. If a record was published with a TTL of 86,400 seconds (one day), resolvers that cached it may keep it for up to a day, whatever you do on your laptop. People call this waiting "DNS propagation". It is really caches expiring one by one.
+
+## Windows 10 and 11: ipconfig /flushdns
+
+Windows keeps its DNS answers in the DNS Client service's resolver cache. Microsoft's ipconfig reference describes /flushdns as flushing and resetting that cache, including negative ("name not found") entries.
+
+- Press the Windows key, type cmd, and open Command Prompt. Windows Terminal or PowerShell work too.
+
+- Run:
+
+ipconfig /flushdns
+
+- You should see "Successfully flushed the DNS Resolver Cache."
+
+On many Windows 10 and 11 machines this works from a normal window. If you get "The requested operation requires elevation" instead, right-click Command Prompt, choose Run as administrator, and run the command again. Work laptops with locked-down policies are the usual case.
+
+In PowerShell, the equivalent cmdlet is:
+
+Clear-DnsClientCache
+
+Microsoft's documentation states that it is equivalent to running ipconfig /flushdns. Unlike ipconfig, it needs elevation: run it from PowerShell opened with Run as administrator, or you get "Access is denied". To see what is cached before or after a flush, use either of these:
+
+ipconfig /displaydns
+Get-DnsClientCache
+
+The list includes entries loaded from your hosts file (C:\Windows\System32\drivers\etc\hosts). They come back after a flush, because Windows reloads the file. To stop a hosts entry from working, delete the line from the file.
+
+## macOS: dscacheutil and killall -HUP mDNSResponder
+
+On a Mac, DNS caching is handled by the mDNSResponder process. Apple's (now archived) support article on resetting the DNS cache gives sudo killall -HUP mDNSResponder for OS X Yosemite 10.10.4 and later; the same command still works on current macOS. Many admins also clear the directory services cache in the same line:
+
+sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+
+Open Terminal (Applications, then Utilities), paste the line, and enter your Mac login password when asked. Nothing is printed when it succeeds. The -HUP signal tells mDNSResponder to drop its cache. It does not quit the process, so your network connection stays up.
+
+The sudo discoveryutil mdnsflushcache command that some old posts mention only applied to OS X 10.10 to 10.10.3 and does not exist on current macOS.
+
+## Linux: resolvectl flush-caches, nscd and dnsmasq
+
+Linux has no single DNS cache. Which command you need depends on what is running. Many minimal servers have no local cache at all, and each lookup goes straight to the resolver in /etc/resolv.conf.
+
+### systemd-resolved (Ubuntu, Fedora, many desktops)
+
+If /etc/resolv.conf points to 127.0.0.53, you are using systemd-resolved. Flush it with:
+
+sudo resolvectl flush-caches
+
+Older tutorials write systemd-resolve --flush-caches. That was the tool's name until systemd 239 (2018) renamed it to resolvectl. systemd keeps the old name for compatibility, but some distributions no longer install it, so use resolvectl. To confirm the flush worked, look at the cache size:
+
+resolvectl statistics
+
+"Current Cache Size" should drop to 0 or close to it. resolvectl query example.com then resolves the name again through the same service.
+
+### nscd
+
+Some older or enterprise systems run the name service cache daemon. Its manual gives nscd -i followed by a database name to invalidate that cache:
+
+sudo nscd -i hosts
+
+### dnsmasq
+
+dnsmasq is common on routers, Raspberry Pi setups and some desktops. Its manual says it clears its cache when it receives a SIGHUP:
+
+sudo killall -HUP dnsmasq
+
+A SIGHUP also reloads /etc/hosts, but not dnsmasq's main configuration file. Restart the service if you changed that file.
+
+## Browsers: Chrome, Edge and Firefox
+
+Browsers keep their own short-lived DNS cache, separate from the operating system's. If you use secure DNS (DNS over HTTPS) inside the browser, the browser does not use the system resolver at all. That is why a site can work in Firefox and fail in Chrome on the same laptop.
+
+### Chrome, Edge and Brave
+
+- Type chrome://net-internals/#dns in the address bar and press Enter. In Edge use edge://net-internals/#dns, and in Brave brave://net-internals/#dns.
+
+- Click Clear host cache.
+
+- Go to chrome://net-internals/#sockets and click Flush socket pools. Open connections can keep talking to the old IP address even after the cache is empty.
+
+- Reload the site. If it still loads the old version, close and reopen the browser.
+
+The same page works in Chrome on Android, which is the closest thing to a DNS flush button on a phone.
+
+### Firefox
+
+Open about:networking#dns and click Clear DNS Cache. The same page lists the names Firefox has cached and the addresses it holds for them.
+
+## Phones and routers: Android, iPhone and the Wi-Fi router
+
+Android and iOS have no command to flush DNS. These steps clear the cache in practice:
+
+- Android: turn Airplane mode on, wait a few seconds, and turn it off. A restart does the same. In Chrome on Android you can also use chrome://net-internals/#dns as above.
+
+- Android Private DNS: under Settings, Network & internet, Private DNS (the path varies by brand), you can set a provider hostname such as dns.google or one.one.one.one. Your phone then stops using the mobile network's resolver. This helps when the operator's resolver is the one holding a stale record. Switch back to Automatic when you are done if you prefer the default.
+
+- iPhone and iPad: toggle Airplane mode, or restart the device.
+
+- Wi-Fi router: many home routers run a DNS cache for every device on the network. Restarting the router clears it. If every device in the house gets the same old answer and your mobile data gets the new one, the router or the broadband ISP's resolver is holding it.
+
+## Check that the new record has reached you
+
+Before and after flushing, compare what your normal resolver says with what public resolvers say. On Windows, macOS and Linux:
+
+nslookup example.com
+nslookup example.com 8.8.8.8
+nslookup example.com 1.1.1.1
+
+The first line asks your default resolver (usually your router or ISP). The other two ask Google Public DNS and Cloudflare directly. On Linux and macOS, dig gives shorter output and shows the remaining TTL in the second column:
+
+dig example.com A +noall +answer
+dig @1.1.1.1 example.com A +noall +answer
+
+How to read the result:
+
+- Public resolvers show the new IP, your default shows the old one: your router or ISP resolver is still caching it. Wait for the TTL, restart the router, or change your DNS settings. Our list of the best DNS servers in India covers the options.
+
+- All resolvers show the new IP, the browser shows the old site: flush the operating system and browser caches as above, then check your hosts file.
+
+- No resolver shows the new IP: the record has not been changed, or it was changed at the wrong DNS provider. Check which nameservers the domain uses. Flushing on your side will not help.
+
+Google Public DNS (8.8.8.8) and Cloudflare (1.1.1.1) both offer public pages for purging a name from their resolver caches (see the sources below). Google's flush tool asks you to solve a reCAPTCHA and cannot flush domains that use EDNS Client Subnet, and its FAQ notes that cached TTLs are generally limited to six hours. Purging there helps you and everyone else using those resolvers. It has no effect on Jio, Airtel or any other ISP's resolver.
+
+## After moving to a new host or VPS
+
+A host move is when DNS caching causes the most confusion. Some visitors reach the new server, others the old one, and the order depends on whose cache expires first. A few habits keep this short:
+
+- Lower the TTL in advance. A day before the move, set the TTL of the A record to 300 seconds (5 minutes). Caches that pick up the record after that will expire it quickly.
+
+- Test the new server before switching. Add a line such as 203.0.113.10 example.com www.example.com to your hosts file, using the new server's IP. Only your computer goes to the new server. Remove the line when you are done.
+
+- Change the A record (and AAAA, if you use IPv6) at your DNS provider. Our guide to pointing a domain to a VPS shows the records.
+
+- Keep the old server running for at least the length of the old TTL, so visitors with a cached answer still see a working site.
+
+- Flush your own caches and check with nslookup against 8.8.8.8 and 1.1.1.1.
+
+- Raise the TTL again once everything points to the new server.
+
+Changing nameservers, rather than a single record, is slower. Delegation is cached under the NS TTL at the registry, which you cannot change, and on many resolvers also under the NS TTL in your old DNS zone. Lower that one too, and keep the old DNS provider serving the zone until both have expired. The full checklist is in our guide to migrating a website to a new host.
+
+Bigdomainhost tip: Every Bigdomainhost KVM VPS gets a dedicated IPv4 address, so you can put that IP in your hosts file and test the whole site before you change any DNS record. Lower the TTL a day ahead so cached copies of the old record expire quickly after you switch.
+
+## DNS and your Bigdomainhost server
+
+Bigdomainhost does not register domains. Your DNS stays with your registrar or DNS provider, and you point an A record at your server's IP. Each KVM VPS in Mumbai or Delhi NCR comes with a dedicated IPv4 address, an IPv6 /64 and reverse DNS you can set yourself. If a site still does not open after a move, message us on WhatsApp at +91 75994 50220 at any time, or call during IST working hours.
+
+This guide was written by the Bigdomainhost team with AI assistance; facts and commands were checked against the linked sources on 23 November 2026.
+
+## Sources
+- Microsoft Learn: ipconfig command reference (https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig)
+- Microsoft Learn: Clear-DnsClientCache cmdlet (https://learn.microsoft.com/en-us/powershell/module/dnsclient/clear-dnsclientcache)
+- Apple Support: Reset the DNS cache in OS X (archived) (https://support.apple.com/en-us/101481)
+- systemd: resolvectl manual (https://www.freedesktop.org/software/systemd/man/latest/resolvectl.html)
+- systemd: NEWS: changes with systemd 239 (systemd-resolve renamed to resolvectl) (https://github.com/systemd/systemd/blob/main/NEWS)
+- man7.org: nscd(8) manual page (https://man7.org/linux/man-pages/man8/nscd.8.html)
+- dnsmasq: dnsmasq manual page (https://thekelleys.org.uk/dnsmasq/docs/dnsmasq-man.html)
+- Google Public DNS: Frequently asked questions: flushing the cache (https://developers.google.com/speed/public-dns/faq)
+- Cloudflare: 1.1.1.1 Purge Cache (https://one.one.one.one/purge-cache/)
+
+## Frequently asked questions
+
+What does ipconfig /flushdns do?
+It empties the Windows DNS resolver cache, the list of recent name lookups kept by the DNS Client service, including cached 'name not found' answers. The next time you open a site, Windows asks your DNS server again. Entries from your hosts file are reloaded straight away.
+
+Do I need to run ipconfig /flushdns as administrator?
+Usually not: on most Windows 10 and 11 machines it works from a normal Command Prompt. If you see 'The requested operation requires elevation', right-click Command Prompt, choose Run as administrator and run it again. The PowerShell equivalent, Clear-DnsClientCache, does need PowerShell opened with Run as administrator, or it fails with 'Access is denied'.
+
+How do I flush DNS on a Mac?
+Open Terminal and run sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder, then enter your login password. Apple's now-archived article lists sudo killall -HUP mDNSResponder for OS X Yosemite 10.10.4 and later, and the same command still works on current macOS. Nothing is printed when it works.
+
+How do I flush DNS on Ubuntu?
+Run sudo resolvectl flush-caches. Ubuntu uses systemd-resolved, and resolvectl statistics shows the cache size so you can confirm it dropped. The older systemd-resolve --flush-caches form was the tool's name before systemd 239, and some distributions no longer install it.
+
+How do I clear DNS cache on Android?
+Android has no flush command. Turn Airplane mode on and off, or restart the phone. In Chrome on Android you can also open chrome://net-internals/#dns and tap Clear host cache. Setting a Private DNS provider makes the phone stop using the mobile operator's resolver.
+
+Why does the old website still show after I flushed DNS?
+Your flush only clears your own device. Your router or ISP resolver may still hold the old record until its TTL expires, and the browser may have its own cache or open connections. Compare nslookup example.com with nslookup example.com 8.8.8.8 to see which cache is stale.
+
+Does flushing DNS speed up DNS propagation?
+No. Propagation is caches around the internet expiring one by one, according to the TTL on the record. Flushing makes your own device ask again, but it cannot shorten the TTL anywhere else. Lowering the TTL a day before a change is what makes a switch fast.
+
+---
+
+# .com vs .in — Which Domain Should an Indian Business Buy?
+
+Source: https://bigdomainhost.in/guide-com-vs-in-domain.html
+
+Home  Guides  .com vs .in: which domain should an Indian business buy?
+
+Guide
+
+.com vs .in: which domain should an Indian business buy?
+
+The short answer is both. The useful answer is which one to put on the invoice — and that depends on where your customers are, not on which sounds more impressive.
+
+Short answer: Both, if you can. Put the site on .in if your customers are in India and on .com if you sell abroad or plausibly will, then 301-redirect the other to it. For an Indian audience, .in is as good as .com for SEO.
+
+28 September 2026 · Updated 13 November 2026 · 6 min read · Bigdomainhost
+
+## The comparison
+
+| .com | .in | .co.in |
+
+Recognition | Universal default | Clearly Indian | Clearly Indian, commercial |
+
+Price | Higher | Lowest | Low |
+
+Availability | Poor — picked over since 2005 | Good | Good |
+
+Geotargeting | Neutral, worldwide | India | India |
+
+Best for | Selling abroad, or ever likely to | Indian businesses | When the .in has gone |
+
+## What actually decides it
+
+Where your customers are
+
+If they are all in India, .in is a perfectly good primary and costs less. If you sell abroad, or plausibly will within a few years, make .com the primary — an international buyer typing your name will try .com first and may not try anything else.
+
+Whether the name is available
+
+This decides more cases than anything else. The .com you want has probably been registered since 2004 and is either parked or for sale at a price that is not worth it. The .in of the same name is frequently free. A good short name on .in beats a compromised hyphenated one on .com every time.
+
+What your customers will type
+
+Say the domain out loud as you would give it over the phone. If "dot in" produces a pause and "dot com" does not, that tells you something about your market. In much of India it now produces no pause at all.
+
+## The SEO question, answered honestly
+
+Google geotargets country-code TLDs. A .in is treated as targeting India: a small positive for Indian searches, a small negative for searches elsewhere. A .com is neutral: Google works out its audience from content, hreflang and links, since Search Console no longer offers manual country targeting.
+
+The effect is real and it is small. It is nowhere near large enough to justify taking a worse name, and it is dwarfed by content and links. Server location is only a weak ranking signal, though for Indian visitors where your server is still matters for speed. Do not agonise over it.
+
+## The renewal trap, which matters more than the extension
+
+Promotional first-year pricing is how domains are sold. Some extensions renew at many times the first-year price — .online, .store, .shop and .tech are the usual offenders, and a first year under a hundred rupees can renew at well over two thousand.
+
+That is registry pricing, not a registrar trick. The trick is showing you only the first number. Price the decade before you fall for a cheap first year: whoever you register with, ask for the renewal price alongside the promo.
+
+## What we would actually do
+
+- Register the .in, because it is cheap and probably available.
+
+- Register the .com too if it is free at list price — treat it as brand insurance, not a second website.
+
+- Put the site on whichever matches your market, and 301-redirect the other to it. One indexable address, always.
+
+- Add .co.in only if you are protecting a brand people will mistype.
+
+- Skip the novelty extensions unless the name genuinely only works there — and check the renewal first.
+
+Once the domain is registered, point it at your hosting: see Web & cPanel hosting.
+
+## Sources (checked 13 November 2026)
+
+- .IN Registry: .IN Registry
+
+- Verisign: Domain names powered by Verisign (.com and .net)
+
+- Google Search Central: Managing multi-regional and multilingual sites
+
+## Further reading
+
+- The fastest DNS resolvers for India
+
+- How to migrate a website to a new host without downtime
+
+- Best web hosting in India (2026): cPanel, WordPress and reseller compared
+
+- Web & cPanel hosting in India
+
+Answers
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+**Is .in as good as .com for SEO?**
+
+For an Indian audience, yes. Google treats .in as a country-code TLD geotargeted to India, which is a small positive signal for Indian searches and a small negative one for searches elsewhere. Neither effect is large enough to outweigh having the name you actually want.
+
+**Which is cheaper, .in or .com?**
+
+A .in is substantially cheaper, both to register and to renew. Check the renewal price rather than the first-year promo, because that is what you pay for the next decade.
+
+**Should I buy both .in and .com?**
+
+If the budget allows, yes. Register both, put your site on one, and 301-redirect the other. It costs very little and stops a competitor or a squatter taking the pair of your brand.
+
+**What is the difference between .in and .co.in?**
+
+Both are Indian. .in is open to anyone; .co.in was originally intended for commercial entities and is still widely used by Indian businesses. .in is shorter and generally preferred, but .co.in is often available when .in has gone.
+
+**Will a .in domain limit me to Indian customers?**
+
+Slightly, in search. If you genuinely sell abroad, use a .com as your primary. If you sell in India and might one day sell abroad, a .in is fine for now and you can migrate later — buy the .com early and hold it.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
+## Want this done for you?
+
+Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainhost.com.
+
+---
+
+# cPanel Port Numbers: 2083, 2087, 2096 & Full List
+
+Source: https://bigdomainhost.in/guide-cpanel-port-numbers.html
+
+Home / Guides / cPanel port numbers
+
+Guide
+
+cPanel port numbers: the full list, and which ones you need
+
+cPanel runs its interfaces on its own ports in the 2000s, separate from your website on 80 and 443. Here is what each port does, which ones to open in a firewall, and what to do when an office network blocks them.
+
+Short answer: cPanel uses port 2083 over SSL (2082 without), WHM uses 2087 (2086 without) and Webmail uses 2096 (2095 without). Use the SSL ports; if a network blocks them, the service subdomains cpanel., whm. and webmail. reach the same interfaces over the standard port 443.
+
+15 November 2026 · 6 min read · Bigdomainhost
+
+## cPanel, WHM and Webmail ports at a glance
+
+Every cPanel & WHM server answers on the same set of ports. Each interface has an SSL port and an older non-SSL one, and all of them take inbound TCP connections. These are the numbers in cPanel's own firewall documentation:
+
+Service | SSL port | Non-SSL port | Service subdomain
+
+cPanel (account owner) | 2083 | 2082 | cpanel.example.com
+
+WHM (server or reseller admin) | 2087 | 2086 | whm.example.com
+
+Webmail | 2096 | 2095 | webmail.example.com
+
+Web Disk (WebDAV) | 2078 | 2077 | webdisk.example.com
+
+Calendars and contacts (CalDAV/CardDAV) | 2080 | 2079 | cpcalendars.example.com, cpcontacts.example.com
+
+An easy way to remember them: each SSL port is the non-SSL port plus one, cPanel sits at 2082–2083, WHM at 2086–2087 and Webmail at 2095–2096. If you only remember one number, make it 2083.
+
+## What is port 2083?
+
+Port 2083 is the secure login port for cPanel, the control panel an account owner uses to manage files, databases, email accounts and SSL certificates for a website. When you visit https://example.com:2083, you reach cPanel's login page over an encrypted connection. Port 2082 is the same interface without encryption.
+
+cPanel's documentation lists one more job for both ports: they are also used for cPanel licensing, and appear on the docs' list of licence callback ports.
+
+You often do not need to type the number at all. A setting that cPanel used to call Always redirect to SSL/TLS is on by default, and it sends anyone who visits example.com/cpanel to example.com:2083. The same redirect sends /whm to the WHM port and /webmail to the Webmail port. It does not apply to subdomains such as cpanel.example.com, which work differently (more on those below).
+
+If you are new to the panel itself, our guide to what cPanel is and what it does covers the basics.
+
+## Port 2087 and 2086: the WHM ports
+
+WHM, short for WebHost Manager, is the administration layer above cPanel. Server owners use it to configure the whole machine, and resellers use it to create and manage cPanel accounts for their own customers. It listens on port 2087 over SSL and 2086 without. Like 2083, port 2087 is also used by cPanel licensing.
+
+Not every hosting account has WHM. On a shared plan you get cPanel only, so https://example.com:2087 will not let you in. WHM comes with reseller hosting, or with a VPS or dedicated server that has its own cPanel & WHM licence. Our guide to what WHM is and how it differs from cPanel explains the split.
+
+## Port 2096 and 2095: the Webmail ports
+
+Webmail on a cPanel server answers on port 2096 over SSL and 2095 without. This is the browser login for reading mail on a cPanel email account. You can also reach it at webmail.example.com or example.com/webmail.
+
+Webmail ports are not the same as mail ports. If you are setting up a phone or desktop mail app, you need the SMTP, IMAP and POP3 ports (such as 465, 587, 993 and 995) instead. Those are covered in our email port numbers guide.
+
+## Why use the SSL ports, not 2082, 2086 and 2095
+
+cPanel strongly recommends the SSL versions of every service, because the non-SSL ones can expose your login details. On a café, hotel or shared office connection, a password sent to port 2082 crosses the network unencrypted.
+
+There is little reason to use the non-SSL ports at all. On a server you control, an administrator can limit 2082, 2086 and 2095 to SSL-only logins in WHM under Server Configuration » Tweak Settings. On someone else's server, make a habit of typing the SSL port, or use the /cpanel shortcut and let the redirect choose it for you.
+
+## Can't reach port 2083? Use cpanel.yourdomain.com
+
+A common cPanel login problem is not a wrong password but a blocked port. Many office, college and public networks only let traffic out on standard web ports such as 80 and 443, so a request to :2083 simply times out. cPanel's documentation does not single out any type of network, but this is the usual reason cPanel opens at home and not at work.
+
+The fix is a service subdomain. cPanel creates these automatically (they used to be called proxy subdomains), and they serve the same interfaces over the standard HTTP and HTTPS ports, so they work behind a firewall that only allows 80 and 443:
+
+Subdomain | Reaches | Port behind it
+
+cpanel.example.com | cPanel | 2083 / 2082
+
+whm.example.com | WHM | 2087 / 2086
+
+webmail.example.com | Webmail | 2096 / 2095
+
+webdisk.example.com | Web Disk | 2078 / 2077
+
+cpcalendars.example.com, cpcontacts.example.com | Calendars and contacts | 2080 / 2079
+
+autodiscover.example.com, autoconfig.example.com | Mail client auto-configuration | 443
+
+Which should you use? cPanel's documentation says the port responds faster, while the subdomain is the one that works from behind a restrictive firewall. The Service subdomains setting in Tweak Settings is on by default, and the docs strongly recommend leaving it on. Server owners who want different names can create custom cPanel, Webmail, Web Disk and WHM subdomains with a separate Service subdomain override setting.
+
+If cpanel.example.com does not load either, check that the domain's DNS points at the hosting server; the subdomain can only work once the domain resolves there.
+
+## Other ports a cPanel server uses
+
+The panel ports are only part of the picture. cPanel's firewall documentation also lists the ports a cPanel & WHM server needs for everything else it does:
+
+Port | Service | Direction
+
+20, 21 | FTP (cPanel recommends SFTP over SSH instead) | Inbound and outbound
+
+22 | SSH and SFTP | Inbound
+
+53 | DNS, over TCP and UDP | Inbound and outbound
+
+80, 443 | HTTP and HTTPS for websites | Inbound and outbound
+
+3306 | MySQL, for remote database connections | Inbound
+
+25, 26, 465, 587, 110, 995, 143, 993 | Mail (see the email ports guide) | Varies by service
+
+2089 | cPanel licensing, to the WebPros licence servers | Outbound
+
+579, 783, 953 | cPHulk, SpamAssassin, PowerDNS | Localhost only
+
+1, 7, 37, 43, 113, 873, 2703, 6277, 11371, 24441 | CPAN, Razor (7 and 2703), rdate, whois, ident, rsync, DCC, apt, Pyzor | Outbound only
+
+Two of these catch people out. Port 3306 only needs to be open if something outside the server connects to MySQL directly; a website on the same server talks to its database locally. And port 2089 must be allowed outbound, or the server cannot reach the licence servers.
+
+## Which cPanel ports to open in a firewall
+
+On shared or reseller hosting, the provider runs the server firewall and you do not need to open anything. This list matters when you run your own cPanel & WHM server on a VPS or dedicated machine. A sensible starting point, based on cPanel's documentation:
+
+- Inbound: 22, 53, 80, 443, 2083, 2087 and 2096, plus 2078 and 2080 if your users need Web Disk or calendars, and the mail ports for the services you offer.
+
+- Non-SSL panel ports: the docs list 2082, 2086 and 2095 too, and 2082 and 2086 are also used for licensing. If you keep them open, use Tweak Settings to restrict them to SSL-only logins.
+
+- Outbound: 2089 for licensing, plus the outbound-only ports in the table above for the spam-filtering and system tools you use.
+
+- Usually closed: 3306, unless you have a specific reason to accept remote database connections, and 20/21 if everyone can use SFTP instead.
+
+Check your provider's network firewall as well as the one on the server itself. A port can be open in the server's own rules and still be blocked further upstream.
+
+## cPanel ports on Bigdomainhost
+
+On our Web & cPanel hosting and WordPress plans, cPanel is included, so you log in to cPanel and Webmail as described above. These plans include cPanel only, not WHM, and on Web & cPanel hosting SSH access is available on request. WHM comes with reseller hosting, which gives you white-label WHM to create cPanel accounts for your own customers.
+
+On a KVM VPS, cPanel & WHM can be pre-installed when you order or added later, with the licence billed at vendor price. Our server firewall denies all inbound traffic by default except SSH on port 22, and you set inbound rules per instance in the panel. So if you run cPanel on a VPS, expect to add rules for the ports you use, such as 80, 443, 2083, 2087 and 2096. Outbound traffic is not restricted apart from port 25, which is blocked by default and opened on request once the account has a payment history; our post on why port 25 is closed explains the reasons.
+
+## Sources (checked 15 November 2026)
+
+- cPanel & WHM Documentation: How to Configure Your Firewall for cPanel & WHM Services
+
+- cPanel & WHM Documentation: Service and Proxy Subdomains
+
+- cPanel & WHM Documentation: Tweak Settings – Domains
+
+- cPanel & WHM Documentation: Tweak Settings – Redirection
+
+## Further reading
+
+- SMTP, IMAP and POP3 port numbers
+
+- What is cPanel? Meaning, features and cPanel vs WHM
+
+- What is WHM (WebHost Manager)?
+
+- Why port 25 is blocked, and what to use instead
+
+- Documentation: panel, servers and networking
+
+Answers
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+### What is the cPanel port number?
+
+cPanel uses port 2083 for secure (SSL) logins and port 2082 for non-SSL logins. Use 2083, for example https://example.com:2083, or go to example.com/cpanel, which redirects to port 2083 by default.
+
+### What port does WHM use?
+
+WHM uses port 2087 over SSL and port 2086 without SSL. You only have WHM access with reseller hosting, or on a VPS or dedicated server with a cPanel & WHM licence; shared hosting includes cPanel only.
+
+### What is port 2096 used for?
+
+Port 2096 is the secure Webmail port on a cPanel server, and 2095 is its non-SSL version. It is for reading mail in a browser. Mail apps on a phone or computer use the SMTP, IMAP and POP3 ports instead.
+
+### Why can't I open cPanel on port 2083 from my office network?
+
+Many office and public networks only allow standard web ports such as 80 and 443, so a connection to 2083 times out. Use the service subdomain instead, such as cpanel.example.com, which serves cPanel over the standard ports.
+
+### Should I use port 2082 or 2083?
+
+Use 2083. cPanel strongly recommends the SSL ports because the non-SSL ports can expose login details, and server administrators can limit 2082, 2086 and 2095 to SSL-only logins in WHM's Tweak Settings.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
++91 75994 50220
+support@bigdomainhost.com
+WhatsApp
+
+## Need cPanel or WHM with the ports already sorted?
+
+Web & cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel & WHM pre-installed. Call +91 75994 50220 or email support@bigdomainhost.com.
+
+See cPanel hosting
+Call +91 75994 50220
+support@bigdomainhost.com

@@ -1,0 +1,1827 @@
+# Bigdomainhost — full site content: Error and troubleshooting guides (part 1 of 3)
+
+> Part of the plain-text copy of bigdomainhost.in, split by topic so that each file stays under 200 KB.
+> Index of all parts: https://bigdomainhost.in/llms-full.txt. Structured index: https://bigdomainhost.in/llms.txt.
+> Prices exclude 18% GST; servers are billed in 30-day periods.
+
+Updated: 2026-11-23
+
+Pages in this file (10):
+
+- https://bigdomainhost.in/guide-403-forbidden.html
+- https://bigdomainhost.in/guide-413-request-entity-too-large.html
+- https://bigdomainhost.in/guide-500-internal-server-error.html
+- https://bigdomainhost.in/guide-502-bad-gateway.html
+- https://bigdomainhost.in/guide-503-service-unavailable.html
+- https://bigdomainhost.in/guide-504-gateway-timeout.html
+- https://bigdomainhost.in/guide-connection-reset.html
+- https://bigdomainhost.in/guide-couldnt-open-connection-to-server.html
+- https://bigdomainhost.in/guide-dns-probe-finished-nxdomain.html
+- https://bigdomainhost.in/guide-err-address-unreachable.html
+
+# 403 Forbidden error: what it means and how to fix it
+
+Source: https://bigdomainhost.in/guide-403-forbidden.html
+
+How to fix a 403 Forbidden error
+
+A 403 Forbidden is the server telling you it understood the request and is refusing it on purpose. This guide shows how to find which rule, permission or filter is responsible and how to fix it.
+
+Short answer: A 403 Forbidden means the server understood the request but refuses to serve it. On your own site the usual causes are wrong file or folder permissions, a missing index file with directory listing off, a deny rule in .htaccess, an IP block, a WAF or Cloudflare rule, hotlink protection, a wrong document root or SELinux labels. The error log names the cause.
+
+## What a 403 Forbidden error means
+
+A 403 Forbidden means the server received and understood the request but will not serve it. RFC 9110 defines it in those terms and adds that, if the request carried credentials, the server considers them insufficient. The block comes from a rule, permission or filter on the server or in front of it.
+
+It is easy to confuse with two neighbouring codes:
+
+Code | What the server is saying | Typical fix
+
+401 Unauthorized | You have not authenticated, or your credentials are invalid. The response must include a WWW-Authenticate header saying how to log in. | Supply valid credentials
+
+403 Forbidden | I know what you want and I refuse to serve it. | Change the permission, rule or filter that blocks it
+
+404 Not Found | Nothing exists at this URL, or the server prefers not to say. | Fix the path or the link
+
+RFC 9110 also allows a server to answer 404 instead of 403 when it wants to hide that a forbidden resource exists, so a 404 on a private area can be a disguised 403.
+
+## Quick-fix checklist for site owners
+
+- Check who sent the 403: curl -I https://example.com/page. The server: cloudflare header appears on every proxied response, so judge by the error page: Cloudflare branding means Cloudflare blocked it, no branding means your origin did.
+
+- Read the web server error log at the time of the request: sudo tail -n 50 /var/log/apache2/error.log (Ubuntu and Debian), /var/log/httpd/error_log (AlmaLinux and Rocky) or /var/log/nginx/error.log.
+
+- If the URL ends in a slash, confirm the folder has an index file such as index.php or index.html.
+
+- Check permissions: folders 755, files 644, owned by the right user.
+
+- Rename .htaccess to .htaccess.bak for a minute. If the page loads, the problem is a rule in that file. Rename it back straight away, because it usually holds your rewrite and redirect rules.
+
+- Undo the last change: a security plugin, a new firewall rule, a migration or a moved document root.
+
+## Reading the error log
+
+Apache 2.4 tags messages with an AH code. These are the ones that go with a 403:
+
+Log message (shortened) | Cause
+
+AH01630: client denied by server configuration: /var/www/... | A Require rule denies the request
+
+AH01797: client denied by server configuration | Old-style Order/Deny rules from mod_access_compat
+
+AH01276: Cannot serve directory /var/www/html/: No matching DirectoryIndex (index.html,index.php) found, and server-generated directory index forbidden by Options directive | No index file and directory listing is off
+
+AH00035: access to /page denied (filesystem path '...') because search permissions are missing on a component of the path | A parent folder lacks execute permission
+
+Symbolic link not allowed or link target not accessible | A symlink is not allowed by Options, or its target is unreadable
+
+ModSecurity: Access denied with code 403 | A ModSecurity WAF rule matched
+
+On Nginx, a missing index file with listing off logs directory index of "/var/www/html/" is forbidden, and a permission problem logs open() "..." failed (13: Permission denied).
+
+## Cause 1: file and folder permissions or ownership
+
+The web server user (www-data on Ubuntu and Debian, apache or nginx on AlmaLinux) must be able to read each file and pass through every folder above it. One folder at 700 anywhere in the path is enough to block the whole site. Show the permissions of every component of the path:
+
+namei -l /var/www/example.com/public/index.php
+
+Then reset to the usual values and fix ownership:
+
+sudo find /var/www/example.com -type d -exec chmod 755 {} \;
+sudo find /var/www/example.com -type f -exec chmod 644 {} \;
+sudo chown -R deploy:www-data /var/www/example.com
+
+These commands are recursive, so run them on one site's folder only, never on /var/www or /. Replace deploy with the user who uploads your files, and www-data with apache or nginx on AlmaLinux and Rocky. Do not use 777; it makes files writable by every process on the server.
+
+## Cause 2: no index file and directory listing disabled
+
+When a URL ends in a slash, the server looks for the files named in DirectoryIndex (Apache) or index (Nginx). If none exists and directory listing is off, the answer is 403. Listing is off in Apache when Options -Indexes is set, and in Nginx autoindex defaults to off.
+
+The right fix is almost always to upload the missing index.php or index.html, or to correct the index list:
+
+# Apache
+DirectoryIndex index.php index.html
+
+# Nginx
+index index.php index.html;
+
+Turn listing on (Options +Indexes or autoindex on;) only for a folder you deliberately want to publish as a file list, since it exposes every file in it.
+
+## Cause 3: deny rules in .htaccess or the server config
+
+Apache 2.4 uses Require. A leftover Require all denied, or an old Deny from all, in .htaccess or a <Directory> block blocks everyone. Allow access explicitly:
+
+    Require all granted
+
+Apache's upgrade notes advise against mixing old Order/Allow/Deny lines with Require in the same scope, because the results are hard to predict. Convert them all to Require. Test and reload with sudo apachectl configtest && sudo systemctl reload apache2 (httpd on AlmaLinux). In Nginx, look for deny all; in the matching location.
+
+## Cause 4: IP blocks
+
+A rule such as Require not ip 203.0.113.0/24 inside <RequireAll>, an Nginx deny line or a security plugin's block list will forbid matching visitors. If your site sits behind Cloudflare, requests reach your server from Cloudflare addresses, so blocking a Cloudflare range at the origin produces a 403 for many unrelated visitors. Allow the published Cloudflare ranges and restore the real visitor IP with Apache mod_remoteip or the Nginx ngx_http_realip_module before writing IP rules.
+
+## Cause 5: ModSecurity or another WAF rule
+
+A web application firewall returns 403 when a request looks like an attack, which can catch harmless form posts, admin actions or API calls. Find the rule ID in the error log or the ModSecurity audit log, then exclude that one rule for that one URL rather than turning the WAF off. On shared hosting you usually cannot edit WAF rules; send your host the URL, the time and your IP address.
+
+## Cause 6: Cloudflare 403 vs origin 403
+
+Cloudflare's documentation draws the line on the error page itself. A 403 page without Cloudflare branding came from your origin server, so work through the causes on this page. A Cloudflare-branded 403 comes from Cloudflare's own features, such as WAF custom or managed rules, the security level, DDoS protection or Browser Integrity Check. Look up the request in Security Events (Analytics, then the Events tab, in the Cloudflare dashboard) to see which rule matched, then adjust or skip that rule.
+
+## Cause 7: hotlink protection
+
+Hotlink protection refuses image or file requests whose Referer header names another site. A typical Apache rule ends in RewriteRule \.(jpe?g|png|gif|webp)$ - [F], where the [F] flag returns 403. If your own pages, a CDN subdomain or a new domain lose their images, add those hosts to the allowed list, and allow an empty Referer so direct visits and some apps still work.
+
+## Cause 8: wrong document root
+
+If the DocumentRoot (Apache) or root (Nginx) points at an empty folder, a folder outside the allowed <Directory> blocks, or the project root instead of its public folder, you get a 403 even though the files are on disk. On Apache, sudo apachectl -S shows which virtual host file answers for your domain; check the DocumentRoot line in that file. On Nginx, run sudo nginx -T | grep -E "server_name|root".
+
+## Cause 9: SELinux on AlmaLinux and Rocky
+
+With SELinux enforcing, the web server may only read files labelled for web content. Files moved (rather than copied) from a home folder, or a site placed in a custom path such as /data/www, keep the wrong label (the default policy already labels /var/www and /srv/www for web content), so permissions look correct but the server is still refused. Confirm and fix the label:
+
+ls -Z /data/www/example.com
+sudo ausearch -m avc -ts recent
+sudo semanage fcontext -a -t httpd_sys_content_t "/data/www(/.*)?"
+sudo restorecon -Rv /data/www
+
+If semanage is missing, install it with sudo dnf install policycoreutils-python-utils. Folders the site must write to, such as an uploads folder, need httpd_sys_rw_content_t instead. Do not disable SELinux; relabelling is the narrow fix.
+
+## Visitor side vs site owner side
+
+As a visitor, check the address, sign in if the page needs an account and turn off any VPN. If a Cloudflare page shows a Ray ID, send it to the site owner.
+
+As the owner, start with the log line and the error page branding; together they tell you which of the causes above you have. After moving to a new host, check the document root, ownership and .htaccess first. If you see a redirect loop instead, read the ERR_TOO_MANY_REDIRECTS guide.
+
+## Fixing a 403 on Bigdomainhost
+
+On Web & cPanel hosting and WordPress hosting, sites run on LiteSpeed in Mumbai, which reads Apache-style .htaccess rules, so the index file, permission and .htaccess checks above apply. Use the cPanel file manager to check them. These servers also run Imunify360 with a web application firewall; if you think it has blocked a legitimate request, call or WhatsApp +91 75994 50220 or email support@bigdomainhost.com with the URL, the time and your IP address.
+
+On a Bigdomainhost KVM VPS you have full root access, so every command on this page works on the Ubuntu, Debian and AlmaLinux images, including the SELinux steps on AlmaLinux. The VPS documentation covers the console and firewall rules.
+
+## Sources
+- IETF: RFC 9110: HTTP Semantics, section 15.5.4 403 Forbidden (https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.4)
+- Apache HTTP Server: Upgrading to 2.4 from 2.2: access control (https://httpd.apache.org/docs/2.4/upgrading.html)
+- Apache HTTP Server: mod_authz_core (https://httpd.apache.org/docs/2.4/mod/mod_authz_core.html)
+- nginx.org: Module ngx_http_autoindex_module (https://nginx.org/en/docs/http/ngx_http_autoindex_module.html)
+- Cloudflare Docs: Error 403 (https://developers.cloudflare.com/support/troubleshooting/http-status-codes/4xx-client-error/error-403/)
+- MDN Web Docs: 403 Forbidden (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403)
+
+## Frequently asked questions
+
+What does 403 Forbidden mean?
+It means the server received and understood your request but refuses to serve it. The refusal comes from something on the server or in front of it, such as file permissions, an access rule in .htaccess, an IP block, a web application firewall or a Cloudflare rule. Repeating the same request usually gets the same answer until that rule or setting changes.
+
+What is the difference between 401 and 403?
+A 401 Unauthorized means you have not authenticated or your credentials are invalid, and the server sends a WWW-Authenticate header saying how to log in. A 403 Forbidden means the server will not serve the resource; if you did send credentials, it considers them insufficient, so logging in again with the same account will not help.
+
+How do I fix 403 Forbidden on my website?
+Read the web server error log first. Then check that every folder is 755 and every file 644 with the right owner, that the folder has an index file, and that .htaccess has no Require all denied or Deny from all rule. If the error page carries Cloudflare branding, check the Security Events view in Cloudflare instead.
+
+Why do I get 403 Forbidden on a folder with no index file?
+When a URL ends in a slash, the server looks for an index file such as index.php or index.html. If none exists and directory listing is disabled with Options -Indexes on Apache or autoindex off on Nginx, it returns 403. Upload the index file, or correct the DirectoryIndex or index directive.
+
+Is a 403 Forbidden error my fault as a visitor?
+Sometimes. Check the address, sign in if the page needs an account, and turn off any VPN or proxy, because shared VPN addresses are often blocked. If the error remains while other people can open the page, the site is blocking your IP or network, and only the site owner can change that.
+
+---
+
+# 413 Request Entity Too Large: fix Nginx, Apache, PHP, WordPress
+
+Source: https://bigdomainhost.in/guide-413-request-entity-too-large.html
+
+How to fix a 413 Request Entity Too Large error
+
+A 413 means something between the browser and your code decided the upload was too big. This guide shows how to tell which layer said no, and how to raise the limit in Nginx, Apache, PHP, WordPress, Cloudflare and Express.
+
+Short answer: 413 Request Entity Too Large means the server refused a request because its body, usually an upload, was larger than a configured limit. Find which layer sent it, then raise that limit and every one behind it: client_max_body_size in Nginx (default 1m), LimitRequestBody in Apache, upload_max_filesize and post_max_size in PHP, the plan limit on Cloudflare, or the body-parser limit in a Node.js app.
+
+## What a 413 Request Entity Too Large error means
+
+A 413 error means a server refused your request because the body was bigger than it is set to accept. It almost always happens during an upload: a large image, a video, a theme or plugin zip, a database import or a big JSON payload sent to an API. The fix is to find which layer sent the 413 and raise the limit on that layer, plus every layer behind it.
+
+The name has changed over the years. RFC 2616 called it "Request Entity Too Large", RFC 7231 renamed it "Payload Too Large", and RFC 9110, the current HTTP standard, calls it "413 Content Too Large". All three names mean the same status code, and servers still print whichever name they were built with.
+
+Bigdomainhost tip: On Bigdomainhost cPanel hosting and WordPress hosting, PHP upload limits are set per domain in cPanel's MultiPHP INI Editor, so you can raise them without editing server files.
+See cPanel hosting
+
+## Which layer sent the 413?
+
+A request can pass through several pieces of software before it reaches your code, and each one can have its own size limit. The lowest limit on the path wins.
+
+- A CDN or proxy in front, such as Cloudflare. If the error page carries Cloudflare's branding, the request never reached your server.
+
+- The web server: Nginx, Apache or LiteSpeed. Nginx's default error page shows "413 Request Entity Too Large" with "nginx" underneath.
+
+- PHP. When a PHP limit is exceeded, the request usually reaches your site and the application reports an error, for example WordPress saying the file "exceeds the upload_max_filesize directive in php.ini", instead of a bare 413 page.
+
+- The application itself, such as a Node.js app whose body parser rejects large payloads with a 413.
+
+Open your browser's developer tools, go to the Network tab and look at the failing request. The response headers and body usually name the server. Nginx's documentation also warns that browsers cannot always display this error correctly, so an upload form may just stall or show a generic failure.
+
+Layer | Setting | Default | Where to change it
+
+Nginx | client_max_body_size | 1m | http, server or location block
+
+Apache 2.4 | LimitRequestBody | 1073741824 bytes (1 GiB) in current releases; 0 (unlimited) in 2.4.53 and earlier | Server config, virtual host, directory or .htaccess
+
+PHP | upload_max_filesize | 2M | php.ini, .user.ini, or .htaccess when PHP is an Apache module
+
+PHP | post_max_size | 8M | Same as above
+
+Cloudflare | Maximum Upload Size | 100 MB on Free and Pro, 200 MB on Business, up to 5 GB on Enterprise | Set by the plan
+
+Express (Node.js) | limit on express.json() and express.urlencoded() | 100kb | Application code
+
+The PHP defaults are the values in PHP's own manual. Hosting companies and Linux distributions often ship different values, so always check what your server is actually using.
+
+## Quick checklist
+
+- Note the exact size of the file or request that fails, and the exact error text.
+
+- Find which layer answered: CDN, web server, PHP or the app.
+
+- Raise the limit on that layer to a little above the size you need, not to unlimited.
+
+- Raise every layer behind it too. A bigger Nginx limit does not help if PHP still stops at 2M.
+
+- Reload the service, or wait for cached settings to expire.
+
+- Test the upload again and confirm the new values took effect.
+
+## Nginx: client_max_body_size
+
+Nginx checks the size of every request body against client_max_body_size. The default is 1m, which is too small for most media uploads, so this is the most common cause of a 413 on a VPS running Nginx. The directive is allowed in the http, server and location contexts. Setting it to 0 disables the check, which is not a good idea on a public site.
+
+To raise it for one site, add it to that site's server block, for example in /etc/nginx/sites-available/example.com on Ubuntu:
+
+server {
+    server_name example.com;
+    client_max_body_size 64m;
+    # rest of the server block
+}
+
+To allow large bodies only on an upload endpoint, put it in a location block instead, such as location /api/upload. To change it for every site on the server, put it in the http block of /etc/nginx/nginx.conf. A value in a more specific block overrides the one above it.
+
+Test the configuration, then reload Nginx so it picks up the change without dropping connections:
+
+sudo nginx -t
+sudo nginx -s reload
+
+On a systemd distribution such as Ubuntu, sudo systemctl reload nginx does the same job. If Nginx passes PHP requests to PHP-FPM, raise the PHP limits as well (see below).
+
+## Apache: LimitRequestBody
+
+Apache's LimitRequestBody sets the maximum request body in bytes, and 0 means unlimited. The Apache documentation records that the default changed: in 2.4.53 and earlier it was 0 (unlimited), and current 2.4 releases default to 1073741824 bytes, which is 1 GiB. So a server that never had a body limit can start refusing very large uploads after an upgrade, and a hosting company or control panel may also have set a lower value.
+
+The directive works in the server config, a virtual host, a <Directory> section or .htaccess. For example, to allow up to 100 MiB in one folder:
+
+    LimitRequestBody 104857600
+
+Check the syntax and reload Apache on Ubuntu or Debian:
+
+sudo apachectl configtest
+sudo systemctl reload apache2
+
+The value is in bytes, not megabytes. Writing 100 means 100 bytes, which would break almost every form on the site.
+
+## PHP: upload_max_filesize, post_max_size and memory_limit
+
+For PHP sites, including WordPress, three settings control uploads:
+
+- upload_max_filesize: the largest single uploaded file. PHP's default is 2M.
+
+- post_max_size: the largest whole POST request, including all files and form fields together. PHP's default is 8M. The PHP manual says it must be larger than upload_max_filesize. If the POST data is bigger than this, $_POST and $_FILES arrive empty.
+
+- memory_limit: the most memory one script may use. PHP's default is 128M, and the manual says that, generally speaking, it should be larger than post_max_size.
+
+There is also max_file_uploads, the number of files allowed in one request, which defaults to 20. The three size settings above accept the shorthand K, M and G.
+
+upload_max_filesize and post_max_size have the mode INI_PERDIR. That means they can be set in php.ini, .htaccess, httpd.conf or .user.ini, but not with ini_set() inside a script. A line of PHP code in your application cannot raise them.
+
+### On cPanel: MultiPHP INI Editor
+
+- Log in to cPanel and open Software > MultiPHP INI Editor.
+
+- In Basic Mode, choose the domain from the menu, or Home Directory to apply the change to all your sites.
+
+- Set upload_max_filesize, then set post_max_size to a higher value, and adjust memory_limit if needed.
+
+- Click Apply.
+
+cPanel writes the change to php.ini, .user.ini and .htaccess, in each file only where that file supports the directive.
+
+### By hand: php.ini or .user.ini
+
+On your own server, edit the php.ini that the web server uses. With PHP-FPM on Ubuntu or Debian that is /etc/php/<version>/fpm/php.ini, for example /etc/php/8.3/fpm/php.ini on Ubuntu 24.04, whose default PHP is 8.3. Newer releases ship a newer PHP, so check your version first with php -v or ls /etc/php. The php --ini command shows the command-line configuration, which can be a different file, so confirm the "Loaded Configuration File" line in a phpinfo() page served through the web server. Then set, for example:
+
+upload_max_filesize = 64M
+post_max_size = 72M
+memory_limit = 256M
+
+Restart PHP-FPM with sudo systemctl restart php8.3-fpm, changing 8.3 to the version you found. Delete any phpinfo() file once you are done, because it exposes server details.
+
+Where PHP runs as CGI or FastCGI, you can also put the same lines in a .user.ini file in the site's folder. PHP re-reads these files every 300 seconds by default (user_ini.cache_ttl), so a change can take up to five minutes to show. If PHP runs as an Apache module instead, use php_value lines in .htaccess. Our PHP guide explains how to check and change the PHP version.
+
+## WordPress: media, theme and plugin uploads
+
+WordPress shows the current limit on Media > Add New Media File as "Maximum upload file size". That figure comes from PHP: WordPress takes the smaller of upload_max_filesize and post_max_size. The same limit applies when you upload a theme or plugin zip from the dashboard.
+
+Two common mistakes:
+
+- Editing wp-config.php. WP_MEMORY_LIMIT in wp-config.php only sets how much memory WordPress asks for. It does not raise the upload limit, and because the upload settings are INI_PERDIR, an ini_set() line there cannot either. Change the PHP settings as described above.
+
+- Raising only upload_max_filesize. If post_max_size stays smaller, large uploads still fail. WordPress may then report that the file is empty and suggest that post_max_size is smaller than upload_max_filesize.
+
+If the dashboard upload fails with a 413 page rather than a WordPress message, the web server or a CDN stopped it before PHP saw it. For a large theme or plugin you can also skip the browser: upload the zip over SFTP or cPanel's File Manager and extract it into wp-content/themes or wp-content/plugins.
+
+## Proxies, CDNs and Node.js apps
+
+### Cloudflare and other CDNs
+
+When a domain is proxied through Cloudflare, Cloudflare enforces its own upload limit before the request reaches your server. Its documentation lists 100 MB on the Free and Pro plans, 200 MB on Business, and up to 5 GB on Enterprise. Larger requests get a 413 from Cloudflare, and no setting on your server changes that.
+
+Cloudflare suggests three ways around it: split the upload into smaller requests if your application supports that, set the DNS record used for uploads to DNS-only so it is not proxied, or move to a higher plan. Our guide to what a CDN is explains proxying in more detail. Other reverse proxies and load balancers have their own limits too, so check every hop.
+
+### Node.js and Express
+
+Express's express.json() and express.urlencoded() middleware reject bodies over their limit option, which defaults to 100kb. The error has status 413 and type entity.too.large. Raise it to what your API really needs:
+
+app.use(express.json({ limit: '5mb' }));
+
+Keep the limit modest. Large JSON bodies cost memory and time to parse, and files are better sent as multipart uploads. If Nginx sits in front of the app, its client_max_body_size must be at least as large as the app's limit, or Nginx answers with a 413 first. If Nginx instead reports that the app failed, see the 502 Bad Gateway guide.
+
+## Fixing a 413 on Bigdomainhost hosting
+
+Bigdomainhost's Web & cPanel hosting and WordPress hosting run on LiteSpeed with cPanel, on servers in Mumbai. Change the PHP upload settings for each domain in the MultiPHP INI Editor as described above. If a 413 continues after that, the limit is probably set at the web server or at a CDN such as Cloudflare in front of the site. Check the error page first. If it is not a CDN's page, send the domain name and the file size to support on WhatsApp at +91 75994 50220 at any time, or call the same number in IST working hours.
+
+On a KVM VPS you have full root access, so you set the Nginx, Apache and PHP limits yourself. Servers are in Mumbai and Delhi NCR and are prepaid in 30-day periods.
+
+This guide was drafted with AI assistance and checked against the official documentation listed in the sources on 23 November 2026.
+
+## Sources
+- nginx: Module ngx_http_core_module: client_max_body_size (https://nginx.org/en/docs/http/ngx_http_core_module.html)
+- Apache HTTP Server: Apache Core Features: LimitRequestBody (https://httpd.apache.org/docs/2.4/mod/core.html)
+- PHP Manual: Description of core php.ini directives (https://www.php.net/manual/en/ini.core.php)
+- cPanel Docs: MultiPHP INI Editor for cPanel (https://docs.cpanel.net/cpanel/software/multiphp-ini-editor-for-cpanel/)
+- Cloudflare Docs: Error 413 (https://developers.cloudflare.com/support/troubleshooting/http-status-codes/4xx-client-error/error-413/)
+- IETF: RFC 9110: HTTP Semantics, 413 Content Too Large (https://www.rfc-editor.org/rfc/rfc9110.html)
+- Express: express() API: express.json() and express.urlencoded() (https://expressjs.com/en/5x/api/express/)
+- Express: body-parser middleware: errors (https://expressjs.com/en/resources/middleware/body-parser.html)
+
+## Frequently asked questions
+
+What does 413 Request Entity Too Large mean?
+It means the server refused the request because the body was larger than a configured limit. It usually appears when uploading a large file or sending a big form or API payload. The current HTTP standard, RFC 9110, calls the same status 413 Content Too Large.
+
+How do I fix 413 Request Entity Too Large in Nginx?
+Add client_max_body_size with a larger value, for example 64m, to the http, server or location block. Run sudo nginx -t to test the configuration and then reload Nginx. The default is 1m, which is why large uploads fail on a fresh Nginx server.
+
+How do I fix 'the uploaded file exceeds the upload_max_filesize directive in php.ini'?
+Raise upload_max_filesize in PHP, and set post_max_size to a larger value, because the PHP manual says post_max_size must be larger than upload_max_filesize. On cPanel, use Software and then MultiPHP INI Editor for the domain. On your own server, edit the php.ini used by PHP-FPM and restart it.
+
+How do I increase the upload size in WordPress on cPanel?
+Open the MultiPHP INI Editor in cPanel, pick the domain, and raise upload_max_filesize and post_max_size. WordPress shows the smaller of these two as its Maximum upload file size. Defining WP_MEMORY_LIMIT in wp-config.php does not change the upload limit.
+
+What is the Cloudflare upload size limit?
+Cloudflare's documentation lists 100 MB on the Free and Pro plans, 200 MB on Business and up to 5 GB on Enterprise. Bigger requests to a proxied domain get a 413 from Cloudflare before they reach your server. You can split uploads, use a DNS-only record for uploads, or change plan.
+
+What is 413 Payload Too Large in Node.js or Express?
+Express's express.json() and express.urlencoded() reject bodies larger than their limit option, which defaults to 100kb, with status 413. Pass a larger limit, such as express.json({ limit: '5mb' }), only as large as you need. If Nginx is in front, its client_max_body_size must also be large enough.
+
+---
+
+# 500 Internal Server Error: causes and how to fix it
+
+Source: https://bigdomainhost.in/guide-500-internal-server-error.html
+
+How to fix a 500 Internal Server Error
+
+A 500 Internal Server Error tells you the server failed but not why. This guide shows where to find the real message in the error log and how to fix the six causes behind most 500s.
+
+Short answer: A 500 Internal Server Error is the generic code a server returns when an unexpected condition stops it completing a request. The browser page never shows the cause; the server error log does. The usual culprits are a broken .htaccess line, a PHP fatal error or memory limit, 777 permissions or wrong ownership, the wrong PHP version or a missing extension, and failing CGI scripts.
+
+## What a 500 Internal Server Error means
+
+A 500 Internal Server Error means the server hit an unexpected condition that stopped it from completing the request. RFC 9110 defines it that way, and it is the generic catch-all for server-side failures: the server knows something went wrong but has no more specific 5xx code to send. The browser page tells you almost nothing. The real cause is written to a log on the server.
+
+Each common cause leaves a different message in the error log, so read the log before you change anything.
+
+## Quick-fix checklist for site owners
+
+- Note the exact time and URL of the error, then reload once. A 500 that clears straight away was often a deploy or restart in progress.
+
+- Read the error log for that time. In cPanel, open Metrics and then Errors. On a VPS, run sudo tail -n 50 on the Apache, Nginx or PHP-FPM log listed below.
+
+- Undo your last change: a plugin or theme update, an edit to .htaccess, a PHP version switch or a code deploy.
+
+- Rename .htaccess to .htaccess.bak and test again. If the site loads, the problem is in that file.
+
+- Check permissions: files 644, folders 755, and nothing set to 777.
+
+- Check the PHP version selected for the domain matches what your application supports, and that its required extensions are enabled.
+
+## Where to find the real error
+
+Server | Where the log is
+
+cPanel shared hosting (Apache or LiteSpeed) | Metrics > Errors in cPanel shows the latest web server errors for your account; PHP may also write an error_log file in the folder of the script that failed
+
+Apache on Ubuntu or Debian | /var/log/apache2/error.log
+
+Apache on AlmaLinux or Rocky | /var/log/httpd/error_log
+
+Nginx | /var/log/nginx/error.log in the standard Linux packages, set by the error_log directive
+
+PHP-FPM | The error_log setting in the FPM configuration, for example /var/log/php8.3-fpm.log on Ubuntu
+
+Applications | Their own logs, for example storage/logs/laravel.log in Laravel or wp-content/debug.log in WordPress once debug logging is on
+
+To watch errors as they happen while you reload the page:
+
+sudo tail -f /var/log/nginx/error.log /var/log/php8.3-fpm.log
+
+Do not turn on display_errors on a live site to see the message. It shows file paths and sometimes credentials to every visitor. Log the error instead.
+
+## Cause 1: a broken .htaccess directive
+
+Apache and LiteSpeed read .htaccess on every request. The Apache documentation says a directive with a syntax error, or one that is not permitted in .htaccess by the server's AllowOverride setting, produces a 500. The log line names the file and the problem:
+
+/home/user/public_html/.htaccess: Invalid command 'RewriteEngin', perhaps misspelled or defined by a module not included in the server configuration
+/home/user/public_html/.htaccess: Options not allowed here
+
+Fix the line or remove it. A common trigger is pasting rules that need a module the server does not load, such as php_value lines on Apache where PHP runs through PHP-FPM or CGI rather than as an Apache module (LiteSpeed does accept them). Change PHP settings from the hosting panel or a .user.ini file instead. Nginx does not read .htaccess at all, so on Nginx those rules must be rewritten in the server block.
+
+## Cause 2: PHP fatal error or memory exhaustion
+
+When PHP stops on a fatal error before sending any output and display_errors is off, the server returns a 500. Typical log lines:
+
+PHP Fatal error:  Allowed memory size of 134217728 bytes exhausted (tried to allocate 20480 bytes)
+PHP Fatal error:  Uncaught Error: Call to undefined function mysql_connect()
+PHP Fatal error:  Maximum execution time of 30 seconds exceeded
+
+- Memory exhausted. The script needed more than memory_limit (134217728 bytes is 128M). Raise it moderately, for example to 256M, and find out what is using the memory; a loop or an import that loads everything at once is the usual reason.
+
+- Undefined function or class. Code written for an older PHP version, or a missing extension. See cause 4.
+
+- Execution time exceeded. The script ran past max_execution_time. Move long jobs such as imports and backups out of the web request, for example to a cron job.
+
+## Cause 3: wrong file permissions or ownership
+
+On hosting where PHP and CGI scripts run as your own user, the server checks permissions before it runs anything. Apache's suEXEC documentation lists the checks: the script and its directory must not be writable by anyone except the owner, and the owner must match the user the script runs as. A file set to 777, or one owned by root after an upload over SSH, fails those checks and returns a 500.
+
+Set the standard permissions from the site's root folder. These commands are recursive and cannot be undone, so first check with pwd that you are in the site's own folder (for example public_html), never / or your whole home directory:
+
+find . -type d -exec chmod 755 {} \;
+find . -type f -exec chmod 644 {} \;
+chmod 600 wp-config.php   # or 640 if your setup needs group read
+
+The file command removes the execute bit from everything, so set any CGI scripts back to 755 afterwards (see cause 5).
+
+On a VPS you manage yourself, fix ownership too, replacing the user and group with the account that runs PHP. Do not run this on cPanel hosting, where the panel sets ownership for you:
+
+sudo chown -R siteuser:siteuser /home/siteuser/public_html
+
+Never use 777 to make an error go away: any process on the server could then change your files.
+
+## Cause 4: wrong PHP version or a missing extension
+
+A PHP upgrade removes old functions, and an older application may stop with an undefined function error. The reverse also happens: a new plugin needs PHP 8 and the domain still runs 7.4. Errors such as Call to undefined function curl_init() or Class "ZipArchive" not found mean the extension that provides that function is not enabled.
+
+On cPanel hosting, change the PHP version and tick the extension for that domain in the panel. On a VPS, install the package, for example on Ubuntu:
+
+sudo apt install php8.3-curl php8.3-zip php8.3-mbstring php8.3-intl
+sudo systemctl restart php8.3-fpm
+
+Check what is loaded with php -m, remembering that command-line PHP can be a different version from the one serving the site.
+
+## Cause 5: CGI scripts and suEXEC
+
+Perl, Python or shell scripts run through CGI return a 500 if they print anything before the HTTP headers, have Windows line endings, name a wrong interpreter path on the first line, or are not executable. Apache 2.4 typically logs End of script output before headers. Make the script executable with chmod 755, convert line endings with dos2unix script.cgi, and check the first line, for example #!/usr/bin/perl. On suEXEC servers the ownership rules in cause 3 apply as well.
+
+## Cause 6: Nginx configuration and timeouts
+
+Nginx itself returns a 500 for some configuration mistakes. A common one is a rewrite loop, logged as rewrite or internal redirection cycle while internally redirecting, usually from a try_files line whose last fallback leads back to itself. Test changes before reloading:
+
+sudo nginx -t && sudo systemctl reload nginx
+
+If the backend is down or too slow rather than failing, you will usually see a 502 Bad Gateway or 504 Gateway Timeout instead of a 500.
+
+## WordPress checks
+
+In WordPress, a 500 is nearly always a plugin, a theme, memory or .htaccess. Work through these in order:
+
+- Turn on logging in wp-config.php, above the line that says to stop editing: define( 'WP_DEBUG', true );, define( 'WP_DEBUG_LOG', true ); and define( 'WP_DEBUG_DISPLAY', false );. Reload the page and read wp-content/debug.log. The file can be opened by anyone who knows its address, so when you are done set these back to false and delete debug.log.
+
+- Rename wp-content/plugins to plugins-off. If the site returns, log in and open the Plugins screen so WordPress deactivates the missing plugins, rename the folder back, then reactivate plugins one at a time until the error returns.
+
+- Switch to a default theme by renaming the active theme's folder. WordPress falls back to a default theme such as Twenty Twenty-Five only if one is installed in wp-content/themes.
+
+- Regenerate .htaccess by saving Settings > Permalinks once the dashboard loads.
+
+- If the log shows memory exhaustion, raise WP_MEMORY_LIMIT in wp-config.php and the PHP memory_limit.
+
+## Visitor side vs site owner side
+
+As a visitor, nothing on your device causes a 500. Reload after a minute or two, and if it persists, tell the site owner the page address and the time.
+
+As the owner, the log is the starting point every time. If the error began after moving to a new host, compare PHP versions, extensions, file ownership and .htaccess rules between the old and new servers.
+
+## Fixing a 500 error on Bigdomainhost
+
+Web & cPanel hosting and WordPress hosting run on LiteSpeed in Mumbai with cPanel, so the error log is under Metrics > Errors, and PHP 5.6 to 8.4 is selectable per domain with the common extensions available as checkboxes. Every plan includes 30 days of free backups, which helps if you need to roll back a change that broke the site.
+
+On a KVM VPS you have full root access, so the commands above work as written on the Ubuntu, Debian, Rocky and AlmaLinux images, and the out-of-band console in the control panel still gets you in if a change locks you out. The VPS documentation covers access and networking. If you cannot find the cause, call or WhatsApp +91 75994 50220 or email support@bigdomainhost.com with the URL and the time of the error.
+
+## Sources
+- IETF: RFC 9110: HTTP Semantics, section 15.6.1 500 Internal Server Error (https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6.1)
+- Apache HTTP Server: Apache HTTP Server Tutorial: .htaccess files (https://httpd.apache.org/docs/2.4/howto/htaccess.html)
+- Apache HTTP Server: suEXEC Support (https://httpd.apache.org/docs/2.4/suexec.html)
+- nginx.org: Core functionality: error_log (https://nginx.org/en/docs/ngx_core_module.html#error_log)
+- PHP Manual: Description of core php.ini directives (https://www.php.net/manual/en/ini.core.php)
+- WordPress Developer Resources: Debugging in WordPress (https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/)
+
+## Frequently asked questions
+
+What does 500 Internal Server Error mean?
+It means the server ran into an unexpected condition that stopped it from completing the request. It is a generic server-side error, used when no more specific 5xx code fits. The browser page does not say what went wrong; the server's error log records the actual cause, such as a PHP fatal error or a bad .htaccess line.
+
+Is a 500 Internal Server Error my fault as a visitor?
+No. A 500 is caused on the server, not by your browser, device or connection. Reload after a minute or two, and if it keeps happening, let the site owner know the page address and the time. Clearing cookies only helps in the rare case where a broken session cookie triggers the error for you alone.
+
+How do I find the cause of a 500 error in cPanel?
+Open Metrics and then Errors in cPanel to see the latest web server errors for your account, and check for an error_log file in the folder of the script that failed. Match the entries to the time you saw the error. The message usually names the file and line, or the .htaccess directive at fault.
+
+Can file permissions cause a 500 Internal Server Error?
+Yes. Where scripts run as your own user, as with suEXEC, the server refuses to run a file or folder that others can write to, or one owned by a different user. Set folders to 755 and files to 644, fix ownership, and never use 777, which causes the error instead of fixing it.
+
+How do I fix a 500 error in WordPress?
+Turn on WP_DEBUG and WP_DEBUG_LOG with display off in wp-config.php and read wp-content/debug.log. Then rename the plugins folder to rule out plugins, switch to a default theme, regenerate .htaccess from the Permalinks screen, and raise WP_MEMORY_LIMIT if the log shows memory exhaustion. Turn debugging off and delete debug.log afterwards.
+
+---
+
+# 502 Bad Gateway error: causes and how to fix it
+
+Source: https://bigdomainhost.in/guide-502-bad-gateway.html
+
+How to fix a 502 Bad Gateway error
+
+A 502 Bad Gateway is the proxy in front of your site saying the server behind it gave a bad answer. This guide shows how to read the error log, find which of six causes you have, and fix it.
+
+Short answer: A 502 Bad Gateway means a server acting as a gateway or proxy, such as Nginx or Cloudflare, got an invalid response from the upstream server behind it. The usual causes are a stopped backend like PHP-FPM or Node, a wrong socket or port, an exhausted PHP-FPM pool, an out-of-memory crash, oversized headers or SELinux. The Nginx error log names the cause.
+
+## What a 502 Bad Gateway error means
+
+A 502 Bad Gateway means a server acting as a gateway or proxy passed your request to a server behind it and got back something it could not use. RFC 9110 defines 502 as an invalid response from the upstream server. If the proxy gets no answer at all within its time limit, the code is 504 Gateway Timeout instead.
+
+So a 502 rarely means the front web server is broken. The thing behind it is down, crashed mid-request, listening somewhere else, or sent a reply the proxy rejected. Typical pairs are:
+
+- Nginx in front of PHP-FPM, the usual WordPress or Laravel stack on a VPS.
+
+- Nginx as a reverse proxy to Node.js, Gunicorn or Uvicorn on a local port.
+
+- Apache or LiteSpeed handing PHP to a separate handler or proxying to a backend with mod_proxy.
+
+- Cloudflare or another CDN in front of your origin server, which adds one more hop that can fail.
+
+## Quick-fix checklist for site owners
+
+- Reload the page once or twice. A 502 that clears in seconds was usually a backend restart or deploy.
+
+- Read the last lines of the proxy's error log. On Nginx: sudo tail -n 50 /var/log/nginx/error.log. The message tells you which cause you have.
+
+- Check the backend is running: systemctl status php8.3-fpm (match your PHP version; on AlmaLinux and Rocky the unit is php-fpm) or systemctl status yourapp.
+
+- Check it is listening where the proxy expects: sudo ss -ltnp for TCP ports, ls -l /run/php/ for PHP-FPM sockets on Ubuntu and Debian (/run/php-fpm/ on AlmaLinux and Rocky).
+
+- Look for out-of-memory kills: sudo dmesg -T | grep -i -E "killed process|out of memory".
+
+- Restart the backend, then test the configuration and reload the proxy: sudo nginx -t && sudo systemctl reload nginx.
+
+## Reading the Nginx error log
+
+Each 502 leaves a line in error.log. The common messages and what they point to:
+
+Log message (shortened) | What it means | Where to look
+
+connect() failed (111: Connection refused) while connecting to upstream | Nothing is listening on that IP and port | Backend stopped, or wrong port in proxy_pass
+
+connect() to unix:/run/php/... failed (2: No such file or directory) | The socket file does not exist | PHP-FPM stopped, or socket path or PHP version mismatch
+
+connect() to unix:... failed (13: Permission denied) | Nginx cannot open the socket | listen.owner, listen.group, listen.mode, or SELinux
+
+upstream prematurely closed connection while reading response header | The backend accepted the request, then hung up | Crash, OOM kill, worker timeout, fatal error
+
+upstream sent too big header while reading response header | Response headers exceed the buffer | proxy_buffer_size or fastcgi_buffer_size
+
+no live upstreams while connecting to upstream | Every server in an upstream group is marked failed | All backends unhealthy; fix them first
+
+## Cause 1: the backend is down
+
+PHP-FPM, Node or Gunicorn has stopped, failed to start after a reboot, or is in a restart loop. Check and start it:
+
+sudo systemctl status php8.3-fpm
+sudo journalctl -u php8.3-fpm -n 50 --no-pager
+sudo systemctl enable --now php8.3-fpm
+
+For an app under systemd, use your unit name. If the service exits straight away, the journal shows why: a pool file syntax error, a missing environment variable or a port already in use.
+
+## Cause 2: wrong socket or port in the proxy config
+
+The proxy and the backend must agree on one address. In PHP-FPM, the pool's listen setting (for example in /etc/php/8.3/fpm/pool.d/www.conf on Ubuntu) can be an ip:port, a bare port or a Unix socket path. Nginx must point at the same thing:
+
+# PHP-FPM pool
+listen = /run/php/php8.3-fpm.sock
+
+# Nginx server block
+location ~ \.php$ {
+    include snippets/fastcgi-php.conf;
+    fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+}
+
+A classic trigger is upgrading PHP: the new version creates php8.3-fpm.sock while Nginx still points at php8.1-fpm.sock. For a reverse proxy to an app, confirm the port with ss -ltnp and match it:
+
+location / {
+    proxy_pass http://127.0.0.1:3000;
+}
+
+Watch for an app that listens only on IPv6 ::1 while Nginx connects to 127.0.0.1, or the reverse.
+
+If the log says Permission denied on a socket, the Nginx user (www-data on Ubuntu, nginx on AlmaLinux) cannot read and write it. Set listen.owner and listen.group to that user in the pool file (with listen.mode = 0660) and restart PHP-FPM. If the pool sets listen.acl_users, as the AlmaLinux default does, owner and group are ignored and the Nginx user must be in that list instead.
+
+## Cause 3: PHP-FPM pool exhausted
+
+pm.max_children caps how many requests a pool serves at once. When every worker is busy, new connections wait in the socket's listen backlog. Under a traffic spike or a slow database that backlog fills and Nginx logs a failed connect, often (11: Resource temporarily unavailable) on a Unix socket, which gives a 502; if requests wait too long instead, you get a 504. The PHP-FPM log says so plainly:
+
+sudo grep max_children /var/log/php8.3-fpm.log
+WARNING: [pool www] server reached pm.max_children setting (5), consider raising it
+
+Raise pm.max_children only as far as memory allows. Check a worker's size with ps -o rss= -C php-fpm8.3 (KiB per process; php-fpm on AlmaLinux), then divide the RAM you can spare for PHP by that figure. Going beyond what RAM holds pushes the server into swap and causes more 502s. Fixing slow queries frees workers sooner.
+
+## Cause 4: the backend crashes or is killed
+
+upstream prematurely closed connection means the backend took the request and then disappeared. Common reasons:
+
+- Out of memory. The kernel's OOM killer ends the biggest process. sudo dmesg -T shows Killed process lines. Add RAM or swap, or cut worker counts.
+
+- Worker timeouts. PHP-FPM's request_terminate_timeout or Gunicorn's worker timeout kills a long request; the proxy sees the connection drop. Move long jobs to a queue or a cron job rather than raising timeouts without limit.
+
+- Fatal errors or segfaults in an extension or app code. Check the PHP-FPM log and the app's own log for the same timestamp.
+
+## Cause 5: response headers too big
+
+Nginx reads the first part of the upstream reply, which holds the headers, into a buffer of one memory page (4K or 8K) by default. If headers overflow it, Nginx treats the response as invalid and returns 502 with upstream sent too big header. Raise the buffer for the module you use:
+
+# reverse proxy
+proxy_buffer_size 16k;
+proxy_buffers 8 16k;
+
+# PHP-FPM
+fastcgi_buffer_size 16k;
+fastcgi_buffers 8 16k;
+
+## Cause 6: SELinux blocks the connection
+
+On AlmaLinux, Rocky or other Red Hat-family systems with SELinux enforcing, Nginx runs in the httpd_t domain, which by default cannot connect to arbitrary backend ports such as 3000 or 8000. The log shows (13: Permission denied) while connecting to upstream even though the app is running. Confirm with sudo ausearch -m avc -ts recent, then allow it:
+
+sudo setsebool -P httpd_can_network_connect 1
+
+Do not disable SELinux to make the error go away; the boolean is the narrow fix.
+
+## Apache, LiteSpeed and shared hosting
+
+Apache proxies to backends through mod_proxy, for example ProxyPass "/" "http://127.0.0.1:3000/". The same causes apply, with one difference: when Apache cannot connect to the backend at all, it usually returns 503 Service Unavailable rather than 502 and logs AH01114: HTTP: failed to make connection to backend. On shared cPanel hosting you do not control the web server, so a 502 there is usually a PHP process hitting the account's limits or a server-side fault; check the error log in cPanel and contact your host with the time and URL.
+
+## Cloudflare 502: which side failed?
+
+With Cloudflare in front, look at the error page. Cloudflare's documentation says a Cloudflare-branded 502 or 504 page means your origin returned the error, so work through the causes above on the origin. A blank, unbranded 502 page is listed as coming from Cloudflare's side, though broken compression at the origin, such as gzip content with a wrong Content-Length, can also cause it, so try turning origin compression off. If you raise it with Cloudflare, include the time with time zone, the failing URL and the output of /cdn-cgi/trace on your domain.
+
+## Visitor side vs site owner side
+
+As a visitor, a 502 is almost always the website's problem. Reload after a minute, try mobile data, and turn off any VPN or proxy. If other sites load and this one fails, the owner has to fix it.
+
+If it is your site, suspect recent changes first. After migrating to a new host, check the PHP-FPM socket path and service names match the new server.
+
+## Fixing a 502 on Bigdomainhost
+
+On a Bigdomainhost KVM VPS you have full root access, so every command above works as written on the Ubuntu, Debian and AlmaLinux images. A backend such as Node on port 3000 talks to Nginx over localhost, so you do not open that port in the server firewall; the firewall denies inbound traffic by default except SSH on port 22, and you add rules for 80 and 443 per instance in the panel. If a config change locks you out, the out-of-band console in the panel still gets you in. The VPS documentation covers networking and firewall rules.
+
+Web & cPanel hosting and WordPress hosting run on LiteSpeed in Mumbai, with PHP 5.6 to 8.4 selectable per domain in cPanel, and the server software is looked after for you. If you see a 502 there, call or WhatsApp +91 75994 50220 or email support@bigdomainhost.com with the URL and the time it happened.
+
+## Sources
+- IETF: RFC 9110: HTTP Semantics, section 15.6.3 502 Bad Gateway (https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6.3)
+- MDN Web Docs: 502 Bad Gateway (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/502)
+- nginx.org: Module ngx_http_proxy_module (https://nginx.org/en/docs/http/ngx_http_proxy_module.html)
+- nginx.org: Module ngx_http_upstream_module (https://nginx.org/en/docs/http/ngx_http_upstream_module.html)
+- PHP Manual: FPM configuration (https://www.php.net/manual/en/install.fpm.configuration.php)
+- Cloudflare Docs: Error 502 or 504 (https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-502-504/)
+
+## Frequently asked questions
+
+What does 502 Bad Gateway mean?
+It means a server acting as a gateway or proxy, such as Nginx, a load balancer or Cloudflare, forwarded your request to another server and got back an invalid response. The front server is usually fine; the application or PHP process behind it has stopped, crashed or replied with something the proxy could not accept.
+
+Is a 502 Bad Gateway error my fault as a visitor?
+Almost never. It is a server-side error, so the website owner has to fix it. Reload after a minute, try another browser or network, and switch off a VPN or proxy if you use one. If other sites work and this one keeps failing, the problem is on the site's side.
+
+What is the difference between 502 and 504?
+Both come from a gateway or proxy. A 502 means the proxy got a response from the upstream server but it was invalid, or the connection failed or closed early. A 504 means the proxy waited and got no response at all within its timeout, which usually points to a slow application or database.
+
+How do I fix 502 Bad Gateway in Nginx with PHP-FPM?
+Run tail on /var/log/nginx/error.log to read the message. Then check that PHP-FPM is running with systemctl status, that fastcgi_pass points at the same socket as the pool's listen setting, and that the PHP-FPM log does not show pm.max_children being reached. Restart PHP-FPM and reload Nginx after any change.
+
+Why does Cloudflare show a 502 Bad Gateway?
+Check the error page. According to Cloudflare, a Cloudflare-branded 502 means your origin server returned the error, so the fix is on your server or with your host. A blank unbranded 502 page is attributed to Cloudflare, though broken compression at the origin can also cause it; try disabling origin compression and contact Cloudflare with the URL, time and /cdn-cgi/trace output.
+
+---
+
+# 503 Service Unavailable: what it means and how to fix it
+
+Source: https://bigdomainhost.in/guide-503-service-unavailable.html
+
+How to fix 503 Service Unavailable
+
+A 503 is the server saying "not right now", not "never". This guide explains what the code means, what you can do as a visitor, and how a site owner traces it to overload, limits, maintenance mode or a backend that has stopped.
+
+Short answer: 503 Service Unavailable means the web server received your request but cannot handle it at the moment, usually because it is overloaded, has hit a resource limit, is in maintenance mode, or cannot reach the application behind it. It is meant to be temporary, and the server may send a Retry-After header saying when to try again. Visitors can only wait and reload; site owners should check PHP-FPM or worker limits, hosting resource limits, maintenance files and backend services.
+
+## What 503 Service Unavailable means
+
+503 Service Unavailable is an HTTP status code. RFC 9110, the current HTTP specification, defines it as the server being unable to handle the request right now because of a temporary overload or scheduled maintenance, which will probably clear after some delay. The server may include a Retry-After header giving a number of seconds, or a date, after which it is worth trying again.
+
+Two things follow from that definition:
+
+- Your connection worked. Unlike DNS or connection errors, a 503 is a reply. Your browser found the server, connected, and got an answer back. The answer was simply "I cannot serve this now".
+
+- It is supposed to be temporary. A 503 that lasts for hours is not a capacity blip any more; it is a fault that someone has to fix.
+
+You may see it worded as HTTP Error 503, 503 Service Temporarily Unavailable, Service Unavailable: the server is temporarily unable to service your request, or, on WordPress, Briefly unavailable for scheduled maintenance. They are all the same status code with different default pages.
+
+## 503 vs 502 vs 504
+
+These three are often confused because they all appear when something behind the web server goes wrong. The difference is in what the front server experienced.
+
+Code | What happened | Typical cause
+
+503 Service Unavailable | The server chose not to serve the request, or could not hand it on | Overload, resource or rate limits, maintenance mode, backend refused
+502 Bad Gateway | A proxy got an invalid or no response from the backend | Backend crashed or closed the connection
+504 Gateway Timeout | A proxy waited for the backend and gave up | Slow queries, long scripts, backend hung
+
+The lines blur in practice: nginx usually reports an unreachable PHP-FPM as 502, while Apache's mod_proxy reports the same failure as 503. So treat the code as a strong hint, then read the logs. Our guides to 502 Bad Gateway and 504 Gateway Timeout cover those two in depth.
+
+## If you are a visitor
+
+A 503 almost always comes from the website's side, so there is little you can break or fix. Work through these in order; most 503s clear at step one or two.
+
+- Wait a minute and reload. Short overloads and WordPress updates usually clear within a minute or two. In Chrome on Windows press F5, on a Mac press Cmd + R, and on Android tap the three-dot menu and then the reload arrow.
+
+- Check whether it is down for everyone. Look at the site's status page or social accounts, or ask someone on a different network to open it. If it is down for them too, only the owner can fix it.
+
+- Do a hard reload. A cached error page can stick around after the site recovers. In Chrome on Windows press Ctrl + Shift + R (or Ctrl + F5); on a Mac press Cmd + Shift + R. On Android, open the page in an Incognito tab to bypass the cache.
+
+- Turn off your VPN or proxy. Some sites rate-limit by IP address and answer with 503 when one address sends too many requests. VPN exit addresses are shared by many people, so you may be paying for someone else's traffic. Corporate proxies can also generate their own 503 pages.
+
+- Try another network. Switch between Wi-Fi and mobile data (Jio, Airtel, Vi or BSNL). Mobile carriers in India commonly put many users behind shared public addresses (carrier-grade NAT), so a per-IP limit on the site can trip for reasons that have nothing to do with you. If one network works and the other does not, a rate limit or a proxy is the likely cause.
+
+- Come back later. If the site is in planned maintenance, the page may say when it will be back. Repeatedly reloading a struggling server does not help it recover.
+
+Changing your DNS server, clearing all cookies or reinstalling Chrome will not fix a 503. Those help with errors like This site can't be reached, where the connection itself fails.
+
+## If you run the website
+
+Start by confirming the code and who is sending it. From any machine with curl:
+
+curl -sI https://example.com/ | grep -iE "^(HTTP|server|retry-after|cf-ray|x-cache)"
+
+The server header tells you which layer answered: a CDN such as Cloudflare, nginx, Apache, LiteSpeed or your application. A cf-ray header means the response passed through Cloudflare; whether Cloudflare generated it or passed on your origin's 503 is shown on the error page itself, so compare it with a request made straight to the origin. Then work through the causes below.
+
+### 1. PHP-FPM or application workers are exhausted
+
+PHP-FPM serves at most pm.max_children requests at once. When all children are busy, new requests queue, and once the queue is full they fail. Behind Apache with proxy_fcgi this commonly shows as 503; behind nginx it is more often 502 or 504. Check the pool log and settings:
+
+sudo grep -i "max_children" /var/log/php*-fpm.log
+grep -E "^pm" /etc/php/8.3/fpm/pool.d/www.conf
+sudo systemctl status php8.3-fpm
+
+A warning that the pool "reached pm.max_children setting" confirms it. Raise the limit only as far as memory allows: divide the RAM you can spare by the average size of one PHP process (check with ps -o rss -C php-fpm8.3). If workers are busy because pages are slow, fix the slow pages, or every extra child just queues more slow work. The same logic applies to Node, Python or Java application servers with a fixed worker or thread pool.
+
+### 2. Resource limits on shared hosting
+
+Shared hosting accounts have per-account limits on CPU, memory, processes and entry processes, the number of PHP scripts that can run at the same moment for your account. When you hit one, the server refuses extra requests. Depending on the platform, visitors see either a 503 or a 508 Resource Limit Is Reached page. In cPanel, open the Resource Usage page if your host provides it, and look for faults at the times the errors happened.
+
+Common triggers are bot traffic hammering search or login pages, uncached WordPress pages during a traffic spike, wp-cron running heavy jobs on every visit, and a plugin making slow external API calls. Turn on full-page caching, block abusive bots, and move cron to a real scheduled job before deciding you need a bigger plan.
+
+### 3. Maintenance mode is stuck
+
+During core, plugin or theme updates, WordPress writes a file called .maintenance to the site root and serves a 503 with the "Briefly unavailable" message. If an update is interrupted, the file can be left behind. WordPress stops honouring it after ten minutes, but a failing auto-update can keep recreating it. Check and remove it:
+
+ls -la /path/to/site/.maintenance
+rm /path/to/site/.maintenance
+wp maintenance-mode status
+
+Then re-run the update that failed, because a half-finished update can leave the plugin in a broken state. Our WordPress plugin troubleshooting guide covers disabling a plugin from the file manager. Maintenance plugins, Laravel's php artisan down and Magento's maintenance flag also return 503 on purpose, so check whether one was left switched on.
+
+### 4. The backend behind a proxy is down
+
+If Apache proxies to an application or to PHP-FPM and cannot connect, it returns 503 and logs the reason. Look for it:
+
+sudo grep -E "AH01079|AH00957|AH01114" /var/log/apache2/error.log | tail
+sudo tail -n 50 /var/log/nginx/error.log
+sudo ss -ltnp
+
+ss -ltnp shows whether the backend is actually listening on the port or socket the proxy expects. Restart the backend, then find out why it stopped: sudo journalctl -u yourapp --since "1 hour ago" and sudo dmesg -T | grep -i "killed process" will show crashes and out-of-memory kills. Load balancers such as HAProxy also return 503 when every backend server has failed its health checks.
+
+### 5. Rate limits you set yourself
+
+nginx's limit_req and limit_conn modules reject excess requests with 503 by default. If real visitors are being caught, look for these lines in the error log:
+
+sudo grep -E "limiting requests|limiting connections" /var/log/nginx/error.log | tail
+
+Raise the burst value, apply the limit only to expensive paths such as login and search, or change the response with limit_req_status 429;, which tells clients clearly that they are being throttled rather than that the server is unwell. Web application firewalls and DDoS protection can also answer with 503, so check their logs for the visitor's IP.
+
+### 6. The whole server is overloaded
+
+When load is far above the number of CPU cores, or the server is swapping, everything slows down and worker pools fill. Check quickly:
+
+uptime
+free -m
+top -o %CPU
+
+Find the process using the resources. If it is genuine traffic, add caching and a CDN first, then more CPU or RAM. Our guide on how much RAM a VPS needs helps with sizing.
+
+## How to tell which side the problem is on
+
+- Fails for everyone, on every network: the website. Start with the server checks above.
+
+- Fails on one network or only through a VPN: most likely a per-IP rate limit or firewall rule on the site, or a proxy on your network producing its own 503. Compare the server header on both networks.
+
+- Fails only at busy times: worker pools, entry process limits or server capacity.
+
+- Fails only on logged-in pages, checkout or search: uncached dynamic pages using up workers, or a rate limit on those paths.
+
+- Error page carries CDN branding: read it carefully. It usually says whether the CDN or your origin is at fault; then test the origin directly with curl -sI --resolve example.com:443:ORIGIN_IP https://example.com/.
+
+## 503 and SEO: the right way to take a site down
+
+A 503 is the correct response for planned maintenance. Google treats 5xx responses as a signal to slow down crawling and keeps already indexed pages for a while; pages that keep returning errors for an extended period are eventually dropped. Serving a normal 200 page that says "down for maintenance" is worse, because that text can be indexed in place of your content.
+
+Keep maintenance windows short, a few hours rather than days, and send Retry-After. Make sure robots.txt does not return 503 for long, because Google pauses crawling of the whole site while it cannot fetch that file. A simple nginx maintenance block:
+
+error_page 503 /maintenance.html;
+location = /maintenance.html {
+    root /var/www/maintenance;
+    add_header Retry-After 3600 always;
+    internal;
+}
+location / {
+    return 503;
+}
+
+On Apache or LiteSpeed with .htaccess:
+
+ErrorDocument 503 /maintenance.html
+Header always set Retry-After "3600"
+RewriteEngine On
+RewriteCond %{REQUEST_URI} !^/maintenance\.html$
+RewriteRule ^ - [R=503,L]
+
+Remove the block as soon as the work is done, then fetch a few pages with curl to confirm they return 200.
+
+## 503 errors on Bigdomainhost
+
+On cPanel hosting, sites run on LiteSpeed with LSCache, which takes most page views off PHP and keeps you clear of entry process limits; the exact account limits are printed in the Terms of Service. On a KVM VPS you have root access, so every command above is yours to run. If you cannot find the cause, send support the URL, the time and the response headers: phone in IST business hours, or WhatsApp +91 75994 50220 at any time.
+
+## Sources
+- IETF: RFC 9110: HTTP Semantics (503 Service Unavailable, Retry-After) (https://www.rfc-editor.org/rfc/rfc9110.html)
+- MDN Web Docs: 503 Service Unavailable (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/503)
+- Google Search Central: How HTTP status codes, and network and DNS errors affect Google Search (https://developers.google.com/crawling/docs/troubleshooting/http-status-codes)
+- nginx.org: Module ngx_http_limit_req_module (https://nginx.org/en/docs/http/ngx_http_limit_req_module.html)
+- PHP Manual: FPM configuration (https://www.php.net/manual/en/install.fpm.configuration.php)
+
+## Frequently asked questions
+
+What does 503 Service Unavailable mean?
+It means the server received your request but cannot handle it at the moment, usually because it is overloaded, has hit a resource limit, is in maintenance or cannot reach the application behind it. The code is meant to be temporary, and the server may send a Retry-After header saying when to try again.
+
+Is a 503 error my fault?
+Almost never. A 503 is a reply from the website's server, so your connection worked. The exceptions are a VPN or shared mobile IP address that has hit the site's rate limit, or a proxy on your own network that produces its own 503 page. Try mobile data or switch the VPN off; if it still fails, the site owner has to fix it.
+
+How long does a 503 error last?
+Short overloads and WordPress updates usually clear within a minute or two. Planned maintenance lasts as long as the owner needs, and the page or the Retry-After header may say when. A 503 that lasts hours is a fault such as a stopped backend or a stuck maintenance file, not normal behaviour.
+
+How do I fix a 503 error in WordPress?
+First check the site root for a leftover .maintenance file from an interrupted update and delete it. If there is none, look for exhausted PHP workers or hosting resource limits at the time of the errors, disable recently updated or heavy plugins, and turn on page caching so fewer requests need PHP.
+
+What is the difference between 503 and 502?
+A 503 means the server could not or would not serve the request right now, typically because of overload, limits or maintenance. A 502 means a proxy or gateway got an invalid or empty response from the server behind it, usually because that backend crashed. Some servers use the codes differently, so the logs give the final answer.
+
+Does a 503 error hurt SEO?
+A short 503 does not. Google slows down crawling and keeps indexed pages while it sees 5xx responses, which is why 503 with Retry-After is the right code for planned maintenance. Pages that keep returning 503 for an extended period are eventually dropped, so keep downtime short and do not let robots.txt return 503.
+
+---
+
+# 504 Gateway Timeout: What It Means and How to Fix It
+
+Source: https://bigdomainhost.in/guide-504-gateway-timeout.html
+
+How to find and fix a 504 Gateway Timeout
+
+A 504 says the server in front of your site waited too long for the one behind it. This guide shows how to find which part is slow and fix it properly.
+
+Short answer: A 504 Gateway Timeout means a gateway or proxy, such as Nginx or a CDN, did not get a timely response from the upstream server behind it. The usual causes are slow database queries, hung external API calls or long-running scripts. Find the slow request in your logs, fix or queue the work, and raise proxy timeouts only for genuinely long tasks.
+
+## What a 504 Gateway Timeout means
+
+A 504 Gateway Timeout means a server that sits in front of your application, acting as a gateway or proxy, waited for the upstream server behind it and gave up before a response arrived. RFC 9110, the current HTTP specification, defines it in exactly those terms: the gateway did not get a timely response from the upstream server it needed to finish the request.
+
+The key point is that the server showing you the error is usually not the one with the problem. Nginx, a load balancer or a CDN returned the 504; the slow part is PHP, Node, Python, the database or an external API further back. Fixing a 504 means finding which hop is slow and why.
+
+### 504 vs 502 vs 503
+
+Code | What the proxy saw | Typical cause
+
+502 Bad Gateway | An invalid response from upstream | App crashed, socket refused, PHP-FPM worker killed mid-request
+503 Service Unavailable | The server says it cannot handle the request right now | Overload or planned maintenance; may send a Retry-After header
+504 Gateway Timeout | No response from upstream within the time limit | Slow query, slow external API, long-running script
+
+## Quick-fix checklist
+
+- Reload once. If the page loads, a single slow request or a brief load spike was the cause.
+
+- Check whether only one URL fails (a report, an export, checkout) or the whole site. One URL points at slow code; every URL points at an overloaded server or a stuck database.
+
+- Time the request with curl (below) to see how long the backend actually takes.
+
+- Read the proxy error log for upstream timed out lines and note the URL.
+
+- Check the database slow query log and the PHP-FPM slow log for that URL.
+
+- Fix or move the slow work first. Raise timeouts only when the work is genuinely long and cannot be queued.
+
+## Visitor side vs site owner side
+
+If you are a visitor, there is little you can fix. Reload after a minute, try another network, and if you use a VPN or corporate proxy, try without it, because a proxy on your side can time out too. If the site works for others but not for you, check your network, firewall and DNS settings. Otherwise, tell the site owner the URL and the time it failed.
+
+If you own the site, a 504 is a performance or architecture problem on your servers. The rest of this guide is for you.
+
+## Find the slow part
+
+### Time the request with curl
+
+Run this from your own machine and again from the server itself:
+
+curl -s -o /dev/null -w "dns %{time_namelookup}  connect %{time_connect}  tls %{time_appconnect}  first byte %{time_starttransfer}  total %{time_total}  code %{http_code}\n" https://example.com/slow-page
+
+time_starttransfer is the time until the first byte arrives, so it includes the server's processing time. If DNS, connect and TLS take milliseconds but first byte takes 60 seconds, the delay is in your application, not the network.
+
+### Read the proxy error log
+
+On Nginx, a 504 usually leaves a line like this in /var/log/nginx/error.log:
+
+upstream timed out (110: Connection timed out) while reading response header from upstream, ... request: "GET /report HTTP/1.1", upstream: "fastcgi://unix:/run/php/php8.3-fpm.sock"
+
+That tells you the URL and which upstream was slow. List recent ones with grep "upstream timed out" /var/log/nginx/error.log | tail.
+
+### Turn on the PHP-FPM slow log
+
+PHP-FPM can dump a backtrace of any request that runs longer than a threshold. This is off by default, because request_slowlog_timeout defaults to 0. In the pool file (for example /etc/php/8.3/fpm/pool.d/www.conf), set a threshold and a log path in a directory that already exists:
+
+request_slowlog_timeout = 5s
+slowlog = /var/log/php8.3-fpm-slow.log
+
+Reload PHP-FPM with sudo systemctl reload php8.3-fpm, reproduce the 504, and the backtrace shows the function the script was stuck in: a database call, a curl_exec to an API, or a loop.
+
+### Turn on the MySQL slow query log
+
+The slow query log is off by default, and long_query_time defaults to 10 seconds, which is far too generous for a web page. Enable it at runtime from a MySQL account with admin privileges (the log directory must be writable by the mysql user, and the new long_query_time applies to connections opened after the change):
+
+SET GLOBAL slow_query_log = 'ON';
+SET GLOBAL long_query_time = 1;
+SET GLOBAL slow_query_log_file = '/var/log/mysql/slow.log';
+
+These settings are lost on restart, so add them under [mysqld] in the config file if you want to keep them. Summarise the log with mysqldumpslow -s t -t 10 /var/log/mysql/slow.log to see the queries that cost the most total time.
+
+## Common causes and fixes
+
+### Slow database queries
+
+A query that scans a large table without an index can take longer than the proxy is willing to wait. Run EXPLAIN on the slow query, add the missing index, and avoid running one query per row inside a loop. Reports and exports that genuinely need to read millions of rows belong in a background job, not in a page request.
+
+### Waiting on an external API
+
+A payment gateway, SMS provider or shipping API that hangs will hold your request open for as long as your HTTP client allows. Always set your own short timeout on outbound calls, for example CURLOPT_TIMEOUT in PHP or timeout= in Python's requests, so a stuck third party produces a clean error you can handle instead of a 504.
+
+### Long-running work in the request
+
+Imports, image processing, bulk emails and PDF generation should not run while a visitor waits. Accept the request, put the job on a queue or schedule it with a cron job, return immediately, and let the browser poll for the result. This removes the timeout problem instead of moving it.
+
+### PHP limits vs proxy limits
+
+Several timers run at once, and the shortest one wins:
+
+- PHP max_execution_time defaults to 30 seconds. On Linux it normally does not count time spent in system calls and stream operations, so a script waiting on a slow API or socket can run well past 30 seconds of wall-clock time.
+
+- PHP-FPM request_terminate_timeout kills the worker after a fixed time per request, as a backstop when max_execution_time does not stop the script. It defaults to 0 (off). When it kills a worker, Nginx usually reports a 502 rather than a 504.
+
+- Nginx fastcgi_read_timeout (for PHP-FPM) and proxy_read_timeout (for an app server such as Node or Gunicorn) both default to 60 seconds. They measure the gap between two successive reads from upstream, not the whole response.
+
+- A CDN in front adds its own limit (see Cloudflare below).
+
+If PHP is allowed 300 seconds but Nginx waits only 60, the visitor gets a 504 at 60 seconds while the script carries on in the background.
+
+### Raising timeouts carefully
+
+When a request is legitimately long, such as an admin export that cannot yet be queued, raise the limit only for that path rather than for the whole site:
+
+location /admin/export {
+    include fastcgi_params;
+    fastcgi_param SCRIPT_FILENAME $document_root/index.php;
+    fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+    fastcgi_read_timeout 300s;
+}
+
+Adjust the fastcgi_pass socket and script path to match your existing PHP location block. Keep the timers in a sensible order: PHP's own limit lowest, request_terminate_timeout slightly above it, and the Nginx read timeout above both, so PHP stops first and returns a real error. For a proxied app, the same idea applies with proxy_read_timeout. Test with sudo nginx -t before sudo systemctl reload nginx. Raising timeouts site-wide hides slow code and lets stuck requests tie up workers, which can turn one slow page into a full outage.
+
+### Overloaded server
+
+If every page returns 504 at once, look at the machine: top or htop for CPU and memory, and the PHP-FPM log for warnings that pm.max_children has been reached. When all workers are busy, new requests queue until the proxy gives up. Fix the slow requests first; add workers only if you have the memory for them.
+
+## Cloudflare and other CDNs
+
+When a site is proxied through Cloudflare (orange cloud), Cloudflare waits up to 125 seconds by default for your origin to respond. If the origin does not answer in time, Cloudflare shows its own error 524, not a 504, and only Enterprise zones can raise that limit, up to 6,000 seconds. If you see a 504 while using Cloudflare, it usually came from your own origin proxy, which timed out first.
+
+Cloudflare's suggested fixes match the ones above: log origin response times, run long work as a background job the browser polls, or serve long-running endpoints such as large exports from a DNS-only (grey cloud) subdomain that bypasses the proxy.
+
+## How this applies on Bigdomainhost
+
+On Web & cPanel hosting, sites run on LiteSpeed in Mumbai, with the PHP version selectable per domain, phpMyAdmin and cron jobs; WordPress hosting also runs on LiteSpeed in Mumbai. The fixes that matter most are in your own code: index slow queries, set timeouts on outbound API calls, and move heavy work into a cron job. SSH is available on request on Web & cPanel plans. If a 504 persists, contact support with the URL and the time it failed.
+
+On a KVM VPS you have root access, so you control the Nginx, PHP-FPM and MySQL settings above yourself. The server firewall denies inbound traffic by default except SSH on port 22, so open ports 80 and 443 in the panel's per-instance firewall rules before testing. If a configuration change locks you out, the out-of-band console in the panel still gets you in. The documentation covers the firewall and first-login steps.
+
+Support is available at +91 75994 50220 by phone in IST hours and on WhatsApp at any time, or by email at support@bigdomainhost.com.
+
+## Sources
+- IETF: RFC 9110: HTTP Semantics (https://www.rfc-editor.org/rfc/rfc9110.html)
+- MDN Web Docs: 504 Gateway Timeout (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/504)
+- nginx.org: Module ngx_http_proxy_module (https://nginx.org/en/docs/http/ngx_http_proxy_module.html)
+- nginx.org: Module ngx_http_fastcgi_module (https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html)
+- PHP Manual: FPM configuration (https://www.php.net/manual/en/install.fpm.configuration.php)
+- Cloudflare Docs: Error 524 (https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-524/)
+
+## Frequently asked questions
+
+Is a 504 Gateway Timeout my fault or the website's?
+Almost always the website's. The proxy in front of the site could not get a reply from the server behind it in time. As a visitor, reload after a minute or try another network, and turn off a VPN or corporate proxy if you use one. If it keeps failing, tell the site owner the URL and time.
+
+What is the difference between 502 and 504 errors?
+A 502 Bad Gateway means the proxy got an invalid response from the upstream server, often because the app crashed or a worker was killed. A 504 Gateway Timeout means the proxy got no response at all within its time limit, usually because a query, script or external API call was too slow.
+
+How do I fix a 504 Gateway Timeout in Nginx?
+Check /var/log/nginx/error.log for 'upstream timed out' lines to find the slow URL, then use the PHP-FPM slow log and MySQL slow query log to find the slow code or query. Fix or queue that work. Raise fastcgi_read_timeout or proxy_read_timeout, both 60 seconds by default, only for paths that genuinely need longer.
+
+Does Cloudflare show a 504 error?
+Not for an origin timeout. If Cloudflare is proxying the site and your origin takes longer than 125 seconds to respond, Cloudflare returns its own error 524. A 504 on a Cloudflare-proxied site normally comes from your origin's Nginx or load balancer, whose 60-second default ran out first, so check your origin logs rather than Cloudflare's settings.
+
+Will increasing max_execution_time fix a 504?
+Usually not on its own. A script stopped by max_execution_time (30 seconds by default) ends with a PHP error, not a 504. The 504 comes from a proxy timer such as Nginx's fastcgi_read_timeout (60 seconds by default), and on Linux max_execution_time ignores time spent waiting on databases or APIs. Fix the slow work, or raise every limit in a consistent order.
+
+---
+
+# ERR_CONNECTION_RESET: causes and how to fix it
+
+Source: https://bigdomainhost.in/guide-connection-reset.html
+
+How to fix ERR_CONNECTION_RESET and "connection reset by peer"
+
+A connection reset is an abrupt abort, not a slow page. This guide shows how to work out whether your network, a firewall or the server sent it, and what to change in each case.
+
+Short answer: ERR_CONNECTION_RESET means something sent a TCP reset (RST) that aborted your connection. On the visitor side, it is usually a VPN, proxy, antivirus HTTPS scanning or ISP filtering. On the server side, it is usually a crashed or OOM-killed process, exhausted PHP-FPM workers, a firewall or WAF rule, broken TLS, or a request size limit. Test on another network, then check curl -v and the server logs.
+
+## What ERR_CONNECTION_RESET means
+
+ERR_CONNECTION_RESET in Chrome, and Connection reset by peer in curl, SSH, scp or git, both mean the same thing: something on the path sent a TCP packet with the RST (reset) flag, and your connection was torn down on the spot. The other end, or a device pretending to be the other end, deliberately aborted the conversation.
+
+Under the TCP specification (RFC 9293), a reset is sent when a packet arrives for a connection that no longer exists, or when an application aborts a connection instead of closing it normally. Your browser then shows the reset page; command-line tools print the error and exit.
+
+The useful question is who sent the RST. It can be the web server, a process that died behind it, a firewall or intrusion prevention system, an ISP filter, a corporate proxy, or antivirus software on your own computer.
+
+## Quick-fix checklist
+
+- Load the same URL on mobile data instead of Wi-Fi. If it works there, the problem is on your network side, not the site.
+
+- Turn off any VPN, proxy or browser extension that filters traffic, and pause HTTPS scanning in your antivirus. Retry.
+
+- Run curl -v https://example.com/ and note at which step it fails: before the TLS handshake, during it, or after the request is sent.
+
+- If you own the site, check the web server error log and the system log for crashes or killed processes at the exact time of the failure.
+
+- If it only fails on uploads or large forms, check request size limits.
+
+- If it only fails under load, check worker limits such as PHP-FPM pm.max_children.
+
+## Visitor side vs site owner side
+
+Symptom | Likely side | First check
+
+Fails on one network, works on mobile data | Visitor | VPN, proxy, antivirus, router or ISP
+Fails for everyone, every time | Site owner | Is the web server running? Firewall rules?
+Fails only on uploads or long forms | Site owner | Request body limits, WAF rules
+Fails only at busy times | Site owner | Worker limits, memory, OOM kills
+Fails only during the HTTPS handshake | Either | TLS configuration, HTTPS scanning, filtering
+
+## Visitor-side causes
+
+### Antivirus HTTPS scanning, VPNs and proxies
+
+Security suites that inspect encrypted traffic sit in the middle of every HTTPS connection, and many reset a connection they object to rather than show an error. VPN clients and corporate proxies do the same when a policy blocks a destination. Disable each in turn; if one fixes it, add an exception rather than leaving protection off.
+
+### ISP or network filtering
+
+Some networks block sites by injecting a reset as soon as they see a hostname they filter. The tell-tale sign is that the site works on another network and fails instantly on the filtered one. There is nothing the site owner can change on the server to stop this.
+
+### MTU and misbehaving routers
+
+MTU problems, common with PPPoE broadband and some VPNs, usually cause hangs, but a faulty router or firewall can answer oversized packets with a reset. Restart the router, try a wired connection, and test with the VPN off.
+
+## Server-side causes
+
+### The web server or application crashed or was killed
+
+If the process holding the socket dies mid-request with unread data waiting, the kernel answers with a reset instead of a normal close. If the process sits behind a reverse proxy such as nginx, the visitor more often gets a 502 Bad Gateway; if the front-end web server itself dies, they get a reset or a refused connection. On Linux the most common killer is the out-of-memory (OOM) killer. Check for it right after a failure:
+
+sudo dmesg -T | grep -i -E "killed process|out of memory"
+sudo journalctl -k --since "1 hour ago" | grep -i oom
+sudo systemctl status nginx php8.3-fpm
+
+Replace the service names with the ones you run. If your application process appears in the OOM lines, you need more RAM, fewer workers, or a fix for whatever is leaking memory.
+
+### Keep-alive connections closed by the other side
+
+Servers close idle keep-alive connections after a timeout; in nginx, keepalive_timeout defaults to 75 seconds. If a client or a reverse proxy reuses a connection at the same moment the upstream closes it, the request lands on a dead socket and comes back as a reset. In a reverse-proxy set-up, make sure the upstream application keeps idle connections open longer than the proxy does, not shorter. Also check whether nginx's reset_timedout_connection (off by default) has been switched on: it makes nginx reset timed-out connections instead of closing them.
+
+### PHP-FPM and worker limits
+
+In PHP-FPM, pm.max_children caps how many requests are served at the same time. When every child is busy, new connections wait in the pool's listen backlog (listen.backlog). Once that fills, new connections to PHP-FPM fail: behind nginx the visitor usually sees a 502 or 504, while other front ends or proxies may reset the connection. Look in the FPM log for a warning that the pool reached pm.max_children, then raise it only as far as your RAM allows. Also check request_terminate_timeout: when it is set, PHP-FPM kills the worker after that time, and the visitor sees the request die.
+
+sudo grep -i "max_children" /var/log/php*-fpm.log
+grep -E "^pm|request_terminate_timeout" /etc/php/8.3/fpm/pool.d/www.conf
+
+### Firewalls, IPS and web application firewalls
+
+Host firewalls (nftables, iptables, ufw), intrusion prevention systems and web application firewalls can all be set to reject with a TCP reset instead of silently dropping. A rule that blocks an IP after a few failed logins, or a WAF rule triggered by a form that contains code-like text, produces exactly this error for one visitor and nobody else. Check the logs for that visitor's IP.
+
+sudo nft list ruleset | grep -i reject
+sudo iptables -L -n -v | grep -i reset
+
+### TLS misconfiguration
+
+If the reset arrives during the handshake, check the certificate chain, the protocols and ciphers on offer, and that the server is actually speaking TLS on port 443. Test from outside:
+
+curl -v https://example.com/
+openssl s_client -connect example.com:443 -servername example.com
+
+If openssl s_client fails instantly but a plain TCP connection to port 443 succeeds, the TLS layer is the problem.
+
+### Request size limits
+
+nginx rejects request bodies larger than client_max_body_size (1 MB by default) with a 413 error, and its own documentation notes that browsers cannot correctly display that error. In practice the visitor often sees a reset or a blank failure on the upload. Raise the limit in the relevant server or location block, and keep PHP's upload_max_filesize and post_max_size in line with it:
+
+client_max_body_size 64m;
+
+## How to diagnose it step by step
+
+- Browser DevTools. Open the Network tab, reload, and look at the failed request. Note whether it fails on the first document or only on one asset or upload.
+
+- curl -v. The verbose output shows the TCP connect, the TLS handshake and the request. A reset right after the connect points at a firewall or filter; one during the handshake points at TLS, or at a filter that reads the hostname (SNI) in the TLS ClientHello; one after the request is sent points at the application or a WAF.
+
+- Server logs. Read the web server error log and the application log for the exact timestamp. Something usually shows a crash, a limit or a blocked IP. Run dmesg -T for OOM kills and segmentation faults.
+
+- tcpdump. If you still cannot tell who sends the reset, capture resets on the server with sudo tcpdump -ni any "tcp[tcpflags] & tcp-rst != 0 and port 443". If the server never sends an RST but the visitor receives one, something in between generated it.
+
+## Connection reset by peer in SSH, scp and git
+
+The same error appears with SSH-based tools, and the causes are similar. Check these first:
+
+- Too many unauthenticated connections. OpenSSH's MaxStartups (default 10:30:100) starts refusing new connections at random once ten are waiting to authenticate, which bots scanning port 22 can easily cause. OpenSSH 9.8 and later also enable PerSourcePenalties, which temporarily refuses an address after failed logins or connections that never authenticate.
+
+- A firewall or fail2ban rule has blocked your IP after failed attempts.
+
+- Idle sessions dropped by a NAT router or firewall. Send keepalives from the client with ServerAliveInterval 30 in ~/.ssh/config, or set ClientAliveInterval on the server.
+
+- Large git pushes or clones over HTTPS hitting a proxy or server request limit. Switch the remote to SSH, or raise the limit on the server.
+
+Run ssh -vvv user@host to see how far the connection gets, and read journalctl -u ssh (or sshd, depending on the distribution) on the server for the matching entry.
+
+## Connection resets on Bigdomainhost
+
+On a KVM VPS you have root access, so every server-side check above is yours to run. The server firewall denies inbound traffic by default except SSH on port 22, so if a new site resets or refuses connections on ports 80 or 443, open them in the per-instance firewall rules in the panel first. If a firewall change locks you out of SSH, use the out-of-band console in the panel to get back in. The networking and firewall docs explain the defaults.
+
+Web & cPanel hosting runs on LiteSpeed and includes Imunify360, which adds a web application firewall; WordPress hosting also runs on LiteSpeed. If resets happen only on one form, or only from your IP after failed logins, send support the time, your IP and the URL so the block can be checked.
+
+If resets start right after moving a site, the migration guide covers the DNS and SSL checks. Support is available at +91 75994 50220 by phone in IST hours and on WhatsApp at any time, or at support@bigdomainhost.com.
+
+## Sources
+- IETF: RFC 9293: Transmission Control Protocol (TCP) (https://www.rfc-editor.org/rfc/rfc9293.html)
+- nginx.org: Module ngx_http_core_module (https://nginx.org/en/docs/http/ngx_http_core_module.html)
+- PHP Manual: FPM configuration (https://www.php.net/manual/en/install.fpm.configuration.php)
+- OpenBSD manual pages: sshd_config(5) (https://man.openbsd.org/sshd_config)
+
+## Frequently asked questions
+
+Is ERR_CONNECTION_RESET my problem or the website's?
+Open the same page on mobile data. If it loads there but not on your usual Wi-Fi, the reset comes from your side: a VPN, proxy, antivirus HTTPS scanning, router or ISP filter. If it fails for everyone on every network, the site owner needs to check the web server, firewall and logs.
+
+What does connection reset by peer mean?
+It means the remote side, or a device between you and it, sent a TCP reset packet and aborted the connection. Your program was told the connection no longer exists. It is different from a timeout, where nothing answers at all. The fix depends on who sent the reset, which curl -v, logs or tcpdump will show.
+
+Can antivirus software cause ERR_CONNECTION_RESET?
+Yes. Antivirus and internet security suites that scan HTTPS traffic sit in the middle of encrypted connections, and some reset a connection they decide to block instead of showing a warning. Pause HTTPS or web scanning and retry. If the page then loads, add an exception for the site rather than switching protection off permanently.
+
+Why does SSH say connection reset by peer?
+Common causes are the SSH server refusing connections under MaxStartups when many unauthenticated connections are open, a firewall or fail2ban rule blocking your IP after failed logins, or an idle session dropped by a router. Run ssh -vvv to see how far you get, and check the SSH service log on the server.
+
+Why do I get a connection reset only when uploading files?
+The upload is probably larger than a server limit. nginx returns 413 for bodies over client_max_body_size, which defaults to 1 MB, and nginx notes that browsers cannot display that error correctly, so visitors often see a reset instead. Raise that limit and PHP's upload_max_filesize and post_max_size together. A web application firewall rule can also reset uploads it considers suspicious.
+
+---
+
+# Couldn't open connection to server: causes and fixes
+
+Source: https://bigdomainhost.in/guide-couldnt-open-connection-to-server.html
+
+Couldn't open connection to server: fixes for telnet, FTP, MySQL, Minecraft and Tally
+
+The same failure shows up as "could not open connection to the host" in telnet, "could not connect to server" in FileZilla and PostgreSQL, and error 2003 in MySQL. Here is how to test the port and fix it in each program.
+
+Short answer: "Couldn't open connection to server" means your computer could not open a TCP connection to that address and port: nothing is listening, a firewall blocks it, or the host or port is wrong. Test the port with Test-NetConnection host -Port 3306 on Windows or nc -zv host 3306 on Linux, then check the service and firewall.
+
+## What "couldn't open connection to server" means
+
+"Couldn't open connection to server" and "could not connect to server" mean your computer never completed a TCP connection to the address and port it tried. The program has not reached the login stage, so your password is not the problem. One of three things is wrong: nothing is listening on that port, a firewall is in the way, or the host name or port is wrong.
+
+The wording varies by program, but the underlying error is usually one of three:
+
+Underlying error | Code | What it means | Look at first
+
+Connection refused | 111 on Linux (ECONNREFUSED), 10061 on Windows (WSAECONNREFUSED) | The server was reached, but nothing accepted the connection on that port | Is the service running, and on that port and address?
+
+Connection timed out | 110 on Linux (ETIMEDOUT), 10060 on Windows (WSAETIMEDOUT) | No reply at all: packets were dropped on the way | Firewalls, the wrong IP, or the server being down
+
+Host not found | Varies by program | The name did not resolve to an IP address | DNS and spelling of the host name
+
+Microsoft's Winsock reference explains that a refusal "usually results from trying to connect to a service that is inactive on the foreign host". PostgreSQL's documentation makes the same point: "Connection refused" does not mean the server received your request and turned it down. In a web browser these errors appear as ERR_CONNECTION_REFUSED and ERR_CONNECTION_TIMED_OUT. A connection that opens and is then cut off is a different problem, covered in connection reset.
+
+## The error message for each app, in one table
+
+Program | Typical message | Default port | Usual cause
+
+Telnet on Windows | Could not open connection to the host, on port 23: Connect failed | 23, or the port you type | Nothing listening, or a firewall
+
+Telnet on Linux | telnet: Unable to connect to remote host: Connection refused | 23, or the port you type | Nothing listening on that port
+
+FileZilla (FTP) | Error: Could not connect to server, often after Connection timed out after 20 seconds of inactivity | 21 (FTP), 22 (SFTP) | Wrong protocol or port, or a firewall
+
+MySQL and MariaDB | ERROR 2003 (HY000): Can't connect to MySQL server on '...' (111) | 3306 | Server only listening on 127.0.0.1, or the port is closed
+
+PostgreSQL | could not connect to server: Connection refused (older) or connection to server at "..." failed (newer) | 5432 | listen_addresses or the firewall
+
+Minecraft Java | Failed to connect to the server with a "Connection refused" or "timed out" line | TCP 25565 | Server stopped, wrong port, or firewall
+
+Minecraft Bedrock | A connection error (wording varies by device) | UDP 19132 | UDP port not open
+
+TallyPrime | Unable to access the configured Tally Gateway Server | Set in TallyPrime | Gateway Server not running on the network
+
+SSH | ssh: connect to host ... port 22: Connection refused | 22 | See our SSH connection refused guide
+
+## Step 1: test the port from your own computer
+
+First find out whether the port answers at all. This tells you whether to look at the network or the application.
+
+Windows (PowerShell):
+
+Test-NetConnection db.example.in -Port 3306
+
+Look at the last line. TcpTestSucceeded : True means the port is open and the problem is in the application, such as the username, password or database settings. False means the connection itself fails. Add -InformationLevel Quiet to get a plain True or False.
+
+Linux and macOS:
+
+nc -zv -w 5 db.example.in 3306
+
+In the OpenBSD netcat that Ubuntu ships, -z only checks whether something is listening, -v prints the result and -w 5 gives up after 5 seconds. "succeeded" means the port is open. "Connection refused" comes back at once. A wait followed by a timeout means packets are being dropped.
+
+If the host name may be stale, compare nslookup db.example.in with the server's real IP; a stale answer is fixed by clearing the DNS cache.
+
+## Step 2: check that the service is listening on the server
+
+On the server, check whether the program is listening, and on which address.
+
+Linux:
+
+sudo ss -tlnp
+sudo ss -ulnp    # UDP, for Minecraft Bedrock
+
+Here -t shows TCP sockets, -u UDP, -l only listening ones, -n numeric ports and -p the process. The Local Address column matters most. 127.0.0.1:3306 accepts connections only from the server itself. 0.0.0.0:3306 or *:3306 accepts them on every interface. If the port is missing, start the service, for example with sudo systemctl status mysql and then start.
+
+Windows Server:
+
+netstat -ano | findstr :3306
+
+Here -a includes listening ports, -n keeps them numeric and -o adds the process ID. A LISTENING line means the program is up.
+
+## Step 3: open the firewall, and only to who needs it
+
+If the service is listening but Step 1 still fails, a firewall is blocking it, either on the server or in your provider's network.
+
+# Ubuntu and Debian (ufw)
+sudo ufw allow 25565/tcp
+sudo ufw allow proto tcp from 203.0.113.5 to any port 3306
+
+# AlmaLinux and Rocky (firewalld)
+sudo firewall-cmd --permanent --add-port=25565/tcp
+sudo firewall-cmd --reload
+
+# Windows Server (PowerShell as administrator)
+New-NetFirewallRule -DisplayName "MySQL from office" -Direction Inbound -Protocol TCP -LocalPort 3306 -RemoteAddress 203.0.113.5 -Action Allow
+
+Ubuntu's ufw manual notes that deny drops traffic silently while reject tells the sender, which is why one blocked port times out and another is refused. Game ports can be open to everyone; open database and admin ports only to fixed addresses, as in the second and last lines.
+
+## Telnet: "Could not open connection to the host"
+
+Most people see this while using Telnet to test a port, not to log in. Microsoft's documentation for the message lists two causes: the server is listening on a different port, or the service is not running at all.
+
+- Give the port. telnet example.in tries port 23. To test a mail or web port, type it after the host: telnet example.in 587.
+
+- "'telnet' is not recognized as an internal or external command": the client is not installed. Microsoft's telnet reference notes that the client must be installed before the command works. Install it from an elevated prompt with dism /online /Enable-Feature /FeatureName:TelnetClient, or use Test-NetConnection from Step 1, which needs no install.
+
+- Port 25: "Could not open connection to the host, on port 25" from a server or a home connection usually means outbound port 25 is blocked by the network you are on. That is normal on most hosts and ISPs. Read why port 25 is closed and send mail on 587 instead; the ports are listed in email port numbers.
+
+## FTP: "Could not connect to server" in FileZilla
+
+FileZilla writes the attempt in its message log, and the last line is Error: Could not connect to server. The lines above it give the reason:
+
+- ECONNREFUSED: nothing accepts connections on that port. The usual cause is a protocol and port mismatch: SFTP sent to port 21, or FTP sent to port 22. Set the protocol explicitly in Site Manager instead of typing a bare host name.
+
+- Connection timed out after 20 seconds of inactivity, before login: a firewall is dropping the control connection, or the host name points at the wrong server.
+
+- Login works, then the directory listing times out: FTP uses a second connection for data. FileZilla's network configuration guide recommends passive mode. If the client is already passive, the server's passive port range is closed in its firewall.
+
+Our guide to FTP vs SFTP vs FTPS covers the ports and the cPanel settings, and cPanel port numbers lists the rest.
+
+## MySQL: "Can't connect to MySQL server" (error 2003 and 2002)
+
+MySQL's manual separates two errors. Error 2002 means the client could not reach a local server through its Unix socket: mysqld is not running, or the client is looking for the socket file in the wrong place. Error 2003 means a network connection was refused. The number in brackets is the operating system's code: (111) on Linux, (10061) on Windows.
+
+For error 2003, the manual lists these server settings:
+
+- skip_networking turned on: the server accepts no TCP/IP connections at all.
+
+- bind_address = 127.0.0.1: the server listens only on the loopback interface, so remote clients are refused.
+
+- port: the client must use the same port, 3306 by default.
+
+- A firewall blocking 3306.
+
+# on the server
+sudo ss -tlnp | grep 3306
+mysqladmin -h 127.0.0.1 --port=3306 version
+
+Do not open 3306 to the whole internet just to make the error go away. Allow only the addresses that need it, or keep MySQL on 127.0.0.1 and connect through an SSH tunnel. If WordPress shows "Error establishing a database connection", follow that guide, which also covers wrong credentials.
+
+PostgreSQL reports the same failure as could not connect to server: Connection refused in older versions and connection to server at "..." failed: Connection refused in current ones, followed by "Is the server running on that host and accepting TCP/IP connections?". The documented common cause is listen_addresses not allowing remote TCP connections. Change it, allow the client in pg_hba.conf, and restart PostgreSQL.
+
+## Minecraft: can't connect to the server
+
+Java Edition shows "Failed to connect to the server" with a longer line underneath. "Connection refused" means you reached the machine but the game server is not listening on that port. "Connection timed out" means the packets never got an answer.
+
+- Port and protocol: the Minecraft Wiki lists Java Edition's server-port as TCP 25565 by default. Bedrock Dedicated Server uses UDP, with 19132 as the default IPv4 port. Opening the TCP port does nothing for Bedrock players.
+
+- Address: if the server runs on another port, players must type it as ip:port. Leave server-ip in server.properties empty, as the wiki recommends, so the server listens on every interface.
+
+- Is it running? Check the server console or sudo ss -tlnp | grep 25565.
+
+- Firewall: open the port in ufw and in your provider's firewall. A server on a home PC also needs port forwarding on the router, which some connections behind carrier-grade NAT cannot do.
+
+nc -zv -w 5 your-ip 25565 tests a Java server from another machine. UDP has no handshake, so test a Bedrock server by joining from a phone on mobile data. The full setup is in how to make a Minecraft server, and sizing is in Minecraft server RAM.
+
+## Tally: could not connect to the server or Tally Gateway
+
+TallyPrime has several connection paths, and each fails with its own message:
+
+- "Unable to access the configured Tally Gateway Server": TallyHelp says this appears when the Tally Gateway Server is not running on the network, or cannot connect to TallyPrime. Its fix is to reactivate the licence, or choose Use License from Network on the Start-up or Manage License screen.
+
+- "Activation/reactivation failed due to Gateway Server installation failure": for this separate error, TallyHelp says to make sure TallyPrime and TallyPrime Server have their inbound and outbound rules enabled in Windows Defender Firewall.
+
+- Integrations, Excel or ODBC cannot connect: TallyPrime listens for these on a port you configure, 9000 by default. If another program already uses that port, TallyHelp says to set a different one. TallyHelp shows it under Help > About (its ODBC page opens Help with Alt+F1), in the Client/Server and ODBC Services section.
+
+- Data synchronisation fails: the server and port are set under Alt+Z (Exchange) > Configure > Client/Server Configuration, and the connection log is under F1 (Help) > Troubleshooting > Event Log.
+
+- Remote users cannot reach a shared data folder: never expose Windows file sharing or Remote Desktop to the internet. Our guides on Tally multi user setup and Tally remote access cover the safer options.
+
+## Connection problems on a Bigdomainhost server
+
+Every Bigdomainhost KVM VPS in Mumbai or Delhi NCR comes with full root access and a dedicated IPv4 address, so you control which services listen and which ports are open. Game servers and Tally on Cloud are set up on request: enquire about an application server or about Tally on Cloud. If a connection still fails, WhatsApp us at +91 75994 50220 at any time with the error and the port test output, or call in IST working hours.
+
+This guide was written by the Bigdomainhost team with AI assistance; messages, commands and options were checked against the linked sources on 25 November 2026.
+
+## Sources
+- Microsoft Learn: Error message: could not open a connection to host on port 23 (archived) (https://web.archive.org/web/20150109215453/http://technet.microsoft.com/en-us/library/cc754782(v=ws.10).aspx)
+- Microsoft Learn: telnet command reference (https://web.archive.org/web/20261021052940/https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/telnet)
+- Microsoft Learn: Installing Telnet Client via command line (archived blog) (https://web.archive.org/web/20240606092350/https://learn.microsoft.com/en-us/archive/blogs/danielmauser/tip-installing-telnet-client-via-command-line)
+- Microsoft Learn: Test-NetConnection cmdlet (https://web.archive.org/web/20261114170755/https://learn.microsoft.com/en-us/powershell/module/nettcpip/test-netconnection?view=windowsserver2025-ps)
+- Microsoft Learn: Windows Sockets error codes (https://web.archive.org/web/20261117083337/https://learn.microsoft.com/en-us/windows/win32/winsock/windows-sockets-error-codes-2)
+- Microsoft Learn: netstat command reference (https://web.archive.org/web/20261117121625/https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/netstat)
+- Microsoft Learn: New-NetFirewallRule cmdlet (https://web.archive.org/web/20261102130709/https://learn.microsoft.com/en-us/powershell/module/netsecurity/new-netfirewallrule?view=windowsserver2025-ps)
+- Linux kernel: asm-generic/errno.h (ECONNREFUSED 111, ETIMEDOUT 110) (https://github.com/torvalds/linux/blob/master/include/uapi/asm-generic/errno.h)
+- Ubuntu Manpages: nc_openbsd(1) (https://manpages.ubuntu.com/manpages/noble/man1/nc_openbsd.1.html)
+- man7.org: ss(8) manual page (https://man7.org/linux/man-pages/man8/ss.8.html)
+- Ubuntu Manpages: ufw(8) (https://manpages.ubuntu.com/manpages/noble/man8/ufw.8.html)
+- FileZilla: Network Configuration wiki (archived) (https://web.archive.org/web/20261006114511/https://wiki.filezilla-project.org/Network_Configuration)
+- MySQL 8.4 Reference Manual: Can't connect to [local] MySQL server (https://dev.mysql.com/doc/refman/8.4/en/can-not-connect-to-server.html)
+- PostgreSQL Documentation: Starting the database server: client connection problems (https://www.postgresql.org/docs/current/server-start.html)
+- PostgreSQL Documentation: Version 13: client connection problems (older message format) (https://www.postgresql.org/docs/13/server-start.html)
+- PostgreSQL Documentation: The pg_hba.conf file (https://www.postgresql.org/docs/current/auth-pg-hba-conf.html)
+- firewalld: firewall-cmd manual (https://firewalld.org/documentation/man-pages/firewall-cmd.html)
+- Minecraft Wiki: server.properties (https://web.archive.org/web/20261116201302/https://minecraft.wiki/w/Server.properties)
+- Minecraft Wiki: Bedrock Dedicated Server (https://web.archive.org/web/20261110045056/https://minecraft.wiki/w/Bedrock_Dedicated_Server)
+- TallyHelp: Gateway Server errors and resolutions (https://help.tallysolutions.com/gateway-server-errors-resolutions/)
+- TallyHelp: Data source name not found (ODBC port) (https://help.tallysolutions.com/data-source-name-not-found/)
+- TallyHelp: Set up for data synchronisation (https://help.tallysolutions.com/set-up-for-data-synchronisation/)
+
+## Frequently asked questions
+
+What does "couldn't open connection to server" mean?
+It means your computer could not open a TCP connection to that address and port. Nothing is listening on the port, a firewall is blocking it, or the host name or port is wrong. It happens before any login, so your password is not the cause.
+
+How do I fix "Could not open connection to the host, on port 23: Connect failed"?
+Type the port you actually want after the host, for example telnet example.in 587, because telnet uses port 23 by default. If the port is right, the service is not running or a firewall blocks it. On Windows you can test the same port with Test-NetConnection example.in -Port 587.
+
+Why does MySQL say Can't connect to MySQL server on port 3306?
+Error 2003 means the network connection was refused. MySQL's manual lists skip_networking being on, bind_address set to 127.0.0.1, a different port, or a firewall. Allow only the addresses that need 3306, or use an SSH tunnel instead of opening it to everyone.
+
+Why can't my friends connect to my Minecraft server?
+Check that the server is running, that Java players use TCP 25565 (or the port you set, typed as ip:port) and Bedrock players UDP 19132, and that the port is open in the server's firewall and your provider's firewall. A home PC also needs port forwarding on the router.
+
+What does Unable to access the configured Tally Gateway Server mean?
+TallyHelp says the Tally Gateway Server is not running on the network or cannot connect to TallyPrime. Its fix is to reactivate the licence, or choose Use License from Network on the Start-up or Manage License screen so TallyPrime uses the licence served on your network.
+
+---
+
+# DNS_PROBE_FINISHED_NXDOMAIN: Causes and How to Fix It
+
+Source: https://bigdomainhost.in/guide-dns-probe-finished-nxdomain.html
+
+Fixing the DNS_PROBE_FINISHED_NXDOMAIN error in Chrome
+
+Chrome could not find an IP address for the site because DNS answered that the name does not exist. Here is how to tell whether the fault is on your device or with the domain, and how to fix each case.
+
+Short answer: DNS_PROBE_FINISHED_NXDOMAIN means DNS returned no address for the name, usually because the domain does not exist (NXDOMAIN). Visitors should check spelling, flush the DNS cache and try another resolver. Site owners should check that the domain has not expired or been put on hold, that the nameservers are correct, and that an A, AAAA or CNAME record exists.
+
+## What DNS_PROBE_FINISHED_NXDOMAIN means
+
+Chrome shows DNS_PROBE_FINISHED_NXDOMAIN when it asked DNS for the address of a website, got no address back, and then ran a quick check that showed your DNS resolver itself is working. So the problem is the name, not your internet connection. In DNS terms, NXDOMAIN is response code 3, "name error": the authoritative servers for the domain say the name does not exist. Under RFC 8020, a name that does not exist also means nothing underneath it exists, so if example.in is NXDOMAIN, www.example.in is too.
+
+Chrome shows the same page when the name exists but has no address record for it, which DNS reports as a reply with no answer rather than as NXDOMAIN. Either way, the browser has no IP address to connect to.
+
+## Quick-fix checklist
+
+- Check the spelling, including the ending: .in, .co.in and .com are different domains.
+
+- Try the site on mobile data instead of Wi-Fi. If it loads there, the fault is on your network or device.
+
+- Clear Chrome's cache: open chrome://net-internals/#dns and click Clear host cache.
+
+- Flush the operating system's DNS cache (commands below).
+
+- Switch off any VPN, proxy or filtering app and try again.
+
+- Try a public resolver such as 1.1.1.1 or 8.8.8.8.
+
+- If you own the site, check the domain's expiry date, status and nameservers with whois and dig before changing anything else.
+
+## Visitor side vs site owner side
+
+The quickest way to tell whose problem it is: look the name up from somewhere other than your own network.
+
+What you see | Likely side | Where to look
+
+Site fails on your Wi-Fi, works on mobile data | Visitor | Local cache, router DNS, VPN, filtering
+
+Fails everywhere, dig shows status: NXDOMAIN | Owner | Expiry, domain status, nameservers
+
+Fails everywhere, status: NOERROR but no answer | Owner | Missing A, AAAA or CNAME record
+
+Fails everywhere, status: SERVFAIL | Owner | DNSSEC or broken nameservers
+
+## Fixes on the visitor side
+
+### Typos and stale cache
+
+A mistyped domain is the most common cause and the only one where NXDOMAIN is the correct answer. If the address is right, the next suspect is a cached negative answer. Resolvers remember an NXDOMAIN for a time set by the domain's SOA record (RFC 2308 uses the lower of the SOA's own TTL and its MINIMUM field), so a site that was broken an hour ago can still look broken after the owner has fixed it.
+
+### Flush DNS on Windows, macOS and Chrome
+
+On Windows, open Command Prompt and run:
+
+ipconfig /flushdns
+
+Microsoft's documentation notes that this discards negative entries as well as normal ones, which is exactly what you want here.
+
+On macOS, open Terminal and run:
+
+sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+
+In Chrome, Edge or another Chromium browser, go to chrome://net-internals/#dns and click Clear host cache. Then close and reopen the tab.
+
+### Change the resolver
+
+Your ISP's resolver may be slow to pick up changes, or may answer NXDOMAIN on purpose for names it blocks. Setting 1.1.1.1 or 8.8.8.8 on the device or the router rules that out. (Quad9 at 9.9.9.9 deliberately blocks known malicious domains, so it is not the best choice for this test.) Which of these is fastest from your connection is measured in the fastest DNS resolvers for India. Check also whether Chrome's Use secure DNS setting (Settings, Privacy and security, Security) points at a provider that filters.
+
+### VPN, proxy and hosts file
+
+A VPN or corporate network usually sends lookups to its own resolver, which may not see public names or may filter them. Disconnect and retest. The hosts file overrides DNS for any name listed in it; it lives at C:\Windows\System32\drivers\etc\hosts on Windows and /etc/hosts on macOS and Linux. Remove any leftover line for the domain, especially after a site migration where you tested the new server that way.
+
+## Causes on the site owner side
+
+### The domain has expired or been suspended
+
+When a domain is not renewed, or the registrar or registry suspends it, it is often given the EPP status clientHold (set by the registrar) or serverHold (set by the registry). ICANN explains that either status means the domain is not activated in the DNS: the registry stops publishing the delegation and the whole domain disappears. (Some registrars instead point an expired domain at a parking page, in which case it resolves but shows the wrong site.) Check it with:
+
+whois example.in | grep -iE "expir|status|name server"
+
+On Windows without whois, use your registrar's or the registry's web lookup. If you see an expiry date in the past or a hold status, renew or resolve it at the registrar; nothing on the hosting side can fix this. Unverified registrant contact details are another common reason for a hold.
+
+### Nameservers are wrong or were just changed
+
+The registrar tells the registry which nameservers answer for your domain. If those servers do not have a zone for it, or the names are misspelt, lookups fail. Compare the nameservers DNS actually returns with what you expect:
+
+dig NS example.in +short
+dig +trace example.in
+
+The first command shows the nameservers your resolver currently sees. +trace follows the delegation from the root through the registry's servers, so you can see what the registry delegates to and exactly where the lookup stops. After a nameserver change, allow for caching: the old delegation can live on for the TTL the registry publishes, and an NXDOMAIN cached during the gap lingers for its negative TTL. Never point nameservers at a provider before the zone exists there.
+
+### The record for that name is missing
+
+The domain can be fine while one name is not. A common case is example.in working but www.example.in failing because nobody created the www record. Each hostname you want to reach needs an A record (IPv4), an AAAA record (IPv6), or a CNAME to another name. A CNAME cannot sit on the root of the domain. Query the authoritative server directly to bypass caches:
+
+dig www.example.in A @ns1.yourdnsprovider.com
+dig www.example.in AAAA @ns1.yourdnsprovider.com
+
+### DNSSEC is broken: SERVFAIL, not NXDOMAIN
+
+If DNSSEC is switched on at the registrar but the signatures or DS record no longer match the zone, validating resolvers refuse the answer. RFC 4035 requires them to return SERVFAIL (response code 2), not NXDOMAIN. This usually happens after moving to new nameservers while the old DS record is still at the registrar. Test with and without validation:
+
+dig example.in A @1.1.1.1
+dig example.in A @1.1.1.1 +cd
+
+If the first returns SERVFAIL and the second, which skips validation, returns an address, DNSSEC is the problem. Remove or update the DS record at the registrar. A true NXDOMAIN means the name really is missing; SERVFAIL means the resolver could not get a trustworthy answer.
+
+## How to read dig and nslookup output
+
+With dig, the line to read is the header:
+
+dig example.in A
+;; ->>HEADER
+- status: NXDOMAIN – the name does not exist in DNS.
+
+- status: NOERROR with an empty ANSWER section – the name exists but has no record of that type.
+
+- status: SERVFAIL – the resolver could not get a valid answer, often DNSSEC or unreachable nameservers.
+
+On Windows, nslookup example.in 8.8.8.8 reports an NXDOMAIN as "Non-existent domain". Comparing two resolvers, for example your ISP's and 8.8.8.8, shows quickly whether the fault is local.
+
+## How this applies on Bigdomainhost
+
+Bigdomainhost does not sell or register domains. Your domain stays with your registrar, and that is where you renew it, clear any hold status and set nameservers or DNSSEC. Hosting only needs the right records to point at your server.
+
+- You can point the domain at ns1.bigdomainhost.com and ns2.bigdomainhost.com; domains on our nameservers get full DNS management at no charge, edited in the client area. The record types and nameserver details are in the DNS documentation.
+
+- On Web & cPanel hosting, the cPanel DNS zone editor is unlocked, so you can add a missing www or subdomain record yourself.
+
+- A KVM VPS comes with a dedicated IPv4 address and an IPv6 /64; create an A record for the IPv4 address and, if you serve over IPv6, an AAAA record too.
+
+- If you are moving from another host, lower the TTL first and follow the migration checklist; our team moves sites and DNS records free of charge.
+
+If a domain hosted with us shows this error and you cannot see why, send the domain name and your dig output to support on +91 75994 50220 (phone in IST hours, WhatsApp any time) or support@bigdomainhost.com.
+
+## Sources
+- IETF: RFC 8020: NXDOMAIN: There Really Is Nothing Underneath (https://www.rfc-editor.org/rfc/rfc8020.html)
+- IETF: RFC 2308: Negative Caching of DNS Queries (DNS NCACHE) (https://www.rfc-editor.org/rfc/rfc2308.html)
+- IETF: RFC 4035: Protocol Modifications for the DNS Security Extensions (https://www.rfc-editor.org/rfc/rfc4035.html)
+- Cloudflare Docs: DNSSEC troubleshooting (https://developers.cloudflare.com/dns/dnssec/troubleshooting/)
+- ICANN: EPP Status Codes: What Do They Mean, and Why Should I Know? (https://www.icann.org/resources/pages/epp-status-codes-2014-06-16-en)
+
+## Frequently asked questions
+
+Is DNS_PROBE_FINISHED_NXDOMAIN my fault or the website's?
+Open the site on mobile data or run dig against a public resolver such as 8.8.8.8. If it works elsewhere, the cause is on your device or network: cache, VPN, router or filtering. If it fails everywhere, the domain has a problem the owner must fix, such as expiry, wrong nameservers or a missing record.
+
+How do I clear the DNS cache in Chrome?
+Go to chrome://net-internals/#dns and click Clear host cache; the same page works in Edge and other Chromium browsers. On the sockets tab of that page, Flush socket pools drops connections Chrome is still holding open. On a phone, switching aeroplane mode on and off clears most cached lookups. Chrome's cache alone is not enough, so flush the operating system cache too.
+
+Why does my site still show NXDOMAIN after I fixed the DNS?
+Resolvers cache negative answers. RFC 2308 sets that time from the SOA record, using the lower of its TTL and its MINIMUM field, so an NXDOMAIN cached before your fix can linger until it expires. Flush local caches, test against the authoritative nameserver directly, and use a public resolver's cache flush tool if one is offered.
+
+What is the difference between NXDOMAIN and SERVFAIL?
+NXDOMAIN is a definite answer from the authoritative servers that the name does not exist. SERVFAIL means the resolver could not obtain a usable answer, commonly because DNSSEC validation failed or the nameservers did not respond. Running dig with and without +cd shows whether DNSSEC is the cause.
+
+Can my web host fix an expired domain?
+No. Renewal, clientHold or serverHold status, nameserver settings and DNSSEC are all controlled at the registrar where the domain is registered. Bigdomainhost does not sell domains; once the domain is active and pointed correctly, hosting only needs the right A, AAAA or CNAME records for your server.
+
+---
+
+# ERR_ADDRESS_UNREACHABLE: what it means and how to fix it
+
+Source: https://bigdomainhost.in/guide-err-address-unreachable.html
+
+How to fix ERR_ADDRESS_UNREACHABLE in Chrome and Android
+
+This error usually appears when you try to open a router page, a device on your home network or a site with broken IPv6. It means your device found the address but had no way to get packets to it. Here is how to work out why, and fix it from either side.
+
+Short answer: ERR_ADDRESS_UNREACHABLE (Chrome error -109) means your device had no network route to the IP address, or a router reported the host unreachable. It most often happens when opening a private address such as 192.168.1.1 from the wrong network, behind a VPN, or when a site's IPv6 path is broken. Join the right network, disconnect the VPN and check the gateway address; site owners should check A and AAAA records, IPv6 setup, routing and firewall rules.
+
+## What ERR_ADDRESS_UNREACHABLE means
+
+ERR_ADDRESS_UNREACHABLE (error -109 in Chrome, Edge and other Chromium browsers) means your device could not find a network route to the IP address it was trying to reach. Chromium's own error list describes it as an unreachable IP address, which usually means there is no route to the specified host or network. The page is shown as "This site can't be reached" with ERR_ADDRESS_UNREACHABLE underneath. In Android apps that use a WebView, and in developer consoles, the same failure appears as net::ERR_ADDRESS_UNREACHABLE.
+
+The important detail is that the name lookup already worked, or you typed an IP address directly. The browser had an address, tried to send packets to it, and either your own operating system had no route for that address, or a router along the way sent back an ICMP "destination unreachable" message. That makes this error different from a refusal or a timeout:
+
+Error | What happened | Typical cause
+
+ERR_ADDRESS_UNREACHABLE | No route to the IP, or a router reported the host unreachable | Private LAN address from the wrong network, VPN routing, broken IPv6, host offline on its local network
+
+ERR_CONNECTION_REFUSED | The host replied and turned the connection away | Nothing listening on the port, or a firewall rejecting
+
+ERR_CONNECTION_TIMED_OUT | No reply at all before the browser gave up | Packets silently dropped, server down, wrong IP
+
+ERR_NAME_NOT_RESOLVED | The domain could not be turned into an IP address | DNS failure or a domain with no records
+
+If you are seeing one of the others, the connection refused guide and the connection timed out guide cover them in detail.
+
+## The most common situations
+
+- Opening a router or device admin page such as 192.168.1.1, 192.168.0.1 or 10.0.0.1 while you are not connected to that router's network, or using the wrong gateway address for your router.
+
+- Reaching a LAN device (a NAS, printer, CCTV recorder or a development server on another computer) from mobile data, a guest Wi-Fi network or a different subnet.
+
+- A VPN that sends all traffic through its tunnel, or that blocks access to the local network while connected.
+
+- IPv6 problems: the site resolves to an IPv6 address, but your network or the server has no working IPv6 path.
+
+- A site whose DNS points to a private address such as 192.168.x.x or 10.x.x.x, which can never be reached from the public internet.
+
+Addresses in 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16 are reserved for private networks by RFC 1918. They only mean something inside the network that uses them, so 192.168.1.1 at home and 192.168.1.1 in an office are completely different devices.
+
+## If you are a visitor
+
+Work through these in order. The first few fix the large majority of cases.
+
+### 1. Check you are on the right network
+
+If the address starts with 192.168., 10. or 172.16. to 172.31., you must be connected to the same network as the device. On a phone, turn off mobile data and join the home or office Wi-Fi. Guest networks often isolate clients from each other and from the router's admin page, so use the main network.
+
+### 2. Use the correct gateway address
+
+Routers do not all use 192.168.1.1. Find the real address of your router instead of guessing:
+
+- Windows: open Command Prompt, run ipconfig and read the "Default Gateway" line under your active adapter.
+
+- Mac: System Settings > Network > Wi-Fi > Details > TCP/IP, and read "Router".
+
+- Android: Settings > Network & internet (or Connections) > Wi-Fi, tap the connected network and look for "Gateway" or "Router" (on some phones under Advanced). The wording differs by manufacturer.
+
+Fibre routers supplied by Indian ISPs frequently use addresses other than 192.168.1.1, and some mesh systems use a 10.x or 192.168.0.x range, so always check the gateway shown by your device. The sticker on the router usually lists the admin address too.
+
+### 3. Disconnect the VPN
+
+Many VPN apps either route everything through the tunnel or block local network access as a leak-protection feature. Disconnect it and retry. If you need the VPN on, look in its settings for an option such as "Allow LAN access" or "local network sharing". On Android, also check Settings > Network & internet > VPN for an "Always-on VPN" or "Block connections without VPN" setting, which stops traffic whenever the VPN drops.
+
+### 4. On a Mac, allow Chrome local network access
+
+Recent macOS versions ask before an app can talk to devices on your local network. If you dismissed that prompt, Chrome cannot reach 192.168.x.x addresses and shows this error even though Safari works. Go to System Settings > Privacy & Security > Local Network, switch Google Chrome on, then quit and reopen Chrome.
+
+### 5. Switch networks to test
+
+For a public website, try the same URL on mobile data and on Wi-Fi. If it works on Jio or Airtel mobile data but not on your broadband, or the other way round, the problem is a routing or IPv6 issue on one network rather than with the site. Restart the router and the device, then retry.
+
+### 6. Rule out a broken IPv6 path
+
+Some networks hand out IPv6 addresses without delivering working IPv6 routing, often after a router firmware update or an ISP-side change. Chrome normally falls back to IPv4 when IPv6 fails, but a site that only has an IPv6 address has nothing to fall back to. To test on Windows, run:
+
+ping -4 example.com
+ping -6 example.com
+tracert -6 example.com
+
+If IPv4 works and IPv6 fails with "Destination host unreachable" or "General failure", the issue is your network's IPv6. Restarting the router often fixes it. As a temporary workaround on Windows you can untick "Internet Protocol Version 6 (TCP/IPv6)" in the adapter's properties (press Windows+R and run ncpa.cpl to open Network Connections), but re-enable it once your ISP has fixed the fault.
+
+### 7. Clear Chrome's cached data and DNS
+
+If a site recently changed servers, your device may be trying an old address. Clear the caches:
+
+# Windows (Command Prompt as administrator)
+ipconfig /flushdns
+
+# macOS
+sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+
+# Chrome: open chrome://net-internals/#dns and click "Clear host cache"
+# then chrome://net-internals/#sockets and click "Flush socket pools"
+
+On Android, toggling aeroplane mode on and off clears the network state. If you use Private DNS (Settings > Network & internet > Private DNS), try "Automatic" to rule it out. Our guide to DNS resolvers in India compares the public options.
+
+### 8. Check proxies and security software
+
+On Windows, check Settings > Network & internet > Proxy and turn off any manual proxy you did not set up. Briefly pause third-party firewalls or antivirus "network protection" to test, then update them rather than leaving them off.
+
+## If you run the website
+
+If visitors on several networks report ERR_ADDRESS_UNREACHABLE, the problem is usually one of the following. Run the checks from a machine outside your server's network.
+
+### Check the DNS records point to a public address
+
+dig +short A example.in
+dig +short AAAA example.in
+
+Every address returned must be a public IP that belongs to your server. A record pointing to a private address (for example the server's internal 10.x or 192.168.x address copied from a control panel or a NAT setup) is unreachable for everyone outside that network. Also look for an old IP left over from a previous host.
+
+### Check IPv6: a broken AAAA record is a classic cause
+
+If the site publishes an AAAA record, every visitor with IPv6 will try it. When the server's IPv6 address is not configured, has no default route, or the web server is not listening on IPv6, those visitors may fail while IPv4 users are fine. Test each path separately:
+
+curl -4 -sI https://example.in/
+curl -6 -sI https://example.in/
+
+If -6 fails, check on the server:
+
+ip -6 addr show
+ip -6 route show default
+ping -6 -c 3 2606:4700:4700::1111
+sudo ss -tlnp | grep -E ':(80|443)'
+
+You need a global IPv6 address, a default IPv6 route, and listeners such as [::]:443. In nginx, add listen [::]:80; and listen [::]:443 ssl; next to the IPv4 lines. If you cannot get IPv6 working quickly, remove the AAAA record until you can: a site with only an A record works for everyone, while a broken AAAA record hurts IPv6 users.
+
+### Is the server up and routed?
+
+A host that is powered off, has lost its network configuration or its gateway, can make the last router reply "host unreachable". From outside, trace the path:
+
+traceroute example.in        # Linux / macOS
+tracert example.in           # Windows
+mtr -rwc 50 example.in       # if mtr is installed
+
+If the trace stops at your provider's network with !H (host unreachable) or !N (network unreachable) markers, the server itself or its network link is the problem. Use your provider's out-of-band console to log in and check the interface with ip addr and ip route. A wrong gateway or a netplan or network-scripts change made just before the outage is a common culprit.
+
+### Firewall rules that reply "host prohibited"
+
+Firewalls can reject traffic with an ICMP unreachable message instead of silently dropping it. On RHEL-family systems, firewalld's default zone rejects unwanted IPv4 traffic this way, as do iptables rules ending in REJECT --reject-with icmp-host-prohibited, Chrome on Linux and Android often reports this as ERR_ADDRESS_UNREACHABLE rather than refused. Check the rules:
+
+sudo firewall-cmd --list-all
+sudo iptables -L INPUT -n -v --line-numbers
+sudo nft list ruleset
+sudo ufw status verbose
+
+Make sure ports 80 and 443 are allowed, for example sudo firewall-cmd --permanent --add-service=http --add-service=https && sudo firewall-cmd --reload. Check any network firewall or security group in front of the server as well.
+
+### Behind a CDN or proxy
+
+If the site sits behind Cloudflare or another proxy, visitors connect to the proxy, so they will see the proxy's own error page rather than this one when your origin fails. If you still see ERR_ADDRESS_UNREACHABLE, the domain's DNS is probably not proxied for that hostname, or a subdomain such as www points straight at an unreachable IP. Our CDN explainer covers how proxied DNS works.
+
+## How to tell which side the problem is on
+
+- Look at the address. A private IP (192.168.x.x, 10.x.x.x, 172.16.x.x to 172.31.x.x) means the fix is on the visitor's network: be on the right network or VPN.
+
+- Try a second network. If the site loads on mobile data but not on your Wi-Fi, or with the VPN off but not on, it is your side.
+
+- Compare IPv4 and IPv6. If curl -4 works and curl -6 fails from several networks, the site's IPv6 is broken. If it fails only on your network, your ISP or router's IPv6 is broken.
+
+- Check from outside. If the site fails from every network and from an external checker, the server, its routing or its DNS records need fixing by the site owner or host.
+
+For the broader family of "This site can't be reached" messages, see our overview of every variant.
+
+## On Bigdomainhost servers
+
+On a KVM VPS you manage the network stack and firewall yourself. The server firewall's default policy denies inbound traffic except SSH on port 22, so open ports 80 and 443 in the instance's own firewall rules after installing a web server; the networking and firewall docs explain the defaults. If a routing or firewall change cuts off SSH, the out-of-band console in the control panel still lets you in to fix it.
+
+## Sources
+- Chromium: net/base/net_error_list.h (https://github.com/chromium/chromium/blob/main/net/base/net_error_list.h)
+- IETF: RFC 1918: Address Allocation for Private Internets (https://www.rfc-editor.org/rfc/rfc1918.html)
+- IETF: RFC 792: Internet Control Message Protocol (https://www.rfc-editor.org/rfc/rfc792.html)
+- IETF: RFC 4443: ICMPv6 for IPv6 (https://www.rfc-editor.org/rfc/rfc4443.html)
+- IETF: RFC 8305: Happy Eyeballs Version 2 (https://www.rfc-editor.org/rfc/rfc8305.html)
+
+## Frequently asked questions
+
+What does ERR_ADDRESS_UNREACHABLE mean?
+It means Chrome had an IP address for the site or device but your system had no route to it, or a router along the way replied that the host or network was unreachable. Unlike a refused or timed-out connection, the packets could not even be delivered to the destination.
+
+Why do I get ERR_ADDRESS_UNREACHABLE on 192.168.1.1?
+Either you are not connected to that router's network (for example you are on mobile data, a guest Wi-Fi or a VPN), or your router uses a different address. Run ipconfig on Windows or check the Wi-Fi network details on your phone to find the real default gateway, and open that address instead.
+
+How do I fix ERR_ADDRESS_UNREACHABLE on Android?
+Connect to the same Wi-Fi as the device you are trying to reach, turn off mobile data while testing, disconnect any VPN and check that Always-on VPN is not blocking traffic, set Private DNS to Automatic, and toggle aeroplane mode to reset the network. For a public site, try both Wi-Fi and mobile data.
+
+Can IPv6 cause ERR_ADDRESS_UNREACHABLE?
+Yes. If your network hands out IPv6 addresses without working IPv6 routing, or a website publishes an AAAA record its server cannot actually serve, connections over IPv6 can fail with this error. Compare ping -4 and ping -6, or curl -4 and curl -6, to see which path is broken.
+
+Is ERR_ADDRESS_UNREACHABLE a problem with the website?
+Usually not. Most cases are on the visitor's side: wrong network, a VPN or a private address. If the site fails from several different networks and from an external checker, then the owner should check the DNS records, IPv6 setup, server routing and firewall rules.
+
+Why does Chrome on my Mac show this error but Safari works?
+Recent macOS versions require each app to be given Local Network permission before it can reach devices such as routers and NAS boxes. Open System Settings, Privacy and Security, Local Network, switch Google Chrome on, then quit and reopen Chrome.

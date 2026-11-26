@@ -34,6 +34,12 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 TAR="site-$STAMP.tgz"
 SSH=(ssh -i "$KEY" -p "$PORT" "$USER_@$HOST")
 
+# The AI-readable copies (llms/*.txt, llms-full.txt index, llms.txt section) must match the pages being uploaded.
+if ! python -I "$ROOT/scripts/make_llm_txt.py" --check; then
+  echo "llms copies are out of date: run  python -I scripts/make_llm_txt.py  and deploy again." >&2
+  exit 1
+fi
+
 tar -czf "/tmp/$TAR" -C "$ROOT/public_html" .
 scp -i "$KEY" -P "$PORT" "/tmp/$TAR" "$USER_@$HOST:tmp/$TAR"
 rm -f "/tmp/$TAR"

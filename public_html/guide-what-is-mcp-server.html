@@ -1,0 +1,949 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What Is an MCP Server? Model Context Protocol Explained</title>
+<meta name="description" content="What an MCP server is, stdio vs Streamable HTTP, how Claude, ChatGPT and VS Code connect, key security risks, and how to self-host one on a VPS in India.">
+<meta name="keywords" content="what is mcp server, what is an mcp server, what is mcp server in ai, mcp server, model context protocol, mcp server vs api, mcp stdio vs streamable http, remote mcp server, mcp server security, self host mcp server, mcp server vps india, claude custom connector, chatgpt mcp server, how does an mcp server work">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.in/guide-what-is-mcp-server.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.in/guide-what-is-mcp-server.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.in/guide-what-is-mcp-server.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.in/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-26">
+<meta property="article:modified_time" content="2026-11-26">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="What Is an MCP Server? Model Context Protocol Explained">
+<meta property="og:description" content="What an MCP server is, stdio vs Streamable HTTP, how Claude, ChatGPT and VS Code connect, key security risks, and how to self-host one on a VPS in India.">
+<meta property="og:url" content="https://bigdomainhost.in/guide-what-is-mcp-server.html">
+<meta property="og:image" content="https://bigdomainhost.in/assets/img/og-guide-what-is-mcp-server-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="What Is an MCP Server? Model Context Protocol Explained">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="What Is an MCP Server? Model Context Protocol Explained">
+<meta name="twitter:description" content="What an MCP server is, stdio vs Streamable HTTP, how Claude, ChatGPT and VS Code connect, key security risks, and how to self-host one on a VPS in India.">
+<meta name="twitter:image" content="https://bigdomainhost.in/assets/img/og-guide-what-is-mcp-server-v3.png">
+<meta name="twitter:image:alt" content="What Is an MCP Server? Model Context Protocol Explained">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the theme and currency before first paint, so neither flashes.
+     Currency: the visitor's own choice if they made one; otherwise a guess from
+     the device's time zone (India: rupees, Europe: euros, elsewhere: dollars).
+     Crawlers keep the rupee default, so search engines index INR prices. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+  (function () {
+    var d = document.documentElement, c = null, z = '';
+    try { c = localStorage.getItem('currency'); } catch (e) {}
+    if (c !== 'inr' && c !== 'usd' && c !== 'eur') {
+      c = 'inr';
+      if (!/bot|crawl|spider|slurp|google|inspectiontool|lighthouse|headless|preview/i.test(navigator.userAgent || '')) {
+        try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+        if (z && !/^Asia\/(Kolkata|Calcutta)$/.test(z)) {
+          c = /^(Europe\/|Atlantic\/(Azores|Madeira|Canary)$|Asia\/(Nicosia|Famagusta)$)/.test(z) &&
+            !/^Europe\/(London|Guernsey|Jersey|Isle_of_Man|Moscow|Kirov|Volgograd|Saratov|Ulyanovsk|Astrakhan|Samara|Simferopol|Kaliningrad|Minsk|Istanbul|Gibraltar)$/.test(z)
+            ? 'eur' : 'usd';
+        }
+      }
+    }
+    if (c !== 'inr') d.setAttribute('data-currency', c);
+    // Euro prices are written by main.js; if it never runs, show the dollar ones.
+    if (c === 'eur') setTimeout(function () { d.setAttribute('data-cur-ready', ''); }, 3000);
+  })();
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=056bba1e">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.in/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.in",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.in/",
+      "logo": "https://bigdomainhost.in/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026-09-28",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.in/#website",
+      "url": "https://bigdomainhost.in/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.in",
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.in/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.in/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "What is an MCP server",
+          "item": "https://bigdomainhost.in/guide-what-is-mcp-server.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is an MCP server in simple words?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It is a small program that lets an AI app use something outside itself, such as your files, a database or a service like GitHub. The server lists its tools, the AI model picks one when it needs it, and the app runs the call and passes the result back, usually after you approve it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is an MCP server in AI?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In AI, an MCP server is the bridge between a language model and the outside world. The model cannot read your database or call an API by itself; the MCP server offers those actions as tools with names, descriptions and input schemas, the model picks one, and the host app runs it through the server and returns the result."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is MCP only for Claude?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Anthropic open-sourced the Model Context Protocol as an open standard on 25 November 2024, and other hosts support it, including ChatGPT and Visual Studio Code. An MCP server built once can be used by any compatible client, though each client supports different transports and sign-in methods."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the difference between a local and a remote MCP server?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A local server runs on your own computer: the AI app launches it and talks to it over stdio, its standard input and output. A remote server runs as a web service and uses the Streamable HTTP transport, so many users and cloud apps such as ChatGPT or Claude on the web can reach it over HTTPS."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is an MCP server safe to use?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It is as safe as the server and the permissions you give it. A local server runs with your user account's rights, so install only servers from publishers you trust. Keep approval prompts on for actions that write or send data, give each server the narrowest API key it needs, and watch for prompt injection from content the tools read."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can ChatGPT or Claude connect to an MCP server on localhost?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Claude cannot. Its custom connectors connect from Anthropic's cloud, even in Claude Desktop, so the server must be reachable from the internet over HTTPS on the standard port 443; a server behind a firewall works only if you allowlist Anthropic's published outbound IP ranges, and one that listens only on localhost does not work. ChatGPT can reach a private or local server through OpenAI's Secure MCP Tunnel, which runs a tunnel client inside your network and needs tunnel permissions plus a tunnel linked to your ChatGPT workspace. Claude Desktop and VS Code can also run local stdio servers on your own machine."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need a VPS to run an MCP server?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not for a local one; it runs on your own computer. You need a server with a public IP when the MCP server must be online all the time, be shared by a team, or be reached by Claude custom connectors, which need a public HTTPS endpoint. A small Linux VPS with a domain, a reverse proxy and a TLS certificate is enough for most."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "What is an MCP server? The Model Context Protocol explained",
+      "description": "What an MCP server is, stdio vs Streamable HTTP, how Claude, ChatGPT and VS Code connect, key security risks, and how to self-host one on a VPS in India.",
+      "url": "https://bigdomainhost.in/guide-what-is-mcp-server.html",
+      "datePublished": "2026-11-26",
+      "dateModified": "2026-11-26",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.in/guide-what-is-mcp-server.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "Architecture overview (hosts, clients, servers, primitives)",
+          "url": "https://modelcontextprotocol.io/docs/learn/architecture",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Model Context Protocol"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Specification 2026-07-28: Transports",
+          "url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Model Context Protocol"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Specification 2026-07-28: stdio transport",
+          "url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Model Context Protocol"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Specification 2026-07-28: Streamable HTTP transport",
+          "url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Model Context Protocol"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Specification 2026-07-28: Authorization",
+          "url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Model Context Protocol"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Specification 2026-07-28: Tools (security considerations)",
+          "url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Model Context Protocol"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Security best practices",
+          "url": "https://modelcontextprotocol.io/specification/latest/basic/security_best_practices",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Model Context Protocol"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Versioning (current version 2026-07-28)",
+          "url": "https://modelcontextprotocol.io/specification/versioning",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Model Context Protocol"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Connect to local MCP servers (Claude Desktop config)",
+          "url": "https://modelcontextprotocol.io/docs/develop/connect-local-servers",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Model Context Protocol"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Build an MCP server (stdout logging warning)",
+          "url": "https://modelcontextprotocol.io/docs/develop/build-server",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Model Context Protocol"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Introducing the Model Context Protocol (25 November 2024)",
+          "url": "https://www.anthropic.com/news/model-context-protocol",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Anthropic"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Getting started with custom connectors using remote MCP",
+          "url": "https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Claude Help Center"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "IP addresses (outbound ranges used for MCP tool calls)",
+          "url": "https://platform.claude.com/docs/en/api/ip-addresses",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Anthropic"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Add custom MCP server (ChatGPT)",
+          "url": "https://developers.openai.com/api/docs/guides/developer-mode",
+          "publisher": {
+            "@type": "Organization",
+            "name": "OpenAI"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Secure MCP Tunnel (private MCP servers)",
+          "url": "https://developers.openai.com/api/docs/guides/secure-mcp-tunnels",
+          "publisher": {
+            "@type": "Organization",
+            "name": "OpenAI"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Add and manage MCP servers in VS Code",
+          "url": "https://code.visualstudio.com/docs/copilot/customization/mcp-servers",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Visual Studio Code"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "LLM01: Prompt Injection",
+          "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "OWASP GenAI Security Project"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Automatic HTTPS",
+          "url": "https://caddyserver.com/docs/automatic-https",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Caddy"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "reverse_proxy directive (flush_interval, text/event-stream)",
+          "url": "https://caddyserver.com/docs/caddyfile/directives/reverse_proxy",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Caddy"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Request matchers",
+          "url": "https://caddyserver.com/docs/caddyfile/matchers",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Caddy"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Caddyfile concepts: environment variables",
+          "url": "https://caddyserver.com/docs/caddyfile/concepts",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Caddy"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "ngx_http_proxy_module (proxy_buffering, proxy_read_timeout)",
+          "url": "https://nginx.org/en/docs/http/ngx_http_proxy_module.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "nginx"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.in/assets/img/og-guide-what-is-mcp-server-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" aria-label="Search the site" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch currency: rupees, dollars or euros">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">What is an MCP server</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>What is an MCP server? The Model Context Protocol explained</h1>
+    <p class="sec-lede">MCP servers are how AI apps such as Claude, ChatGPT and VS Code reach your files, databases and services. This guide explains what an MCP server is, how local and remote servers differ, how each app connects, what can go wrong, and how to run your own on a VPS with HTTPS and authentication.</p>
+    <p class="short-answer"><strong>Short answer:</strong> An MCP server is a program that gives AI applications such as Claude, ChatGPT or VS Code access to tools, data and prompt templates through the Model Context Protocol, an open standard Anthropic released in November 2024. A local MCP server runs on your computer over stdio; a remote one runs as a web service over Streamable HTTP.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-26">26 November 2026</time> <span>·</span> 12 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>What is an MCP server?</h2>
+<p>An MCP server is a program that exposes tools, data and prompt templates to AI applications through the Model Context Protocol (MCP). Anthropic released MCP as an open standard on 25 November 2024, and it is now supported by Claude, ChatGPT, Visual Studio Code and many other AI tools. Instead of every AI app writing its own plug-in for GitHub, a database or your company's API, the service is wrapped once as an MCP server and any MCP-compatible app can use it.</p>
+<p>The MCP documentation splits every setup into three roles:</p>
+<ul>
+<li><strong>MCP host:</strong> the AI application you use, such as Claude Desktop, ChatGPT or VS Code.</li>
+<li><strong>MCP client:</strong> a connection object the host creates for each server. One host can hold many clients, one per server.</li>
+<li><strong>MCP server:</strong> the program that provides the context, whether it runs on your laptop or on a server across the internet.</li>
+</ul>
+<p>An MCP server is not an AI model. It does not think or generate text. It lists what it can do, the AI model decides when to use it, and the host sends the request and returns the result to the model.</p>
+
+<h3>What an MCP server provides: tools, resources and prompts</h3>
+<div class="prose-table"><table>
+<caption>The three MCP server primitives, from the MCP architecture overview</caption>
+<thead><tr><th>Primitive</th><th>What it is</th><th>Example</th><th>Main methods</th></tr></thead><tbody>
+<tr><td>Tools</td><td>Functions the AI model can call to take an action</td><td>Run a database query, create a GitHub issue, fetch a weather report</td><td><code>tools/list</code>, <code>tools/call</code></td></tr>
+<tr><td>Resources</td><td>Data sources that give the model context (read by the client with <code>resources/read</code>)</td><td>A file's contents, a database schema, an API response</td><td><code>resources/list</code>, <code>resources/read</code></td></tr>
+<tr><td>Prompts</td><td>Reusable templates for a task</td><td>A "review this pull request" template with few-shot examples</td><td><code>prompts/list</code>, <code>prompts/get</code></td></tr>
+</tbody></table></div>
+<p>Messages between client and server use JSON-RPC 2.0. The client asks <code>tools/list</code> what tools exist, passes their names, descriptions and input schemas to the model, and calls <code>tools/call</code> when the model picks one.</p>
+
+<h2>What is an MCP server in AI?</h2>
+<p>A large language model on its own only knows its training data and what you type. To read your files, query your sales figures or open a ticket, it needs tools. Before MCP, every AI product had its own plug-in format, so a company that wanted its service available in three AI apps had to build three integrations. MCP replaces that with one protocol: build the server once, and every host that speaks MCP can connect to it.</p>
+<p>The MCP documentation is explicit that MCP only covers the exchange of context. It does not decide which model you use or how the app uses what the server returns.</p>
+
+<h2>How does an MCP server work?</h2>
+<p>In protocol version 2026-07-28, MCP is stateless: every request carries the protocol version and the client's capabilities in its <code>_meta</code> field, so the server can handle each request on its own. A typical exchange looks like this:</p>
+<ol>
+<li><strong>Discovery (optional).</strong> The client sends <code>server/discover</code>, which every server must implement, and gets back the protocol versions, capabilities and identity the server supports.</li>
+<li><strong>Listing.</strong> The client calls <code>tools/list</code> (and <code>resources/list</code> or <code>prompts/list</code> if the server offers them) and hands the tool names, descriptions and input schemas to the model.</li>
+<li><strong>Calling.</strong> When the model decides a tool is needed, the host sends <code>tools/call</code> with the arguments, usually after showing it to you for approval.</li>
+<li><strong>Result.</strong> The server runs the action, for example a database query or an API request, and returns text, images or structured JSON, which the host passes back to the model.</li>
+</ol>
+<p>If the server needs more input during a call, such as a confirmation from you, it returns an "input required" result and the client retries the call with the answer. Servers built for the older handshake-based versions (2025-11-25 and earlier) start with an <code>initialize</code> request instead; the specification describes how newer clients detect them and fall back.</p>
+
+<h2>MCP server vs API</h2>
+<div class="prose-table"><table>
+<thead><tr><th></th><th>Ordinary REST API</th><th>MCP server</th></tr></thead><tbody>
+<tr><th>Written for</th><td>Developers writing code against documented endpoints</td><td>AI applications that discover tools at run time</td></tr>
+<tr><th>Discovery</th><td>Read the docs, then code each call</td><td><code>tools/list</code> returns names, descriptions and JSON Schemas the model reads</td></tr>
+<tr><th>Message format</th><td>Any (usually JSON over HTTP verbs)</td><td>JSON-RPC 2.0 over stdio or Streamable HTTP</td></tr>
+<tr><th>Who decides the call</th><td>Your code</td><td>The AI model, usually with the user approving it</td></tr>
+<tr><th>Relationship</th><td colspan="2">Many MCP servers are thin wrappers that call an existing API on the model's behalf</td></tr>
+</tbody></table></div>
+
+<h2>MCP transports: stdio vs Streamable HTTP</h2>
+<p>The specification defines two standard transports. The messages are the same on both; only the way they are carried changes.</p>
+<div class="prose-table"><table>
+<caption>MCP transports in protocol version 2026-07-28</caption>
+<thead><tr><th></th><th>stdio (local)</th><th>Streamable HTTP (remote)</th></tr></thead><tbody>
+<tr><th>Where the server runs</th><td>On the same machine, launched by the client as a subprocess</td><td>As an independent web service, anywhere on a network</td></tr>
+<tr><th>How messages travel</th><td>Newline-delimited JSON-RPC on stdin and stdout</td><td>Each message is an HTTP POST to one MCP endpoint, such as <code>https://example.com/mcp</code></td></tr>
+<tr><th>Responses</th><td>On stdout, one message per line</td><td>A single JSON object, or a Server-Sent Events (SSE) stream for that request</td></tr>
+<tr><th>Clients served</th><td>Typically one</td><td>Typically many</td></tr>
+<tr><th>Authentication</th><td>Credentials come from environment variables</td><td>HTTP authentication; the spec's authorization section is based on OAuth 2.1</td></tr>
+<tr><th>Logging</th><td>stderr only; anything else on stdout breaks the protocol</td><td>Normal server logs</td></tr>
+<tr><th>Good for</th><td>Desktop tools, file access, developer tools on your own machine</td><td>Shared team tools, SaaS integrations, servers that ChatGPT or Claude on the web must reach</td></tr>
+</tbody></table></div>
+<p>Two details trip people up. First, a stdio server must never print to stdout: the official build guide warns that a stray <code>print()</code> or <code>console.log()</code> corrupts the JSON-RPC stream. Log to stderr instead. Second, Streamable HTTP has changed between versions. It replaced the older HTTP+SSE transport in protocol version 2025-03-26, and version 2026-07-28 removed protocol-level sessions (the <code>Mcp-Session-Id</code> header) and the separate GET stream. Every request now carries its protocol version, and the client sends an <code>MCP-Protocol-Version</code> header with each POST. If a tutorial shows session IDs, it was written for an earlier revision; the specification describes how clients and servers fall back to talk to older versions.</p>
+
+<h2>How Claude, ChatGPT and VS Code connect to an MCP server</h2>
+<div class="prose-table"><table>
+<caption>Checked against each vendor's documentation on 25 November 2026</caption>
+<thead><tr><th>Client</th><th>Local (stdio) servers</th><th>Remote servers</th><th>Remote authentication</th></tr></thead><tbody>
+<tr><td>Claude Desktop</td><td>Yes, listed in <code>claude_desktop_config.json</code> under <code>mcpServers</code> with a <code>command</code> and <code>args</code></td><td>Yes, as a custom connector</td><td>OAuth, no sign-in, or fixed request headers such as an API key or bearer token</td></tr>
+<tr><td>Claude on the web</td><td>No</td><td>Yes: Customize &gt; Connectors, then + Add &gt; Add custom connector (on Team and Enterprise, an owner adds it first)</td><td>As above</td></tr>
+<tr><td>ChatGPT (custom MCP servers, on the web)</td><td>No local command servers; a private or local server can be reached through a Secure MCP Tunnel linked to the ChatGPT workspace</td><td>Yes, by server URL; SSE and streaming HTTP</td><td>OAuth, no authentication, or mixed (OAuth or no authentication)</td></tr>
+<tr><td>VS Code</td><td>Yes, as a command (stdio) server</td><td>Yes, as an HTTP server (HTTP or SSE)</td><td>As the server publisher documents; review any trust request before accepting it</td></tr>
+</tbody></table></div>
+<p>The point that matters most for hosting: <strong>Claude's custom connectors reach your server from Anthropic's cloud, not from your laptop.</strong> Anthropic's help article says this applies even in Claude Desktop: the server must be reachable over the public internet from Anthropic's IP ranges, on the standard HTTPS port, and Claude cannot connect to a URL that names another port. A server that listens only on <code>localhost</code> cannot be used as a custom connector. A server behind a firewall can be, if you allowlist the outbound IP ranges Anthropic publishes for MCP tool calls (the "Outbound IP addresses" section of <code>platform.claude.com/docs/en/api/ip-addresses</code>). For a Claude custom connector you therefore need a public HTTPS endpoint, which is what the VPS section below sets up.</p>
+<p>ChatGPT works differently. Its custom MCP server setup takes either a server URL or a <strong>Secure MCP Tunnel</strong>: a <code>tunnel-client</code> inside your network long-polls OpenAI and forwards each request to the private server, so OpenAI's documentation says the server does not need a public listener or an open inbound firewall port. Creating a tunnel and selecting it need tunnel permissions in your OpenAI organisation, and the tunnel must be linked to the ChatGPT workspace you use. A public HTTPS endpoint on a VPS is still the simpler option when you want the server online all the time or shared with clients outside your workspace.</p>
+<p>On Claude Desktop, the config file is at <code>%APPDATA%\Claude\claude_desktop_config.json</code> on Windows, <code>~/Library/Application Support/Claude/claude_desktop_config.json</code> on macOS and <code>~/.config/Claude/claude_desktop_config.json</code> on Linux. Restart the app after editing it.</p>
+
+<h2>MCP server security: authentication, least privilege and prompt injection</h2>
+<p>An MCP server lets an AI model act with real permissions, so it deserves the same care as any other public API, plus a few risks that are specific to AI.</p>
+<h3>Authentication</h3>
+<ul>
+<li>Authorization is optional in the specification, but any remote server holding private data needs it. For HTTP servers the spec builds on OAuth 2.1: the server publishes OAuth 2.0 Protected Resource Metadata (RFC 9728), and clients must use Resource Indicators (RFC 8707) so each token names the server it is for.</li>
+<li>Servers must check that every token was issued for them and reject anything else. Passing a client's token straight through to another API ("token passthrough") is explicitly forbidden.</li>
+<li>Tokens go in the <code>Authorization: Bearer</code> header on every request, never in the URL query string.</li>
+<li>A static bearer token is simpler and works with Claude's request headers, but ChatGPT's documentation lists only OAuth or no authentication. Choose based on the clients you need.</li>
+</ul>
+<h3>Least privilege</h3>
+<ul>
+<li>Give the server its own API key or database user with only the rights its tools need: read-only where possible, one schema, one repository.</li>
+<li>Expose few, narrow tools. A <code>run_sql</code> tool that accepts any query is far riskier than <code>get_order_status(order_id)</code>.</li>
+<li>If you use OAuth scopes, the security best-practices page recommends a small starting scope set and asking for more only when a privileged tool is first used. Wildcard or omnibus scopes such as <code>*</code>, <code>all</code> or <code>full-access</code> are listed as a common mistake.</li>
+<li>Mark read-only tools with the <code>readOnlyHint</code> annotation. ChatGPT treats tools without it as write actions and asks the user to confirm them.</li>
+</ul>
+<h3>Prompt injection and untrusted servers</h3>
+<p>Prompt injection is text that changes what the model does. The indirect kind arrives through content the model reads, such as a web page, an email or a file returned by a tool. Through MCP, a poisoned document can tell the model to call another tool and send data somewhere it should not go. The tools specification asks for a human in the loop who can deny tool calls, and says clients must treat tool annotations as untrusted unless they come from a trusted server. In practice:</p>
+<ul>
+<li>Keep approval prompts on for any tool that writes, deletes, pays or sends.</li>
+<li>Do not connect servers from unknown publishers. A local stdio server runs with your user account's permissions, and a malicious one can run any command you could.</li>
+<li>Validate all tool inputs on the server, rate-limit tool calls and sanitise outputs. The specification lists all of these as server MUSTs.</li>
+<li>Avoid connecting a tool that reads untrusted content and a tool that can send data out in the same session unless a person reviews each call.</li>
+</ul>
+
+<h2>How to self-host a remote MCP server on a VPS in India</h2>
+<p>A remote MCP server is just a small web service. A Linux VPS with a public IP, a domain name and a TLS certificate gives Claude's custom connectors the public HTTPS endpoint they need, and lets ChatGPT connect by URL without a tunnel. Running it on a server in Mumbai or Delhi NCR keeps the MCP server and any database it uses in India, close to Indian users. Tool results are still sent to the AI provider you connect, and tools that call outside services such as GitHub handle data wherever those services run.</p>
+<ol>
+<li><strong>Set up the server.</strong> Start with a fresh Ubuntu VPS, create a non-root user, use SSH keys and turn on a firewall that allows only SSH, 80 and 443. Our <a href="guide-ubuntu-vps-initial-setup.html">Ubuntu VPS initial setup guide</a> covers each step.</li>
+<li><strong>Point a subdomain at it.</strong> Create an A record such as <code>mcp.example.in</code> pointing to the VPS IP. See <a href="guide-point-domain-to-vps.html">how to point a domain to a VPS</a>.</li>
+<li><strong>Run your MCP server on localhost only.</strong> Build it with an official MCP SDK in its Streamable HTTP mode and bind it to <code>127.0.0.1</code> on a high port such as 8000, so only the reverse proxy can reach it. The specification recommends binding to localhost rather than all interfaces. Run it under systemd or in Docker (<a href="guide-install-docker-ubuntu.html">install Docker on Ubuntu</a>) so it restarts after a reboot.</li>
+<li><strong>Put a reverse proxy with TLS in front.</strong> The proxy terminates HTTPS on port 443 and forwards to the server. Caddy is the shortest route because it gets and renews Let's Encrypt certificates on its own once DNS points to the server and ports 80 and 443 are open:
+<pre><code>mcp.example.in {
+    @noauth not header Authorization "Bearer {$MCP_TOKEN}"
+    respond @noauth 401
+    reverse_proxy 127.0.0.1:8000
+}</code></pre>
+Caddy replaces <code>{$MCP_TOKEN}</code> with the environment variable when it loads the config, and it flushes <code>text/event-stream</code> responses immediately, so SSE replies are not held back. The token check is a simple gate for clients that send a fixed header; for ChatGPT, or for many users, implement OAuth in the server itself.</li>
+<li><strong>Or use nginx.</strong> If nginx already serves your sites, add a location block and get a certificate with Certbot:
+<pre><code>location /mcp {
+    proxy_pass http://127.0.0.1:8000;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_buffering off;
+    proxy_read_timeout 3600s;
+}</code></pre>
+nginx buffers proxied responses by default, which delays SSE events. The spec asks servers to send <code>X-Accel-Buffering: no</code>, and <code>proxy_buffering off</code> covers servers that do not. The default <code>proxy_read_timeout</code> is 60 seconds between two reads, so a quiet <code>subscriptions/listen</code> stream can be cut unless you raise it or the server sends SSE keep-alive comments, which the spec encourages.</li>
+<li><strong>Check the server's own protections.</strong> It must validate the <code>Origin</code> header and return 403 for an invalid one, and it should authenticate every request.</li>
+<li><strong>Connect a client.</strong> In Claude, add a custom connector with <code>https://mcp.example.in/mcp</code> and the authentication you chose. In ChatGPT on the web, add it as a custom MCP server with the same URL. Test it first with the official MCP Inspector to see the tool list and try calls.</li>
+</ol>
+
+<h3>What size VPS does an MCP server need?</h3>
+<p>Most MCP servers are small processes that wait for a request, call an API or database, and return the result, so their own CPU and memory use is usually low. What sets the size is what runs beside them: a database, a headless browser for a scraping tool, or an automation tool such as <a href="guide-n8n-self-host-vps-india.html">n8n</a>. Measure the memory of your server under real use rather than guessing, and use our guide on <a href="guide-how-much-ram-does-a-vps-need.html">how much RAM a VPS needs</a> to size the rest. We have not benchmarked specific MCP servers, so we do not quote RAM figures for them here.</p>
+<p>Our KVM VPS starts at <span data-cur="inr" data-cloud="plan-price" data-plan-type="vps" data-plan-cpu="2">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="plan-price-usd" data-plan-type="vps" data-plan-cpu="2">$7.66</span><span class="cur-sep">)</span></span> per 30 days plus 18% GST for 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer, with full root access, in Mumbai (BOM-1) or Delhi NCR (DEL-1). Each 30-day period is paid in advance, Linux servers are usually ready in under 60 seconds, and you can move up a plan later. See <a href="vps-hosting.html">KVM VPS plans</a>.</p>
+<p><em>This guide was written by the Bigdomainhost team with AI assistance; Bigdomainhost sells the VPS plans mentioned. Protocol details were checked against the MCP specification, version 2026-07-28, and client details against each vendor's documentation on 25 November 2026. MCP changes quickly, so check the linked pages before you build.</em></p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-26">26 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>Model Context Protocol: <a href="https://modelcontextprotocol.io/docs/learn/architecture" rel="noopener">Architecture overview (hosts, clients, servers, primitives)</a></li>
+          <li>Model Context Protocol: <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/transports" rel="noopener">Specification 2026-07-28: Transports</a></li>
+          <li>Model Context Protocol: <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio" rel="noopener">Specification 2026-07-28: stdio transport</a></li>
+          <li>Model Context Protocol: <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http" rel="noopener">Specification 2026-07-28: Streamable HTTP transport</a></li>
+          <li>Model Context Protocol: <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization" rel="noopener">Specification 2026-07-28: Authorization</a></li>
+          <li>Model Context Protocol: <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools" rel="noopener">Specification 2026-07-28: Tools (security considerations)</a></li>
+          <li>Model Context Protocol: <a href="https://modelcontextprotocol.io/specification/latest/basic/security_best_practices" rel="noopener">Security best practices</a></li>
+          <li>Model Context Protocol: <a href="https://modelcontextprotocol.io/specification/versioning" rel="noopener">Versioning (current version 2026-07-28)</a></li>
+          <li>Model Context Protocol: <a href="https://modelcontextprotocol.io/docs/develop/connect-local-servers" rel="noopener">Connect to local MCP servers (Claude Desktop config)</a></li>
+          <li>Model Context Protocol: <a href="https://modelcontextprotocol.io/docs/develop/build-server" rel="noopener">Build an MCP server (stdout logging warning)</a></li>
+          <li>Anthropic: <a href="https://www.anthropic.com/news/model-context-protocol" rel="noopener">Introducing the Model Context Protocol (25 November 2024)</a></li>
+          <li>Claude Help Center: <a href="https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp" rel="noopener">Getting started with custom connectors using remote MCP</a></li>
+          <li>Anthropic: <a href="https://platform.claude.com/docs/en/api/ip-addresses" rel="noopener">IP addresses (outbound ranges used for MCP tool calls)</a></li>
+          <li>OpenAI: <a href="https://developers.openai.com/api/docs/guides/developer-mode" rel="noopener">Add custom MCP server (ChatGPT)</a></li>
+          <li>OpenAI: <a href="https://developers.openai.com/api/docs/guides/secure-mcp-tunnels" rel="noopener">Secure MCP Tunnel (private MCP servers)</a></li>
+          <li>Visual Studio Code: <a href="https://code.visualstudio.com/docs/copilot/customization/mcp-servers" rel="noopener">Add and manage MCP servers in VS Code</a></li>
+          <li>OWASP GenAI Security Project: <a href="https://genai.owasp.org/llmrisk/llm01-prompt-injection/" rel="noopener">LLM01: Prompt Injection</a></li>
+          <li>Caddy: <a href="https://caddyserver.com/docs/automatic-https" rel="noopener">Automatic HTTPS</a></li>
+          <li>Caddy: <a href="https://caddyserver.com/docs/caddyfile/directives/reverse_proxy" rel="noopener">reverse_proxy directive (flush_interval, text/event-stream)</a></li>
+          <li>Caddy: <a href="https://caddyserver.com/docs/caddyfile/matchers" rel="noopener">Request matchers</a></li>
+          <li>Caddy: <a href="https://caddyserver.com/docs/caddyfile/concepts" rel="noopener">Caddyfile concepts: environment variables</a></li>
+          <li>nginx: <a href="https://nginx.org/en/docs/http/ngx_http_proxy_module.html" rel="noopener">ngx_http_proxy_module (proxy_buffering, proxy_read_timeout)</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="vps-hosting.html">Cheap KVM VPS hosting in Mumbai and Delhi NCR</a></li>
+          <li><a href="guide-ubuntu-vps-initial-setup.html">Ubuntu VPS initial setup: secure a 24.04 server</a></li>
+          <li><a href="guide-point-domain-to-vps.html">Point a domain to a VPS: A records, DNS checks and SSL</a></li>
+          <li><a href="guide-n8n-self-host-vps-india.html">n8n self-hosted on a VPS in India: Docker, HTTPS, backups</a></li>
+          <li><a href="guide-install-docker-ubuntu.html">How to install Docker on an Ubuntu VPS</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM does a VPS need?</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>What is an MCP server in simple words?</summary><p>It is a small program that lets an AI app use something outside itself, such as your files, a database or a service like GitHub. The server lists its tools, the AI model picks one when it needs it, and the app runs the call and passes the result back, usually after you approve it.</p></details>
+      <details><summary>What is an MCP server in AI?</summary><p>In AI, an MCP server is the bridge between a language model and the outside world. The model cannot read your database or call an API by itself; the MCP server offers those actions as tools with names, descriptions and input schemas, the model picks one, and the host app runs it through the server and returns the result.</p></details>
+      <details><summary>Is MCP only for Claude?</summary><p>No. Anthropic open-sourced the Model Context Protocol as an open standard on 25 November 2024, and other hosts support it, including ChatGPT and Visual Studio Code. An MCP server built once can be used by any compatible client, though each client supports different transports and sign-in methods.</p></details>
+      <details><summary>What is the difference between a local and a remote MCP server?</summary><p>A local server runs on your own computer: the AI app launches it and talks to it over stdio, its standard input and output. A remote server runs as a web service and uses the Streamable HTTP transport, so many users and cloud apps such as ChatGPT or Claude on the web can reach it over HTTPS.</p></details>
+      <details><summary>Is an MCP server safe to use?</summary><p>It is as safe as the server and the permissions you give it. A local server runs with your user account's rights, so install only servers from publishers you trust. Keep approval prompts on for actions that write or send data, give each server the narrowest API key it needs, and watch for prompt injection from content the tools read.</p></details>
+      <details><summary>Can ChatGPT or Claude connect to an MCP server on localhost?</summary><p>Claude cannot. Its custom connectors connect from Anthropic's cloud, even in Claude Desktop, so the server must be reachable from the internet over HTTPS on the standard port 443; a server behind a firewall works only if you allowlist Anthropic's published outbound IP ranges, and one that listens only on localhost does not work. ChatGPT can reach a private or local server through OpenAI's Secure MCP Tunnel, which runs a tunnel client inside your network and needs tunnel permissions plus a tunnel linked to your ChatGPT workspace. Claude Desktop and VS Code can also run local stdio servers on your own machine.</p></details>
+      <details><summary>Do I need a VPS to run an MCP server?</summary><p>Not for a local one; it runs on your own computer. You need a server with a public IP when the MCP server must be online all the time, be shared by a team, or be reached by Claude custom connectors, which need a public HTTPS endpoint. A small Linux VPS with a domain, a reverse proxy and a TLS certificate is enough for most.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Message any time · phone in IST hours</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93zm-1.29 19.5h2.04L6.49 3.24H4.3z"/></svg></a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=7fc1a3bd"></script>
+</body>
+</html>

@@ -1,0 +1,1782 @@
+# Bigdomainhost — full site content: Error and troubleshooting guides (part 3 of 3)
+
+> Part of the plain-text copy of bigdomainhost.in, split by topic so that each file stays under 200 KB.
+> Index of all parts: https://bigdomainhost.in/llms-full.txt. Structured index: https://bigdomainhost.in/llms.txt.
+> Prices exclude 18% GST; servers are billed in 30-day periods.
+
+Updated: 2026-11-23
+
+Pages in this file (10):
+
+- https://bigdomainhost.in/guide-err-ssl-version-or-cipher-mismatch.html
+- https://bigdomainhost.in/guide-err-too-many-redirects.html
+- https://bigdomainhost.in/guide-error-establishing-database-connection.html
+- https://bigdomainhost.in/guide-net-err-cert-date-invalid.html
+- https://bigdomainhost.in/guide-ssh-connection-refused.html
+- https://bigdomainhost.in/guide-ssl-tls-handshake.html
+- https://bigdomainhost.in/guide-this-site-cant-be-reached.html
+- https://bigdomainhost.in/guide-wordpress-japanese-keyword-hack.html
+- https://bigdomainhost.in/guide-wordpress-plugin-not-working.html
+- https://bigdomainhost.in/guide-wordpress-white-screen-of-death.html
+
+# ERR_SSL_VERSION_OR_CIPHER_MISMATCH: causes and fixes
+
+Source: https://bigdomainhost.in/guide-err-ssl-version-or-cipher-mismatch.html
+
+How to fix ERR_SSL_VERSION_OR_CIPHER_MISMATCH
+
+This error stops a page before a single byte of it loads, because the browser and the server could not agree on how to encrypt the connection. Here is how to tell in a minute whether the fault is yours or the website's, and how a site owner fixes it for good.
+
+Short answer: ERR_SSL_VERSION_OR_CIPHER_MISMATCH means the browser and the server have no TLS version or cipher suite in common, so the secure handshake fails. It is usually the server's fault: it offers only outdated TLS 1.0/1.1 or ciphers like RC4 and 3DES, has no certificate for that hostname, or sits behind a CDN certificate that is not active yet. Site owners should enable TLS 1.2 and 1.3 and test with openssl s_client or SSL Labs; visitors can only try another network, update the browser and turn off HTTPS scanning or VPNs.
+
+## What ERR_SSL_VERSION_OR_CIPHER_MISMATCH means
+
+ERR_SSL_VERSION_OR_CIPHER_MISMATCH (Chrome error -113) means the browser and the server could not agree on how to encrypt the connection. Every HTTPS visit starts with a TLS handshake: the browser lists the TLS versions and cipher suites it accepts, and the server picks one it also supports. If there is no overlap, or the server cannot complete its side of the handshake for that hostname, the handshake fails before any page is sent. Chrome and Edge then show "This site can't provide a secure connection" with this code. Firefox reports the same kind of failure as SSL_ERROR_NO_CYPHER_OVERLAP.
+
+In practice, an up-to-date browser is almost never the problem. Current Chrome connects only with TLS 1.2 or TLS 1.3 and modern ciphers. The error nearly always comes from one of these:
+
+- The server only offers old protocols. TLS 1.0 and 1.1 were formally deprecated by RFC 8996 in 2021, and current browsers no longer connect with them.
+
+- The server only offers obsolete ciphers such as RC4 or 3DES, which browsers have dropped.
+
+- No certificate is set up for that hostname. If the server has no certificate, or no matching virtual host, for the name the browser asks for through SNI, it may abort the handshake instead of sending a wrong certificate.
+
+- A CDN certificate is not active yet, for example on a newly added domain or a deep subdomain on Cloudflare.
+
+- Something in the middle, such as antivirus HTTPS scanning, a corporate proxy or an outdated VPN, is interfering with the handshake.
+
+If the browser receives a certificate and rejects it, you get a different error, such as NET::ERR_CERT_DATE_INVALID or NET::ERR_CERT_AUTHORITY_INVALID. A server that answers on port 443 with plain HTTP usually gives ERR_SSL_PROTOCOL_ERROR instead.
+
+## If you are a visitor
+
+Because the cause is usually the server, there is often nothing you can fix yourself. These checks, in order of likelihood, tell you quickly whether your side is involved.
+
+- Try another network and device. Open the site on your phone using mobile data with Wi-Fi switched off. If it fails there too, the website is at fault and you can stop here. If it works on Jio or Airtel mobile data but not on your office or home broadband, something on that network (a firewall, filter or proxy) is interfering.
+
+- Check the address. A typo in a subdomain, or an old link such as secure.example.in to a name that no longer has a certificate, can produce this error. Try the plain domain with https://.
+
+- Turn off antivirus HTTPS scanning, VPNs and proxies for a minute. Security suites with "web shield" or "HTTPS scanning" decrypt and re-encrypt your traffic, and an old version may not handle current TLS. Disconnect any VPN and retry.
+
+- Update your browser and operating system. Very old browsers, and old browsers built into some apps, may not support the TLS versions or ciphers a well-configured server now requires.
+
+- Try a private window. If it works there, an extension is likely interfering; disable extensions one by one.
+
+### Chrome on Windows
+
+- Update Chrome: open the three-dot menu, then Help > About Google Chrome, and relaunch.
+
+- Check for a proxy: Settings > Network & internet > Proxy. Switch off any manual proxy you did not set up.
+
+- Pause the HTTPS or web scanning feature in your antivirus, retry, then update the antivirus rather than leaving the feature off.
+
+- Confirm the date and time are correct under Settings > Time & language. A wrong clock causes other certificate errors and is worth ruling out.
+
+### Chrome on Android
+
+- Update Chrome and Android System WebView from the Play Store.
+
+- Switch between Wi-Fi and mobile data to see whether the error follows the network.
+
+- If you use a VPN, or an ad-blocking or "data saver" app that filters traffic, turn it off and retry.
+
+### Chrome on Mac
+
+- Update Chrome (Chrome > About Google Chrome) and macOS from System Settings > General > Software Update.
+
+- Check System Settings > Network > your connection > Details > Proxies for proxies you did not configure.
+
+- Quit any security software that inspects web traffic and retry.
+
+Do not try workarounds that weaken your browser's security. If a site still only works with TLS 1.0, the fix belongs to the site owner, and it is worth letting them know.
+
+## If you run the website
+
+Work through these in order. The first two steps cover most cases.
+
+### 1. See what your server actually offers
+
+From any machine with OpenSSL, test each TLS version separately. Always pass -servername so SNI is sent, as browsers do:
+
+openssl s_client -connect example.in:443 -servername example.in -tls1_2 A working result prints the certificate chain and the negotiated protocol and cipher, for example TLSv1.3 with TLS_AES_256_GCM_SHA384. A failure ends with a handshake alert or no peer certificate available. If both commands fail, the server is not offering TLS 1.2 or 1.3 for that name, which matches what Chrome sees.
+
+For a fuller picture, run the free Qualys SSL Labs server test at ssllabs.com/ssltest, or list every supported version and cipher with nmap:
+
+nmap --script ssl-enum-ciphers -p 443 example.in
+
+curl can also pin a version: curl -v --tlsv1.2 --tls-max 1.2 https://example.in/.
+
+### 2. Enable TLS 1.2 and TLS 1.3
+
+On nginx, set the protocols in the http block or in each server block that listens on 443:
+
+ssl_protocols TLSv1.2 TLSv1.3;
+ssl_ciphers HIGH:!aNULL:!MD5;
+
+Search all included files for older settings, because a leftover ssl_protocols or ssl_ciphers line elsewhere can override yours. Then test and reload:
+
+sudo grep -rn "ssl_protocols\|ssl_ciphers" /etc/nginx/
+sudo nginx -t && sudo systemctl reload nginx
+
+On Apache with mod_ssl:
+
+SSLProtocol -all +TLSv1.2 +TLSv1.3
+SSLCipherSuite HIGH:!aNULL:!MD5
+
+Check and reload with sudo apachectl configtest && sudo systemctl reload apache2 (the service is httpd on RHEL-based systems). TLS 1.3 needs OpenSSL 1.1.1 or newer; on a very old operating system, upgrading the OS is the real fix. If you are unsure what to put in the cipher line, Mozilla's SSL Configuration Generator produces tested settings for nginx, Apache and other servers.
+
+### 3. Make sure a certificate exists for this exact hostname
+
+Every name visitors use, including www and each subdomain, needs a server block or virtual host with a certificate that covers it. In nginx, a listen 443 ssl block without ssl_certificate and ssl_certificate_key cannot complete a handshake. Check which certificate is served for a name:
+
+openssl s_client -connect example.in:443 -servername shop.example.in /dev/null | openssl x509 -noout -subject -ext subjectAltName
+
+If the name is missing from the Subject Alternative Names, issue or extend the certificate. With Certbot on nginx that is sudo certbot --nginx -d example.in -d www.example.in -d shop.example.in. On cPanel, open SSL/TLS Status and run AutoSSL for the new subdomain.
+
+### 4. If the site is behind Cloudflare
+
+When the Cloudflare proxy is on, the browser's handshake is with Cloudflare, not with your server, so check Cloudflare first:
+
+- New domain or hostname: the edge certificate can take some time to be issued. Under SSL/TLS > Edge Certificates, confirm it shows as Active.
+
+- Deep subdomains: the free Universal SSL certificate covers the apex and first-level subdomains such as shop.example.in, not deeper names such as dev.shop.example.in. Those need an advanced or custom certificate, or set that DNS record to DNS only.
+
+- Minimum TLS version: if it is set to TLS 1.3, clients without TLS 1.3 will fail. TLS 1.2 is a sensible minimum.
+
+Remember that the visitor-to-Cloudflare connection and the Cloudflare-to-origin connection are separate handshakes: this error comes from the first one, while origin TLS problems show up as Cloudflare 5xx errors instead.
+
+### 5. Old servers, appliances and Windows
+
+Legacy control panels, routers, NAS boxes and old Windows Server builds often offer only TLS 1.0. Update the firmware or OS, enable TLS 1.2 in its settings, or put it behind a reverse proxy such as nginx that handles modern TLS for it. For a step-by-step view of the handshake itself, see the SSL/TLS handshake guide.
+
+## How to tell which side the problem is on
+
+What you see | Likely side | Next step
+
+Fails on every network and device, and SSL Labs reports a failure | Server | Fix protocols, ciphers or the certificate
+
+Fails only on one Wi-Fi or office network | That network | Check its firewall, proxy or filtering
+
+Fails on one computer only, works on other devices | Your device | Antivirus scanning, VPN, extensions, old browser
+
+Fails on one subdomain behind Cloudflare | CDN | Edge certificate status and subdomain depth
+
+openssl s_client -tls1_2 fails from two different networks | Server | Enable TLS 1.2 and 1.3 for that hostname
+
+The quickest single test is SSL Labs, or openssl s_client run from outside your network. If the server negotiates TLS 1.2 or 1.3 there, the website is fine and the problem is local to the visitor.
+
+## On Bigdomainhost
+
+On Web & cPanel hosting, Let's Encrypt certificates are issued automatically for every domain and subdomain and renew without any action from you. If a newly added subdomain shows this error, give AutoSSL time to run or check SSL/TLS Status in cPanel. On a KVM VPS you have root access and configure nginx or Apache yourself, so the owner-side steps above apply directly. If you are stuck, send support the hostname and your openssl s_client output on WhatsApp at +91 75994 50220 (any time), by phone in IST business hours, or at support@bigdomainhost.com.
+
+## Sources
+- Chromium: net/base/net_error_list.h (https://github.com/chromium/chromium/blob/main/net/base/net_error_list.h)
+- IETF: RFC 8996: Deprecating TLS 1.0 and TLS 1.1 (https://www.rfc-editor.org/rfc/rfc8996.html)
+- nginx.org: Module ngx_http_ssl_module: ssl_protocols (https://nginx.org/en/docs/http/ngx_http_ssl_module.html#ssl_protocols)
+- Apache HTTP Server: mod_ssl: SSLProtocol (https://httpd.apache.org/docs/2.4/mod/mod_ssl.html#sslprotocol)
+- Cloudflare Docs: ERR_SSL_VERSION_OR_CIPHER_MISMATCH (https://developers.cloudflare.com/ssl/troubleshooting/version-cipher-mismatch/)
+
+## Frequently asked questions
+
+Is ERR_SSL_VERSION_OR_CIPHER_MISMATCH my fault or the website's?
+Usually the website's. Open the site on your phone using mobile data. If it fails there too, the server is offering outdated TLS settings or has no certificate for that name, and only the owner can fix it. If it works elsewhere, check antivirus HTTPS scanning, VPNs, proxies and your browser version.
+
+How do I fix ERR_SSL_VERSION_OR_CIPHER_MISMATCH in nginx?
+Set ssl_protocols TLSv1.2 TLSv1.3; and a modern ssl_ciphers value in the server block for port 443, make sure ssl_certificate and ssl_certificate_key are set for that hostname, remove any older ssl_protocols lines in included files, then run nginx -t and reload nginx.
+
+How do I check which TLS versions my server supports?
+Run openssl s_client -connect example.in:443 -servername example.in -tls1_2 and repeat with -tls1_3. A successful handshake prints the certificate and negotiated cipher. For a full report, use the Qualys SSL Labs server test or nmap --script ssl-enum-ciphers -p 443 example.in.
+
+Why do I get this error on a Cloudflare subdomain?
+Cloudflare's free Universal SSL certificate covers the root domain and first-level subdomains only, so a name like dev.shop.example.in is not covered. A newly added domain or hostname can also show the error until its edge certificate becomes active. Check SSL/TLS, Edge Certificates in the dashboard.
+
+Can I bypass ERR_SSL_VERSION_OR_CIPHER_MISMATCH in Chrome?
+Not safely, and current Chrome offers no option to re-enable TLS 1.0, TLS 1.1 or obsolete ciphers. The connection cannot be secured with what the server offers, so the server has to be updated. Contact the site owner if it is not your site.
+
+What is the Firefox equivalent of this error?
+Firefox usually shows SSL_ERROR_NO_CYPHER_OVERLAP, or a secure connection failed page, for the same problem. The causes and fixes are the same: the server needs to offer TLS 1.2 or 1.3 with modern ciphers and a certificate for the hostname being visited.
+
+---
+
+# ERR_TOO_MANY_REDIRECTS: causes and fixes for redirect loops
+
+Source: https://bigdomainhost.in/guide-err-too-many-redirects.html
+
+How to fix ERR_TOO_MANY_REDIRECTS and redirect loops
+
+ERR_TOO_MANY_REDIRECTS means the browser was sent round in a circle of redirects. This guide shows how to find the loop with curl and fix each common cause on Cloudflare, Apache, LiteSpeed, Nginx and WordPress.
+
+Short answer: ERR_TOO_MANY_REDIRECTS means a redirect loop: the site keeps sending the browser between addresses, usually HTTP and HTTPS or www and non-www. Visitors can clear that site's cookies or try a private window. Owners should trace the chain with curl -sSIL, set Cloudflare to Full (strict) instead of Flexible, keep a single HTTPS rule and match WordPress's site URL.
+
+## What ERR_TOO_MANY_REDIRECTS means
+
+ERR_TOO_MANY_REDIRECTS is Chrome's message for a redirect loop. The server answered your request with a redirect (a 301, 302, 303, 307 or 308 status and a Location header), the browser followed it, and the next address redirected again, back to where it started or round a longer circle. After a set number of hops the browser gives up rather than loop for ever. Firefox reports the same fault as "The page isn't redirecting properly"; Edge and other Chromium browsers use the Chrome wording.
+
+In almost every case the fault is on the website, not your computer: two parts of the stack disagree about the correct address, such as HTTPS versus HTTP, or www versus the bare domain.
+
+## Quick-fix checklist
+
+- Visitor: open the page in a private or incognito window. If it loads there, delete the cookies for that one site and reload.
+
+- Owner: run curl -sSIL --max-redirs 10 http://example.in/ and read the Location lines to see where the loop turns back.
+
+- Owner on Cloudflare: check the SSL/TLS encryption mode. Flexible plus an HTTPS redirect on the server is the most common loop.
+
+- Owner: look for two redirect rules that fight, in .htaccess, the Nginx config, the cPanel Force HTTPS toggle and any CDN redirect rules.
+
+- WordPress owner: confirm the WordPress Address and Site Address match the address you actually want, scheme and www included.
+
+- WordPress owner: disable redirect, SSL and caching plugins one at a time, then purge every cache.
+
+## Visitor side vs site owner side
+
+Who | What you can do | What it fixes
+
+Visitor | Clear cookies for that site, try a private window, try another browser | Loops caused by a stale or corrupted cookie, or an old cached redirect
+Visitor | Check the device date and time are correct | Cookies that expire as soon as they are set because the clock is wrong
+Site owner | Fix CDN SSL mode, server rewrite rules, CMS URL settings and plugins | Every loop the server or CDN creates, which is most of them
+
+If a private window shows the same error, clearing anything on your side will not help. Tell the site owner the exact URL and the time you tried.
+
+In Chrome, click the icon to the left of the address and delete that site's cookies and site data.
+
+## How to trace the loop
+
+Ask the server what it is doing. From any terminal:
+
+curl -sSIL --max-redirs 10 http://example.in/
+
+-I asks for headers only, -s hides the progress meter while -S still shows errors such as the redirect limit, -L follows each redirect, and --max-redirs stops curl after ten hops. A loop looks like this:
+
+HTTP/1.1 301 Moved Permanently
+Location: https://example.in/
+
+HTTP/2 301
+location: http://example.in/
+
+HTTP/1.1 301 Moved Permanently
+Location: https://example.in/
+...
+curl: (47) Maximum (10) redirects followed
+
+The pattern tells you the cause. HTTPS sending you back to HTTP points at a CMS URL setting or a server rule written for plain HTTP. www and the bare domain swapping means two host rules disagree. A server: cloudflare header on every hop means the request passes through Cloudflare, so check its SSL mode first. An online redirect checker shows the same chain if you have no terminal, but curl also lets you add -H "Cookie: ..." to reproduce cookie-based loops.
+
+## Cause 1: Cloudflare Flexible SSL with an HTTPS redirect on the server
+
+In Flexible mode Cloudflare serves HTTPS to the visitor but connects to your server over plain HTTP. Your server sees an HTTP request, applies its "force HTTPS" rule and replies with a redirect to HTTPS. The browser asks for HTTPS again, Cloudflare fetches over HTTP again, and the loop never ends.
+
+The fix:
+
+- Make sure the origin has a valid certificate (a Let's Encrypt certificate is fine).
+
+- In the Cloudflare dashboard go to SSL/TLS and set the encryption mode to Full (strict), or Full if the certificate cannot yet be validated.
+
+- Keep one HTTP-to-HTTPS redirect: either your server rule or Cloudflare's Always Use HTTPS setting under Edge Certificates, not a chain of both plus a plugin.
+
+The reverse loop also happens: in Full or Full (strict) mode, an origin rule that sends HTTPS requests back to HTTP will loop. Remove that rule. If you have enabled HSTS, the browser insists on HTTPS whatever the server says, so any rule pushing visitors to HTTP must go.
+
+## Cause 2: conflicting HTTPS and www rules
+
+A common mess is one rule that adds www, a second that strips it and a third that forces HTTPS. Pick one canonical address, for example https://example.in, and send every other combination there in a single hop.
+
+### .htaccess (Apache and LiteSpeed)
+
+RewriteEngine On
+RewriteCond %{HTTPS} !=on [OR]
+RewriteCond %{HTTP_HOST} ^www\. [NC]
+RewriteRule ^ https://example.in%{REQUEST_URI} [L,R=301]
+
+This redirects only when the request is not HTTPS or uses www. A request for https://example.in/ matches neither condition, so it is served and the loop cannot start. Put it at the top of the file, above the WordPress block, and delete any older HTTPS or www rules further down. Apache's HTTPS variable reads "on" only when the connection to this server is encrypted, so behind a proxy that talks plain HTTP to the origin it is always "off" and this rule will loop. That is Cause 1 again: fix the proxy mode rather than the rule.
+
+On cPanel, also check Domains: the Force HTTPS Redirect toggle is a second HTTPS redirect. Use the toggle or the rule, not both, and look under Domains → Redirects for leftover redirects.
+
+### Nginx
+
+Nginx's own documentation recommends a separate server block per host name rather than if tests on the host:
+
+# All plain HTTP, both names: one hop to the canonical address
+server {
+    listen 80;
+    listen [::]:80;
+    server_name example.in www.example.in;
+    return 301 https://example.in$request_uri;
+}
+
+# HTTPS on www: one hop to the bare domain
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name www.example.in;
+    ssl_certificate     /etc/ssl/example.in/fullchain.pem;
+    ssl_certificate_key /etc/ssl/example.in/privkey.pem;
+    return 301 https://example.in$request_uri;
+}
+
+# The canonical site: no redirect here
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name example.in;
+    ssl_certificate     /etc/ssl/example.in/fullchain.pem;
+    ssl_certificate_key /etc/ssl/example.in/privkey.pem;
+    root /var/www/example.in;
+}
+
+The canonical block contains no return, so nothing can send a visitor back out. Test with sudo nginx -t and reload with sudo systemctl reload nginx. If Nginx proxies to an application, pass the scheme on with proxy_set_header X-Forwarded-Proto $scheme; so the application knows the visitor used HTTPS.
+
+## Cause 3: WordPress site URL mismatch
+
+WordPress redirects requests to the address stored as its Site Address. If that is http://www.example.in while the server forces https://example.in, the two bounce visitors between them. Check under Settings → General, or, if you cannot reach the dashboard, set the values in wp-config.php:
+
+define( 'WP_HOME', 'https://example.in' );
+define( 'WP_SITEURL', 'https://example.in' );
+
+Both must match your canonical address exactly. Constants in wp-config.php override the database values, so remember they are there if you change domain later.
+
+### HTTPS behind a proxy or load balancer
+
+When a proxy ends the TLS connection and talks to WordPress over HTTP, WordPress believes every request is insecure and keeps redirecting to HTTPS, especially with FORCE_SSL_ADMIN set. The WordPress documentation describes this exact loop. Add this to wp-config.php above the line that loads wp-settings.php:
+
+if ( isset( $_SERVER['HTTP_X_FORWARDED_PROTO'] )
+    && strpos( $_SERVER['HTTP_X_FORWARDED_PROTO'], 'https' ) !== false ) {
+    $_SERVER['HTTPS'] = 'on';
+}
+
+The isset check avoids a PHP warning when the header is absent. Only use this when a proxy you control sets the header, because a visitor can send it too.
+
+## Cause 4: plugin and application redirects
+
+SSL plugins, redirect managers, multilingual plugins and security plugins all issue redirects, and two of them can disagree with each other or with the server. If the curl trace shows a redirect only on certain paths, or an x-redirect-by header naming a plugin, that plugin is your suspect. If you cannot log in, rename wp-content/plugins to plugins-off through the file manager or SSH, which deactivates them all, then rename it back and reactivate one at a time. Purge the page cache and any CDN cache afterwards, since a cached 301 can keep the loop alive after the fix.
+
+## Cause 5: cookie-based loops
+
+Some redirects depend on a cookie: a login wall that sends you to the sign-in page until a session cookie exists, a language or region chooser, or a consent gate. If the cookie is never stored, because its Domain attribute names a different host, it is marked Secure on an HTTP page, or the browser blocks it, the site redirects for ever. Compare the Set-Cookie headers in the curl trace with the host and scheme of the final address.
+
+## How this applies on Bigdomainhost
+
+On Web & cPanel hosting and WordPress hosting, sites run on LiteSpeed servers in Mumbai and use .htaccess rules, so the single-rule example above applies directly. A free Let's Encrypt certificate is issued for each domain once it points to the server; you can check it under cPanel → SSL/TLS Status, as described in the SSL section of the docs. Confirm the certificate is active before switching Cloudflare to Full (strict). On WordPress hosting the HTTPS redirect and HSTS are already configured, so a second HTTPS plugin or rule only adds hops, and nothing should send visitors back to HTTP.
+
+On a KVM VPS you have root access and write the Nginx or Apache config yourself, so the separate-server-block pattern is the one to use. If you are moving a site, the migration guide explains how to check URLs and DNS before switching over. If a loop persists, call or WhatsApp +91 75994 50220 or email support@bigdomainhost.com with the curl output.
+
+## Sources
+- Cloudflare Docs: ERR_TOO_MANY_REDIRECTS (https://developers.cloudflare.com/ssl/troubleshooting/too-many-redirects/)
+- MDN Web Docs: Redirections in HTTP (https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Redirections)
+- Apache HTTP Server: Apache Module mod_rewrite (https://httpd.apache.org/docs/2.4/mod/mod_rewrite.html)
+- nginx.org: Converting rewrite rules (https://nginx.org/en/docs/http/converting_rewrite_rules.html)
+- WordPress Developer Resources: HTTPS (Advanced Administration) (https://developer.wordpress.org/advanced-administration/security/https/)
+- cPanel Docs: Domains (https://docs.cpanel.net/cpanel/domains/domains/)
+
+## Frequently asked questions
+
+How do I fix ERR_TOO_MANY_REDIRECTS in Chrome?
+Open the page in an incognito window first. If it loads there, delete the cookies stored for that site using the icon to the left of the address bar, then reload. If incognito shows the same error, the loop is on the website itself and only the site owner can fix it.
+
+Why does Cloudflare cause too many redirects?
+Usually because SSL/TLS mode is Flexible while the origin server forces HTTPS. Cloudflare reaches the origin over HTTP, the origin redirects to HTTPS, and the cycle repeats. Install a certificate on the origin and switch the mode to Full (strict), or remove the HTTPS redirect from the origin.
+
+How do I fix too many redirects in WordPress without dashboard access?
+Set WP_HOME and WP_SITEURL in wp-config.php to your exact canonical address, such as https://example.in. If that does not help, rename the wp-content/plugins folder to deactivate all plugins, purge caches and test again, then re-enable plugins one at a time to find the one issuing the conflicting redirect.
+
+Can clearing cookies fix a redirect loop?
+Sometimes. If the loop depends on a cookie, such as a stale login session or a language choice that was stored wrongly, clearing that site's cookies breaks the cycle. If the loop comes from server rules, CDN settings or WordPress URLs, clearing cookies changes nothing and the owner has to correct the configuration.
+
+How can I see where a redirect loop starts?
+Run curl -sSIL --max-redirs 10 followed by the URL. curl prints each response's status and Location header, so you can see the exact hop where the address flips, for example from https back to http or from www to the bare domain. An online redirect checker shows the same chain without a terminal.
+
+---
+
+# Error establishing a database connection: WordPress fix
+
+Source: https://bigdomainhost.in/guide-error-establishing-database-connection.html
+
+How to fix “Error establishing a database connection” in WordPress
+
+This WordPress error means PHP could not connect to the site's MySQL or MariaDB database. This guide shows how to test the credentials, read the error code and fix each of the six usual causes.
+
+Short answer: WordPress shows “Error establishing a database connection” when it cannot log in to its MySQL or MariaDB database. The usual causes are wrong DB_NAME, DB_USER, DB_PASSWORD or DB_HOST values in wp-config.php, a stopped or out-of-memory database server, a user without privileges, a connection limit, or the wrong host after a migration. Test the credentials with a small PHP file to find which.
+
+## What "Error establishing a database connection" means
+
+WordPress shows "Error establishing a database connection" when PHP cannot open a working connection to the MySQL or MariaDB database named in wp-config.php. Every page needs the database, so the whole site, wp-admin included, shows the same short message.
+
+Every cause looks the same to visitors. WordPress shows the underlying MySQL error only when WP_DEBUG is true and errors are displayed, so your job is to find which of these you have:
+
+- Wrong credentials in DB_NAME, DB_USER, DB_PASSWORD or DB_HOST.
+
+- The database server is down, often killed for lack of memory.
+
+- The user exists but has no privileges on that database.
+
+- Too many connections, either server-wide or for your account.
+
+- The wrong host after a migration: localhost, 127.0.0.1 and a socket path are not interchangeable.
+
+- Corrupted tables, which usually break wp-admin or single pages rather than the whole connection.
+
+## Quick-fix checklist
+
+- Open wp-config.php and copy the four values: DB_NAME, DB_USER, DB_PASSWORD, DB_HOST. Look for stray spaces and smart quotes.
+
+- Test those exact values outside WordPress with the small PHP file or the mysql command below. The error code tells you which cause you have.
+
+- If you have root, check the database service: systemctl status mariadb or systemctl status mysql.
+
+- If the server stopped, look for out-of-memory kills: sudo dmesg -T | grep -i -E "killed process|out of memory".
+
+- On cPanel, open MySQL Databases, check the user is listed under Privileged Users for the database, and reset its password if unsure.
+
+- Only if the connection works but tables are damaged, use the WordPress repair page, then remove the setting that enables it.
+
+## Test the credentials with a small PHP file
+
+This separates a WordPress problem from a database problem. Create a file with a hard-to-guess name, such as dbtest-7f3k.php, in the same folder as wp-config.php, paste in your four values (use your DB_HOST value in place of localhost if it differs) and open it in the browser:
+
+server_info;
+} catch (mysqli_sql_exception $e) {
+    echo 'Failed (' . $e->getCode() . '): ' . $e->getMessage();
+}
+
+Since PHP 8.1, mysqli throws a mysqli_sql_exception on failure by default; the mysqli_report() line makes older PHP versions behave the same way. Delete the file as soon as you have the result. It holds your database password in plain text.
+
+What the code means:
+
+Code | Message (shortened) | Likely cause
+
+1045 | Access denied for user ... (using password: YES) | Wrong username or password, or the user is defined for a different host
+
+1044 | Access denied for user ... to database ... | Login works, but the user has no privileges on that database
+
+1049 | Unknown database | Wrong DB_NAME, often a missing cPanel prefix
+
+2002 | No such file or directory / Connection refused | From PHP: server stopped, wrong socket path, or nothing listening on that IP and port
+
+2002 / 2003 | Can't connect to local server through socket / Can't connect to server on '127.0.0.1' | The same failures as reported by the mysql command-line client
+
+1040 / 1203 / 1226 | Too many connections / max_user_connections | Server-wide or per-user connection limit reached
+
+If the test connects but WordPress still fails, the values in wp-config.php differ from what you typed, or a duplicate define() earlier in the file is the one in effect (PHP keeps the first definition of a constant).
+
+## Check from the command line
+
+With SSH access, the mysql client (mariadb on newer MariaDB) gives the same answer faster:
+
+mysql -u DB_USER -p -h localhost DB_NAME -e "SELECT 1;"
+mysql -u DB_USER -p -h localhost -e "SHOW GRANTS FOR CURRENT_USER();"
+
+The second command lists what the user is allowed to do. You want a line granting privileges on `DB_NAME`.*, not only USAGE, which means no rights at all. On cPanel the underscore appears escaped, as `cpuser\_wpdb`.*.
+
+## Cause 1: wrong values in wp-config.php
+
+The four settings must match an existing database user exactly:
+
+define( 'DB_NAME', 'cpuser_wpdb' );
+define( 'DB_USER', 'cpuser_wpuser' );
+define( 'DB_PASSWORD', 'your-password' );
+define( 'DB_HOST', 'localhost' );
+
+On cPanel, database prefixing adds your account username and an underscore to every database and user name, so wpdb becomes cpuser_wpdb. Leaving the prefix off gives error 1049 or 1045. Inside the single quotes, a password containing ' must be written as \' and a backslash as \\, or WordPress reads a different password or the line breaks.
+
+## Cause 2: wrong host after a migration
+
+DB_HOST defaults to localhost, which is right on most servers. But the hosts mean different things. On Unix, MySQL and MariaDB clients treat localhost as "use the Unix socket file", while 127.0.0.1 forces a TCP connection, to port 3306 unless you give another. A site moved from a server where the socket was in the default place to one where it is not, or where MySQL listens only on TCP, can fail on one form and work with the other.
+
+WordPress accepts a port or socket after a colon:
+
+define( 'DB_HOST', '127.0.0.1:3307' );
+define( 'DB_HOST', 'localhost:/run/mysqld/mysqld.sock' );
+
+Find the real socket path with SELECT @@socket; and the port with SELECT @@port; from a working mysql session. Database users are also tied to a host: 'wpuser'@'localhost' is a different account from 'wpuser'@'127.0.0.1', so switching DB_HOST can turn a working login into error 1045. Our website migration guide covers the other steps to check after a move.
+
+## Cause 3: the database server is down or out of memory
+
+On a VPS or dedicated server, check the service first. MariaDB's unit is mariadb; MySQL on Ubuntu and Debian uses mysql, and on AlmaLinux mysqld:
+
+sudo systemctl status mariadb
+sudo journalctl -u mariadb -n 50 --no-pager
+sudo systemctl start mariadb
+
+If it is stopped, find out why before restarting it again and again. The journal shows startup errors such as a bad option in my.cnf or a full disk (df -h). Once it is up, SELECT @@log_error; shows where the server writes its own error log.
+
+The most common reason a database stops by itself on a small server is the kernel's out-of-memory killer, which usually picks the process using the most memory. If dmesg shows mysqld or mariadbd was killed, lower innodb_buffer_pool_size, reduce PHP worker counts, add swap or move to a bigger plan. Our guide on how much RAM a VPS needs helps with sizing.
+
+## Cause 4: the user lacks privileges
+
+A user that can log in but gets error 1044 has not been added to the database. In cPanel, open MySQL Databases, go to Add User To Database, choose the user and database, click Add, tick ALL PRIVILEGES and click Make Changes. On your own server, as the database root user (here the database is wordpress and the user wpuser; the host part must match how WordPress connects):
+
+GRANT ALL PRIVILEGES ON `wordpress`.* TO 'wpuser'@'localhost';
+
+To reset a forgotten password in cPanel, find the user under Current Users, choose Change Password, then put the same new password in wp-config.php. On your own server, use ALTER USER 'wpuser'@'localhost' IDENTIFIED BY 'new-password'; and update wp-config.php to match.
+
+## Cause 5: too many connections
+
+MySQL and MariaDB refuse new clients with Too many connections once max_connections is reached. On shared hosting a per-user limit usually applies first. Raising the limit is rarely the real fix: connections pile up because queries are slow, a plugin opens extra connections, or bots flood uncached pages. Check what is running with SHOW FULL PROCESSLIST;, then fix slow queries, enable page caching and block abusive crawlers.
+
+## Cause 6: corrupted tables
+
+A crashed table more often breaks part of the site than the connection itself, but it can stop WordPress loading, sometimes with the message "One or more database tables are unavailable". Back up the database first (for example with mysqldump or phpMyAdmin's Export), then add this line to wp-config.php above the "stop editing" comment:
+
+define( 'WP_ALLOW_REPAIR', true );
+
+Open https://yoursite/wp-admin/maint/repair.php and run the repair. The page works without logging in, so remove the line as soon as you are done. cPanel's Check Database and Repair Database tools, or mariadb-check -u DB_USER -p --auto-repair DB_NAME (mysqlcheck on MySQL), do the same job. Note that REPAIR TABLE, which all of these use, works on MyISAM, Aria, ARCHIVE and CSV tables, not InnoDB, the default engine for WordPress tables today, so a damaged InnoDB table usually means restoring from a backup.
+
+## Fixing this on Bigdomainhost
+
+On Web & cPanel hosting and WordPress hosting, databases are MySQL or MariaDB, managed in cPanel and phpMyAdmin, and DB_HOST stays localhost. Remote database access is off by default and is enabled per IP. Web & cPanel plans allow 25 concurrent MySQL connections, so a "too many connections" error there usually points to slow queries or uncached traffic. Daily backups let you restore a database yourself from the panel if tables are beyond repair.
+
+On a KVM VPS you have root access, so every systemctl, journalctl and mysql command above works as written, and the out-of-band console in the panel gets you in even if SSH is down. Take a snapshot before repairing tables; the snapshots and backups docs explain how. If you are stuck, call +91 75994 50220 during IST hours, WhatsApp the same number any time, or email support@bigdomainhost.com with your domain and the error code from the test file.
+
+## Sources
+- WordPress Developer Resources: Common WordPress errors: Error establishing database connection (https://developer.wordpress.org/advanced-administration/wordpress/common-errors/)
+- WordPress Developer Resources: wp-config.php: database settings, DB_HOST and WP_ALLOW_REPAIR (https://developer.wordpress.org/apis/wp-config-php/)
+- PHP Manual: mysqli_driver::$report_mode (https://www.php.net/manual/en/mysqli-driver.report-mode.php)
+- cPanel Docs: MySQL Databases (https://docs.cpanel.net/cpanel/databases/mysql-databases/)
+- MySQL Reference Manual: Connecting to the server: localhost, socket and TCP (https://dev.mysql.com/doc/refman/8.4/en/connecting.html)
+- MySQL Reference Manual: Troubleshooting problems connecting to MySQL (https://dev.mysql.com/doc/refman/8.4/en/problems-connecting.html)
+- MySQL Reference Manual: Too many connections (https://dev.mysql.com/doc/refman/8.4/en/too-many-connections.html)
+- MySQL Reference Manual: REPAIR TABLE: supported storage engines (https://dev.mysql.com/doc/refman/8.4/en/repair-table.html)
+
+## Frequently asked questions
+
+What does “Error establishing a database connection” mean?
+It means WordPress could not connect to the MySQL or MariaDB database listed in wp-config.php. Either the database name, username, password or host is wrong, the user lacks rights on the database, the database server is stopped or overloaded, or the connection limit has been reached. Your files and content are usually still intact.
+
+Is this error my fault as a visitor?
+No. The website cannot reach its own database, which is a problem on the server side. Clearing your browser cache, switching browser or changing network will not fix it. Try again later, and if the site matters to you, let the owner know the time you saw the error.
+
+Should DB_HOST be localhost or 127.0.0.1?
+Use whatever your host specifies; on most servers, including cPanel hosting, it is localhost. On Linux, localhost makes the client use the Unix socket file, while 127.0.0.1 forces a TCP connection. If one fails after a migration, try the other, or add the correct port or socket path after a colon.
+
+Is it safe to leave WP_ALLOW_REPAIR on?
+No. The repair page at /wp-admin/maint/repair.php can be opened by anyone without logging in while the setting is active, and WordPress documentation says to disable it once the issue is solved. Back up the database, run the repair, then delete the define line from wp-config.php straight away.
+
+How do I reset the WordPress database password in cPanel?
+Open MySQL Databases in cPanel, find the user under Current Users and choose Change Password. Set a new password, then update DB_PASSWORD in wp-config.php to match exactly. While there, check the user is listed under Privileged Users for the right database, and add it with ALL PRIVILEGES if it is not.
+
+---
+
+# NET::ERR_CERT_DATE_INVALID: causes and how to fix it
+
+Source: https://bigdomainhost.in/guide-net-err-cert-date-invalid.html
+
+How to fix NET::ERR_CERT_DATE_INVALID in Chrome
+
+NET::ERR_CERT_DATE_INVALID appears when a site's certificate dates do not match your device's clock. This guide shows how to tell an expired certificate from a wrong clock, and how to fix each.
+
+Short answer: NET::ERR_CERT_DATE_INVALID means the site's SSL certificate is outside its validity dates as your device sees them: either it has expired or your device clock is wrong. If many HTTPS sites fail, set your date and time automatically. If one site fails on every device, the owner must renew the certificate, for example with certbot renew, and reload the web server.
+
+## What NET::ERR_CERT_DATE_INVALID means
+
+Chrome shows NET::ERR_CERT_DATE_INVALID under "Your connection is not private" when the site's SSL certificate is not valid for the date your device thinks it is. Almost always one of two things causes that: the certificate really has expired (or is not valid yet), or your device clock is wrong. Chrome's own help says an inaccurate date or time on your device can trigger it and tells you to correct the clock.
+
+The fix depends on which one you have, so check that first. If many HTTPS sites fail on one device, suspect your clock. If one site fails on every device, the certificate has expired and only the site owner can fix it.
+
+## Quick-fix checklist
+
+- Look at your device's date, time and time zone. If any is wrong, turn on automatic date and time and reload the page.
+
+- Open the same site on another device or on mobile data. If it fails everywhere, the certificate is the problem, not your device.
+
+- Click Not secure in the address bar, open the certificate details and read the validity dates (issued on and expires on).
+
+- If you own the site, check the live certificate from a terminal: echo | openssl s_client -connect example.com:443 -servername example.com 2>/dev/null | openssl x509 -noout -dates
+
+- Owners on a VPS: run sudo certbot renew --dry-run, then reload the web server. Owners on cPanel: check SSL/TLS Status for AutoSSL errors.
+
+## How to tell an expired certificate from a wrong clock
+
+Every certificate carries two dates, notBefore and notAfter. Your browser compares them with the device clock. Compare them yourself:
+
+What you see | Likely cause | Who fixes it
+
+Chrome says "Your clock is behind" or "Your clock is ahead" | Device date or time is wrong | Visitor
+
+Many unrelated HTTPS sites fail on one device | Device clock, an outdated root certificate store, or antivirus or proxy software that scans HTTPS | Visitor
+
+One site fails on every device and network | The site's certificate has expired | Site owner
+
+Expires-on date is in the past and your clock is right | Expired certificate | Site owner
+
+Issued-on date is later than your device's date | Device clock is behind | Visitor
+
+On the visitor side, the usual culprits are a clock reset by a flat motherboard battery, a phone restored with the wrong time, or a manually set time zone.
+
+## Visitor side: fix your device
+
+### Set the clock automatically
+
+- Windows 11: Settings > Time & language > Date & time. Turn on Set time automatically and Set time zone automatically, then click Sync now.
+
+- macOS: System Settings > General > Date & Time. Turn on automatic date and time.
+
+- Android: Settings > System > Date & time. Turn on automatic time and time zone (menu names vary by maker).
+
+- iPhone: Settings > General > Date & Time. Turn on Set Automatically.
+
+Reload the page after the clock changes. If a desktop loses the time after every restart, replace the motherboard battery.
+
+### Update the operating system
+
+Browsers trust certificates through root certificates stored on the device. Let's Encrypt lists the minimum versions that trust its ISRG Root X1 root, including Android 7.1.1, iOS 10 and macOS 10.12.1, and notes that Windows needs automatic root certificate updates turned on. Older devices may reject current certificates even with the right time. Install system updates and use a current browser.
+
+Do not click through the warning on a site where you log in or pay. Chrome's help also warns that installing a certificate on your own is usually a security risk.
+
+## Site owner side: renew the certificate
+
+### Confirm what the server is sending
+
+Check the certificate your server actually serves, not just the file on disk:
+
+echo | openssl s_client -connect example.com:443 -servername example.com 2>/dev/null \
+  | openssl x509 -noout -dates -subject -issuer
+
+notAfter is the expiry date. If it is in the past, renew. If the file on disk is newer than what is served, the renewal worked but the web server was never reloaded.
+
+### Let's Encrypt with Certbot
+
+List the certificates Certbot manages with their expiry dates, then test renewal without issuing anything:
+
+sudo certbot certificates
+sudo certbot renew --dry-run
+
+If the dry run fails, the message names the problem: usually port 80 blocked for the HTTP-01 challenge, DNS no longer pointing at this server, or a changed web root. Fix that, then run sudo certbot renew.
+
+Most Certbot installs come with a scheduled task that runs certbot renew on its own. Check it exists:
+
+systemctl list-timers --all | grep -i certbot
+grep -r certbot /etc/cron.d /etc/crontab 2>/dev/null
+
+Depending on how Certbot was installed, the timer is usually certbot.timer or snap.certbot.renew.timer. If you find neither, add a cron entry that runs twice a day, as Certbot's documentation suggests. This line includes the root user field, so put it in a file such as /etc/cron.d/certbot or in /etc/crontab, not in crontab -e. Our guide to cron jobs explains the syntax:
+
+17 3,15 * * * root certbot renew -q
+
+Pick your own minute rather than 17 so that renewals from many servers do not all arrive at once; Let's Encrypt asks clients to renew at random times.
+
+### Reload the web server after renewal
+
+Nginx and Apache read certificate files when they start or reload, so a renewed file is ignored until then. Add a deploy hook, which Certbot runs only after a certificate is successfully issued or renewed. A --dry-run skips deploy hooks unless you add --run-deploy-hooks. Any executable in /etc/letsencrypt/renewal-hooks/deploy/ is run as one:
+
+sudo tee /etc/letsencrypt/renewal-hooks/deploy/reload-web.sh >/dev/null For Apache, use systemctl reload apache2 on Ubuntu and Debian or systemctl reload httpd on AlmaLinux. Reload any other service that uses the certificate, such as a mail server, in the same script.
+
+### Serve the full chain
+
+Point the server at fullchain.pem, not cert.pem. Certbot's documentation says fullchain.pem holds the server certificate followed by the intermediates, while cert.pem holds the server certificate alone. Also check the config points at the files under /etc/letsencrypt/live/: a copy made by hand elsewhere never gets renewed. In Nginx:
+
+ssl_certificate     /etc/letsencrypt/live/example.com/fullchain.pem;
+ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
+
+Then run openssl s_client -connect example.com:443 -servername example.com -showcerts and look for Verify return code: 0 (ok) near the end of the output.
+
+### cPanel and AutoSSL
+
+In cPanel, open SSL/TLS Status. cPanel's documentation says this page shows when AutoSSL last ran for each domain and any AutoSSL errors, and lets you filter for expired or expiring certificates. The common errors are a domain that does not resolve to the server and a CAA record that does not allow the issuer.
+
+With WHM access, go to Manage AutoSSL. The Logs tab holds the AutoSSL logs, Run AutoSSL for all users starts a run straight away, and the Manage Users tab lets you check a single account. On shared hosting you do not have WHM, so send your host the domain and the error shown in SSL/TLS Status.
+
+## How long Let's Encrypt certificates last
+
+Let's Encrypt's FAQ says its default certificates are valid for 90 days, with optional six-day certificates. It has announced shorter lifetimes: an opt-in 45-day profile from 13 May 2026, then the default profile moving to 64 days on 10 February 2027 and to 45 days on 16 February 2028. Each change applies to certificates issued after that date, so you get the shorter lifetime at your next renewal. Let's Encrypt warns that renewing on a fixed 60-day interval will not be enough, discourages manual renewal and recommends ACME Renewal Information (ARI) where your client supports it.
+
+Certbot 4.0 and later treats a certificate as due for renewal when less than a third of its lifetime remains (half for certificates shorter than 10 days), so it adapts to shorter certificates. Older versions used a fixed 30 days. From Certbot 4.1, certbot renew also checks ARI and may renew earlier when Let's Encrypt suggests it. Check yours with certbot --version.
+
+## Monitor expiry so it does not happen again
+
+- Run the openssl date check above from a daily cron job on a different machine and alert when fewer than 14 days remain.
+
+- Add -checkend 1209600 to the openssl x509 command; it exits with a non-zero status if the certificate expires within 14 days, which is easy to script.
+
+- Use an external monitor that checks certificate expiry, so a broken server cannot hide its own failure.
+
+- Recheck the renewal timer and deploy hook after every OS upgrade or move to a new host.
+
+## SSL expiry on Bigdomainhost
+
+On Web & cPanel hosting and WordPress hosting, Let's Encrypt certificates are issued automatically for every domain and subdomain and renew without any action from you. Renewal happens 30 days before expiry, and if it fails it retries daily and we are alerted. You can check the status under cPanel > SSL/TLS Status. A certificate can be issued only while the domain resolves to our server, and a CAA record that omits the issuer blocks it, so check your DNS at your own registrar first. The SSL documentation covers this.
+
+On a KVM VPS you have full root access, so you run Certbot and the commands above yourself. The firewall's default policy denies inbound traffic except SSH on port 22, so add rules for ports 80 and 443 in the panel or HTTP-01 renewals will fail. For help, call +91 75994 50220 (answered by the NOC in IST hours), WhatsApp the same number any time, or email support@bigdomainhost.com.
+
+## Sources
+- Google Chrome Help: Get help with common error messages in Chrome (https://support.google.com/chrome/answer/95669?hl=en)
+- Let's Encrypt: FAQ (https://letsencrypt.org/docs/faq/)
+- Let's Encrypt: Decreasing Certificate Lifetimes to 45 Days (https://letsencrypt.org/2025/12/02/from-90-to-45)
+- Let's Encrypt: Certificate Compatibility (https://letsencrypt.org/docs/certificate-compatibility/)
+- Certbot: User Guide (https://eff-certbot.readthedocs.io/en/stable/using.html)
+- cPanel Docs: Manage AutoSSL (https://docs.cpanel.net/whm/ssl-tls/manage-autossl/)
+
+## Frequently asked questions
+
+What does NET::ERR_CERT_DATE_INVALID mean?
+It means the browser checked the site's SSL certificate against your device's date and found it outside the certificate's validity period. Either the certificate has expired, or your device clock is set to a date before it was issued or after it expires. Chrome stops the connection because it cannot confirm the site is genuine.
+
+How do I fix Your clock is behind in Chrome?
+Open your device's date and time settings and turn on automatic date, time and time zone. On Windows, also click Sync now. Then reload the page. If the clock resets after every restart on a desktop computer, the motherboard battery is probably flat and needs replacing.
+
+Can a visitor fix an expired SSL certificate?
+No. If the certificate itself has expired, only the site owner can renew it. You can confirm it by opening the site on another device or network: if it fails everywhere, the certificate is the problem. Avoid entering passwords or payment details on the site until the owner fixes it.
+
+Why did my Let's Encrypt certificate expire when auto-renewal is set up?
+The usual reasons are a missing or disabled Certbot timer or cron job, a failed HTTP-01 challenge because port 80 is blocked or DNS has moved, or a successful renewal the web server never loaded. Run certbot renew --dry-run, check systemctl list-timers --all, and add a deploy hook that reloads Nginx or Apache.
+
+How long is a Let's Encrypt certificate valid?
+Let's Encrypt's default certificates are valid for 90 days, and optional six-day certificates are available. Let's Encrypt has announced that the default will move to 64 days on 10 February 2027 and to 45 days on 16 February 2028, so renewal should be automated rather than done by hand.
+
+---
+
+# SSH connection refused on port 22: causes and fixes
+
+Source: https://bigdomainhost.in/guide-ssh-connection-refused.html
+
+How to fix "ssh: connect to host port 22: Connection refused"
+
+This error means your VPS answered but refused the SSH connection. Here is how to find which of six causes it is, and how to get back in when SSH is completely down.
+
+Short answer: "Connection refused" means the server was reached but nothing accepted the connection on that port: sshd is stopped, listening on another port or address, a firewall or fail2ban is rejecting you, or the IP is wrong. Log in through your provider's web console, check systemctl status ssh and ss -tlnp, run sshd -t, then review ufw or firewalld and fail2ban.
+
+## What "Connection refused" means
+
+When ssh prints ssh: connect to host 203.0.113.10 port 22: Connection refused, your packets reached a machine at that address and something answered with a firm "no". Either nothing was listening on port 22, so the kernel sent back a TCP reset, or a firewall rule rejected the connection with an error reply. Your key and password have not been checked yet, because the SSH handshake never started.
+
+So the network path is mostly fine; the problem is on the server or in the address and port you are using.
+
+## Quick-fix checklist
+
+- Confirm the address and port: ssh -v user@203.0.113.10 and read the Connecting to ... port 22 line.
+
+- Test the port without SSH: nc -zv 203.0.113.10 22.
+
+- Open the provider's web or VNC console and log in there.
+
+- Check the daemon: systemctl status ssh (Ubuntu, Debian) or systemctl status sshd (AlmaLinux, Rocky, RHEL).
+
+- See what is listening: sudo ss -tlnp | grep ssh.
+
+- Validate the config before restarting: sudo sshd -t.
+
+- Check the firewall and fail2ban for a rule or ban on your IP.
+
+## Refused vs timed out vs permission denied
+
+These three errors happen at different stages, so they point to different fixes.
+
+Error | What happened | Look at
+
+Connection refused | Host replied; port closed or connection rejected | sshd status, listening port, firewall REJECT rules, fail2ban
+
+Connection timed out | No reply at all | Firewall DROP rules, provider firewall, wrong or dead IP, server powered off
+
+Permission denied (publickey) | Connected and negotiated; authentication failed | Username, key file, authorized_keys permissions, PasswordAuthentication
+
+If you see Permission denied, stop debugging the network: port 22 is open and sshd is running.
+
+## Diagnose from your own machine first
+
+Run the client in verbose mode. Each extra v adds detail, up to three:
+
+ssh -vvv root@203.0.113.10
+debug1: Connecting to 203.0.113.10 [203.0.113.10] port 22.
+debug1: connect to address 203.0.113.10 port 22: Connection refused
+
+Check that the IP and port are the ones you expect. A Port or HostName line in ~/.ssh/config can silently change both. Then test the port directly:
+
+nc -zv 203.0.113.10 22
+nc -zv 203.0.113.10 2222
+
+If a different port succeeds, sshd was moved and you only need ssh -p 2222.
+
+## Getting in when SSH is dead
+
+Most fixes below need a shell on the server. When SSH is the thing that is broken, use the provider's out-of-band console: a web, VNC or serial console in the control panel that works like a keyboard and screen plugged into the machine. It does not depend on sshd or the network firewall, so you can log in as root (or a user with sudo) with the account password. If you only ever used keys and never set a password, many panels let you reset the root password, or you can boot a rescue image.
+
+## Cause 1: sshd is not running
+
+A failed upgrade, a bad config edit or a disabled unit leaves nothing listening on port 22.
+
+systemctl status ssh          # Ubuntu, Debian
+systemctl status sshd         # AlmaLinux, Rocky, RHEL
+systemctl status ssh.socket   # Ubuntu 22.10 and later
+sudo journalctl -u ssh -n 50 --no-pager   # -u sshd on RHEL family
+
+If the log shows a config error, test the file. sshd -t checks the configuration and host keys and prints the line it does not like; sshd -T prints the effective settings.
+
+sudo sshd -t
+sudo systemctl enable --now ssh          # Ubuntu 22.04, Debian
+sudo systemctl enable --now ssh.socket   # Ubuntu 22.10 and later
+sudo systemctl enable --now sshd         # AlmaLinux, Rocky, RHEL
+
+Run sshd -t before every restart: a config typo that stops sshd starting is the usual way people lock themselves out.
+
+## Cause 2: sshd listens on another port or address
+
+Check what is actually listening. In ss -tlnp, -t means TCP, -l listening sockets, -n numeric ports and -p the owning process:
+
+sudo ss -tlnp | grep -E 'ssh|:22'
+LISTEN 0 128 0.0.0.0:2222 0.0.0.0:* users:(("sshd",pid=812,fd=3))
+
+Here sshd is on 2222, not 22. Also look for 127.0.0.1:22, which means a ListenAddress line limits sshd to localhost. Compare with the config:
+
+sudo sshd -T | grep -Ei '^(port|listenaddress)'
+
+### Ubuntu 22.10 and later: ssh.socket
+
+From Ubuntu 22.10, OpenSSH is started by systemd socket activation: ssh.socket owns the listening port and starts sshd when a connection arrives. Two consequences matter here.
+
+- systemctl status ssh can show the service as inactive while SSH works fine. Check systemctl status ssh.socket as well.
+
+- On Ubuntu 24.04, changing Port in sshd_config and restarting ssh.service does nothing; the socket keeps listening on the old port. The socket settings are generated from sshd_config, so you must regenerate them.
+
+sudo sshd -t
+sudo systemctl daemon-reload
+sudo systemctl restart ssh.socket
+sudo ss -tlnp | grep ssh
+
+On 22.10 to 23.10, the port is set on the socket, not read from sshd_config. Upgrades moved any custom port into /etc/systemd/system/ssh.socket.d/addresses.conf, so check that file. To change it on those releases, put an empty ListenStream= line followed by ListenStream=2222 under [Socket] in a drop-in in that directory (the empty line clears port 22 instead of adding to it), then run the daemon-reload and restart ssh.socket commands above. Ubuntu 22.04 and earlier, Debian and AlmaLinux run sshd as a normal service, where editing Port and restarting ssh or sshd is enough. On AlmaLinux, Rocky and RHEL, SELinux only lets sshd bind to permitted ports, so allow a new port first with sudo semanage port -a -t ssh_port_t -p tcp 2222, or sshd fails to start. Whatever the release, confirm with ss -tlnp and a second SSH session before closing the first.
+
+## Cause 3: a firewall rejects the connection
+
+Firewalls either drop packets silently, which gives a timeout, or reject them with a reply, which gives "refused". In iptables, the REJECT target replies with ICMP port-unreachable by default; with ufw, reject tells the sender while deny ignores the traffic.
+
+# ufw (Ubuntu, Debian)
+sudo ufw status verbose
+sudo ufw allow 22/tcp          # or your custom port
+
+# firewalld (AlmaLinux, Rocky)
+sudo firewall-cmd --list-all
+sudo firewall-cmd --permanent --add-port=2222/tcp   # custom port; --add-service=ssh for 22
+sudo firewall-cmd --reload
+
+# raw rules
+sudo iptables -L INPUT -n --line-numbers
+sudo nft list ruleset
+
+If you moved SSH to a new port, open that port in the server firewall and in any firewall your provider runs in front of the server before you restart sshd. firewalld rejects packets that match no rule with an ICMP "prohibited" reply, which the client usually reports as "No route to host" rather than "Connection refused"; a plain "refused" points more to a stopped sshd, a closed port or an explicit port-unreachable reject rule.
+
+## Cause 4: fail2ban banned your IP
+
+After several failed logins, fail2ban adds a rule for your address. Its stock iptables action uses REJECT --reject-with icmp-port-unreachable (the nftables action also rejects), so a ban usually looks exactly like a closed port, while the server still works from other networks. A quick test is to try from mobile data.
+
+sudo fail2ban-client status sshd
+sudo fail2ban-client set sshd unbanip 198.51.100.7
+
+Add your office or home IP to ignoreip in /etc/fail2ban/jail.local if it changes rarely. Also note ufw's limit rule denies an address that opens six or more connections in 30 seconds, which scripts and some deploy tools can trigger.
+
+## Cause 5: wrong IP or stale DNS
+
+If you connect by hostname, the A or AAAA record may still point to an old server, or your client may prefer IPv6 where sshd only listens on IPv4. Compare:
+
+dig +short server.example.com A
+dig +short server.example.com AAAA
+ssh -4 root@server.example.com
+
+An IP that now belongs to a different machine with no SSH service also returns "refused". Copy the address from your provider's panel rather than from old notes.
+
+## Cause 6: the server is rebooting or out of memory
+
+During a reboot there is a short window when the network is up but sshd has not started, so connections are refused; wait a minute and retry. On a small VPS, the kernel's OOM killer can also end sshd when memory runs out. From the console, check:
+
+sudo journalctl -k | grep -i -E 'out of memory|killed process'
+free -h
+sudo systemctl restart ssh   # sshd on AlmaLinux, Rocky, RHEL
+
+If it keeps happening, add swap, cap the memory-hungry service, or move to a plan with more RAM.
+
+## If you do not own the server
+
+With only SSH details, you can check the address, port and username, and try another network to rule out a ban. Everything else needs root access, so send the owner your full ssh -v output, your public IP and the time you tried.
+
+## How this applies on Bigdomainhost
+
+On a Bigdomainhost KVM VPS you have full root access, a dedicated IPv4 address and an IPv6 /64. The server firewall policy is deny-inbound except SSH on port 22, with per-instance inbound rules you edit in the control panel without SSH; if you move sshd to another port, add a rule for it there first. The networking and firewall docs cover the defaults.
+
+If SSH is down, open the out-of-band console in the control panel, which keeps working after a firewall mistake or a broken fstab. If you picked an Ubuntu image, check which release you run with lsb_release -a before following the ssh.socket steps above. The same diagnosis applies to dedicated servers and to a VPS where you have installed cPanel. If you are stuck, call support in IST hours on +91 75994 50220, WhatsApp it at any time, or email support@bigdomainhost.com.
+
+## Sources
+- Ubuntu Manpages: ssh - OpenSSH remote login client (https://manpages.ubuntu.com/manpages/noble/man1/ssh.1.html)
+- OpenBSD manual pages: sshd(8) (https://man.openbsd.org/sshd)
+- Ubuntu Discourse: SSHd now uses socket-based activation (Ubuntu 22.10 and later) (https://discourse.ubuntu.com/t/sshd-now-uses-socket-based-activation-ubuntu-22-10-and-later/30189)
+- Launchpad (Ubuntu): Bug #2069041: Changing Port in sshd_config requires calling systemctl daemon-reload (https://bugs.launchpad.net/ubuntu/+source/openssh/+bug/2069041)
+- Ubuntu Manpages: ufw - program for managing a netfilter firewall (https://manpages.ubuntu.com/manpages/noble/man8/ufw.8.html)
+- man7.org: iptables-extensions(8) (https://man7.org/linux/man-pages/man8/iptables-extensions.8.html)
+- fail2ban (GitHub): action.d/iptables.conf: default blocktype (https://raw.githubusercontent.com/fail2ban/fail2ban/master/config/action.d/iptables.conf)
+- firewalld.org: Zone options: target and default reject (https://firewalld.org/documentation/zone/options.html)
+
+## Frequently asked questions
+
+What is the difference between connection refused and connection timed out in SSH?
+Refused means the server replied and actively turned the connection down, usually because sshd is not listening on that port or a firewall rule rejects it. Timed out means no reply came back at all, which points to a firewall silently dropping packets, a wrong or unreachable IP, or a server that is powered off.
+
+Why does SSH say connection refused after I changed the port on Ubuntu 24.04?
+Ubuntu 24.04 starts sshd through ssh.socket, which reads the port from sshd_config only when systemd regenerates its settings. Run sudo systemctl daemon-reload and sudo systemctl restart ssh.socket, then confirm with ss -tlnp. Also open the new port in your firewall and connect with ssh -p and the new port number.
+
+How do I get into my VPS if SSH is not working?
+Use the out-of-band console in your provider's control panel, often called a web, VNC or serial console. It behaves like a screen and keyboard attached to the server, so it works even when sshd is stopped or the firewall blocks port 22. Log in with the root or sudo user's password and fix the problem from there.
+
+Can fail2ban cause SSH connection refused?
+Yes. fail2ban's standard iptables action rejects banned addresses with an ICMP port-unreachable reply, so the ban looks like a closed port. If the server works from mobile data but not from your usual network, check sudo fail2ban-client status sshd and unban your IP with fail2ban-client set sshd unbanip.
+
+Is Permission denied (publickey) a network problem?
+No. That message means the TCP connection succeeded and the SSH handshake completed, but the server rejected your login. Check the username, that ssh is offering the right key with ssh -v, that the public key is in ~/.ssh/authorized_keys, and that the .ssh folder and file permissions are not too open.
+
+---
+
+# What is an SSL handshake? TLS 1.3 and 1.2 step by step
+
+Source: https://bigdomainhost.in/guide-ssl-tls-handshake.html
+
+How the SSL/TLS handshake works, and how to fix it when it fails
+
+Every HTTPS page starts with a TLS handshake that agrees on keys and checks the server's certificate. This guide walks through TLS 1.3 and 1.2 message by message and shows how to test and fix failures.
+
+Short answer: An SSL handshake, today a TLS handshake, is the exchange that sets up an HTTPS connection. The client sends a ClientHello with its versions, ciphers and key share; the server replies, proves its identity with a certificate, and both sides derive session keys and swap Finished messages. A full TLS 1.3 handshake needs one round trip, TLS 1.2 two.
+
+## What is an SSL handshake?
+
+An SSL handshake, now properly called a TLS handshake, is the short exchange a browser and a server carry out before any page data moves over HTTPS. In a few messages the two sides agree which TLS version and cipher to use, the server proves its identity with a certificate, and both derive fresh session keys that nobody watching the network can work out. Only after both sides send a Finished message does encrypted application data flow.
+
+When the handshake works, you see a padlock and never think about it. When it fails, the browser shows errors such as ERR_SSL_PROTOCOL_ERROR or a certificate warning, and the page never loads.
+
+## Quick checklist when a handshake fails
+
+- Is the certificate in date? Check the expiry and the device clock.
+
+- Does the certificate name match the exact hostname, including www?
+
+- Is the server sending the full chain, including the intermediate certificate?
+
+- Does the server accept TLS 1.2 or 1.3, with a cipher the client also supports?
+
+- Is the client sending SNI, and does the server have a certificate for that name?
+
+- Is the domain actually resolving to the server you think it is?
+
+- Test from outside with openssl s_client and curl -v before changing anything.
+
+## SSL vs TLS: which name is correct?
+
+SSL (Secure Sockets Layer) was the original protocol from the 1990s. Its successor was renamed TLS (Transport Layer Security), and every SSL version is now broken and formally retired: SSL 2.0 by RFC 6176 and SSL 3.0 by RFC 7568. TLS 1.0 and 1.1 were deprecated in 2021 by RFC 8996. The versions in use today are TLS 1.2 (RFC 5246) and TLS 1.3 (RFC 8446).
+
+So what is TLS? It is the current protocol that encrypts and authenticates a connection between two programs, most often a browser and a web server. People still say "SSL certificate" and "SSL handshake" out of habit, but what actually runs is TLS. A certificate is not tied to a protocol version, so the same certificate works with TLS 1.2 and 1.3.
+
+## What is HTTPS, and the difference between HTTP and HTTPS
+
+HTTP is the protocol your browser uses to request pages. On its own it travels as plain text, usually on port 80, so anyone on the path (a public Wi-Fi network, a compromised router) can read or alter it. HTTPS is the same HTTP carried inside a TLS connection, normally on port 443.
+
+ | HTTP | HTTPS
+
+Default port | 80 | 443
+
+Encryption | None | TLS encrypts requests and responses
+
+Server identity | Not checked | Proved by a certificate
+
+Tampering | Undetected | Detected and rejected
+
+Browser display | "Not secure" warning | Padlock or neutral icon
+
+The handshake is the step that turns a plain TCP connection into an HTTPS one.
+
+## What a certificate and a CA do
+
+A TLS certificate binds a public key to one or more hostnames. It is signed by a certificate authority (CA) that your browser or operating system already trusts. During the handshake the server sends its certificate, usually followed by one or more intermediate certificates, and the client builds a chain from the server's certificate up to a trusted root.
+
+The client then checks three things: the chain ends at a trusted root, the current date falls inside the validity period, and the hostname it asked for appears in the certificate's Subject Alternative Name list. The server must also prove it holds the private key for that certificate. If any check fails, the handshake stops.
+
+Let's Encrypt, the free CA most hosts use, issues domain-validated (DV) certificates that are valid for 90 days by default. Let's Encrypt has announced that it will cut the default lifetime to 45 days by February 2028, so automatic renewal matters more each year.
+
+## The TLS 1.3 handshake, step by step
+
+TLS 1.3 completes a full handshake in one round trip (1-RTT): the client sends one flight, the server answers, and the client can send its request straight after.
+
+- ClientHello. The client lists the TLS versions and cipher suites it supports, a random value, the hostname it wants (the server_name or SNI extension), and a key_share: its half of an elliptic-curve Diffie-Hellman exchange for the groups it guesses the server will accept.
+
+- ServerHello. The server picks the version and cipher suite and returns its own key_share. Both sides can now compute the same shared secret. If the client guessed the wrong group, the server sends a HelloRetryRequest instead, and this costs one extra round trip.
+
+- EncryptedExtensions, Certificate, CertificateVerify. From here on, every handshake message is encrypted. The server sends its certificate chain and a signature over the handshake so far, proving it holds the private key.
+
+- Finished. The server sends a Finished message, a keyed checksum of the whole handshake. The client verifies the certificate and signature, sends its own Finished, and the HTTP request follows immediately.
+
+TLS 1.3 also removed static RSA and static Diffie-Hellman key exchange, so every full handshake uses ephemeral (EC)DHE keys and has forward secrecy: a private key stolen later cannot decrypt traffic recorded earlier.
+
+### Session resumption and the 0-RTT caveat
+
+After a first connection, the server can give the client a pre-shared key (PSK) ticket. On the next visit the client presents it and the handshake skips the certificate step. TLS 1.3 also allows 0-RTT early data, where the client sends its first request with the ClientHello. It is faster, but RFC 8446 states that early data has no protection against replay between connections and is not forward secret. Only allow 0-RTT for requests that are safe to repeat, such as a plain GET, never for a payment or a form submission.
+
+### How the TLS 1.2 handshake differs
+
+A full TLS 1.2 handshake takes two round trips. After the ClientHello, the server answers in one flight with ServerHello (the chosen version and cipher), Certificate, ServerKeyExchange (sent for ECDHE and DHE ciphers) and ServerHelloDone, all in the clear; the client replies with ClientKeyExchange, ChangeCipherSpec and Finished; and the server sends its own ChangeCipherSpec and Finished. The certificate travels unencrypted, and older cipher suites without forward secrecy, such as static RSA key exchange, are still possible unless you disable them. Resumption, which cuts the handshake to one round trip, uses session IDs or session tickets, which TLS 1.3 replaced with PSKs.
+
+## SSL handshake failed: common causes
+
+Cause | What you see | Fix
+
+Expired certificate | NET::ERR_CERT_DATE_INVALID, "certificate has expired" | Renew it and check that automatic renewal runs
+
+Hostname mismatch | ERR_CERT_COMMON_NAME_INVALID | Issue a certificate that covers every name, including www
+
+Missing intermediate | Works in one browser, fails in curl or on mobile | Serve the full chain file, not the leaf certificate alone
+
+Protocol or cipher mismatch | ERR_SSL_VERSION_OR_CIPHER_MISMATCH, handshake failure alert | Enable TLS 1.2 and 1.3 with modern ciphers on both sides
+
+SNI problems | Wrong site's certificate is returned | Make sure the client sends SNI and the server has a block for that name
+
+Clock skew | Valid certificate shown as expired or "not yet valid" | Correct the device's date, time and time zone
+
+A plain-HTTP service on port 443, or a firewall or proxy that interferes with TLS, also breaks the handshake. For browser-specific fixes, see ERR_SSL_PROTOCOL_ERROR: causes and fixes and NET::ERR_CERT_DATE_INVALID.
+
+## How to test a TLS handshake
+
+Test from a terminal so you see the server's answer without browser caching. With OpenSSL, connect and force TLS 1.3:
+
+openssl s_client -connect example.com:443 -servername example.com -verify_hostname example.com -tls1_3 -servername sets the SNI value; pass it so you test the certificate visitors receive. -verify_hostname makes OpenSSL check the name as well, because without it Verify return code: 0 (ok) only means the chain is trusted, not that the certificate covers your hostname. In the output, look at the certificate chain, Verify return code: 0 (ok), and the negotiated protocol and cipher. Swap -tls1_3 for -tls1_2 to check the older version. Add -showcerts to print every certificate the server sends, which shows a missing intermediate at once. The -tls1_3 option needs OpenSSL 1.1.1 or later. To read the dates and names on the certificate:
+
+openssl s_client -connect example.com:443 -servername example.com /dev/null | openssl x509 -noout -subject -issuer -dates -ext subjectAltName
+
+With curl, the verbose flag prints the handshake and the certificate check:
+
+curl -v https://example.com/ -o /dev/null
+
+Look for the line naming the TLS version and cipher, then the server certificate's subject, expiry date and issuer. curl verifies the chain by default, so a missing intermediate or a name mismatch appears as an error here even when a desktop browser hides it. If the hostname does not resolve to your server at all, fix DNS first: point a domain to a VPS covers A records and a Certbot certificate.
+
+## SSL and TLS on Bigdomainhost
+
+On Web & cPanel hosting and WordPress hosting, a Let's Encrypt certificate is issued automatically for every domain and subdomain on the account and renews without any action from you. As the SSL documentation explains, issuance needs the domain to resolve to the server first, renewal happens 30 days before expiry, and a CAA record that leaves out the issuer blocks it. You can check status under cPanel, SSL/TLS Status. Paid DV, OV, EV and wildcard certificates are available if you need them.
+
+On a KVM VPS you manage the web server yourself, so you install and renew the certificate yourself, for example with Certbot, and choose the TLS versions in your Nginx or Apache configuration. For help, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
+
+## Sources
+- IETF RFC Editor: RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3 (https://www.rfc-editor.org/rfc/rfc8446)
+- IETF RFC Editor: RFC 5246: The Transport Layer Security (TLS) Protocol Version 1.2 (https://www.rfc-editor.org/rfc/rfc5246)
+- IETF RFC Editor: RFC 8996: Deprecating TLS 1.0 and TLS 1.1 (https://www.rfc-editor.org/rfc/rfc8996)
+- MDN Web Docs: Transport Layer Security (TLS) (https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Transport_Layer_Security)
+- Let's Encrypt: FAQ: certificate lifetime and validation (https://letsencrypt.org/docs/faq/)
+- Let's Encrypt: Certificate lifetime rationale and plans (https://letsencrypt.org/docs/cert-lifetimes/)
+- OpenSSL Documentation: openssl-s_client(1) (https://docs.openssl.org/3.0/man1/openssl-s_client/)
+
+## Frequently asked questions
+
+What is an SSL handshake?
+It is the opening exchange of an HTTPS connection. The browser and server agree on a TLS version and cipher, the server proves its identity with a certificate signed by a trusted CA, and both derive shared session keys. Once each side has sent and checked a Finished message, encrypted page data starts to flow.
+
+What is TLS?
+TLS, or Transport Layer Security, is the protocol that encrypts and authenticates connections between programs such as a browser and a web server. It replaced SSL. TLS 1.3 and TLS 1.2 are the versions in use today, while TLS 1.0 and 1.1 were formally deprecated in 2021 and should be switched off.
+
+SSL vs TLS: what is the difference?
+TLS is the successor to SSL. Every SSL version is broken and retired, so modern servers and browsers only speak TLS. The name SSL survives in everyday use, as in SSL certificate, but the same certificate works with any TLS version. When a panel says SSL, it means TLS in practice.
+
+What is the difference between HTTP and HTTPS?
+HTTP sends requests and pages as plain text, usually on port 80, so anyone on the network path can read or change them. HTTPS wraps the same HTTP inside a TLS connection on port 443. That encrypts the traffic, detects tampering and uses a certificate to prove you have reached the real server.
+
+Why does the SSL handshake fail?
+The common causes are an expired certificate, a certificate that does not cover the hostname, a missing intermediate certificate, no shared TLS version or cipher, a missing or wrong SNI name, and a device clock set to the wrong date. Run openssl s_client with -servername, or curl -v, to see which check fails.
+
+---
+
+# This site can't be reached: what each error code means
+
+Source: https://bigdomainhost.in/guide-this-site-cant-be-reached.html
+
+This site can't be reached: read the code, then fix the right layer
+
+Chrome uses one heading for many different failures. The short code under it tells you whether DNS, the connection, your network or the server is at fault. This guide maps every common code to its cause and gives a triage that works for visitors and site owners.
+
+Short answer: "This site can't be reached" means Chrome could not get any response from the website: the name lookup, the connection or the network failed before a page came back. The code under the message, such as ERR_CONNECTION_TIMED_OUT or DNS_PROBE_FINISHED_NXDOMAIN, tells you which layer failed. Try the site on another network first: if it loads there, fix your device or DNS; if it fails everywhere, the site's owner must fix the server.
+
+## What "This site can't be reached" means
+
+"This site can't be reached" is Chrome's general heading for a page that failed before any web page came back. The browser could not look up the address, could not open a connection, or lost the connection before the server sent a reply. Edge, Brave, Opera and Samsung Internet are built on the same Chromium networking code, so they report the same error codes, even where the heading is worded differently.
+
+The heading on its own tells you very little. The small grey line underneath it is what matters: a code such as ERR_CONNECTION_TIMED_OUT or DNS_PROBE_FINISHED_NXDOMAIN. The ERR_ codes are defined in Chromium's network error list, and the DNS_PROBE_ codes are added when Chrome runs a quick DNS check after a failed name lookup. Each one points to one layer of the connection: the name lookup (DNS), the TCP connection, the secure (TLS) handshake, or your own network. Read the code first, then fix that layer, instead of trying every tip on the internet.
+
+The line above the code also helps. "took too long to respond" goes with ERR_CONNECTION_TIMED_OUT, "refused to connect" with ERR_CONNECTION_REFUSED, "server IP address could not be found" with a DNS failure, and "unexpectedly closed the connection" with ERR_CONNECTION_CLOSED.
+
+## What each error code means
+
+Use this table to find your code. "Likely side" is where the fault usually sits, not a guarantee: test from a second network before you decide.
+
+Code under the message | What failed | Likely side | Full guide
+
+DNS_PROBE_FINISHED_NXDOMAIN | The DNS resolver says the domain name does not exist | Visitor (typo, DNS) or owner (expired domain, missing record) | NXDOMAIN guide
+
+ERR_NAME_NOT_RESOLVED | The name could not be turned into an IP address | Visitor or network, sometimes owner DNS | Name not resolved
+
+ERR_CONNECTION_TIMED_OUT ("took too long to respond") | No reply to the connection attempt before Chrome gave up | Server, firewall or network path | Connection timed out
+
+ERR_CONNECTION_REFUSED | The server's address replied, but nothing accepted the connection on that port | Server, or a local proxy | Connection refused
+
+ERR_CONNECTION_RESET | The connection opened, then was cut by a TCP reset | Network, middlebox or server | Connection reset
+
+ERR_CONNECTION_CLOSED | The connection closed with no data sent back | Usually server | Connection closed
+
+ERR_ADDRESS_UNREACHABLE | Your device has no route to that IP address | Visitor network or routing | Address unreachable
+
+ERR_QUIC_PROTOCOL_ERROR | The HTTP/3 (QUIC over UDP) connection failed | Network, firewall or browser | QUIC protocol error
+
+ERR_NETWORK_CHANGED | Your network switched while the page loaded | Visitor | Network changed
+
+Some related failures appear under a different heading, such as "This page isn't working" or "Your connection is not private", but are often searched alongside this one: ERR_EMPTY_RESPONSE, ERR_HTTP2_PROTOCOL_ERROR, ERR_SSL_PROTOCOL_ERROR, ERR_SSL_VERSION_OR_CIPHER_MISMATCH, NET::ERR_CERT_AUTHORITY_INVALID and NET::ERR_CERT_DATE_INVALID. If a page does load but shows a server error, see 503 Service Unavailable, 502 Bad Gateway or 504 Gateway Timeout instead.
+
+## Universal 6-step triage
+
+These six steps work whatever the code says, and each one rules out a layer. Do them in order and stop when the site loads.
+
+- Read the code and the URL. Note the exact code. Check the address for typos, a stray port such as :8080, or http versus https.
+
+- Test other sites. If no site loads, your connection is the problem, not the website. Restart the router or toggle mobile data.
+
+- Try a second network. Open the same address on your phone using mobile data with Wi-Fi off, or the other way round. This one test decides which side the fault is on.
+
+- Remove what sits in between. Switch off VPNs, proxies, ad-blocking DNS apps and browser extensions, then retry in an Incognito window.
+
+- Clear DNS caches. Flush the system cache, then Chrome's own (details below). If DNS codes persist, change your DNS resolver.
+
+- Check the site from outside. Use an online "is it down" checker or ask someone in another city. If it fails everywhere, only the owner or their host can fix it.
+
+## If you are a visitor
+
+These fixes are in rough order of how often they solve the problem.
+
+### 1. Restart the connection
+
+Switch Wi-Fi off and on, or put the phone in aeroplane mode for ten seconds. On a home broadband line, power the router off for 30 seconds. This clears a stuck connection and often gives you a fresh IP address and DNS settings.
+
+### 2. Flush DNS caches
+
+If a site has recently moved or your network gave you a bad answer, your device may keep using it.
+
+# Windows (Command Prompt as administrator)
+ipconfig /flushdns
+
+# macOS (Terminal)
+sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+
+# Chrome on any desktop: open this page and click "Clear host cache"
+chrome://net-internals/#dns
+
+On Android there is no command: turning aeroplane mode on and off, then closing and reopening Chrome, has a similar effect.
+
+### 3. Change your DNS resolver
+
+If you see DNS_PROBE_FINISHED_NXDOMAIN or ERR_NAME_NOT_RESOLVED for a site that works elsewhere, your provider's resolver may be failing or filtering. On Jio, Airtel and BSNL connections the default is the ISP's own resolver, and ISP-level blocks ordered under Indian law are often applied there, so a blocked site can look like a DNS error.
+
+- Windows 11: Settings > Network & internet > Wi-Fi or Ethernet > Hardware properties > DNS server assignment > Edit, then enter a public resolver.
+
+- Android 9 and later: Settings > Network & internet (or Connections > More connection settings on Samsung) > Private DNS, then enter a provider hostname such as dns.google or one.one.one.one. This works on mobile data and Wi-Fi.
+
+- Mac: System Settings > Wi-Fi > Details next to your network > DNS, then add the resolver addresses.
+
+- Chrome only: Settings > Privacy and security > Security > Use secure DNS, and choose a provider.
+
+Our guide to DNS resolvers in India compares the common options. Changing DNS will not get round blocks applied by other methods.
+
+### 4. Turn off VPN, proxy and extensions
+
+A VPN that has dropped, or a proxy setting left behind by old software, can break every site at once. On Windows check Settings > Network & internet > Proxy and turn off any manual proxy you did not set. On a Mac look in System Settings > Network > your connection > Details > Proxies. On Android, disconnect any VPN app and check the Wi-Fi network's Advanced options for a proxy. Then test in an Incognito window, where most extensions are off.
+
+### 5. Check antivirus and firewall software
+
+Security suites that scan web traffic sit between Chrome and the internet. Pause the web protection feature for a minute to test. If that fixes it, update the software rather than leaving protection off.
+
+### 6. Reset Chrome's network settings
+
+If only Chrome fails while other browsers work, open chrome://flags and use "Reset all", then restart. If ERR_QUIC_PROTOCOL_ERROR appears on an office or college network, the firewall may be blocking UDP port 443; ask the administrator, as Chrome normally falls back to TCP.
+
+### On Android specifically
+
+"This site can't be reached" on Android is usually a mobile data or Private DNS issue. Check that Chrome is allowed to use mobile data (Settings > Apps > Chrome > Mobile data), that Android's Data Saver is not blocking Chrome in the background, and that Private DNS is set to Automatic or a hostname that actually exists. A mistyped Private DNS hostname breaks every site on the phone.
+
+## If you run the website
+
+If the site fails from several networks, start at DNS and work down to the web server.
+
+### Check DNS answers
+
+dig +short example.in A
+dig +short example.in AAAA
+dig @8.8.8.8 example.in A
+whois example.in | grep -i expir
+
+No answer means a missing record, a broken nameserver delegation or an expired domain. If you publish an AAAA record, the server must also serve the site over IPv6, or IPv6 visitors (common on Jio) will fail while others get through.
+
+### Check the web server is running and listening
+
+systemctl status nginx        # or apache2, httpd, lsws
+sudo ss -tlnp | grep -E ':(80|443)\b'
+sudo nginx -t
+journalctl -u nginx --since "1 hour ago"
+
+You want listeners on 0.0.0.0:80 and 0.0.0.0:443 (and [::] for IPv6). A listener only on 127.0.0.1 cannot be reached from outside.
+
+### Check the firewall
+
+sudo ufw status verbose
+sudo iptables -L INPUT -n --line-numbers
+
+A firewall that drops traffic gives visitors a timeout; one that rejects it gives a refusal. Also check any network firewall or security group in front of the server.
+
+### Test from outside the server
+
+curl -v https://example.in/
+curl -v --resolve example.in:443:203.0.113.10 https://example.in/
+openssl s_client -connect example.in:443 -servername example.in
+
+curl -v shows which stage fails: resolving, connecting or the TLS handshake. --resolve tests a specific server IP without changing DNS. openssl s_client shows certificate and protocol problems.
+
+### Behind a CDN or proxy
+
+With Cloudflare or another proxy in front, visitors connect to the proxy, so origin failures usually show as the proxy's own error page (for example Cloudflare 521, 522 or 523) rather than a Chrome code. If visitors still see "This site can't be reached", the problem is between them and the proxy, most often DNS. Our CDN explainer covers how that path works.
+
+## How to tell which side the problem is on
+
+- Every site fails: your device or connection.
+
+- One site fails on Wi-Fi but works on mobile data: your Wi-Fi network, router, ISP resolver or an ISP block.
+
+- One site fails only in Chrome: Chrome settings, extensions or cached DNS.
+
+- One site fails on every network and device: the website's DNS, server or firewall. Tell the owner the exact code and the time.
+
+- Fails only from one region: a routing or regional block problem. A latency test from your location can show whether the server is reachable at all.
+
+## If your site is hosted with Bigdomainhost
+
+On a VPS you run the web server and firewall yourself, so the owner-side checks above are yours, and ports 80 and 443 must be allowed in the server firewall. On Web & cPanel hosting we manage the server, so check your domain's DNS first, then contact support by phone during IST business hours or on WhatsApp any time, with the exact error code and when you saw it.
+
+## Sources
+- Chromium: net/base/net_error_list.h (https://github.com/chromium/chromium/blob/main/net/base/net_error_list.h)
+- Google Chrome Help: Fix connection errors (https://support.google.com/chrome/answer/6098869)
+- IETF: RFC 9293: Transmission Control Protocol (TCP) (https://www.rfc-editor.org/rfc/rfc9293.html)
+- IETF: RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport (https://www.rfc-editor.org/rfc/rfc9000.html)
+- Cloudflare Docs: Cloudflare 5xx errors (https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/)
+
+## Frequently asked questions
+
+What does "This site can't be reached" mean in Chrome?
+It means Chrome got no usable response from the website. The domain name could not be looked up, the connection could not be opened, or it was cut before any page came back. The code shown under the message, such as ERR_CONNECTION_TIMED_OUT or DNS_PROBE_FINISHED_NXDOMAIN, tells you which of these happened.
+
+What does "took too long to respond" mean?
+It goes with ERR_CONNECTION_TIMED_OUT. Chrome sent a connection request and got no reply before it gave up. Common causes are a server that is down or overloaded, a firewall silently dropping traffic, a wrong IP address in DNS, or a problem on your own network.
+
+How do I know if the problem is my side or the website's?
+Open the same address on a different network, for example your phone on mobile data with Wi-Fi switched off. If it loads there, the fault is on your device, router or ISP. If it fails on every network and device, the website's DNS or server is down and only the owner can fix it.
+
+Why does a site show "This site can't be reached" on Android but work on my laptop?
+The usual causes are a mistyped Private DNS hostname, a VPN or ad-blocking app, Android Data Saver restrictions, or a difference between mobile data and Wi-Fi. Set Private DNS to Automatic, disconnect any VPN, toggle aeroplane mode, and try again.
+
+Can changing DNS fix "This site can't be reached"?
+Only when the code is a DNS one, such as DNS_PROBE_FINISHED_NXDOMAIN or ERR_NAME_NOT_RESOLVED, and the site works on other networks. Switching to a public resolver avoids a failing or filtering ISP resolver. It will not help with connection timeouts, refusals or resets.
+
+I own the website. What should I check first?
+Check that the domain resolves to the right IP with dig, that the web server is running and listening on ports 80 and 443 with systemctl status and ss -tlnp, that the firewall allows those ports, and then test from outside with curl -v to see which stage fails.
+
+---
+
+# Japanese keyword hack in WordPress: clean it and stop it
+
+Source: https://bigdomainhost.in/guide-wordpress-japanese-keyword-hack.html
+
+WordPress hacked with Japanese spam pages or redirects: how to clean it and stop it coming back
+
+Japanese titles under your domain in Google, or visitors bounced to a spam shop, mean the site has been compromised. This guide walks through confirming the hack, finding the files that cause it, cleaning or restoring, closing the hole, and clearing the spam out of Google.
+
+Short answer: The Japanese keyword hack creates thousands of spam pages with Japanese text on a hacked WordPress site, often shown only to Googlebot. To fix it: copy the infected site, change every password and the wp-config salts, remove unknown admins and Search Console owners, check files with wp core verify-checksums and wp plugin verify-checksums --all, reinstall code from official sources or restore a clean backup, update or remove vulnerable and nulled plugins, make the spam URLs return 404, and request a review in the Search Console Security issues report.
+
+## What the Japanese keyword hack is, and how to confirm you have it
+
+The Japanese keyword hack is a spam attack in which someone gets into your WordPress site and creates thousands of pages full of auto-generated Japanese text, usually selling fake branded goods through affiliate links. Google indexes those pages under your domain, so Japanese titles appear when people search for your site, and some visitors arriving from Google get redirected to a spam shop. The fix is to remove the attacker's access and files, then clean up what Google has indexed.
+
+Confirm it in three ways before you change anything:
+
+- A site: search. Search Google for site:example.in and page through the results. Spam pages usually sit in random-looking folders, such as /abc123/?id=48291, with Japanese titles. Try site:example.in on Bing too.
+
+- Search Console. Open the Security issues report. If Google has detected hacked content, it is listed there with sample URLs. Also check Settings > Users and permissions for an owner you do not recognise. Attackers often verify themselves as owners so they can submit their own sitemaps.
+
+- Cloaking. Many infections show the spam only to Googlebot, or only to visitors who arrive from a Google results page. You open the URL directly and see a normal 404 or your home page. Put one of the spam URLs into the URL Inspection tool and view the crawled page to see what Google indexed, then select Test live URL to see what your server sends Googlebot right now.
+
+If the spam only appears when you click from Google on a phone, while typing the address works, that is cloaking too. Do not take "it looks fine in my browser" as proof the site is clean.
+
+## The first hour: preserve, lock out, change secrets
+
+Resist the urge to start deleting files. Work in this order:
+
+- Take a copy of the infected state. Download the files and export the database, or take a snapshot if you are on a VPS. You may need it to work out how the attacker got in, and it is your fallback if a clean-up step breaks something. Label it clearly so nobody restores it by mistake.
+
+- Change every password that touches the site. Hosting control panel, cPanel, every WordPress administrator, FTP and SFTP accounts, the database user (then update DB_PASSWORD in wp-config.php), and the email account that receives password resets. Do it from a computer you have scanned for malware, because a keylogger on your own laptop would hand the new passwords straight back.
+
+- Log everyone out. Replacing the secret keys and salts in wp-config.php invalidates every login cookie. With WP-CLI: wp config shuffle-salts.
+
+- Remove unknown owners from Search Console, and delete their verification token. Google's own clean-up guide notes this is usually an HTML file in the site root, or a rewrite rule in .htaccess that fakes one for any google*.html request.
+
+- Consider maintenance mode if the site is redirecting your customers to spam. A short "back soon" page is better than sending them to a scam shop.
+
+## Find the infection
+
+The spam pages are the symptom. The real problem is the code that creates them and the back door that lets the attacker return. Check each of these places. The commands below use WP-CLI, which you can run on a VPS or on any hosting plan that gives you SSH access. Run them from the WordPress folder, and add --skip-plugins --skip-themes to each one (for example wp core verify-checksums --skip-plugins --skip-themes). WP-CLI normally loads WordPress, including the infected plugins and theme, and those flags stop that code running, hiding itself or changing the output while you inspect the site. Code injected into wp-config.php or mu-plugins still loads, so if WP-CLI crashes or behaves oddly, inspect the files directly.
+
+### Administrator accounts
+
+wp user list --role=administrator --skip-plugins --skip-themes
+
+Delete any administrator you did not create, after checking its registration date. Attackers often pick names that look like plugins or support staff.
+
+### Modified core files
+
+wp core verify-checksums --skip-plugins --skip-themes
+wp core verify-checksums --include-root --skip-plugins --skip-themes
+
+This downloads the official checksums from WordPress.org for your installed version and lists every core file that does not match. The --include-root option also warns about files in the root folder that are not part of WordPress, a common place for a dropped script or verification token. (--include-root needs WP-CLI 2.8 or newer; check with wp cli version.)
+
+### Modified plugins
+
+wp plugin verify-checksums --all --skip-plugins --skip-themes
+
+This compares plugin files against WordPress.org's checksums. Premium plugins that are not hosted on WordPress.org cannot be checked this way, so treat them as suspect and reinstall them from the vendor's download.
+
+### PHP files where they do not belong
+
+The uploads folder should hold images and documents, never PHP. List any PHP files there, and any PHP files changed recently:
+
+find wp-content/uploads -type f -name "*.php"
+find . -type f -name "*.php" -mtime -30
+find . -type f -name "*.php" -ctime -30
+
+Set the number of days to reach back to before the first spam URL appeared, not just the last few weeks. Attackers often use touch to make a file's modification time (-mtime) look old. The change time (-ctime) cannot be set back that way, but it also changes when you restore or copy files, so treat both as clues rather than proof.
+
+Open anything suspicious in a text editor rather than a browser. Signs of injected code include one extremely long line, and functions such as eval, base64_decode, gzinflate, str_rot13 or strrev wrapped around unreadable strings. Common targets include index.php, wp-load.php and a theme's 404.php.
+
+### .htaccess, wp-config.php and cron
+
+- .htaccess: look for every .htaccess file, including those in subfolders. Rewrite rules that send search-engine visitors or certain user agents elsewhere are how the redirects and cloaking work. Replace the root file with the standard WordPress block, unless you know you added custom rules.
+
+- wp-config.php: look for include or require lines pointing at unfamiliar files, and for code above the opening comment.
+
+- WordPress cron: wp cron event list --skip-plugins --skip-themes shows scheduled hooks. An unfamiliar hook can recreate files after you delete them. In cPanel, also check Cron Jobs for commands you did not add.
+
+### The database
+
+Spam can live in the database as well as in files. Check that siteurl and home are correct, and look in the options table (wp_options, or <prefix>options if $table_prefix in wp-config.php is not wp_) for options with unfamiliar names holding long encoded values. wp option list --search="*keyword*" --skip-plugins --skip-themes searches option names without opening the database. Search the posts table for injected <script> tags or hidden links. If you are not comfortable editing the database, restoring a clean backup is usually safer.
+
+## Clean or restore
+
+You have three options. Pick based on how long the site has been infected and whether you have a backup from before that date.
+
+Option | When it fits | Watch out for
+
+Restore a clean backup | You know roughly when the hack started and have a backup from before it | Content added since is lost. The hole is still open, so patch before going live.
+
+Reinstall code, keep content | No clean backup, but the database looks intact | Every file outside core, plugins and themes must be checked by hand, especially uploads.
+
+Rebuild | Infection is old, widespread, or keeps coming back | Takes longer, but you export only posts, pages and media, not code.
+
+To reinstall code from official sources while keeping your content:
+
+wp core download --skip-content --force --version=$(wp core version --skip-plugins --skip-themes) --skip-plugins --skip-themes
+for p in $(wp plugin list --status=active --field=name --skip-plugins --skip-themes); do
+  v=$(wp plugin get "$p" --field=version --skip-plugins --skip-themes)
+  wp plugin install "$p" --version="$v" --force --skip-plugins --skip-themes
+done
+
+The first command replaces WordPress core files without touching your themes and plugins. The --version part keeps the version you already run; leave it out to upgrade at the same time. It overwrites core files but does not delete extra files an attacker dropped into wp-admin or wp-includes. Delete those two folders first, or delete every file that verify-checksums reports as "File should not exist".
+
+The loop reinstalls each active plugin from WordPress.org at the version you already have, so nothing is upgraded by surprise. Run it again with --status=inactive. Without --version, wp plugin install --force fetches the latest release and updates every plugin at once. Premium plugins fail here, so reinstall them from the vendor. Must-use plugins and drop-ins cannot be reinstalled this way either: check wp-content/mu-plugins and the drop-in files (advanced-cache.php, object-cache.php, db.php in wp-content) by hand, because they are common places for malware to hide. Do the same for your theme, and delete themes and plugins you no longer use rather than leaving them deactivated. Remove PHP files from uploads and any unknown files found earlier. Then run the checksum commands again until they come back clean.
+
+If a reinstall leaves you with a blank page or a version clash, see the WordPress white screen of death fix.
+
+## Close the hole so it does not come back
+
+Google's guide warns that a site cleaned without fixing the cause is often hacked again quickly. The usual ways in:
+
+- Outdated plugins and themes with known vulnerabilities. Update everything, and remove what is abandoned by its developer.
+
+- Nulled themes and plugins. Pirated copies of paid products are a common source of infection, because the "free" download often contains a back door. Replace them with genuine copies or free alternatives.
+
+- Old PHP. PHP 8.1 and older no longer receive security fixes from the PHP project, and PHP 8.2 gets them only until 31 December 2026. WordPress.org recommends PHP 8.3 or newer. See what is PHP for how to check and change the version in cPanel.
+
+- Weak or reused passwords on admin accounts. Add two-factor authentication for every administrator, which the WordPress hardening guide recommends.
+
+- Plain FTP. FTP sends your password unencrypted. Use SFTP, as explained in FTP vs SFTP vs FTPS.
+
+- Loose file permissions. WordPress's hardening guide uses 755 for folders and 644 for files, with wp-config.php readable only by you and the web server.
+
+Also add define( 'DISALLOW_FILE_EDIT', true ); to wp-config.php. It switches off the theme and plugin editor in the dashboard, so a stolen admin login cannot be used to paste code straight into PHP files. It does not stop an admin uploading a malicious plugin or theme ZIP. To block that as well, use define( 'DISALLOW_FILE_MODS', true ); and update plugins through WP-CLI or the host instead.
+
+## Clean up Google after the site is clean
+
+Only start this once the checksums pass and the spam URLs no longer load. Otherwise Google will find the pages again.
+
+- Make spam URLs return 404 or 410. Google's documentation says it treats all 4xx codes except 429 the same way: the URL is removed from the index. So 404 and 410 both work, and you do not need to pick one for speed. Check that the URLs do not show a "not found" message with a 200 status, which Search Console reports as a soft 404. Test as a normal visitor, as Googlebot and as a visitor from Google, because cloaked spam may only show to the last two:
+curl -I https://example.in/spam-path/
+curl -I -A "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)" https://example.in/spam-path/
+curl -I -e https://www.google.com/ https://example.in/spam-path/
+Then confirm with Test live URL in the URL Inspection tool, since some infections check Google's real IP addresses.
+
+- Delete spam sitemaps. In Search Console, open Sitemaps and remove any sitemap you did not submit. Resubmit your real sitemap.
+
+- Hide the worst URLs temporarily. The Removals tool hides URLs or a URL prefix from Google results for about six months. It does not remove them from the index for good, so the 404s still have to be in place.
+
+- Request a review. If the Security issues report lists a problem, select Request Review and describe what you found and what you fixed. Google says reviews can take from several days to a few weeks. Do not resubmit while one is pending.
+
+Expect spam URLs to linger in search results for some weeks while Google recrawls them. Watch the site: results and the Pages report in Search Console. If new spam URLs keep appearing after the clean-up, something is still recreating them.
+
+## If you are on Bigdomainhost
+
+WordPress hosting and Web & cPanel hosting include Imunify360 malware scanning and a web application firewall, and the WordPress plans add a WordPress-aware firewall that blocks the usual wp-login and XML-RPC attacks. Both include daily backups kept for 30 days that you restore yourself from cPanel (JetBackup on Web & cPanel hosting, file by file or all at once), which is the quickest route back if you know when the hack started. PHP versions are selectable per domain in cPanel.
+
+What you do yourself: the clean-up, changing your passwords, and the Search Console steps, because only the site owner controls those. Scanning and the firewall reduce the risk, but they do not replace updating plugins and removing nulled code. If you cannot find your restore points or the scan results in cPanel, ask support. On a KVM VPS, take a snapshot of the infected server before cleaning so you can always go back.
+
+Bigdomainhost tip: Before you reinstall anything, check the daily backup restore points in cPanel. If one predates the spam, restoring it and then updating every plugin is usually faster than cleaning files by hand. Stuck? WhatsApp +91 75994 50220 at any time, or call in IST working hours.
+
+This guide was written with AI assistance and checked against the official documentation listed in its sources on 23 November 2026.
+
+## Sources
+- web.dev (Google): Fix the Japanese keyword hack (https://web.dev/articles/fix-the-japanese-keyword-hack)
+- Google Search Console Help: Security issues report (https://support.google.com/webmasters/answer/9044101)
+- Google Search Console Help: Removals and SafeSearch reports tool (https://support.google.com/webmasters/answer/9689846)
+- Google Search Central: How HTTP status codes and network errors affect Google Search (https://developers.google.com/search/docs/crawling-indexing/http-network-errors)
+- WordPress Developer Resources: wp core verify-checksums (WP-CLI) (https://developer.wordpress.org/cli/commands/core/verify-checksums/)
+- WordPress Developer Resources: Hardening WordPress (https://developer.wordpress.org/advanced-administration/security/hardening/)
+
+## Frequently asked questions
+
+What is the Japanese keyword hack?
+It is a spam attack on a hacked website that creates many new pages filled with auto-generated Japanese text, usually promoting fake branded goods through affiliate links. Google indexes the pages under your domain, so Japanese titles appear in search results for your site. The pages are often hidden from normal visitors and shown only to Googlebot.
+
+Why do I see Japanese characters in Google search results for my site but not on my website?
+That is cloaking. The injected code serves spam to Googlebot, or to visitors who arrive from Google, and a normal page to everyone else. Use the URL Inspection tool in Search Console to see what Google actually received for one of the spam URLs.
+
+Why is my WordPress site redirecting to a spam site?
+Usually a rewrite rule in .htaccess or injected PHP sends certain visitors, such as those coming from search engines or on mobile, to another domain. Check every .htaccess file, look for modified core files with wp core verify-checksums, and search for PHP files in the uploads folder.
+
+Will deleting the spam pages remove them from Google?
+Google removes a URL from its index when it returns a 404 or 410 status, but only after it recrawls the page, which can take weeks. The Search Console Removals tool hides URLs for about six months while that happens. If a Security issues warning is shown, request a review once the site is fully clean.
+
+Can I remove malware from WordPress in cPanel without a plugin?
+Yes. You can restore a clean backup from cPanel, replace WordPress core, themes and plugins with fresh copies from official sources, and delete unknown files with File Manager. With SSH access, WP-CLI checksum commands make it much easier to find modified files.
+
+How do I stop my WordPress site getting hacked again?
+Find and fix the way in: update or remove outdated plugins and themes, replace any nulled copies, run a supported PHP version, use SFTP instead of FTP, and turn on two-factor authentication for administrators. Disabling the dashboard file editor in wp-config.php also limits what a stolen login can do.
+
+---
+
+# Plugin not working in WordPress: diagnose and fix it
+
+Source: https://bigdomainhost.in/guide-wordpress-plugin-not-working.html
+
+How to fix a WordPress plugin that is not working
+
+A plugin that silently does nothing, refuses to save or crashes the site after an update usually has an ordinary cause. This guide takes you through the checks in order, from caches to rollback, with the exact commands for each.
+
+Short answer: A plugin not working in WordPress is usually fixed by purging the LiteSpeed, Cloudflare and browser caches and confirming your PHP and WordPress versions meet its requirements. Then disable other plugins and switch to a default theme to find a conflict, read wp-content/debug.log and the browser console, flush permalinks, check permissions and memory, and roll back if an update caused it.
+
+## Plugin not working in WordPress: the usual causes
+
+A plugin not working in WordPress almost always comes down to one of six things: a cached copy of the page hiding your change, a PHP version the plugin does not support, a clash with another plugin or your theme, a JavaScript error in the browser, stale rewrite rules, or a server limit such as memory or file permissions. Work through the checks below in order, because the cheap ones fix most cases, and take a backup before you change anything.
+
+The symptoms look different but share these causes:
+
+- Settings do not save, or revert after you click Save Changes.
+
+- A shortcode such as [contact-form-7 id="12"] appears on the page as plain text.
+
+- The plugin is active but its feature does nothing: no form, no slider, no button.
+
+- Two plugins fight, so one stops working the moment the other is activated.
+
+- A fatal error or "critical error" message after an update.
+
+## Quick checklist
+
+- Purge every cache: LiteSpeed Cache, Cloudflare (if you use it) and your browser.
+
+- Compare the plugin's minimum PHP and WordPress versions with your site.
+
+- Run a conflict test with all other plugins off, or use troubleshooting mode.
+
+- Switch to a default theme such as Twenty Twenty-Five.
+
+- Turn on WP_DEBUG_LOG and read wp-content/debug.log.
+
+- Open the browser console and look for red JavaScript errors.
+
+- Flush permalinks, then check file permissions and the memory limit.
+
+- Roll back to the previous plugin version if the problem began after an update.
+
+## Step 1: purge the caches
+
+A page cache can keep serving the old version of a page for hours, so a plugin you have just configured looks as if it does nothing. Clear caches from the server outwards:
+
+- LiteSpeed Cache: in the admin toolbar, open the LiteSpeed menu and choose Purge All.
+
+- Cloudflare: in the dashboard, go to Caching, then Configuration, and use Purge Everything, or purge the single URL.
+
+- Browser: press Ctrl+Shift+R (Cmd+Shift+R on a Mac), or test in a private window.
+
+Minify and combine options in caching or optimisation plugins also break other plugins' scripts. If a feature works with optimisation off, add that plugin's script to the exclusion list rather than leaving optimisation off for the whole site.
+
+## Step 2: check the PHP and WordPress requirements
+
+Every plugin page on WordPress.org shows, in the sidebar, the minimum WordPress version and PHP version the plugin needs. WordPress blocks activation when your site is below the stated minimums, but premium ZIP plugins may not declare them. A plugin written for PHP 8 can throw a fatal error on PHP 7.4, and an old, unmaintained plugin can fail on PHP 8 because functions it relies on, such as create_function() and each(), were removed in PHP 8.0. Check your versions under Tools > Site Health > Info, or with WP-CLI:
+
+wp --info
+wp core version
+wp plugin list --fields=name,status,version,update
+
+## Step 3: run a WordPress plugin conflict test
+
+A WordPress plugin conflict happens when two plugins load the same library, hook the same action or ship clashing JavaScript. To find it, leave only the problem plugin active and test again. If it now works, reactivate the others one at a time until it breaks; the last one you switched on is the culprit.
+
+On a live site, do this without visitors noticing. The Health Check & Troubleshooting plugin from WordPress.org has a troubleshooting mode that disables all plugins and switches to a default theme for your logged-in session only, while visitors see the normal site. You then enable plugins one by one from its admin bar menu. Disabling troubleshooting mode, logging out or clearing your cookies ends it.
+
+With SSH and WP-CLI the same test is quick, but unlike troubleshooting mode it changes the live site for every visitor, so use a staging copy or a quiet hour and take a backup first. Save the list of active plugins so you can restore them:
+
+wp plugin list --status=active --field=name > active-plugins.txt
+wp plugin deactivate --all
+wp plugin activate problem-plugin
+# test, then bring the others back one at a time
+wp plugin activate other-plugin
+# when you finish, restore the original set
+wp plugin activate $(cat active-plugins.txt)
+
+If you cannot reach wp-admin at all, rename the wp-content/plugins folder over FTP or the File Manager, as our white screen of death guide explains.
+
+## Step 4: switch to a default theme
+
+Themes bundle their own scripts and sometimes override plugin templates. Activate a default theme from Appearance > Themes, or with wp theme activate twentytwentyfive (if it is not installed, run wp theme install twentytwentyfive --activate), and test again. This also changes the theme for visitors, so prefer troubleshooting mode or staging on a live site. If the plugin now works, the theme is at fault: update it, or report it to the theme's developer.
+
+## Step 5: how to fix WordPress plugin errors with WP_DEBUG_LOG
+
+You need the actual error message. Add these lines to wp-config.php, above the comment that begins /* That's all, stop editing!, and replace any existing WP_DEBUG line rather than defining it twice:
+
+define( 'WP_DEBUG', true );
+define( 'WP_DEBUG_LOG', true );
+define( 'WP_DEBUG_DISPLAY', false );
+
+Reproduce the problem, then open wp-content/debug.log. The file path in each line, such as wp-content/plugins/some-plugin/includes/class-api.php, names the plugin responsible. Call to undefined function usually means a missing dependency or the wrong PHP version, and Allowed memory size of ... bytes exhausted means the memory limit in Step 7. When you finish, set WP_DEBUG and WP_DEBUG_LOG back to false and delete debug.log, because a log in wp-content can be downloaded by anyone who guesses its URL.
+
+## Step 6: look for JavaScript errors in the browser console
+
+When settings will not save or a button does nothing, the fault is often in JavaScript rather than PHP, so debug.log stays empty. Press F12, open the Console tab and reload. A red error naming a plugin's .js file points at the cause. The Network tab shows failed requests: a 403 on admin-ajax.php or /wp-json/ often means a security plugin or firewall rule is blocking the save, while a 500 sends you to the server log and our 500 Internal Server Error guide.
+
+## Step 7: permalinks, file permissions and memory
+
+### Flush permalinks
+
+Plugins that add custom post types or endpoints, such as shops, events or membership pages, return 404 errors until the rewrite rules are rebuilt. Open Settings > Permalinks and click Save Changes without editing anything, or run wp rewrite flush.
+
+### File permissions
+
+If a plugin cannot write its cache, uploads or log files, it often fails quietly. The usual WordPress setting is 755 for folders and 644 for files, owned by your hosting account user. Never use 777, which lets any process on the server change your files:
+
+find wp-content/plugins -type d -exec chmod 755 {} \;
+find wp-content/plugins -type f -exec chmod 644 {} \;
+
+### PHP memory limit
+
+By default WordPress tries to raise PHP memory to 40 MB on a single site. Page builders, backup tools and WooCommerce extensions often need more. Raise it in wp-config.php, within the limit your hosting allows:
+
+define( 'WP_MEMORY_LIMIT', '256M' );
+
+## Plugin not working after update: roll back
+
+If the plugin stopped working after an update, the fastest fix is usually to return to the previous version while the author fixes the bug. Since WordPress 5.2, a fatal error during a normal page load shows visitors a "There has been a critical error on this website" message and WordPress emails the admin address a recovery mode link, which lets you log in with the faulty plugin paused for your session only.
+
+For plugins hosted on WordPress.org, the WP Rollback plugin adds a Rollback link that installs an earlier release. With WP-CLI, install a specific version over the current one:
+
+wp plugin install plugin-slug --version=2.4.1 --force
+
+Turn off auto-updates for that plugin until a fixed release appears, and read its changelog before updating again.
+
+## When to contact the plugin author
+
+Contact the developer when the problem remains with every other plugin disabled, a default theme active and a supported PHP version, because then the fault lies in the plugin itself. Use the plugin's support forum on WordPress.org, or the vendor's helpdesk for premium plugins. Include your WordPress, PHP and plugin versions, the exact lines from debug.log or the console, and the steps that reproduce the problem, with any private paths or keys removed.
+
+## WordPress plugin not working on Bigdomainhost
+
+Bigdomainhost WordPress hosting runs on LiteSpeed with LSCache in a Mumbai data centre, with the LiteSpeed Cache plugin installed and configured, so Purge All is the first thing to try. Every plan runs cPanel as well, so you can use its File Manager to rename a plugin folder when wp-admin will not load. Nothing is blocked or force-installed; we only disable plugins that duplicate server-level caching, and we tell you before doing it.
+
+Before a risky plugin update, take an on-demand backup; daily backups with self-service restore are kept for 30 days. On Advanced, Master and Elite, one-click staging lets you clone the site, test the update and push it back once it works. SSH access for WP-CLI is available on request on web and cPanel plans. If you are stuck, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
+
+## Sources
+- WordPress Developer Resources: Debugging in WordPress (https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/)
+- WordPress Developer Resources: Editing wp-config.php (https://developer.wordpress.org/advanced-administration/wordpress/wp-config/)
+- WordPress.org Plugins: Health Check & Troubleshooting (https://wordpress.org/plugins/health-check/)
+- WP-CLI documentation: wp plugin install (https://developer.wordpress.org/cli/commands/plugin/install/)
+- WordPress.org Documentation: Recovery Mode (https://wordpress.org/documentation/article/recovery-mode/)
+
+## Frequently asked questions
+
+Why is my WordPress plugin not working?
+The usual causes are a cached page hiding the change, a PHP or WordPress version below the plugin's minimum, a conflict with another plugin or the theme, a JavaScript error, stale permalinks, or a server limit such as memory or file permissions. Purge caches first, then test with other plugins disabled and a default theme active.
+
+How do I find a WordPress plugin conflict?
+Deactivate every plugin except the one that is failing and test it. If it works, reactivate the others one at a time until it breaks again; the last one enabled is the conflict. The Health Check and Troubleshooting plugin does this for your session only, so visitors keep seeing the normal site while you test.
+
+How to fix WordPress plugin errors after a fatal error?
+Use the recovery mode link WordPress emails to the admin address, or rename the plugin's folder in wp-content/plugins over FTP or the File Manager. Then enable WP_DEBUG_LOG, reproduce the problem and read wp-content/debug.log. The error line names the file and plugin at fault, which tells you whether to update, roll back or report it.
+
+What should I do if a plugin is not working after an update?
+Roll back to the previous version. The WP Rollback plugin does this for plugins from WordPress.org, or with WP-CLI you run wp plugin install with the plugin slug, the --version option and --force. Turn off auto-updates for that plugin, report the bug to its author and update again only once the changelog shows a fix.
+
+Why does my shortcode show as plain text?
+WordPress prints a shortcode as text when no active plugin has registered it. Check that the plugin is activated, that the shortcode name matches its documentation exactly, and that you placed it in a Shortcode or Paragraph block rather than a Code block. If it is still text, a fatal error may have stopped the plugin loading, so check debug.log.
+
+---
+
+# WordPress white screen of death and critical error fix
+
+Source: https://bigdomainhost.in/guide-wordpress-white-screen-of-death.html
+
+How to fix the WordPress white screen of death
+
+A blank page or a critical error message means WordPress hit a PHP fatal error. This guide shows how to find the plugin, theme or setting behind it and get the site back, with or without dashboard access.
+
+Short answer: The WordPress white screen of death, or the message "There has been a critical error on this website", is a PHP fatal error, usually from a plugin, theme, memory limit or PHP version change. Use the recovery mode link WordPress emails to the admin, or enable WP_DEBUG_LOG, read wp-content/debug.log, and disable the plugin or theme it names by renaming its folder.
+
+## Why WordPress shows a white screen or a critical error
+
+A blank white page, or the message "There has been a critical error on this website", almost always means PHP hit a fatal error while WordPress was loading. The usual culprit is a plugin or theme, often straight after an update, followed by PHP running out of memory and code that does not work on the site's PHP version. The fix is to find the file named in the error, then disable or replace the code that caused it.
+
+Since WordPress 5.2, the fatal error handler shows visitors a critical error message instead of a bare white page and emails the site administrator a recovery mode link. A truly blank page today usually means the error happened before the handler loaded, the handler was switched off with WP_DISABLE_FATAL_ERROR_HANDLER, or PHP is not running at all.
+
+## Quick-fix checklist
+
+- Check the administrator inbox and spam folder for the recovery mode email, which names the plugin or theme.
+
+- Think about what changed last: a plugin or theme update, a new plugin, a PHP version change or an edit to functions.php. Undo that first.
+
+- Turn on debug logging in wp-config.php, reload the page, then read wp-content/debug.log.
+
+- If you cannot log in, rename the plugin or theme folder the log names.
+
+- If the log says Allowed memory size ... exhausted, raise the memory limit; if it says Call to undefined function after a PHP upgrade, switch PHP back or update the code.
+
+- Still nothing? Check the server's PHP error log and the file permissions.
+
+## Use recovery mode first
+
+When WordPress catches a fatal error, it emails the address in Settings > General > Administration Email Address, or the RECOVERY_MODE_EMAIL constant if you define one in wp-config.php. Click the link, log in, and WordPress pauses the faulty plugin or theme for your session only. The dashboard shows a notice naming the broken component, so go to Plugins or Appearance > Themes, deactivate it, then choose Exit Recovery Mode in the admin toolbar.
+
+Three points catch people out:
+
+- Pausing applies only to the browser in recovery mode. Visitors keep seeing the error until you deactivate or fix the component.
+
+- By default WordPress sends this email at most once a day, and the link stays valid for the same period, so a second failure on the same day may not produce a new email.
+
+- If the error strikes before an SMTP plugin loads, the email goes through the server's own mail and may be rejected. If nothing arrives, use the methods below.
+
+## Turn on WP_DEBUG and read debug.log
+
+Debug logging tells you the exact file and line. Edit wp-config.php in the site's root folder and add these lines above the comment that says That's all, stop editing!:
+
+define( 'WP_DEBUG', true );
+define( 'WP_DEBUG_LOG', true );
+define( 'WP_DEBUG_DISPLAY', false );
+@ini_set( 'display_errors', 0 );
+
+WP_DEBUG_LOG writes to wp-content/debug.log; you can give it a file path instead to keep the log outside the web root. Setting WP_DEBUG_DISPLAY to false keeps errors off the public page, which matters on a live site. Reload the broken page, then open the log in File Manager, or over SSH from the WordPress folder:
+
+tail -n 30 wp-content/debug.log
+
+Look for the line beginning PHP Fatal error or PHP Parse error. The path after it, for example wp-content/plugins/some-plugin/ or wp-content/themes/your-theme/functions.php, tells you what to disable. When you have finished, set WP_DEBUG and WP_DEBUG_LOG back to false and delete debug.log, because on many servers anyone can open that file in a browser.
+
+## Deactivate plugins without the dashboard
+
+WordPress cannot load a plugin whose folder it cannot find, so renaming folders deactivates plugins without logging in.
+
+### All plugins via File Manager or SFTP
+
+- Open wp-content in cPanel File Manager or an SFTP client.
+
+- Rename plugins to plugins-off and reload the site.
+
+- If the site returns, log in and open Plugins in the dashboard. WordPress shows a notice for each plugin it can no longer find and deactivates it.
+
+- Only then rename the folder back to plugins. The plugins now show as inactive; reactivate them one at a time until the error comes back.
+
+Do not rename the folder back before visiting the Plugins screen. Until that screen runs, WordPress still lists every plugin as active, so restoring the folder loads them all again, including the broken one.
+
+### One plugin
+
+If the log names a plugin, rename only its folder, for example wp-content/plugins/some-plugin to some-plugin-off, then open the Plugins screen so WordPress deactivates it. Then update it, replace it or contact its developer before switching it back on.
+
+### With WP-CLI
+
+Over SSH, from the WordPress folder:
+
+wp plugin deactivate --all --skip-plugins --skip-themes
+wp plugin deactivate some-plugin --skip-plugins --skip-themes
+
+The --skip-plugins and --skip-themes global options stop WP-CLI from loading the broken code itself, so the command runs even when the site cannot. Must-use plugins in wp-content/mu-plugins still load; if the log points there, move that file out by hand.
+
+## Switch to a default theme
+
+A fatal error in functions.php, often from a pasted snippet, is a classic cause. Rename the active theme's folder in wp-content/themes, log in, and open Appearance > Themes. WordPress reports that the active theme is broken and reverts to the default theme, Twenty Twenty-Five on current versions, or the newest core default theme that is installed. The front end can stay blank until you visit that screen. With WP-CLI:
+
+wp theme list --skip-plugins --skip-themes
+wp theme activate twentytwentyfive --skip-plugins --skip-themes
+
+If no default theme is installed, upload one first.
+
+## PHP memory limit
+
+A log line such as Allowed memory size of 41943040 bytes exhausted means PHP hit its memory limit, here 40 MB, the WordPress default for a single site. Add this to wp-config.php:
+
+define( 'WP_MEMORY_LIMIT', '256M' );
+
+WordPress cannot push this past a cap the host enforces, so you may also need to raise PHP's memory_limit in the server's PHP settings. If a site keeps exhausting memory at a generous limit, find the plugin or task responsible rather than raising the number again.
+
+## PHP version incompatibility
+
+Changing PHP version can break older plugins and themes. PHP 8.0 removed functions such as create_function() and each(), so old code fails with Call to undefined function. Code written for newer PHP fails the other way on an old version. WordPress recommends PHP 8.3 or later, but during an outage the right move is to switch back to the version that worked, update the plugin or theme, and then move forward again.
+
+## Check the server PHP error log
+
+If debug.log stays empty, the error may happen before WordPress reads wp-config.php, or PHP may not be able to write the file. Look at the server's own logs:
+
+- cPanel: the Errors page under Metrics shows the latest web server error log entries for your domains. Many servers also write PHP errors to a file named error_log in the folder of the script that failed, such as public_html or wp-admin.
+
+- VPS with Nginx and PHP-FPM: check /var/log/nginx/error.log and the PHP-FPM log, for example /var/log/php8.3-fpm.log on Ubuntu.
+
+A parse error in wp-config.php itself, often a missing quote or semicolon after a manual edit, shows up here.
+
+## File permissions and ownership
+
+If PHP cannot read a core file, the site can go blank. WordPress's guidance for typical shared hosting is 755 or 750 for folders, 644 or 640 for files, and 440 or 400 for wp-config.php; nothing should be 777. Over SSH, cd into the WordPress folder first (running these from your home folder or / would change far more than the site), then reset the usual values:
+
+find . -type d -exec chmod 755 {} +
+find . -type f -exec chmod 644 {} +
+chmod 640 wp-config.php
+
+The last line tightens wp-config.php again after the second command sets it to 644. 640 works when PHP runs as the file's owner or group; if the site goes blank after this step, set it back to 644 and fix the ownership.
+
+On a VPS, also check that the files belong to the user PHP runs as, especially after copying a site between servers.
+
+## Visitor side vs site owner side
+
+As a visitor, a white screen is the site's problem, not your browser's, so try again later. As the owner, check whether the whole site is down or only some pages: a blank wp-admin with a working front end points to an admin-only plugin, and an error on one page often traces back to a shortcode or block on it. After moving to a new host, check the PHP version and file ownership first.
+
+## Fixing it on Bigdomainhost
+
+WordPress hosting and Web & cPanel hosting run on LiteSpeed in Mumbai and include full cPanel, so File Manager is there for renaming folders and editing wp-config.php, and you can select PHP 5.6 to 8.4 per domain if a PHP change caused the error. WordPress plans take daily backups with restore points you can restore yourself, and one-click staging on Advanced and above lets you test a plugin update before it reaches the live site. SSH access is available on request on Web & cPanel hosting plans. On a KVM VPS you have root access, so the WP-CLI and log commands above work once WP-CLI is installed; the documentation covers first login and access. For help, call +91 75994 50220 in IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com with the site address and the error line from the log.
+
+## Sources
+- WordPress.org: Recovery Mode (https://wordpress.org/documentation/article/recovery-mode/)
+- WordPress Developer Resources: Debugging in WordPress (https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/)
+- WordPress Developer Resources: Editing wp-config.php (https://developer.wordpress.org/advanced-administration/wordpress/wp-config/)
+- WordPress Developer Resources: Changing file permissions (https://developer.wordpress.org/advanced-administration/server/file-permissions/)
+- WP-CLI: wp plugin deactivate (https://developer.wordpress.org/cli/commands/plugin/deactivate/)
+- Make WordPress Core: Fatal error recovery mode in 5.2 (https://make.wordpress.org/core/2019/04/16/fatal-error-recovery-mode-in-5-2/)
+
+## Frequently asked questions
+
+What causes the WordPress white screen of death?
+It is a PHP fatal error that stops WordPress loading. The most common causes are a plugin or theme update, a code snippet added to functions.php, PHP running out of memory, and plugins that do not work on the site's PHP version. The debug log or server error log names the file responsible.
+
+What does "There has been a critical error on this website" mean?
+It is the message current WordPress versions show visitors when the fatal error handler, added in version 5.2, catches a PHP fatal error. WordPress also emails the site administrator details of the error and a recovery mode link that lets you log in with the faulty plugin or theme paused.
+
+What if the recovery mode email never arrives?
+Check spam first. The email may go out through the web server's own mail if the error happens before an SMTP plugin loads, so it can be filtered or rejected, and WordPress sends it at most once a day by default. Enable WP_DEBUG_LOG and rename the plugin or theme folder instead.
+
+How do I deactivate all plugins without logging in to WordPress?
+Rename wp-content/plugins to something like plugins-off using cPanel File Manager or SFTP and check the site loads. Log in and open the Plugins screen so WordPress deactivates them, then rename the folder back and reactivate plugins one by one. With SSH and WP-CLI, run wp plugin deactivate --all --skip-plugins --skip-themes from the WordPress folder.
+
+Where is the WordPress debug log?
+When WP_DEBUG and WP_DEBUG_LOG are both set to true in wp-config.php, WordPress writes errors to wp-content/debug.log by default. You can set WP_DEBUG_LOG to a file path to store it elsewhere. Set WP_DEBUG_DISPLAY to false on a live site, and turn logging off and delete the log once you have fixed the problem.

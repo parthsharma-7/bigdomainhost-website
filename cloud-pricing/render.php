@@ -29,13 +29,20 @@ const API_BASE   = 'https://cloud.bigdomainhost.com/api/v1';
 const DEPLOY_URL = 'https://cloud.bigdomainhost.com/servers/deploy';
 const USD_RATE   = 88.0;                       // the site's fixed INR -> USD display rate
 const VDS_SIZES  = [[4, 16, 240], [8, 32, 400]]; // vCPU, RAM GB, disk GB for the two VDS rows
-const TEXT_FILES = ['llms.txt', 'llms-full.txt', 'ai.txt'];
+const TEXT_FILES = ['llms.txt', 'llms-full.txt', 'ai.txt'];  // plus every llms/*.txt: see isTextFile()
 const HOST_CATS  = ['shared', 'wordpress', 'reseller'];                       // hosting_type.id values the site shows
 const HOST_ORDER = 'https://cloud.bigdomainhost.com/hosting/order?';          // every plan's order_url starts with this
 const HOST_MONTHS = [1 => 'Monthly', 3 => 'Quarterly', 6 => 'Half-yearly', 12 => 'Annual', 24 => '2 Years', 36 => '3 Years'];
 const HOST_LABELS = ['shared' => 'Web & cPanel hosting', 'wordpress' => 'WordPress hosting', 'reseller' => 'Reseller hosting'];
 // Catalogue feature wording the site must not repeat as is: phone support is IST hours only, WhatsApp any time.
 const FEATURE_TEXT = ['24/7 Support' => 'WhatsApp support any time'];
+
+// Plain-text files the text rules apply to, by path relative to the site root: TEXT_FILES, and the AI-readable copies in
+// llms/ (llms/<page>.txt page twins and llms/full-*.txt parts of llms-full.txt, built by scripts/make_llm_txt.py).
+function isTextFile(string $rel): bool
+{
+    return in_array($rel, TEXT_FILES, true) || (bool) preg_match('#^llms/[a-z0-9][a-z0-9-]*\.txt$#', $rel);
+}
 
 // Before the state directory is known nothing can be logged: print and stop.
 function usageFail(string $msg): never
@@ -596,7 +603,7 @@ function bump(string $pattern, string $today, string $s, int $limit = -1): strin
 // Hosting edits, applied after all VPS edits. Every region is value-based, so a second run changes nothing.
 $hostEdits = static function (string $file, string $s) use ($hosting, $hostCards, $hostTable, $hostMd): string {
     $isHtml = str_ends_with($file, '.html');
-    $isText = in_array($file, TEXT_FILES, true);
+    $isText = isTextFile($file);
     $catOf = static fn (string $kw): string => match (strtolower($kw)) {
         'cpanel' => 'shared', 'wordpress' => 'wordpress', default => 'reseller',
     };
@@ -760,14 +767,15 @@ $edits = static function (string $file, string $s) use ($renderRows, $fromInr, $
     $s = preg_replace_callback('/(VDS \d+ \((\d+) dedicated cores, [^)]*\) is )(' . AMOUNT . ')/u', static fn ($m) => $m[1] . $vds((int) $m[2], $m[3]), $s);
     $s = preg_replace_callback('/(VDS \d+, with (\d+) pinned physical cores and \d+ GB RAM, is )(' . AMOUNT . ')/u', static fn ($m) => $m[1] . $vds((int) $m[2], $m[3]), $s);
 
-    // text tables (llms-full.txt): VPS/VDS rows matched by size "| cpu | ram GB | disk GB | bw TB | ₹X |" (+ optional empty Enquire column)
-    $s = preg_replace_callback('/^(?:(VM \d+(?: Popular)?|[A-Z][A-Za-z]+(?: Popular)?|VDS \d+(?: Cheaper option)?) \| )?((?:KVM VPS|Dedicated cores) \| )?(\d+)( dedicated cores)? \| (\d+) GB \| (\d+) GB( NVMe)? \| (\d+ TB) \| (' . AMOUNT . ') \|((?: \|)*)$/mu',
+    // text tables (llms-full.txt, llms/*.txt): VPS/VDS rows matched by size "| cpu | ram GB | disk GB | bw TB | ₹X |" (+ optional
+    // empty Enquire column). Group 1 is the leading "| " of the page twins' pipe tables; llms-full rows have none.
+    $s = preg_replace_callback('/^(\| )?(?:(VM \d+(?: Popular)?|[A-Z][A-Za-z]+(?: Popular)?|VDS \d+(?: Cheaper option)?) \| )?((?:KVM VPS|Dedicated cores) \| )?(\d+)( dedicated cores)? \| (\d+) GB \| (\d+) GB( NVMe)? \| (\d+ TB) \| (' . AMOUNT . ') \|((?: \|)*)$/mu',
         static function ($m) use ($rows, $inr) {
             foreach ($rows as $r) {
-                if ($r['cpu'] === (int) $m[3] && $r['ram'] === (int) $m[5] && $r['disk'] === (int) $m[6]
-                    && ($m[2] === '' || str_starts_with($m[2], $r['type']))) {
-                    $name = $m[1] === '' ? '' : ($r['type'] === 'KVM VPS' ? $r['name'] . ($r['badge'] ? ' Popular' : '') : $m[1]) . ' | ';
-                    return $name . $m[2] . $m[3] . $m[4] . ' | ' . $m[5] . ' GB | ' . $m[6] . ' GB' . $m[7] . ' | ' . $r['bw'] . ' | ' . $inr($r['inr']) . ' |' . $m[10];
+                if ($r['cpu'] === (int) $m[4] && $r['ram'] === (int) $m[6] && $r['disk'] === (int) $m[7]
+                    && ($m[3] === '' || str_starts_with($m[3], $r['type']))) {
+                    $name = $m[2] === '' ? '' : ($r['type'] === 'KVM VPS' ? $r['name'] . ($r['badge'] ? ' Popular' : '') : $m[2]) . ' | ';
+                    return $m[1] . $name . $m[3] . $m[4] . $m[5] . ' | ' . $m[6] . ' GB | ' . $m[7] . ' GB' . $m[8] . ' | ' . $r['bw'] . ' | ' . $inr($r['inr']) . ' |' . $m[11];
                 }
             }
             return $m[0];
@@ -792,8 +800,9 @@ $edits = static function (string $file, string $s) use ($renderRows, $fromInr, $
     $s = put('/(kvm vps from \| )' . AMOUNT . '()/u', $fromInr, $s);
     $s = preg_replace_callback('/(We would rather sell you the )(' . AMOUNT . ')( plan that fits than the )(' . AMOUNT . ')/u',
         static fn ($m) => $m[1] . $inr($rows[0]['inr']) . $m[3] . (($r = $rowFor('vps', 8)) ? $inr($r['inr']) : $m[4]), $s);
-    // RAM guide text (llms-full.txt): "| 8 GB | ₹X/mo |", "| 8–16 GB | ₹X–₹Y/mo |", "| 16 GB+ | ₹X/mo |"
-    $s = preg_replace_callback('/^([^|\r\n]*)(\| (\d+)(?:–(\d+))? GB\+? \| )(' . AMOUNT . ')(?:–(' . AMOUNT . '))?(\/mo \|)$/mu',
+    // RAM guide text (llms-full.txt, llms/*.txt): "| 8 GB | ₹X/mo |", "| 8–16 GB | ₹X–₹Y/mo |", "| 16 GB+ | ₹X/mo |"
+    // (a twin row may open with "| ", as in "| Small site | 8 GB | ₹X/mo |": group 1 allows that one leading pipe)
+    $s = preg_replace_callback('/^((?:\| )?[^|\r\n]*)(\| (\d+)(?:–(\d+))? GB\+? \| )(' . AMOUNT . ')(?:–(' . AMOUNT . '))?(\/mo \|)$/mu',
         static function ($m) use ($vpsByRam, $inr) {
             if (preg_match('/Tally|Windows/i', $m[1])) {
                 return $m[0];                    // other products in the same guide keep their own prices
@@ -864,12 +873,12 @@ $changed = [];
 $mainChanged = [];   // pages whose main content changed: they get a new lastmod and dateModified
 $today = date('Y-m-d');
 $todayText = date('j F Y');   // "13 November 2026", the visible text of <time data-updated>
-$files = array_merge(glob("$root/*.html") ?: [], array_map(static fn ($f) => "$root/$f", TEXT_FILES));
+$files = array_merge(glob("$root/*.html") ?: [], array_map(static fn ($f) => "$root/$f", TEXT_FILES), glob("$root/llms/*.txt") ?: []);
 foreach ($files as $path) {
     if (!is_file($path)) {
         continue;
     }
-    $name = basename($path);
+    $name = substr($path, strlen($root) + 1);   // relative to the site root: "vps-hosting.html", "llms/vps-hosting.txt"
     $old = (string) file_get_contents($path);
     $new = $edits($name, $old);
     if ($new === null || $new === '') {
@@ -892,8 +901,8 @@ foreach ($files as $path) {
             fail("a date replacement failed on $name");
         }
     }
-    // the "last updated" line of llms.txt / llms-full.txt ("Updated: YYYY-MM-DD", first one only) and ai.txt ("last_updated  YYYY-MM-DD")
-    if (in_array($name, TEXT_FILES, true)) {
+    // the "last updated" line of llms.txt / llms-full.txt / llms/*.txt ("Updated: YYYY-MM-DD", first one only) and ai.txt ("last_updated  YYYY-MM-DD")
+    if (isTextFile($name)) {
         $new = bump('/^(Updated:[ \t]+)(\d{4}-\d{2}-\d{2})(?=[ \t]*$)/m', $today, $new, 1);
         $new = bump('/^(last_updated[ \t]+)(\d{4}-\d{2}-\d{2})(?=[ \t]*$)/m', $today, $new);
     }
@@ -927,7 +936,7 @@ if ($mainChanged) {
                 // the index lastmod of a category = its newest page lastmod
                 preg_match_all('/<lastmod>(\d{4}-\d{2}-\d{2})/', $changed[$child][1], $lm);
                 $newest = $lm[1] ? max($lm[1]) : $today;
-                $idx = put('/(<loc>https:\/\/bigdomainhost\.com\/' . preg_quote($child, '/') . '<\/loc>\s*<lastmod>)[^<]*()/', $newest, $idx);
+                $idx = put('/(<loc>https:\/\/bigdomainhost\.in\/' . preg_quote($child, '/') . '<\/loc>\s*<lastmod>)[^<]*()/', $newest, $idx);
             }
             if ($idx !== $oldIdx) {
                 $changed['sitemap.xml'] = [$indexPath, $idx];

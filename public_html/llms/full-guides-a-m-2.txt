@@ -1,0 +1,2375 @@
+# Bigdomainhost — full site content: Guides A to M (part 2 of 3)
+
+> Part of the plain-text copy of bigdomainhost.in, split by topic so that each file stays under 200 KB.
+> Index of all parts: https://bigdomainhost.in/llms-full.txt. Structured index: https://bigdomainhost.in/llms.txt.
+> Prices exclude 18% GST; servers are billed in 30-day periods.
+
+Updated: 2026-11-23
+
+Pages in this file (12):
+
+- https://bigdomainhost.in/guide-cron-jobs.html
+- https://bigdomainhost.in/guide-dedicated-server-management.html
+- https://bigdomainhost.in/guide-deploy-nodejs-app-vps.html
+- https://bigdomainhost.in/guide-deploy-python-app-vps.html
+- https://bigdomainhost.in/guide-domain-vs-hosting.html
+- https://bigdomainhost.in/guide-dpdp-act-data-localisation-hosting.html
+- https://bigdomainhost.in/guide-email-port-numbers.html
+- https://bigdomainhost.in/guide-fix-slow-mysql-queries.html
+- https://bigdomainhost.in/guide-free-vs-paid-ssl.html
+- https://bigdomainhost.in/guide-ftp-vs-sftp-vs-ftps.html
+- https://bigdomainhost.in/guide-gst-on-web-hosting-india.html
+- https://bigdomainhost.in/guide-how-much-ram-does-a-vps-need.html
+
+# Cron Job Examples: Every 5 Minutes, Hourly & Daily
+
+Source: https://bigdomainhost.in/guide-cron-jobs.html
+
+Home  Guides  Cron jobs explained, and how to set one up
+
+Guide
+
+Cron jobs explained, and how to set one up
+
+A cron job is a command your server runs on a schedule. The concept takes a minute; the five-field syntax is what trips everyone up. Here is both, plus the four reasons a cron that looks right does not run.
+
+Short answer: A cron job is a command scheduled to run automatically at fixed times or intervals. Backups at 2am, an invoice run on the first of the month, a feed imported every fifteen minutes — anything that should happen without someone remembering to do it.
+
+28 September 2026 · Updated 15 November 2026 · 7 min read · Bigdomainhost
+
+## What it is
+
+Cron is the scheduler that has been part of Unix since the 1970s. It reads a table of jobs — the crontab — and runs each command when its schedule comes round. That is the whole idea.
+
+What people use it for, in practice: nightly backups, clearing temp files, importing a supplier feed, sending invoice reminders on the first of the month, renewing certificates, and driving WordPress's scheduler properly.
+
+## The five fields
+
+┌───────────── minute        (0 - 59)
+│ ┌─────────── hour          (0 - 23)
+│ │ ┌───────── day of month  (1 - 31)
+│ │ │ ┌─────── month         (1 - 12)
+│ │ │ │ ┌───── day of week    (0 - 6, Sunday = 0)
+│ │ │ │ │
+* * * * *  /usr/bin/php /home/user/script.php
+
+Four operators, and that is the entire syntax:
+
+- * — every value. * * * * * is every minute.
+
+- , — a list. 0 9,17 * * * is 9am and 5pm.
+
+- - — a range. 0 9-17 * * * is hourly from 9am to 5pm.
+
+- / — a step. */15 * * * * is every fifteen minutes.
+
+## Common cron expressions
+
+Jump to: every 5 minutes · every 15 minutes · every hour · daily · weekly · monthly · list cron jobs · cron job not running
+
+Expression | Runs |
+
+* * * * * | Every minute — the shortest interval cron allows; use it for testing |
+
+*/5 * * * * | Every 5 minutes, at :00, :05, :10 and so on |
+
+*/10 * * * * | Every 10 minutes |
+
+*/15 * * * * | Every 15 minutes — the usual WP-Cron replacement |
+
+*/30 * * * * | Every 30 minutes, at :00 and :30 |
+
+0 * * * * | Every hour, on the hour |
+
+0 */6 * * * | Every 6 hours: midnight, 6am, noon and 6pm |
+
+30 2 * * * | 2:30am daily — the classic backup slot |
+
+0 0 * * * | Daily at midnight |
+
+0 9 * * 1-5 | 9am on weekdays only |
+
+0 3 * * 0 | 3am every Sunday |
+
+0 0 1 * * | Midnight on the first of every month |
+
+A step counts from the start of its range, not from when you saved the job: */5 in the minute field always fires at :00, :05, :10 and so on through :55. To run every 5 minutes but start at :02 instead, write 2-59/5 * * * *. Most crons also accept shortcuts such as @hourly, @daily, @weekly and @reboot, which save typing but are harder to read at a glance in a long crontab.
+
+Cron runs in the server's timezone. On our servers that is IST, so 30 2 * * * is 2:30am in India, not UTC. Check with date before you assume.
+
+## Setting one up in cPanel
+
+- cPanel → Cron Jobs.
+
+- Put an address in Cron Email. Cron mails you anything the command prints, which is how you find out it has been failing for three weeks.
+
+- Pick a Common Setting, or type the five fields yourself.
+
+- Enter the command with absolute paths:
+
+/usr/local/bin/php /home/username/public_html/cron.php
+
+- Add the job, then wait for the first run and check the mail.
+
+To silence a job that works and prints noise, append >/dev/null 2>&1 — but only once you have seen it succeed.
+
+## On a VPS
+
+# edit your own crontab
+crontab -e
+
+# list what is scheduled
+crontab -l
+
+# run as another user
+sudo crontab -u www-data -e
+
+System-wide jobs live in /etc/cron.d/ and take an extra field — the user to run as — between the schedule and the command. That difference catches people out constantly.
+
+## How to list cron jobs in Linux
+
+There is no single command that shows every scheduled job on a server, because cron reads from several places. To check cron jobs properly, look at each:
+
+# your own jobs
+crontab -l
+
+# another user's jobs (needs root)
+sudo crontab -u www-data -l
+
+# every user's crontab at once
+sudo ls /var/spool/cron/crontabs/   # Debian and Ubuntu
+sudo ls /var/spool/cron/            # AlmaLinux and Rocky
+
+# system-wide jobs
+cat /etc/crontab
+ls /etc/cron.d/ /etc/cron.hourly/ /etc/cron.daily/ /etc/cron.weekly/ /etc/cron.monthly/
+
+crontab -l answering "no crontab for user" does not mean nothing runs — the job may sit in /etc/cron.d/ or belong to another user. On a modern distribution, also run systemctl list-timers: some scheduled work is a systemd timer rather than a cron entry. In cPanel, the Cron Jobs page lists the account's jobs under Current Cron Jobs, where you can edit or delete each one.
+
+## Cron job not running? The four usual reasons
+
+First rule out the obvious: if no job on the server runs at all, the cron daemon itself may be stopped. Check it with systemctl status cron on Debian and Ubuntu, or systemctl status crond on AlmaLinux and Rocky. If the daemon is running and only your job is silent, it is almost always one of these four.
+
+1. Relative paths
+
+Cron runs your job from your home directory, not the folder you tested it in, and does not have your shell's PATH. php script.php fails; /usr/local/bin/php /home/user/script.php works. Find the binary with which php and use what it prints.
+
+2. A missing environment
+
+Your interactive shell loads .bashrc; cron does not. Anything that depends on an environment variable needs it set in the crontab itself:
+
+PATH=/usr/local/bin:/usr/bin:/bin
+30 2 * * * /home/user/backup.sh
+
+3. The script is not executable
+
+chmod +x /home/user/backup.sh, and make sure the first line is a shebang: #!/bin/bash.
+
+4. An unescaped percent sign
+
+The one nobody guesses. In a crontab, % means a newline. A command containing date +%Y-%m-%d is silently cut off at the first percent. Escape every one as \%.
+
+## WordPress: replace WP-Cron
+
+WordPress's scheduler is not cron. It fires when someone loads a page, so on a quiet site scheduled posts do not publish and backups do not run — and on a busy site it fires on every page load, which is its own problem.
+
+Fix both at once. In wp-config.php:
+
+define('DISABLE_WP_CRON', true);
+
+Then add a real cron job every fifteen minutes:
+
+*/15 * * * * /usr/local/bin/php /home/user/public_html/wp-cron.php >/dev/null 2>&1
+
+This is one of the highest-value five-minute changes on a WordPress site, and it is covered in more depth in our WordPress speed guide.
+
+## Debugging one that has gone quiet
+
+- Check the cron log — /var/log/syslog on Ubuntu, journalctl -u cron on Debian 12 and later, /var/log/cron on AlmaLinux and Rocky.
+
+- Redirect output to a file and read it: >> /home/user/cron.log 2>&1.
+
+- Run the exact command by hand first. If it fails interactively, cron was never the problem.
+
+- Test with * * * * * so you find out in a minute rather than tomorrow, then set the real schedule.
+
+Cron jobs are available on every plan we sell, from Web & cPanel hosting upwards. If one will not behave, call +91 75994 50220 and we will look at it with you.
+
+## Sources (checked 13 November 2026)
+
+- man7.org: crontab(5): Linux manual page
+
+- cPanel & WHM Documentation: Cron Jobs
+
+## Further reading
+
+- What is cPanel, and do you need it?
+
+- WordPress speed optimization for an Indian audience
+
+- How much RAM does a VPS actually need?
+
+- Web & cPanel hosting in India
+
+Answers
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+**What is a cron job?**
+
+A command scheduled to run automatically at fixed times or intervals. Backups at 2am, an invoice run on the first of the month, a feed imported every fifteen minutes — anything that should happen without someone remembering to do it.
+
+**How do I read cron syntax?**
+
+Five fields before the command: minute, hour, day of month, month, day of week. An asterisk means every value. So 30 2 * * * is 2:30am daily, and */15 * * * * is every fifteen minutes.
+
+**How do I set up a cron job in cPanel?**
+
+cPanel → Cron Jobs. Pick a common setting or type the five fields, put the full command in the box, and set an email address for the output. Always use absolute paths — cron does not have your shell PATH.
+
+**Why is my cron job not running?**
+
+Almost always one of four things: a relative path instead of an absolute one, a missing PATH environment variable, the script not being executable, or an unescaped percent sign — in crontab, % means a newline and silently truncates your command.
+
+**What is WP-Cron and should I replace it?**
+
+WordPress has its own scheduler that fires on page loads, so on a quiet site scheduled posts and backups never run. Disable it in wp-config.php and call wp-cron.php from a real cron job every fifteen minutes instead.
+
+**How do I list cron jobs in Linux?**
+
+Run crontab -l for your own jobs and sudo crontab -u username -l for another user's. System-wide jobs live in /etc/crontab and /etc/cron.d/, so check those too, and run systemctl list-timers for anything scheduled as a systemd timer instead.
+
+**What is the minimum cron interval?**
+
+One minute, on standard cron. Anything finer needs a long-running process or a loop with sleep. On shared hosting the practical minimum is often five or fifteen minutes to protect the server.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
+## Want this done for you?
+
+Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainhost.com.
+
+---
+
+# Dedicated Server Management: Managed vs Unmanaged
+
+Source: https://bigdomainhost.in/guide-dedicated-server-management.html
+
+Home / Guides / Dedicated server management
+
+Guide
+
+Dedicated server management: what it involves and who should do it
+
+A dedicated server arrives with an operating system and root access, and from then on someone has to keep it patched, locked down, monitored and backed up. This guide sets out what that work involves, which parts the host handles anyway, and how to decide whether to do the rest yourself or pay someone to.
+
+Short answer: Dedicated server management is the ongoing work of keeping a physical server secure and running: applying updates, hardening access, watching disks, RAID and services, taking and testing backups, and fixing faults. On an unmanaged server the host looks after the hardware, power and network while you do all of that; on a managed server the host's engineers take on the operating-system work for an extra fee.
+
+15 November 2026 · 9 min read · Bigdomainhost
+
+## What dedicated server management involves
+
+Management splits into two layers. The physical layer, meaning power, cooling, the network and failed components, sits with the host and its data centre whatever plan you buy. The software layer, meaning everything from the operating system up, is where the managed or unmanaged choice applies. That second layer is a short list of jobs that never quite finish:
+
+Task | What it means in practice | When
+
+Patching | Installing operating system and application security updates, and rebooting when a new kernel needs it | Continuously, with urgent fixes the same day
+
+Hardening | SSH keys, a firewall, closing services you do not use, locking down the IPMI interface | At handover, then after every change
+
+Monitoring | Disk health, RAID state, disk space, memory, load and whether your services are up, with alerts to a person | All the time
+
+Backups | Copies off the server, at least one of them offline, and test restores | On a schedule that matches how much data you can lose
+
+OS upgrades | Moving to a newer release before the old one stops getting security fixes | Every few years
+
+Incidents | Working out why something broke, arranging a hardware swap, restoring data | When it happens, often at night
+
+## Managed vs unmanaged dedicated server
+
+With an unmanaged dedicated server you get full root or Administrator access and the host's job stops at the hardware and network. With a managed dedicated server the host's engineers also log in and do some or all of the software work. The hardware is identical; what you are buying is someone else's time and responsibility. A typical split looks like this, though every provider draws the line slightly differently, so read what their managed plan actually lists:
+
+Job | Unmanaged | Managed
+
+Power, network, DDoS filtering | Host | Host
+
+Replacing a failed disk, DIMM or power supply | Host | Host
+
+First OS install | Host | Host
+
+OS and control panel updates | You | Host
+
+Firewall, SSH and other hardening | You | Host
+
+Monitoring and responding to alerts | You | Host
+
+Backups | You | Check the plan; often an add-on
+
+Your application, code and data | You | Usually you
+
+The last row matters. Managed administration rarely means someone will debug your PHP or your database queries, and uptime guarantees normally exclude outages caused by your own software or settings. Managed buys you a maintained, watched operating system, not a development team.
+
+## Out-of-band access: IPMI and remote hands
+
+Most dedicated servers have a small management controller, reached through IPMI, that works even when the operating system is down. Through it you can power the server off and on, watch the boot console, mount an ISO and reinstall the OS. For an unmanaged server this is what lets you recover from a 3 a.m. lock-out yourself instead of waiting on a support ticket.
+
+That power is also the risk. CISA's advisory on IPMI points out that root access to the controller gives control over the hardware, firmware, reboots and OS installs, and that interfaces exposed to the internet are easy to find. Its recommendations are to restrict IPMI traffic to trusted internal networks, use strong unique passwords, use encryption, and disable cipher 0 and anonymous login. In practice: change the default credentials on day one, and reach IPMI over a VPN or private network, not an open public address.
+
+For jobs that need a person in the room, such as a cable swap or a disk change, hosts offer remote hands. Check whether it is included or charged per job, and whether it is available round the clock.
+
+## Patching a dedicated server, and how long your OS is supported
+
+NIST's patch management guide, SP 800-40 Rev. 4, treats patching as preventive maintenance with five steps: identifying, prioritising, acquiring, installing and verifying patches. The last step is the easiest to skip. An update that needs a reboot is not applied until the server has rebooted, and a service that fails to start afterwards is worse than the bug you patched.
+
+Some of this can be automated. Ubuntu Server ships with unattended-upgrades enabled, applying security updates automatically once a day. That covers the routine fixes, but someone still has to schedule reboots, read what changed and check that the server came back healthy.
+
+The bigger job is the release itself. Once an OS release reaches end of support, it gets no more security fixes, and a dedicated server often outlives the release it was installed with:
+
+Operating system | Security support until | Notes
+
+Ubuntu 22.04 LTS | May 2027 (standard) | Ubuntu Pro ESM extends LTS releases to 10 years in total
+
+Ubuntu 24.04 LTS | May 2029 (standard) | Same ESM option
+
+Debian 12 | 30 June 2028 (LTS) | Debian LTS aims for at least five years per release
+
+Debian 13 | 30 June 2030 (LTS, planned) |
+
+AlmaLinux 8 | 31 May 2029 |
+
+AlmaLinux 9 | 31 May 2032 | Active support ends 31 May 2027
+
+AlmaLinux 10 | 31 May 2035 | Active support ends 31 May 2030
+
+Windows Server 2019 | January 2029 (extended) | Mainstream support ended January 2024
+
+Windows Server 2022 | October 2031 (extended) | Mainstream support ended October 2026
+
+Windows Server 2022 is worth a note: since its mainstream support ended in October 2026, it receives security updates only, with no new features. It is still supported, but plan the move to a newer release well before 2031 rather than the year it runs out. On Linux, Ubuntu 22.04 and AlmaLinux 9 both change support phase in 2027, so a server built on either today has a decision coming.
+
+## Hardening a new dedicated server
+
+Hardening is the work you do once, at handover, so that the server starts life with a small attack surface. A sensible first hour on a Linux server looks like this:
+
+- Log in with SSH keys, not passwords. Ubuntu's OpenSSH documentation recommends key-based login using ed25519 keys, with two-factor authentication on top if you want it. Once your key works, turn off password login.
+
+- Create a normal user for daily work and use sudo, rather than logging in as root.
+
+- Enable the firewall and open only the ports your services need.
+
+- Remove or disable services you do not use. Every listening port is something to patch.
+
+- Lock down IPMI as described above: new credentials, no open public access.
+
+- Write down what you changed, so the next person, or you in a year, knows how the server was built.
+
+For a fuller checklist, the CIS Benchmarks are consensus-based configuration guides covering many operating systems and products. Few servers apply every recommendation, but they are a good way to see what you have missed.
+
+## Monitoring disks, RAID and services
+
+Hardware problems often give warning before they cause an outage, and disks are the usual place to look. On Linux, smartd watches each drive's SMART data, logs problems and can email you when a drive starts reporting errors. If you use software RAID, mdadm --monitor watches the arrays and can email on events such as Fail, FailSpare, DegradedArray and SparesMissing.
+
+This is where RAID either helps or lulls you. A RAID 1 mirror keeps the server running when one disk fails, but it is now running on a single disk. If nobody gets the alert, the second disk can fail weeks later and take the data with it. Set the alerts up, send them to an address someone actually reads, and test that they arrive.
+
+Beyond the hardware, watch disk space, memory, load and whether your actual services respond. A simple external check that loads your website or connects to your database every few minutes catches the failures that the server itself cannot report.
+
+## Backups: snapshots, RAID and the copy you can restore
+
+Neither RAID nor a snapshot is a backup. RAID copies every change to every disk, including a deleted table or files encrypted by ransomware. A snapshot usually lives on the same storage it is protecting. A backup is a separate copy, somewhere else, that you have proved you can restore.
+
+CISA's #StopRansomware Guide recommends keeping offline, encrypted backups of critical data and regularly testing their availability and integrity. For a dedicated server that means at least one copy the server itself cannot overwrite or delete, kept away from it, and a restore test on a schedule, not only after something has gone wrong.
+
+Read your host's terms on this. Many hosts, including us, say plainly that any backups they take are a courtesy and that you remain responsible for your own. Unless you have bought a backup service, assume nobody else has a copy.
+
+## Who should manage your dedicated server?
+
+Unmanaged suits you if you or your team already run Linux or Windows servers, want full control over versions and configuration, and have someone who will answer an alert at night. It is the cheaper option, and with IPMI access you can fix most problems without waiting on anyone.
+
+Managed suits you if there is no sysadmin in the business, the server runs something customers or staff depend on, and you would rather pay a monthly fee than learn patching, RAID and firewall rules under pressure. It also gives you a named party responsible for the OS when an auditor or client asks.
+
+Before you buy managed, ask:
+
+- Exactly which tasks are covered, and which are not?
+
+- Who applies patches, how quickly, and when do reboots happen?
+
+- Who receives monitoring alerts, and what happens at night?
+
+- Are backups included, where are they stored, and are restores tested?
+
+- What does the SLA exclude?
+
+If the honest answer is that nobody will look after the server properly, consider whether you need a whole machine at all. A smaller virtual server with dedicated cores is less to manage and costs far less.
+
+## How management works on a Bigdomainhost dedicated server
+
+Our dedicated servers in Mumbai (BOM-1) and Delhi NCR (DEL-1) are unmanaged by default, which is the cheapest option. The DS-Entry plan, with 8 cores and 16 threads, 32 GB RAM and 2 × 960 GB NVMe, is ₹14,499 a month excluding 18% GST, the same in both locations, and every server is ordered by enquiry. Whichever you choose, the price includes:
+
+- IPMI access on every server, so you can power-cycle, mount an ISO and watch the boot console without a ticket.
+
+- 4-hour hardware replacement: a failed disk, DIMM or power supply is replaced within four hours of diagnosis, 24×7, at no charge, from spares kept on site.
+
+- 24×7 remote hands for a reboot, cable swap or disk change, at no extra charge.
+
+- RAID set up your way before handover; DS-Entry's two NVMe drives are commonly mirrored as RAID 1.
+
+- Your choice of Windows Server 2019 or 2022, Ubuntu LTS, Debian, Rocky Linux, AlmaLinux or your own ISO, installed before handover.
+
+Managed administration, covering OS patching, panel management, monitoring and hardening, is an add-on with no published price; ask for it in the same enquiry as the server. Off-site backup storage and control panel licences are extra too, and our uptime SLA excludes downtime caused by your own software or configuration. If a whole server is more than you need, a VDS gives you dedicated CPU cores from ₹3,576 a month.
+
+## Sources (checked 15 November 2026)
+
+- CISA: Risks of Using the Intelligent Platform Management Interface (IPMI)
+
+- NIST: SP 800-40 Rev. 4, Guide to Enterprise Patch Management Planning: Preventive Maintenance for Technology
+
+- Center for Internet Security: CIS Benchmarks
+
+- Canonical: Ubuntu release cycle
+
+- Canonical: Automatic updates - Ubuntu Server documentation
+
+- Canonical: OpenSSH server - Ubuntu Server documentation
+
+- Microsoft: Windows Server 2019 - Microsoft Lifecycle
+
+- Microsoft: Windows Server 2022 - Microsoft Lifecycle
+
+- Debian: LTS - Debian Wiki
+
+- AlmaLinux: AlmaLinux Release Notes - AlmaLinux Wiki
+
+- Ubuntu Manpages: smartd(8)
+
+- Ubuntu Manpages: mdadm(8)
+
+- CISA: #StopRansomware Guide
+
+## Further reading
+
+- Dedicated servers in Mumbai and Delhi NCR
+
+- VDS hosting with dedicated CPU cores
+
+- Server cost in India: VPS, dedicated and GPU prices
+
+- Changing web hosts without downtime
+
+- Documentation: panel, servers and security basics
+
+- Uptime SLA
+
+Answers
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+### What is the difference between a managed and an unmanaged dedicated server?
+
+On an unmanaged dedicated server the host looks after the hardware, power and network, and you run everything from the operating system up: updates, security, monitoring and backups. On a managed server the host's engineers take on some or all of that operating-system work for an extra fee. The hardware is the same; what changes is who is responsible for the software.
+
+### Does an unmanaged dedicated server mean the host does nothing?
+
+No. Even on an unmanaged server the host keeps the power and network running, replaces failed disks, memory or power supplies, and provides remote hands for physical jobs such as a reboot or a cable swap. Unmanaged means the host does not log in to your operating system or look after the software on it.
+
+### Should the IPMI interface on a dedicated server be reachable from the internet?
+
+No. IPMI gives control over power, firmware, the console and operating system installs, so anyone who gets into it effectively owns the server. CISA recommends restricting IPMI traffic to trusted internal networks, using strong unique passwords and encryption, and disabling cipher 0 and anonymous login.
+
+### Is RAID a backup?
+
+No. RAID keeps a server running when a disk fails, but it copies every change to every disk, including deleted files, corrupted data and files encrypted by ransomware. A backup is a separate copy kept off the server, ideally with at least one copy offline, that you have tested by restoring from it.
+
+### Does Bigdomainhost offer managed dedicated servers?
+
+Yes, as an add-on. Unmanaged is the default and the cheapest. Managed administration covers OS patching, panel management, monitoring and hardening, and has no published price, so ask for it when you enquire about the server. Hardware replacement, IPMI access and 24x7 remote hands are included either way.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
++91 75994 50220
+support@bigdomainhost.com
+WhatsApp
+
+## Want a dedicated server built your way?
+
+Tell us the workload, the operating system and whether you want it managed, and we will quote a build within a working day. Call +91 75994 50220 or email support@bigdomainhost.com.
+
+See dedicated servers
+Call +91 75994 50220
+support@bigdomainhost.com
+
+---
+
+# Deploy a Node.js app on a VPS: PM2, Nginx and free SSL
+
+Source: https://bigdomainhost.in/guide-deploy-nodejs-app-vps.html
+
+How to deploy a Node.js or MERN app on an Ubuntu 24.04 VPS
+
+This guide takes a Node.js app from a Git repository to a live HTTPS site on Ubuntu 24.04: the current LTS, PM2 or systemd, an Nginx reverse proxy that handles WebSockets, Certbot, and fixes for the errors you are most likely to hit.
+
+Short answer: To deploy a Node.js app on a VPS, install the current LTS (Node.js 26 in November 2026) from NodeSource or nvm, run the app on 127.0.0.1:3000 under PM2 (pm2 startup, then pm2 save) or a systemd unit, and put Nginx in front on ports 80 and 443 as a reverse proxy with the Upgrade and Connection headers for WebSockets. Then run Certbot for a free Let's Encrypt certificate.
+
+## The short version: Node on localhost, Nginx in front, a process manager keeping it alive
+
+To deploy a Node.js app on a VPS, run the app on a local port such as 127.0.0.1:3000, keep it alive with PM2 or a systemd service so it restarts after crashes and reboots, and put Nginx in front on ports 80 and 443 as a reverse proxy. Certbot then adds a free Let's Encrypt certificate to Nginx, so visitors reach the app over HTTPS.
+
+That gives three layers. Node.js runs your code (Express, Fastify, Next.js, NestJS or a plain http server). PM2 or systemd starts it at boot and restarts it if it dies. Nginx faces the internet, terminates HTTPS, can serve static files and passes everything else to Node. Node itself never listens on a public interface.
+
+The steps below assume a fresh Ubuntu 24.04 LTS server that has been through the Ubuntu VPS initial setup (linked at the end of this guide), a sudo user called deploy for administration, and a domain whose A record already points at the server. The app itself runs as a separate user without sudo rights, created in the next section. Replace myapp and example.in with your own names.
+
+Bigdomainhost tip: PM2, Nginx and Certbot all need root to install, which shared cPanel plans (PHP and WordPress only) do not give you. On a KVM VPS in Mumbai or Delhi NCR you get root on Ubuntu 24.04 with NVMe storage, and a Linux VPS is usually provisioned in under 60 seconds.
+Get a VPS for your Node.js app
+
+## Quick checklist
+
+- Install the current Node.js LTS from NodeSource or with nvm, and create an app user without sudo rights.
+
+- Clone the app as that user, install dependencies and make it listen on 127.0.0.1.
+
+- Keep secrets in an environment file that only the right user can read.
+
+- Run the app under PM2 or a systemd unit, and check it survives a reboot.
+
+- Add an Nginx server block with the WebSocket headers.
+
+- Open ports 80 and 443, then run Certbot.
+
+## Install Node.js LTS and create an app user
+
+Production servers should run an LTS release. On 23 November 2026 the Node.js releases page lists Node.js 26 (codename Lithium) as the Active LTS line, supported until April 2029. Node.js 24 is in maintenance and Node.js 22 is still supported, so either is acceptable for an existing app, but start new deployments on 26. Ubuntu 24.04's own nodejs package is Node.js 18, which is end-of-life upstream, so do not use it.
+
+Method | Where Node lives | Good for
+
+NodeSource apt repository | /usr/bin/node, for every user | One app per server, updates through apt, simple systemd units
+
+nvm | ~/.nvm, for one user only | Several apps that need different Node versions
+
+### Option 1: NodeSource
+
+curl -fsSL https://deb.nodesource.com/setup_26.x -o nodesource_setup.sh
+sudo -E bash nodesource_setup.sh
+sudo apt install -y nodejs git
+node -v
+
+The script adds NodeSource's signed apt repository for the 26.x line. Read it before running it if you prefer, and later Node.js updates within that line arrive with sudo apt upgrade.
+
+### Option 2: nvm
+
+nvm installs Node for one user only, so create the app user first (next step) and run these commands as that user, after sudo -iu myapp:
+
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash
+source ~/.bashrc
+nvm install 26
+node -v
+
+v0.41.0 is the latest nvm release at the time of writing. Because nvm installs Node inside your home directory, systemd units and cron jobs must use the full path to the binary, which which node prints.
+
+### Create an app user, clone the app and bind it to localhost
+
+Do not run the app as deploy, which is in the sudo group. Create a user with no password and no sudo rights, so a compromised Node process cannot use sudo, and switch to it:
+
+sudo adduser --disabled-password --gecos "" myapp
+sudo -iu myapp
+
+Then, as myapp, clone the app into /home/myapp/myapp:
+
+cd ~
+git clone https://github.com/you/myapp.git
+cd myapp
+npm ci --omit=dev
+
+npm ci installs exactly what package-lock.json says. If the app needs a build step (TypeScript, Next.js), run npm ci without --omit=dev, then npm run build. If you use pnpm instead, the npm vs pnpm guide linked at the end has the equivalent commands.
+
+Make the app listen on the loopback address so it cannot be reached directly from the internet. In Express that is:
+
+const port = process.env.PORT || 3000;
+app.listen(port, '127.0.0.1', () => console.log(`listening on ${port}`));
+
+Test it with node server.js as myapp, then from a second SSH session run curl -I http://127.0.0.1:3000.
+
+## Environment variables and secrets
+
+Never commit database passwords, JWT secrets or API keys to Git. Keep them in a file on the server, one KEY=value per line:
+
+NODE_ENV=production
+PORT=3000
+MONGODB_URI=mongodb://127.0.0.1:27017/myapp
+JWT_SECRET=change-me
+
+Where the file lives depends on the process manager:
+
+- systemd: as deploy, create the directory and the file, and make it readable by root only: sudo mkdir -p /etc/myapp && sudo nano /etc/myapp/env && sudo chmod 600 /etc/myapp/env. systemd reads it as root and passes the values to your process through EnvironmentFile=.
+
+- PM2: PM2 runs as the app user, so as myapp save the file as /home/myapp/myapp/.env, run chmod 600 .env, add .env to .gitignore, and load it at the top of your entry file with Node's built-in loader: process.loadEnvFile('/home/myapp/myapp/.env');
+
+Node.js has supported .env files natively since 20.6 (--env-file) and 20.12 (process.loadEnvFile()), and both stopped being experimental in 24.10, so the dotenv package is optional on current versions. Values already set in the real environment take precedence over the file.
+
+## Keep it running: PM2 or a systemd unit
+
+Running node server.js in an SSH session ties the process to that session, and it does not restart after a crash or a reboot. Pick one of the two tools below. Do not use both for the same app.
+
+ | PM2 | systemd unit
+
+Install | sudo npm install -g pm2 | Already part of Ubuntu
+
+Start at boot | pm2 startup then pm2 save | systemctl enable
+
+Several processes on all cores | Built-in cluster mode, -i max | Your own code, or several units
+
+Reload without dropping requests | pm2 reload in cluster mode | Not built in; a restart has a short gap
+
+Logs | ~/.pm2/logs, pm2 logs | The journal, journalctl -u myapp
+
+### Option A: PM2
+
+Install PM2 as deploy, then start the app as myapp:
+
+sudo npm install -g pm2@latest
+sudo -iu myapp
+cd ~/myapp
+pm2 start server.js --name myapp
+pm2 startup
+
+pm2 startup detects systemd and prints one command that begins with sudo env PATH=. Because myapp has no sudo rights, type exit to return to deploy and run that line there: it installs a boot service for the myapp user. Then switch back with sudo -iu myapp and save the current process list so it is restored at boot:
+
+pm2 save
+
+Reboot once with sudo reboot and check pm2 status afterwards. Run pm2 save again whenever you add or remove apps. After upgrading Node.js, PM2's docs say to run pm2 unstartup and then pm2 startup again, so the boot service points at the new binary. With nvm, install PM2 as myapp without sudo.
+
+### Option B: a systemd unit
+
+Create /etc/systemd/system/myapp.service:
+
+[Unit]
+Description=myapp Node.js server
+After=network.target
+
+[Service]
+User=myapp
+Group=myapp
+WorkingDirectory=/home/myapp/myapp
+EnvironmentFile=/etc/myapp/env
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+
+With nvm, replace /usr/bin/node with the full path that which node prints for myapp. Then, as deploy, start it and enable it at boot:
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now myapp
+systemctl status myapp
+
+## Nginx reverse proxy, WebSocket headers and HTTPS
+
+Install Nginx with sudo apt install -y nginx and create /etc/nginx/sites-available/myapp:
+
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 80;
+    server_name example.in www.example.in;
+    client_max_body_size 10m;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+
+Upgrade and Connection are hop-by-hop headers, so Nginx does not pass them on unless you set them, and without them Socket.IO and other WebSocket connections fail. Nginx's documentation notes that proxy_http_version 1.1 is needed before version 1.29.7. Ubuntu 24.04 ships an older Nginx, so keep the line. Nginx also closes a proxied WebSocket that sends nothing for 60 seconds by default, so either send pings from the app or raise proxy_read_timeout. In Express, add app.set('trust proxy', 1) so req.ip and req.protocol reflect the visitor rather than Nginx.
+
+Enable the site, remove the default one, test and reload:
+
+sudo ln -s /etc/nginx/sites-available/myapp /etc/nginx/sites-enabled/
+sudo rm /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl reload nginx
+
+Open ports 80 and 443 in every firewall in front of the server. With UFW, allow SSH first so you do not lock yourself out, and do not open port 3000:
+
+sudo ufw allow OpenSSH
+sudo ufw allow 'Nginx Full'
+sudo ufw enable
+
+Then install Certbot from its snap, as Certbot's instructions recommend, and let it edit the Nginx block. If certbot was installed with apt, remove it first with sudo apt remove certbot. snapd must be installed; it is on standard Ubuntu 24.04 server images.
+
+sudo snap install --classic certbot
+sudo ln -s /snap/bin/certbot /usr/local/bin/certbot
+sudo certbot --nginx -d example.in -d www.example.in
+sudo certbot renew --dry-run
+
+Certbot adds the certificate, redirects HTTP to HTTPS and sets up automatic renewal. Port 80 must stay open for validation. For when a paid certificate is worth it, see free vs paid SSL.
+
+## MERN extras: the React build and where MongoDB runs
+
+### Build the React front end once, then serve files
+
+Do not run the React development server in production. Build static files with npm run build. Vite writes them to dist/ by default. Copy them to a folder Nginx can read, such as /var/www/myapp, because Ubuntu home directories are not readable by other users. As deploy, copy the build with sudo mkdir -p /var/www/myapp && sudo cp -r /home/myapp/myapp/client/dist/. /var/www/myapp/, adjusting the path to where your front end lives. Then let Nginx serve the files and send only API and Socket.IO traffic to Node. Replace the earlier location / block with the following, inside the same server block; two location / blocks make nginx -t fail with a duplicate location error:
+
+root /var/www/myapp;
+
+    location / {
+        try_files $uri /index.html;
+    }
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:3000;
+        # same proxy_set_header lines as above
+    }
+
+    location /socket.io/ {
+        proxy_pass http://127.0.0.1:3000;
+        # same proxy_set_header lines, including Upgrade and Connection
+    }
+
+The try_files fallback lets client-side routes such as /orders/42 load index.html instead of returning 404. Express can serve the build with express.static instead, but Nginx handles static files without involving Node.
+
+### MongoDB: Atlas or on the VPS
+
+- MongoDB Atlas is the managed service. Atlas only accepts connections from addresses in the project's IP access list, so add your VPS's public IPv4 address there and keep the connection string in the environment file. Choose a region close to the VPS, because every query crosses the network.
+
+- MongoDB on the VPS keeps data next to the app and costs nothing extra, but backups, updates and memory are your job. Install it from MongoDB's own repository using its Ubuntu guide, connect over 127.0.0.1:27017, and never open port 27017 in the firewall. Check that the plan has enough RAM for MongoDB alongside Node.js before you install it.
+
+## Zero-downtime deploys and logs
+
+A simple deploy with PM2, run as myapp, looks like this:
+
+cd ~/myapp
+git pull
+npm ci --omit=dev
+pm2 reload myapp
+
+If the app has a build step (TypeScript, Next.js), run npm ci without --omit=dev and then npm run build before pm2 reload, or the reload serves stale or missing compiled files. For a React front end, rebuild it and copy dist/ to /var/www/myapp again.
+
+pm2 reload replaces processes one at a time, but only in cluster mode. The app started earlier runs in fork mode, and running the start command again with -i max only reports that it is already running, so switch it over once and save the new process list:
+
+pm2 delete myapp && pm2 start server.js --name myapp -i max && pm2 save
+
+ PM2's docs say the app must be stateless for this: keep sessions and caches in Redis or the database, not in process memory. In fork mode, and with a single systemd service, a restart leaves a short gap during which Nginx returns 502. Many small apps accept that. If yours cannot, use PM2 cluster mode or run two instances behind an Nginx upstream and restart them one after the other.
+
+Where to look when something breaks:
+
+- PM2: pm2 logs myapp, files in ~/.pm2/logs. Install the pm2-logrotate module with pm2 install pm2-logrotate so the files do not fill the disk.
+
+- systemd: sudo journalctl -u myapp -f
+
+- Nginx: sudo tail -f /var/log/nginx/error.log
+
+## Common errors and their fixes
+
+Symptom | Likely cause | Fix
+
+502 Bad Gateway, Nginx log says connect() failed (111: Connection refused) | The app is not running, crashed at start-up, or listens on a different port | Check pm2 logs or journalctl -u myapp; match the port in proxy_pass
+
+Error: listen EADDRINUSE: address already in use 127.0.0.1:3000 | Another process already holds the port, often an old copy started by hand or both PM2 and systemd running the app | Find it with sudo ss -ltnp | grep 3000, stop it, and use only one process manager
+
+App stops when you close the SSH window | It was started with node server.js in the session | Run it under PM2 or systemd as shown above
+
+App is gone after a reboot under PM2 | pm2 startup line not run, or pm2 save forgotten | Run both, then reboot to test
+
+Error: listen EACCES: permission denied 0.0.0.0:80 | Ports below 1024 need root privileges on Linux | Keep Node on 3000 and let Nginx listen on 80 and 443; do not run Node as root
+
+WebSocket or Socket.IO keeps falling back or reconnecting | Upgrade and Connection headers not set | Add the map and the two headers, then reload Nginx
+
+npm error code EACCES during a global install | Global npm folder belongs to root with NodeSource | Use sudo for global tools, or nvm; see clearing the npm cache for cache errors
+
+For a wider list of 502 causes, see the 502 Bad Gateway guide linked at the end.
+
+## Running Node.js on Bigdomainhost
+
+Every step above works as written on the Ubuntu 24.04 image of a Bigdomainhost KVM VPS. The VPS control panel has its own firewall, and by default it only lets SSH (port 22) in. Open 80 and 443 there as well as in UFW, or Nginx and Certbot's HTTP check will time out (see the networking docs). If you lock yourself out with UFW, log in through the panel's out-of-band console and run sudo ufw allow OpenSSH.
+
+Servers are in Mumbai (BOM-1) and Delhi NCR (DEL-1) and are prepaid in 30-day periods. The current price is on the pricing page. Support is on WhatsApp at +91 75994 50220 at any time, and by phone in IST working hours.
+
+This guide was written with AI assistance and checked against the official documentation listed in its sources on 23 November 2026.
+
+## Sources
+- Node.js: Node.js releases (https://nodejs.org/en/about/previous-releases)
+- NodeSource: Node.js binary distributions (https://github.com/nodesource/distributions)
+- PM2: Startup script (https://pm2.keymetrics.io/docs/usage/startup/)
+- PM2: Cluster mode (https://pm2.keymetrics.io/docs/usage/cluster-mode/)
+- nginx: WebSocket proxying (https://nginx.org/en/docs/http/websocket.html)
+- Certbot (EFF): Certbot instructions: Nginx on Linux (snap) (https://certbot.eff.org/instructions?ws=nginx&os=snap)
+
+## Frequently asked questions
+
+Which Node.js version should I use on a VPS in 2026?
+Use an LTS release. In November 2026 the Active LTS line is Node.js 26, codename Lithium, supported until April 2029. Node.js 24 and 22 are still supported in maintenance, so existing apps on them are fine, but new deployments should start on 26.
+
+PM2 vs systemd: which is better for a Node.js app?
+Both keep the app running and restart it at boot. PM2 adds cluster mode across all CPU cores, pm2 reload for deploys without downtime, and its own log commands. A systemd unit needs no extra software and logs to the journal, which suits a single process. Use one of them per app, never both.
+
+Why does my Node.js app stop when I close the SSH session?
+Starting it with node server.js ties the process to your SSH session, and it also does not come back after a crash or reboot. Run it under PM2, then run the line that pm2 startup prints and pm2 save, or create a systemd service with systemctl enable.
+
+Can I run Node.js directly on port 80?
+Ports below 1024 need root privileges on Linux, so a normal user gets listen EACCES. Running Node as root is a security risk. Keep the app on a local port such as 3000 and let Nginx listen on 80 and 443 and proxy to it.
+
+How do I make WebSockets or Socket.IO work behind Nginx?
+Set proxy_http_version 1.1 and pass the Upgrade and Connection headers in the location block, because Nginx does not forward these hop-by-hop headers by default. Nginx also closes an idle proxied connection after 60 seconds, so send pings from the app or raise proxy_read_timeout.
+
+Can I host a Node.js app on shared cPanel hosting?
+Not on Bigdomainhost's cPanel plans, which run PHP and WordPress only. A Node.js or MERN app needs a long-running process, a process manager and a reverse proxy, so use a VPS where you have root to install Node.js, PM2, Nginx and, if you want, MongoDB.
+
+---
+
+# Deploy a Python app on a VPS: Flask, Django, FastAPI
+
+Source: https://bigdomainhost.in/guide-deploy-python-app-vps.html
+
+How to deploy a Flask, Django or FastAPI app on an Ubuntu VPS
+
+This guide takes a Python web app from a Git repository to a live HTTPS site on Ubuntu 24.04, with configs you can copy and the fixes for the errors you are most likely to hit.
+
+Short answer: Create a non-root user, install the app in a Python virtual environment, and run it with Gunicorn (Flask, Django) or Gunicorn with uvicorn_worker.UvicornWorker (FastAPI) as a systemd service on a Unix socket or 127.0.0.1 port. Put Nginx in front to proxy requests and serve static files, open ports 80 and 443, and add HTTPS with Certbot.
+
+## The short version: an app server behind Nginx, kept alive by systemd
+
+A Python web app on a VPS runs as three layers. Your code runs inside an application server: Gunicorn for WSGI frameworks (Flask, Django), or Gunicorn with Uvicorn workers for ASGI frameworks (FastAPI). systemd starts that process at boot and restarts it if it dies. Nginx faces the internet on ports 80 and 443, terminates HTTPS, serves static files and passes everything else to the app over a Unix socket or a port on 127.0.0.1. Never expose Gunicorn or Uvicorn directly to the public internet.
+
+The steps below assume a fresh Ubuntu 24.04 server, a domain whose A record already points at the server's IPv4 address, and an app in a Git repository. Replace myapp, deploy and example.in with your own names.
+
+## Quick checklist
+
+- Create a non-root user and log in with an SSH key.
+
+- Install python3-venv, nginx and Git; create a virtual environment.
+
+- Put secrets in an environment file readable only by root.
+
+- Install the app and Gunicorn (plus uvicorn-worker for FastAPI) inside the venv.
+
+- Write a systemd unit and start it.
+
+- Write an Nginx server block that proxies to the socket or port.
+
+- Open ports 80 and 443, then run Certbot for HTTPS.
+
+## 1. Create a user and install packages
+
+Log in as root once, create a working user and give it sudo:
+
+adduser deploy
+usermod -aG sudo deploy
+rsync --archive --chown=deploy:deploy ~/.ssh /home/deploy
+
+Log in again as deploy and install the system packages. Ubuntu 24.04 ships Python 3.12, but the venv module needs a separate package:
+
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y python3-venv python3-dev build-essential nginx git
+
+## 2. Keep secrets in an environment file
+
+Do not commit secret keys or database passwords to Git. Put them in a file that systemd reads at start-up:
+
+sudo mkdir -p /etc/myapp
+sudo nano /etc/myapp/env
+
+Add one KEY=value per line; wrap a value in single quotes if it contains spaces or characters such as $ or #:
+
+DJANGO_SECRET_KEY='change-me'
+DATABASE_URL='postgres://myapp:password@127.0.0.1:5432/myapp'
+
+Save the file, then make it readable by root only:
+
+sudo chmod 600 /etc/myapp/env
+
+systemd reads the file as root before starting your process, so it can stay owned by root with mode 600. Your code reads the values with os.environ["DJANGO_SECRET_KEY"]. Commands you run by hand, such as a test run or manage.py migrate, need the same variables; load them into your current shell with:
+
+set -a; source For FastAPI, also install the worker package. Uvicorn's own documentation marks its built-in uvicorn.workers module as deprecated and points to the separate uvicorn-worker package, whose class is uvicorn_worker.UvicornWorker:
+
+pip install fastapi uvicorn uvicorn-worker
+
+Test the app by hand before writing any service file. Load the environment file as shown in step 2, run for example venv/bin/gunicorn --bind 127.0.0.1:8000 myproject.wsgi for Django, then run curl -I -H "Host: example.in" http://127.0.0.1:8000 from a second SSH session. The Host header matters for Django: with DEBUG = False, a request for 127.0.0.1 that is not in ALLOWED_HOSTS gets a 400.
+
+### Django: settings and static files
+
+In production settings, set DEBUG = False, list your hostnames in ALLOWED_HOSTS, and tell Django to trust the scheme header Nginx sends so it knows requests arrived over HTTPS:
+
+ALLOWED_HOSTS = ["example.in", "www.example.in"]
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+STATIC_URL = "static/"
+STATIC_ROOT = "/var/www/myapp/static/"
+
+Gunicorn does not serve static files; Nginx does. Ubuntu home directories are not readable by other users by default, so keep STATIC_ROOT outside /home:
+
+sudo mkdir -p /var/www/myapp/static
+sudo chown deploy:deploy /var/www/myapp/static
+set -a; source Run collectstatic again after every deploy that changes CSS, JavaScript or images.
+
+## 4. Run the app with systemd
+
+### Flask or Django: Gunicorn on a Unix socket
+
+Gunicorn's deployment documentation uses a pair of units: a socket unit that creates /run/myapp.sock with Nginx's user as owner, and a service unit that runs Gunicorn as your own user. Create /etc/systemd/system/myapp.socket:
+
+[Unit]
+Description=myapp socket
+
+[Socket]
+ListenStream=/run/myapp.sock
+SocketUser=www-data
+SocketGroup=www-data
+SocketMode=0660
+
+[Install]
+WantedBy=sockets.target
+
+Then /etc/systemd/system/myapp.service:
+
+[Unit]
+Description=myapp gunicorn
+Requires=myapp.socket
+After=network.target
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=deploy
+Group=deploy
+WorkingDirectory=/home/deploy/myapp
+EnvironmentFile=/etc/myapp/env
+ExecStart=/home/deploy/myapp/venv/bin/gunicorn --workers 3 myproject.wsgi
+ExecReload=/bin/kill -s HUP $MAINPID
+KillMode=mixed
+TimeoutStopSec=5
+PrivateTmp=true
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+
+For Flask, replace myproject.wsgi with your module and app object, such as app:app. Gunicorn picks up the socket systemd hands it, so no --bind is needed. Its documentation suggests 2 to 4 workers per CPU core as a starting point; on a small VPS, memory usually runs out first, so see how much RAM a VPS needs before raising it.
+
+### FastAPI: Gunicorn with Uvicorn workers on a local port
+
+The same layout works for FastAPI with a socket. To show the other option, this unit binds to a loopback port instead, which needs no socket unit. Create its environment file at /etc/myapi/env the same way as in step 2, then write /etc/systemd/system/myapi.service:
+
+[Unit]
+Description=myapi uvicorn
+After=network.target
+
+[Service]
+User=deploy
+Group=deploy
+WorkingDirectory=/home/deploy/myapi
+EnvironmentFile=/etc/myapi/env
+ExecStart=/home/deploy/myapi/venv/bin/gunicorn main:app -k uvicorn_worker.UvicornWorker --workers 2 --bind 127.0.0.1:8001
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+
+Binding to 127.0.0.1 rather than 0.0.0.0 keeps the port unreachable from outside. Start everything:
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now myapp.socket myapp.service
+sudo systemctl enable --now myapi.service
+
+## 5. Configure Nginx as the reverse proxy
+
+Create /etc/nginx/sites-available/myapp:
+
+upstream myapp_server {
+    server unix:/run/myapp.sock fail_timeout=0;
+    # FastAPI example: server 127.0.0.1:8001 fail_timeout=0;
+}
+
+server {
+    listen 80;
+    server_name example.in www.example.in;
+    client_max_body_size 10m;
+
+    location /static/ {
+        alias /var/www/myapp/static/;
+    }
+
+    location / {
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_redirect off;
+        proxy_pass http://myapp_server;
+    }
+}
+
+Enable it, disable Nginx's default site, test the syntax and reload. Removing sites-enabled/default deletes only a symlink; the original file stays in sites-available:
+
+sudo ln -s /etc/nginx/sites-available/myapp /etc/nginx/sites-enabled/
+sudo rm /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl reload nginx
+
+## 6. Firewall and HTTPS
+
+Open 80 and 443 at every firewall layer in front of the server. If you use UFW on the server, allow SSH first so you do not lock yourself out:
+
+sudo ufw allow OpenSSH
+sudo ufw allow 'Nginx Full'
+sudo ufw enable
+
+Port 80 must be reachable for Let's Encrypt to validate the domain. Install Certbot from the snap, as its own instructions recommend, and let it edit the Nginx block:
+
+sudo snap install --classic certbot
+sudo ln -s /snap/bin/certbot /usr/local/bin/certbot
+sudo certbot --nginx -d example.in -d www.example.in
+sudo certbot renew --dry-run
+
+Certbot adds the certificate paths and a redirect from HTTP to HTTPS, and installs a timer that renews certificates automatically.
+
+## 7. Logs, restarts and deploys
+
+- App logs: sudo journalctl -u myapp.service -f
+
+- Nginx errors: sudo tail -f /var/log/nginx/error.log
+
+- Reload Gunicorn workers after a code change: sudo systemctl reload myapp (sends HUP)
+
+- Full restart after changing the unit or the env file: sudo systemctl daemon-reload && sudo systemctl restart myapp
+
+A typical deploy is git pull, venv/bin/pip install -r requirements.txt, migrations and collectstatic for Django, then a reload.
+
+## Common errors and their fixes
+
+Symptom | Likely cause | Fix
+
+502 Bad Gateway, log says (2: No such file or directory) | Socket path in Nginx does not match the unit, or the service is not running | Compare ListenStream with the upstream line; run systemctl status myapp
+
+502, log says (13: Permission denied) | Nginx's www-data user cannot reach the socket, often because it sits inside /home/deploy | Keep the socket in /run with SocketUser=www-data
+
+502, log says (111: Connection refused) | Nothing is listening on the port, or the app crashed at start-up | Check journalctl -u myapi for an import error or missing env variable
+
+502, log says upstream prematurely closed connection; journal shows WORKER TIMEOUT | A sync Gunicorn worker was silent longer than the 30-second default --timeout and was killed | Move slow work to a background job; raise --timeout only if needed
+
+504 Gateway Timeout | The app took longer than Nginx's proxy_read_timeout (60 seconds by default) to respond | Speed up or offload the request; raise proxy_read_timeout and Gunicorn's --timeout together only if needed
+
+400 Bad Request from Django | Hostname missing from ALLOWED_HOSTS | Add it and reload
+
+Pages load without CSS | collectstatic not run, or alias path wrong | Run it again and check the trailing slashes
+
+Redirect loop after enabling HTTPS | App does not see the original scheme | Send X-Forwarded-Proto and set SECURE_PROXY_SSL_HEADER
+
+## Running this on Bigdomainhost
+
+A Bigdomainhost KVM VPS gives you full root access and offers Ubuntu 24.04 as an image, so every step above works as written. Paste your SSH key at order time and the server boots with password login disabled; the quickstart covers the first login.
+
+One step differs from a bare Ubuntu install. Each server sits behind a firewall in the control panel that denies all inbound traffic except SSH on port 22, so you need to add rules for ports 80 and 443 there before Nginx or Certbot can be reached; the networking and firewall docs explain where. If a UFW change locks you out, the out-of-band console in the panel still gets you in. Outbound port 25 is blocked by default, so send app email through your mail provider's submission port instead.
+
+Servers run in Mumbai (BOM-1) and Delhi NCR (DEL-1) and are billed in 30-day periods paid in advance from your rupee wallet. For heavier apps there are dedicated servers in the same locations. If you get stuck, call +91 75994 50220 in IST hours, WhatsApp it at any time, or email support@bigdomainhost.com.
+
+## Sources
+- Gunicorn: Deploying Gunicorn (https://gunicorn.org/deploy/)
+- Gunicorn: Settings (https://gunicorn.org/reference/settings/)
+- Uvicorn: Deployment (https://uvicorn.dev/deployment/)
+- PyPI: uvicorn-worker (https://pypi.org/project/uvicorn-worker/)
+- Django documentation: How to deploy static files (https://docs.djangoproject.com/en/stable/howto/static-files/deployment/)
+- Certbot (EFF): Certbot instructions: Nginx on Linux (snap) (https://certbot.eff.org/instructions?ws=nginx&os=snap)
+
+## Frequently asked questions
+
+Should I use Gunicorn or Uvicorn for FastAPI?
+Either works. Uvicorn alone can run several processes with its --workers flag, and its built-in process manager restarts workers that die and does a graceful rolling restart on a HUP signal. Many people still run Gunicorn as the process manager with gunicorn -k uvicorn_worker.UvicornWorker from the uvicorn-worker package, because it fits the same systemd socket setup and Gunicorn settings they already use for Flask and Django.
+
+Is uvicorn.workers.UvicornWorker deprecated?
+Yes. Uvicorn's documentation says the uvicorn.workers module is deprecated and will be removed in a future release. Install the separate uvicorn-worker package with pip and change the worker class to uvicorn_worker.UvicornWorker. The command line is otherwise the same.
+
+Why does Nginx show 502 Bad Gateway for my Django app?
+Nginx could not get a response from Gunicorn. Check /var/log/nginx/error.log: 'No such file or directory' means the socket path is wrong or the service is down, 'Permission denied' means www-data cannot reach the socket, 'Connection refused' means nothing listens on the port, and 'upstream prematurely closed connection' usually means Gunicorn killed a worker that hit its 30-second timeout. Then read journalctl -u for your service.
+
+Should Gunicorn use a Unix socket or a 127.0.0.1 port?
+Both are fine when Nginx runs on the same server. A Unix socket avoids TCP overhead and cannot be reached from the network at all, but you have to get file permissions right. A loopback port such as 127.0.0.1:8000 is simpler to debug with curl. Never bind to 0.0.0.0 behind Nginx.
+
+How many Gunicorn workers should I run?
+Gunicorn's documentation suggests 2 to 4 workers per CPU core as a starting point, then tuning for your workload. Each worker loads a full copy of your app, so on a VPS with 1 or 2 GB of RAM, memory is usually the limit. Watch free -m under load before adding workers.
+
+---
+
+# What is hosting and domain? Domain vs hosting explained
+
+Source: https://bigdomainhost.in/guide-domain-vs-hosting.html
+
+What hosting and a domain name are, and how they work together
+
+A domain is the address of your website and hosting is the server that holds it. This guide explains both, how to connect them, and what to check before you launch a new site.
+
+Short answer: What is hosting and domain? A domain name is the address people type, rented yearly from a registrar. Web hosting is server space that stores and serves your site's files, databases and optionally email. You need both for a website, you can buy them from different companies, and you link them by changing nameservers or adding an A record.
+
+## What is hosting and domain? The short version
+
+If you are asking what is hosting and domain, think of two separate things you rent. A domain name is the address people type, such as yourshop.in. Web hosting is the server space where your website's files, database and, optionally, email actually live. The domain tells browsers where to go; the hosting is what answers when they arrive. You need both for a working website, and you can rent them from different companies.
+
+People also phrase it as "what is web hosting and domain", and the answer is the same. A useful comparison: the domain is your postal address, and hosting is the building at that address. An address with no building leads nowhere, and a building nobody can find gets no visitors.
+
+## Quick checklist for a new website
+
+- Pick a name and register it at any accredited registrar for one year or more.
+
+- Turn on auto-renew and keep the registrar account's email address current.
+
+- Buy hosting that suits the site: shared cPanel hosting for most small sites, WordPress hosting for a blog or shop, a VPS if you need root access.
+
+- Connect the two: either change the domain's nameservers to the host's, or add an A record pointing at the server's IP address.
+
+- Wait for DNS to update, then check with dig or nslookup.
+
+- Install an SSL certificate so the site loads over HTTPS.
+
+- Note both renewal dates; either one lapsing takes the site offline.
+
+## What a domain name is
+
+A domain name is a human-readable label that maps to the numeric IP address of a server. You do not buy it outright. You hold the right to use it for a fixed term, usually between one and ten years, and you must renew it to keep it. Four parties are involved:
+
+Party | Role | Example
+
+Registry | Runs the master database for one extension and keeps every name in it unique | NIXI for .in
+
+Registrar | The company you register and renew through; it passes your details to the registry | Any ICANN-accredited registrar, or an accredited .in registrar
+
+Registrant | You, the holder of the right to use the name | Your business
+
+DNS provider | Hosts the records that say where the name points | Your registrar, your web host or a separate DNS service
+
+ICANN coordinates the system and accredits registrars for generic extensions such as .com, but it does not sell names to the public. Registrars compete with each other on price and service, and each one sets its own renewal fees and terms.
+
+### DNS: how a name finds a server
+
+The Domain Name System is the internet's lookup service. When someone types your domain, their device asks a resolver, which follows the chain from the root servers to the extension's (TLD) servers to the nameservers listed for your domain. Those nameservers hold your records, and the most important one for a website is the A record, which gives the server's IPv4 address (an AAAA record does the same for IPv6). Other records handle email (MX), aliases (CNAME) and verification (TXT).
+
+## What web hosting is
+
+Web hosting is space and computing power on a server that is connected to the internet all the time. It stores your HTML, images, PHP code and databases, and it runs the web server software that sends pages to visitors. Hosting comes in several sizes:
+
+- Shared hosting: many sites on one server, managed through a panel such as cPanel. Cheapest and simplest.
+
+- WordPress hosting: shared hosting tuned for WordPress.
+
+- VPS: your own virtual server with root access, which you manage yourself.
+
+- Dedicated server: a whole physical machine for one customer.
+
+Email is optional. Many shared hosting plans include mailboxes on your domain, but you can also run email elsewhere and point only the MX records there, leaving the website on your host.
+
+## Domain vs hosting: the difference at a glance
+
+ | Domain name | Web hosting
+
+What it is | An address | Server space and software
+
+Bought from | A registrar | A hosting company
+
+Term | Usually 1 to 10 years | Usually monthly or yearly
+
+Holds your files? | No | Yes
+
+Can move to another provider? | Yes, by registrar transfer | Yes, by migrating files and databases
+
+So the difference between domain and hosting comes down to this: one is a name you rent, the other is a share of a computer you rent. Neither is a website on its own.
+
+## Can I buy domain and hosting separately?
+
+Yes. Buying them from different companies is normal and often sensible. Your domain stays at a registrar you trust, and you can change hosting later without touching the registration. You link them in one of two ways.
+
+### Option 1: change the nameservers
+
+At your registrar, replace the default nameservers with the two your host gives you. The host then manages all DNS records for the domain, including the website and email records. This is the easiest route with shared cPanel hosting.
+
+### Option 2: keep DNS where it is and add an A record
+
+Leave the nameservers alone and, in your current DNS panel, create an A record for the bare domain (@) and for www, both pointing at the server's IP address (or make www a CNAME to the bare domain). If the zone also has AAAA records pointing at an old server, update or remove them, or IPv6 visitors will reach the wrong place. This suits a VPS, or a setup where email already runs on the existing DNS. The full steps are in how to point a domain to a VPS.
+
+### Check that the connection works
+
+On Linux or macOS:
+
+dig NS yourshop.in +short
+dig A yourshop.in +short
+
+On Windows, in PowerShell or Command Prompt:
+
+nslookup -type=NS yourshop.in
+nslookup yourshop.in
+
+The first command shows which nameservers are answering; the second shows the IP address the name points to. If the old values still appear, wait for the TTL to run out. If one public resolver keeps giving a stale answer, try another from our best DNS for India comparison.
+
+## Do I need hosting if I have a domain?
+
+For a website, yes. A registered domain with no hosting usually shows a registrar's parking page or nothing at all. You do not need hosting if you only want to reserve the name, forward it to another site, or use it for email on a separate mail service. If you want pages that people can visit, you need a server to hold them.
+
+## What happens when either one expires
+
+### When the domain expires
+
+For generic extensions such as .com, ICANN's Expired Registration Recovery Policy requires registrars to send reminders about a month and about a week before expiry, and another within five days after expiry if the name has not been renewed or deleted. After expiry the registrar must interrupt DNS for at least the last eight consecutive days before deletion during which you can still renew, so your website and email on that domain stop working even though the hosting is still paid. If the name is then deleted, most generic registries offer a 30-day redemption grace period in which it can still be restored, usually for an extra fee, followed by about five days of pending delete. After that anyone can register it. Country-code extensions such as .in follow their own registry's policy (NIXI for .in), so check your registrar's terms for the exact grace periods.
+
+### When the hosting expires
+
+The domain keeps pointing at the old server, but the host suspends and later removes your account, so visitors see an error or a suspension page. Your files, databases and mailboxes may be deleted after the host's retention period, so keep your own backups.
+
+## Costs in general terms
+
+A domain is a small yearly fee that depends on the extension and the registrar. Look at the renewal price, not just the first-year offer, because introductory prices are often lower. Hosting costs vary far more, from a small sum for shared hosting to considerably more for a VPS or dedicated server.
+
+## Common confusion: the "free domain with hosting" offer
+
+Many hosts bundle a free domain for the first year. The domain is still a separate registration with its own renewal date and price, and it is usually charged at the normal rate from year two. Check who is listed as registrant and whether you can move the domain away if you change host.
+
+Bigdomainhost does not sell domains, and our hosting plans do not include a free domain. You register your domain at any registrar you like, keep full control of it there, and point it at our servers.
+
+## Domain and hosting on Bigdomainhost
+
+Our Web & cPanel hosting and WordPress hosting run on servers in Mumbai. To connect a domain registered elsewhere, set its nameservers to ns1.bigdomainhost.com and ns2.bigdomainhost.com; domains pointed at our nameservers get DNS management at no charge. Plans include free Let's Encrypt SSL for every domain and subdomain, mailboxes with webmail and IMAP/POP access, and free migration from your current host. For a KVM VPS, point an A record at your server's IP instead. If you are new to all this, start with how to host a website or read the Hindi explainer web hosting kya hai.
+
+For help connecting a domain, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
+
+## Sources
+- ICANN: General Questions: domain names, registrars and registries (https://www.icann.org/resources/pages/faqs-84-2012-02-25-en)
+- ICANN: FAQs for Registrants: Domain Name Renewals and Expiration (https://www.icann.org/resources/pages/domain-name-renewal-expiration-faqs-2018-12-07-en)
+- ICANN: Expired Registration Recovery Policy (https://www.icann.org/en/contracted-parties/consensus-policies/expired-registration-recovery-policy/expired-registration-recovery-policy-28-02-2013-en)
+- IANA: Delegation record for .IN (https://www.iana.org/domains/root/db/in.html)
+- IETF: RFC 1034: Domain Names, Concepts and Facilities (https://www.rfc-editor.org/rfc/rfc1034.html)
+
+## Frequently asked questions
+
+What is hosting and domain?
+A domain is the name people type to reach your website, such as yourshop.in, and you rent it yearly from a registrar. Hosting is space on an always-on server that stores your site's files and databases and sends pages to visitors. A website needs both, connected through DNS.
+
+What is the difference between domain and hosting?
+The domain is only an address and holds no files. Hosting is the server that stores and serves your website. You buy a domain from a registrar and hosting from a hosting company, each with its own renewal date. If either one lapses, the website stops loading for visitors.
+
+Do I need hosting if I have a domain?
+Yes, if you want a website. A domain on its own shows a parking page or nothing. You can skip hosting only if you just want to reserve the name, forward it to another site, or use it for email with a separate mail provider that you point the MX records at.
+
+Can I buy domain and hosting separately?
+Yes. Many people keep the domain at one registrar and host the site elsewhere. You connect them by setting the domain's nameservers to the ones your host gives you, or by adding an A record that points at the server's IP address. Changing host later then needs no domain transfer.
+
+Does Bigdomainhost give a free domain with hosting?
+No. Bigdomainhost does not sell domains and its hosting plans do not include a free domain. Register your domain at any registrar you choose, then point it to ns1.bigdomainhost.com and ns2.bigdomainhost.com, or add an A record for a VPS. The domain stays in your own registrar account.
+
+---
+
+# DPDP Act data localisation: must data stay in India?
+
+Source: https://bigdomainhost.in/guide-dpdp-act-data-localisation-hosting.html
+
+Does Indian personal data have to be stored in India under the DPDP Act?
+
+The DPDP Act does not force most businesses to keep personal data in India, but sector rules and the new DPDP Rules still shape where you host it. This guide sets out what applies as of November 2026 and what to check with your host.
+
+Short answer: DPDP Act data localisation is not a general requirement: the Digital Personal Data Protection Act, 2023 lets personal data be stored or processed outside India unless the government restricts a country under Section 16. Local storage is mandatory only where another rule demands it, such as RBI's 2018 payment-data circular, or for data a Significant Data Fiduciary is told to keep in India.
+
+## DPDP Act data localisation: is there a general rule?
+
+No. On DPDP Act data localisation, the Digital Personal Data Protection Act, 2023 does not require personal data to be stored in India as a general rule. Section 16 lets a business transfer personal data abroad unless the Central Government restricts a particular country by notification. The real localisation duties come from sector regulators, such as the Reserve Bank of India for payment data, and from a few narrower rules covered below. This guide is general information as of November 2026, not legal advice; for your own situation, speak to a lawyer.
+
+That does not make location irrelevant. The Act still applies to data you process abroad if it relates to offering goods or services to people in India (section 3(b)), and you remain responsible for what your hosting, backup and email providers do with it.
+
+## Quick checklist for a hosting customer
+
+- List every place personal data sits: web server, database, backups, CDN caches, email, analytics, payment gateway and support tools.
+
+- Note the country for each, including where backups and log copies are kept.
+
+- Check whether a sector rule applies to you, starting with RBI rules if you handle payment data.
+
+- Put a written contract in place with each provider that processes data for you.
+
+- Confirm encryption, access control, logging and backups are actually in place.
+
+- Write down who reports a breach, to whom, and how fast.
+
+- Recheck the e-Gazette for any section 16 notification before you move data to a new country.
+
+## Does data need to be stored in India under the DPDP Act?
+
+Not under the DPDP Act alone: section 16(1) allows transfers outside India by default and only lets the government block specific countries or territories. When this guide was checked in November 2026, no restricted-country notification under section 16 had been published, and the section itself takes effect with the Act's main duties, 18 months after 13 November 2025, which works out to May 2027.
+
+Section 16(2) is the part people miss. It says the section does not limit any other Indian law that gives a higher degree of protection, or restricts transfers, for certain data or businesses. So a sector rule that demands local storage still binds you, whatever the DPDP Act data localisation position is.
+
+### Can an Indian company host data outside India?
+
+Yes, an Indian company can generally host data outside India, provided no sector rule covers that data and the destination is not restricted under section 16. You still carry every DPDP duty for that data, including security safeguards and breach reporting, because section 8(1) keeps the Data Fiduciary responsible even when a processor does the work.
+
+## What the DPDP Rules 2025 add
+
+The Digital Personal Data Protection Rules, 2025 were notified by MeitY as G.S.R. 846(E) in the Gazette of India dated 13 November 2025, and they come into force in three phases.
+
+Phase | Date | What starts
+
+On publication | 13 November 2025 | Rules 1, 2 and 17 to 21: definitions and the Data Protection Board
+
+One year later | November 2026 | Rule 4: registration of Consent Managers
+
+Eighteen months later | May 2027 | Rules 3, 5 to 16, 22 and 23: notices, security safeguards, breach reporting, cross-border transfer and most other duties
+
+Three rules matter most for hosting decisions:
+
+- Rule 15 keeps the default open: personal data may go abroad, subject to any requirements the government sets by order about making it available to a foreign State or entities it controls.
+
+- Rule 13(4) is the one true localisation clause. A Significant Data Fiduciary must keep personal data that the government specifies, on a committee's recommendation, and the traffic data about its flow, inside India. It applies only to businesses notified as Significant Data Fiduciaries.
+
+- Rule 6 sets minimum security safeguards: encryption, masking or tokenisation, access control, logs with monitoring, backups for continued processing, one-year retention of logs, and security terms in processor contracts.
+
+## Sector rules that go further than DPDP Act data localisation
+
+Some regulators do require data to stay in India, and the two that most often reach a hosting customer are the RBI payment-data rule and the CERT-In log rule.
+
+### RBI data localisation for payment data
+
+The RBI circular on storage of payment system data, dated 6 April 2018, requires every payment system provider to store the entire data relating to the payment systems it operates in a system only in India, including full end-to-end transaction details. RBI's FAQ on the circular allows processing abroad, but the data must then be deleted from the foreign system and brought back to India within one business day or 24 hours of processing, whichever is earlier. For a cross-border transaction, the domestic component must be stored in India, though a copy of it may also be stored abroad if required.
+
+If you are a merchant using a licensed gateway, the gateway carries this duty for the payment data it handles. If you build or run a payment system yourself, it applies to you directly.
+
+### CERT-In logs
+
+The CERT-In Directions of 28 April 2022, issued under section 70B(6) of the IT Act, require service providers, data centres and body corporates to keep logs of their ICT systems for a rolling 180 days within Indian jurisdiction, and to report listed cyber incidents to CERT-In within 6 hours of noticing them. That is a logs rule, not a rule for all customer data, but it affects where you keep server and application logs.
+
+Insurance, telecom, securities and government contracts can carry their own storage terms. Check the circular or licence condition that applies to you.
+
+## Hosting data in India: compliance steps that matter
+
+Whether or not you must localise, hosting data in India compliance work comes down to four things the Act already requires: know where data is, contract with processors, secure it, and report breaches on time.
+
+### Map where data actually lives
+
+Start with what public records show about your domain, then fill in the rest from provider dashboards:
+
+dig +short A example.com
+dig +short MX example.com
+curl -sI https://example.com/ | grep -i -E '^(server|via|cf-ray|x-cache)'
+whois 203.0.113.10 | grep -i -E '^(country|netname|orgname)'
+
+Replace example.com with your domain and 203.0.113.10 (a documentation address) with the IP the first command returned. The A record shows the address visitors connect to, which is a CDN edge rather than your origin server if a CDN sits in front; the MX records show who handles your email, and response headers such as cf-ray or x-cache reveal a CDN in front. A whois country is the address registry's record, not proof of the physical data centre, so confirm locations in writing with each provider. Add backups, off-site copies, analytics, CRM, ticketing and payment tools to the same sheet.
+
+### Processor contracts
+
+Section 8(2) of the Act lets you use a Data Processor only under a valid contract, and Rule 6(1)(f) expects that contract to cover security safeguards. For a host, that usually means the terms of service and privacy policy plus any data processing addendum. Ask where data, backups and logs are stored, who can access them, and how you will be told of a breach.
+
+### Breach notification under the DPDP Rules
+
+Under Rule 7, once you become aware of a personal data breach you must tell each affected person without delay, in plain language, and tell the Data Protection Board without delay, followed by a detailed report within 72 hours, or a longer period if the Board allows it on a written request. The CERT-In 6-hour report runs separately. Section 8(6) is the underlying duty, and the Act's schedule sets penalties of up to 250 crore rupees for failing to take reasonable security safeguards and up to 200 crore rupees for failing to notify a breach.
+
+### Reasonable security safeguards
+
+Reasonable safeguards, as Rule 6 lists them, are concrete: encrypt data at rest and in transit, restrict administrative access, keep and review logs, and keep tested backups. On a server you manage, that means SSH keys instead of passwords, a firewall, prompt patching, TLS on every site and backups stored separately from the server.
+
+## Why hosting in India still helps
+
+Hosting in India is not mandatory for most businesses, but it gives you lower latency for Indian visitors and shorter answers when customers or auditors ask where their data is. "All production data and backups are in Mumbai" is a sentence a procurement team accepts quickly. It also keeps you ready if a sector regulator or a Rule 13(4) order later reaches your data. The guide to choosing VPS hosting in India covers latency and other selection points in more detail.
+
+## How this applies on Bigdomainhost
+
+Bigdomainhost's servers sit in data centres in India, with one exception, and the data centre locations page lists each region:
+
+- Web & cPanel and WordPress hosting: Mumbai (BOM-1).
+
+- KVM VPS, VDS and dedicated servers: Mumbai (BOM-1) or Delhi NCR (DEL-1), chosen at checkout.
+
+- Reseller hosting: servers in Germany, so data on reseller accounts is stored outside India. If your clients need data held in India, choose an India-hosted plan instead.
+
+For the content you host, you are the Data Fiduciary and Bigdomainhost acts as a processor on your instructions, as the privacy policy explains; it also covers breach notification and cross-border transfers. On a VPS or dedicated server you control the operating system, so encryption, access control and logging inside the server are yours to set up. For questions about where a specific plan stores data, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
+
+## Sources
+- Gazette of India (Ministry of Law and Justice): The Digital Personal Data Protection Act, 2023 (No. 22 of 2023) (https://egazette.gov.in/WriteReadData/2023/248045.pdf)
+- Gazette of India (MeitY): Digital Personal Data Protection Rules, 2025, G.S.R. 846(E), 13 November 2025 (https://egazette.gov.in/WriteReadData/2025/267650.pdf)
+- Reserve Bank of India: Storage of Payment System Data, circular of 6 April 2018 (https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=11244&Mode=0)
+- Reserve Bank of India: FAQs on Storage of Payment System Data (updated 26 June 2019) (https://www.rbi.org.in/Scripts/FAQView.aspx?Id=130)
+- CERT-In: Directions under section 70B(6) of the IT Act, 28 April 2022 (https://www.cert-in.org.in/PDF/CERT-In_Directions_70B_28.04.2022.pdf)
+
+## Frequently asked questions
+
+Does data need to be stored in India?
+For most businesses, no. The DPDP Act allows personal data to be transferred and stored abroad unless the Central Government restricts that country under Section 16. Local storage is required only where another rule says so, such as RBI's payment-data circular, CERT-In's log rule, or an order for a Significant Data Fiduciary under Rule 13(4).
+
+Can an Indian company host data outside India?
+Generally yes, if no sector rule covers the data and the destination country is not restricted under Section 16 of the DPDP Act. The company stays responsible for that data as the Data Fiduciary, so it still needs a valid processor contract, reasonable security safeguards and a breach-reporting plan wherever the server is.
+
+What do the DPDP Rules 2025 say about data localisation?
+Rule 15 allows personal data to go abroad, subject to any requirements the government sets about access by foreign States. Rule 13(4) is narrower: a Significant Data Fiduciary must keep government-specified personal data and its traffic data inside India. Most of the Rules, including both of these, take effect in May 2027.
+
+What is RBI data localisation?
+It is the RBI circular of 6 April 2018 requiring payment system providers to store all data about the payment systems they operate only in India, including end-to-end transaction details. Processing abroad is allowed, but the data must then be deleted from the foreign systems and brought back to India within one business day or 24 hours of processing, whichever is earlier.
+
+How fast must a data breach be reported under the DPDP Rules?
+Under Rule 7, you must inform affected people and the Data Protection Board without delay, then send the Board a detailed report within 72 hours, or longer if it allows on written request. Separately, CERT-In's 2022 Directions require listed cyber incidents to be reported to CERT-In within 6 hours.
+
+---
+
+# SMTP, IMAP & POP3 Port Numbers: 587, 465, 993, 995
+
+Source: https://bigdomainhost.in/guide-email-port-numbers.html
+
+Home  Guides  SMTP port numbers, plus IMAP and POP3
+
+Guide
+
+SMTP port numbers, plus IMAP and POP3
+
+The SMTP port number first, because that is what most people are looking for, then the IMAP and POP3 ports for incoming mail. Here is what each port does, which to put in your mail client, and why port 25 is closed on virtually every hosting provider in the world.
+
+Short answer: Outgoing: SMTP submission on port 587 with STARTTLS or port 465 with implicit TLS, with authentication on. Incoming: IMAP on 993 with SSL/TLS, or POP3 on 995 if you must use POP3. Do not use 110 or unencrypted 143, and never point a mail client at port 25, which is blocked nearly everywhere.
+
+28 September 2026 · Updated 15 November 2026 · 5 min read · Bigdomainhost
+
+## SMTP port number: the four you will see
+
+SMTP port | What it is for | Encryption | Use it in a mail client? |
+
+587 | Submission: your client or app sending mail | STARTTLS | Yes — the default choice |
+
+465 | Submission, encrypted from the first byte | Implicit TLS | Yes — equally fine |
+
+25 | Relay: mail servers delivering to each other | Opportunistic | No — blocked nearly everywhere |
+
+2525 | Unofficial fallback some mail providers offer | Usually STARTTLS | Only if your provider tells you to |
+
+If you only need the SMTP port number for an email client, a contact form or a WordPress SMTP plugin, use 587 with STARTTLS and authentication. Port 465 does the same job with the connection encrypted from the start, and RFC 8314 now prefers it, so if 587 is blocked on the network you are on, switch to 465 before trying anything else.
+
+Port 25 is the original SMTP port, but today it is only for server-to-server delivery. Outbound port 25 is blocked by default on our servers, as it is on almost every host and on many home broadband and mobile networks; inbound 25 stays open so other servers can deliver to you. On a VPS or dedicated server it can be opened once we have talked about what you are running. The reasoning is in why port 25 is closed by default.
+
+Port 2525 is not a standard port at all. A few mail-sending services listen on it as a workaround for networks that block the usual ones. Use it only when your provider's own settings list it.
+
+## Every email port number: SMTP, IMAP and POP3
+
+Protocol | Port | Encryption | Use it? |
+
+IMAP | 993 | SSL/TLS | Yes — this is the one |
+
+IMAP | 143 | None, or STARTTLS | Only with STARTTLS enforced |
+
+POP3 | 995 | SSL/TLS | Yes, if you must use POP3 |
+
+POP3 | 110 | None | No |
+
+SMTP submission | 587 | STARTTLS | Yes |
+
+SMTP submission | 465 | Implicit TLS | Yes, equally fine |
+
+SMTP relay | 25 | Opportunistic | No — blocked nearly everywhere |
+
+## Incoming: IMAP or POP3
+
+IMAP keeps mail on the server and synchronises. Read something on your phone and it is read on your laptop; make a folder in one place and it exists in both. This is what you want, and it is the only sane choice once more than one device is involved.
+
+POP3 downloads mail to one machine and, by default, deletes the server copy. It made sense when storage was expensive and connections were metered. Today its main effect is losing your mail archive along with the laptop it was on.
+
+Use IMAP on 993 unless you have a specific reason not to.
+
+## Outgoing: 587 or 465
+
+Both are for submission — your mail client handing a message to your provider's server. The difference is only how encryption starts:
+
+- 587 / STARTTLS. Connect in plain text, then upgrade to TLS. Long the default, and supported everywhere.
+
+- 465 / implicit TLS. The connection is encrypted from the first byte. Deprecated in 1998, brought back in 2018, and supported everywhere.
+
+Either is fine. Pick 587 unless something tells you otherwise; if one is being blocked on the network you are on, try the other.
+
+## Why port 25 is closed
+
+Port 25 is how mail servers talk to each other. It is also how essentially all spam has been sent since the 1990s, because a compromised machine with an open port 25 is a free relay.
+
+So it is blocked — by us, by every serious host, and by most home and mobile ISPs in India. That is not a limitation to work around; it is the thing keeping your domain's reputation intact.
+
+Your mail client should never need it. If a client or an application is configured for port 25, change it to 587 and give it authentication. If something genuinely needs to relay on 25, talk to us on +91 75994 50220 and we will find the right answer, which is usually a dedicated IP and an authenticated relay rather than an open port.
+
+## Settings that work
+
+# Incoming
+Server:    mail.yourdomain.com
+Port:      993
+Security:  SSL/TLS
+Username:  you@yourdomain.com     # the FULL address
+
+# Outgoing
+Server:    mail.yourdomain.com
+Port:      587
+Security:  STARTTLS
+Auth:      Yes, same username and password
+
+Two things account for most failed setups: using just you instead of you@yourdomain.com as the username, and leaving "outgoing server requires authentication" unticked. Both produce errors that do not say what is actually wrong.
+
+## Still not connecting
+
+- Test from a mobile hotspot. If it works there, your office network or ISP is blocking the port — that is the single most common cause.
+
+- Check the certificate hostname. If mail.yourdomain.com throws a certificate warning, the certificate is issued for the server's own hostname. Use the hostname we give you instead.
+
+- Try the other submission port. 465 if 587 fails, and vice versa.
+
+- Confirm the password. Mail clients cache old passwords and fail quietly for days after a change.
+
+Mailboxes on your own domain are included on every Web & cPanel hosting plan. Call +91 75994 50220 and we will set the first device up with you.
+
+## Sources (checked 13 November 2026)
+
+- IETF / RFC Editor: RFC 8314: Cleartext Considered Obsolete: Use of Transport Layer Security (TLS) for Email Submission and Access (January 2018)
+
+- IETF / RFC Editor: RFC 6409: Message Submission for Mail (November 2011)
+
+## Further reading
+
+- Why port 25 is closed by default
+
+- What is cPanel, and do you need it?
+
+- How to migrate a website to a new host without downtime
+
+- Web & cPanel hosting in India
+
+Answers
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+**What is the SMTP port number?**
+
+587 with STARTTLS, or 465 with implicit TLS, for sending mail from a client or application, always with authentication. Port 25 is for server-to-server relay and is blocked outbound on almost every host. Port 2525 is an unofficial fallback that only some mail providers offer.
+
+**What is the IMAP port number?**
+
+993 with SSL/TLS. Port 143 starts unencrypted and should only be used with STARTTLS enforced. Otherwise anything sent over it, including your password, can cross the network in plain text.
+
+**What is the POP3 port number?**
+
+995 with SSL/TLS. Port 110 is the unencrypted version and should be avoided for the same reason.
+
+**Should I use SMTP port 587 or 465?**
+
+Either works. Both are standard for mail submission: RFC 8314 (2018) prefers 465 with implicit TLS, and 587 with STARTTLS is just as widely supported. Use whichever your client or host recommends.
+
+**Why is port 25 blocked?**
+
+Because it is the port spam is sent on. Almost every hosting provider and home ISP blocks outbound port 25 to stop a compromised machine turning into a spam relay. Use 587 to send mail; 25 is for server-to-server delivery, not for your mail client.
+
+**IMAP or POP3?**
+
+IMAP, in almost every case. It keeps mail on the server so every device sees the same inbox and folders. POP3 downloads and usually deletes, which loses you the mail the moment a laptop does.
+
+**My mail client will not connect — what do I check?**
+
+In order: the port and encryption pair, whether the username is the full email address rather than just the part before the @, whether the outgoing server needs authentication (it does), and whether your ISP is blocking the port. Test from a mobile hotspot to rule the last one out.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
+## Want this done for you?
+
+Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainhost.com.
+
+---
+
+# How to fix slow MySQL queries: slow log, EXPLAIN, indexes
+
+Source: https://bigdomainhost.in/guide-fix-slow-mysql-queries.html
+
+Find and fix slow MySQL queries, step by step
+
+Slow pages are often slow queries. This guide shows how to find the queries that cost the most time, read their plans and fix them with indexes, rewrites and the right server settings.
+
+Short answer: To fix slow MySQL queries, enable the slow query log with long_query_time set to one second, summarise it with mysqldumpslow, and run EXPLAIN or EXPLAIN ANALYZE on the worst queries. Add composite or covering indexes, avoid functions on indexed columns and leading-wildcard LIKE, run ANALYZE TABLE, then check the InnoDB buffer pool size.
+
+## How to fix slow MySQL queries
+
+To fix slow MySQL queries, find out which queries are slow before you change anything. Switch on the slow query log, let it collect real traffic, summarise it with mysqldumpslow, then run EXPLAIN on the worst statements. Most fixes turn out to be a missing index, a WHERE clause that stops an index being used, or an application sending hundreds of small queries. Server settings such as the InnoDB buffer pool come after that, once the queries themselves are sound.
+
+The commands follow the MySQL 8.4 manual and also work on 8.0; MariaDB differences are noted.
+
+## Quick checklist
+
+- Enable the slow query log with a threshold of one second or less.
+
+- Summarise the log with mysqldumpslow or pt-query-digest and pick the queries with the highest total time.
+
+- Run EXPLAIN and EXPLAIN ANALYZE on each one.
+
+- Add or reorder indexes, and rewrite conditions that cannot use an index.
+
+- Run ANALYZE TABLE after large data changes.
+
+- Check the InnoDB buffer pool size and disk I/O.
+
+## Step 1: turn on the MySQL slow query log
+
+The slow query log is off by default, and long_query_time defaults to 10 seconds, which is far too high for a website. You can switch it on without a restart:
+
+SET GLOBAL slow_query_log = 'ON';
+SET GLOBAL long_query_time = 1;
+SET GLOBAL log_queries_not_using_indexes = 'ON';
+SHOW VARIABLES LIKE 'slow_query_log_file';
+
+The threshold accepts fractions such as 0.5. slow_query_log takes effect at once, but a new global long_query_time applies only to connections opened after the change. log_queries_not_using_indexes also records fast queries that scan without an index, which can be noisy.
+
+To keep the settings after a restart, add them to the server configuration. On Ubuntu the MySQL package reads /etc/mysql/mysql.conf.d/mysqld.cnf; the MariaDB package uses /etc/mysql/mariadb.conf.d/50-server.cnf:
+
+[mysqld]
+slow_query_log = 1
+slow_query_log_file = /var/log/mysql/mysql-slow.log
+long_query_time = 1
+
+## Step 2: summarise the log with mysqldumpslow or pt-query-digest
+
+mysqldumpslow ships with MySQL and groups similar statements by replacing numbers with N and strings with 'S':
+
+sudo mysqldumpslow -s t -t 10 /var/log/mysql/mysql-slow.log
+
+-s t sorts by total query time and -t 10 shows the top ten. Total time matters more than the average: a query run 50,000 times a day costs more than a rare slow report. For a fuller report, pt-query-digest from Percona Toolkit ranks query fingerprints by total response time:
+
+pt-query-digest /var/log/mysql/mysql-slow.log > digest.txt
+
+## Step 3: read the plan with MySQL EXPLAIN
+
+Put EXPLAIN in front of a slow SELECT to see how the optimiser plans to run it, without running it:
+
+EXPLAIN SELECT id, total, created_at FROM orders
+WHERE customer_id = 42 AND status = 'paid'
+ORDER BY created_at DESC LIMIT 20;
+
+Column | What to look for
+
+type | ALL means a full table scan; ref, range or const mean an index is used.
+
+key | The index chosen. NULL means none.
+
+rows | Estimated rows examined. Compare it with the rows you actually need.
+
+Extra | Using filesort or Using temporary point to extra sorting work; Using index means the index alone answered the query.
+
+### EXPLAIN ANALYZE in MySQL 8.0.18 and later
+
+EXPLAIN ANALYZE actually runs the statement and prints a tree with estimated cost and rows next to the real time, rows and loops for each step. A large gap between estimated and actual rows usually means stale statistics or a poor index. Because it executes the statement, keep it away from UPDATE and DELETE on live data. On MariaDB, the equivalent is the ANALYZE statement, for example ANALYZE FORMAT=JSON SELECT ..., which adds real row counts and timings to the plan.
+
+## Step 4: add the right indexes
+
+For the query above, one composite index serves both the filter and the sort:
+
+CREATE INDEX idx_cust_status_created
+  ON orders (customer_id, status, created_at);
+
+Column order matters. MySQL can use any leftmost prefix of a composite index, so this index also helps WHERE customer_id = 42 on its own, but not WHERE status = 'paid' on its own. Put columns tested with = first and the range or ORDER BY column last.
+
+A covering index holds every column the query reads, so MySQL never touches the table rows and EXPLAIN shows Using index. InnoDB secondary indexes already carry the primary key, so if id is the primary key, only total is missing here; adding it to the end of the index would make the query covered. Do not index every column: each index slows inserts and updates.
+
+## Step 5: optimize MySQL queries that cannot use an index
+
+- Avoid SELECT *. Name the columns you need. It moves less data and makes covering indexes possible.
+
+- No functions on indexed columns. WHERE DATE(created_at) = '2026-11-01' forces a scan. Use a range instead: WHERE created_at >= '2026-11-01' AND created_at < '2026-11-02'. The same applies to LOWER(), YEAR() and comparing a string column with a number.
+
+- No leading wildcard. LIKE 'shoe%' can use an index; LIKE '%shoe' cannot. For word searches, use a FULLTEXT index with MATCH ... AGAINST.
+
+- Remove N+1 queries. Code that loads 50 posts and then runs one query per post for its author sends 51 queries. Each is fast, so none reaches the slow log, but together they are slow. Fetch the related rows with a JOIN or one WHERE id IN (...) query.
+
+## Step 6: refresh statistics with ANALYZE TABLE
+
+The optimiser chooses a plan from index statistics. InnoDB recalculates them after about 10% of a table changes, but after a bulk import or large delete, refresh them by hand:
+
+ANALYZE TABLE orders;
+
+## Step 7: size the InnoDB buffer pool and check disk I/O
+
+InnoDB keeps table and index pages in the buffer pool, which defaults to only 128 MB. When the working data does not fit, every query waits on disk. Check the size and how often reads miss memory:
+
+SELECT @@innodb_buffer_pool_size / 1024 / 1024 AS pool_mb;
+SHOW GLOBAL STATUS LIKE 'Innodb_buffer_pool_read%';
+
+Innodb_buffer_pool_reads counts reads that had to go to disk; Innodb_buffer_pool_read_requests counts all reads. If disk reads are more than a small fraction of requests, the pool is too small. On a server that runs only the database, 50–70% of RAM is a safe starting point; the manual allows up to 80%, and InnoDB uses about 10% more than the figure you set. If the same VPS also runs the web server and PHP, set it lower so the server never swaps. How much RAM a VPS needs covers the sizing. The pool can be resized online:
+
+SET GLOBAL innodb_buffer_pool_size = 4294967296;
+
+That example is 4 GB. MySQL rounds it to a multiple of innodb_buffer_pool_chunk_size × innodb_buffer_pool_instances; add the same value to the config file so it survives a restart. To check disk I/O, run iostat -x 1 (package sysstat) during the slow period and watch %util, r_await and w_await.
+
+## Why is import into MySQL taking so long?
+
+With autocommit on, each INSERT is its own transaction and forces a log flush to disk; single-row inserts add a round trip per row; and unique and foreign key checks run on every row. When you create the dump, keep mysqldump's default --opt group, which writes multi-row INSERT statements, and add --single-transaction for a consistent InnoDB dump without locking tables:
+
+mysqldump -u root -p --single-transaction --routines shop > shop.sql
+
+Import from the command line rather than phpMyAdmin, which can time out on large files, and turn off autocommit so rows are committed in large batches instead of one at a time:
+
+mysql -u root -p shop
+SET autocommit = 0;
+SET unique_checks = 0;
+SET foreign_key_checks = 0;
+SOURCE /root/shop.sql;
+COMMIT;
+SET unique_checks = 1;
+SET foreign_key_checks = 1;
+
+Files made by mysqldump already switch off unique and foreign key checks in their header, so those two lines matter most for hand-made or third-party SQL files. Switch the checks off only for data you trust, because duplicate keys and broken references are not caught while they are off.
+
+## Slow MySQL on WordPress: autoloaded options and Query Monitor
+
+On WordPress, install the free Query Monitor plugin. It lists every query on a page with its time, the plugin or theme that ran it, and duplicates, which exposes N+1 patterns quickly. Then check the autoloaded options, which WordPress loads on every request:
+
+SELECT option_name, LENGTH(option_value) AS bytes
+FROM wp_options
+WHERE autoload IN ('yes', 'on', 'auto-on', 'auto')
+ORDER BY bytes DESC LIMIT 20;
+
+Change wp_ if your table prefix differs. Large entries often belong to removed plugins; back up before deleting any. If slow queries pile up until the server refuses new connections, WordPress shows Error establishing a database connection; that guide covers the connection side. Caching, covered in WordPress speed optimisation, cuts how many queries run at all.
+
+## Fixing slow MySQL queries on Bigdomainhost
+
+On Web & cPanel and WordPress hosting, databases are MySQL or MariaDB managed in phpMyAdmin, where you can run EXPLAIN, ANALYZE TABLE and CREATE INDEX from the SQL tab. Server-wide settings such as the slow log cannot be changed on shared hosting, so use Query Monitor and EXPLAIN instead.
+
+On a KVM VPS you have full root access and reserved NVMe storage, so every step in this guide applies. Take a snapshot before a large index change or a config edit; the out-of-band console in the control panel gets you in if a change stops the server responding. For help reading a plan, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
+
+## Sources
+- MySQL 8.4 Reference Manual: The slow query log (https://dev.mysql.com/doc/refman/8.4/en/slow-query-log.html)
+- MySQL 8.4 Reference Manual: mysqldumpslow: summarise slow query log files (https://dev.mysql.com/doc/refman/8.4/en/mysqldumpslow.html)
+- MySQL 8.4 Reference Manual: EXPLAIN statement (https://dev.mysql.com/doc/refman/8.4/en/explain.html)
+- MySQL 8.4 Reference Manual: Multiple-column indexes (https://dev.mysql.com/doc/refman/8.4/en/multiple-column-indexes.html)
+- MySQL 8.4 Reference Manual: Bulk data loading for InnoDB tables (https://dev.mysql.com/doc/refman/8.4/en/optimizing-innodb-bulk-data-loading.html)
+- MySQL 8.4 Reference Manual: Configuring InnoDB buffer pool size (https://dev.mysql.com/doc/refman/8.4/en/innodb-buffer-pool-resize.html)
+
+## Frequently asked questions
+
+Why is import into MySQL taking so long?
+Usually because every row is committed separately. With autocommit on, each INSERT forces a log flush, and single-row inserts add a round trip per row. Dump with mysqldump's default multi-row inserts, import from the command line, and wrap the load in SET autocommit = 0 and COMMIT. Switching off unique and foreign key checks during a trusted import also helps.
+
+How do I enable the MySQL slow query log?
+Run SET GLOBAL slow_query_log = 'ON' and SET GLOBAL long_query_time = 1 as an admin user, then SHOW VARIABLES LIKE 'slow_query_log_file' to find the file. The new threshold applies to new connections. Add slow_query_log and long_query_time under [mysqld] in the server config so the settings survive a restart.
+
+What does MySQL EXPLAIN show?
+EXPLAIN shows the plan the optimiser chose without running the query: the access type for each table, the index used, the estimated rows examined and extra work such as filesorts or temporary tables. A type of ALL with key NULL means a full table scan. EXPLAIN ANALYZE, from MySQL 8.0.18, runs the query and adds real timings.
+
+How do I optimize MySQL queries without changing server settings?
+Select only the columns you need, add composite indexes that match your WHERE and ORDER BY clauses, and keep indexed columns free of functions. Replace leading-wildcard LIKE searches with a FULLTEXT index, and replace loops of small queries with one JOIN or IN query. Then confirm each change with EXPLAIN and the slow log.
+
+How much RAM should the InnoDB buffer pool use?
+On a server that runs only MySQL, 50 to 70 percent of RAM is a safe start, and the manual allows up to 80 percent. InnoDB uses about 10 percent more than the value you set. If the web server and PHP share the machine, set it lower so the server never starts swapping.
+
+---
+
+# Free SSL vs paid SSL: DV, OV, EV and what you pay for
+
+Source: https://bigdomainhost.in/guide-free-vs-paid-ssl.html
+
+Free or paid SSL certificate: which one does your site need?
+
+A free certificate encrypts traffic exactly as well as a paid one. This guide explains what paid certificates add, the new lifetime limits, and when an Indian business genuinely needs OV or EV.
+
+Short answer: Free SSL vs paid SSL comes down to validation and extras, not encryption. A free Let's Encrypt certificate gives the same TLS protection as a paid one, but only domain validation (DV). Paid certificates add organisation (OV) or extended (EV) validation, a CA warranty and vendor support. Most sites need only free DV; buy OV or EV when a tender or bank asks.
+
+## Free SSL vs paid SSL: what is the real difference?
+
+In the free SSL vs paid SSL debate, the encryption is not the difference. A free Let's Encrypt certificate and a paid certificate from a commercial certificate authority (CA) use the same TLS protocol, the same key types and the same cipher suites, so a visitor's data is protected equally well. What you pay for is the validation level (how much the CA checks about you), plus extras such as a warranty, vendor support, wildcard or multi-domain coverage, and manual issuance where automation is not possible.
+
+For most websites, blogs, shops and business sites in India, a free domain-validated certificate is the right choice. Paid certificates make sense when a third party, such as a bank, a government tender or a large customer's procurement team, specifically asks for organisation or extended validation.
+
+## Quick checklist: do I need a paid SSL certificate?
+
+- Do you only need the padlock and HTTPS? A free DV certificate is enough.
+
+- Has a tender document, bank or client contract asked for an OV or EV certificate in writing? Then buy that level.
+
+- Do you need one certificate for many subdomains on a server where you cannot use DNS validation? A paid wildcard may be simpler.
+
+- Is the certificate going on a device or appliance that cannot run automatic renewal? A paid certificate with manual support may suit you, but its lifetime is now capped too.
+
+- Do you want a financial warranty from the CA? Only paid certificates offer one.
+
+- Can your host renew certificates automatically? If yes, free certificates need no ongoing work.
+
+## DV, OV and EV SSL: the difference in validation
+
+The difference between DV, OV and EV SSL is how much the CA verifies before issuing, not how strongly the connection is encrypted.
+
+- Domain Validation (DV) proves only that the applicant controls the domain, usually by placing a file on the website or adding a DNS record. Issuance takes seconds and can be fully automated.
+
+- Organisation Validation (OV) adds a check that the organisation is real and registered, and puts its name in the certificate's subject. Expect paperwork and a delay of hours to days.
+
+- Extended Validation (EV) follows the stricter checks in the CA/Browser Forum's EV Guidelines, including legal existence, physical address and the authority of the person requesting the certificate.
+
+ | DV (free or paid) | OV (paid) | EV (paid)
+
+What is checked | Control of the domain | Domain plus registered organisation | Domain plus detailed legal and operational checks
+
+Typical issuance time | Seconds to minutes | Hours to a few days | Days
+
+Encryption strength | Same (TLS version and ciphers are set by the server) | Same | Same
+
+Organisation name in certificate | No | Yes | Yes
+
+Shown in Chrome or Firefox address bar | Padlock or neutral icon | Padlock or neutral icon | Padlock or neutral icon (name only in certificate details)
+
+Available from Let's Encrypt | Yes | No | No
+
+Browsers stopped rewarding EV visually years ago. Chromium's documentation records that from Chrome 77, released in September 2019, the EV company name moved out of the address bar into the Page Info panel behind the lock icon, and Firefox 70 made a similar change in October 2019. Visitors now see the same icon for DV, OV and EV.
+
+## Is Let's Encrypt safe?
+
+Yes, Let's Encrypt is safe: it is a publicly trusted CA, and its certificates provide the same encryption as any paid certificate. It is run by the non-profit Internet Security Research Group and issues DV certificates only. Its FAQ states that it has no plans to issue OV or EV certificates.
+
+Let's Encrypt works through ACME, the automated protocol defined in RFC 8555. A client such as Certbot, or cPanel's AutoSSL, proves domain control with an HTTP-01 or DNS-01 challenge, then installs and renews the certificate on its own. As of November 2026, Let's Encrypt's default certificates last 90 days, and subscribers can opt in to six-day certificates or, since 13 May 2026, to a 45-day profile. It has announced that the default will move to 64-day certificates on 10 February 2027 and 45-day certificates on 16 February 2028.
+
+The one real risk with free certificates is a failed renewal, which shows visitors an expiry warning. If that happens, see how to fix NET::ERR_CERT_DATE_INVALID.
+
+## Certificate validity: the 2026 to 2029 schedule
+
+On validity, free SSL vs paid SSL is now close to a tie: paid certificates no longer last much longer than free ones, because the CA/Browser Forum Baseline Requirements cap every publicly trusted TLS certificate. Until 15 March 2026 the maximum was 398 days. The schedule now reads:
+
+Certificates issued on or after | Maximum validity | Domain validation reuse
+
+15 March 2026 | 200 days | 200 days
+
+15 March 2027 | 100 days | 100 days
+
+15 March 2029 | 47 days | 10 days
+
+So a "one-year" paid certificate bought today still has to be reissued and reinstalled within 200 days, even if the subscription runs longer. The practical conclusion is the same for both kinds: automate renewal.
+
+## Wildcard SSL certificate and multi-domain options
+
+A wildcard SSL certificate covers every first-level subdomain of a domain: *.example.in covers shop.example.in and blog.example.in, but not a.b.example.in, and not the bare example.in itself, so that name is normally added to the same certificate as a second entry. Let's Encrypt issues wildcards for free, but only through the DNS-01 challenge, so to renew automatically your DNS provider needs an API your ACME client can use, or you delegate the _acme-challenge record with a CNAME to a DNS service that has one. Paid wildcard certificates use the same format and may suit you if you cannot automate DNS. Multi-domain (SAN) certificates list several different names in one certificate; Let's Encrypt supports these as well.
+
+## Warranty and support: what the extra money buys
+
+A paid certificate's warranty is an insurance-style promise from the CA, payable only if the CA itself mis-issues a certificate and a relying party loses money as a result. It does not cover your website being hacked. Support means a CA helpdesk for issuance, reissue and paperwork, which helps with OV and EV vetting but adds little for DV.
+
+## SSL certificate in India: when a business needs OV or EV
+
+For an Indian business, the free SSL vs paid SSL choice is usually settled by paperwork: you rarely need OV or EV unless a document asks for it. Typical cases are some government or PSU e-tenders, banks and payment partners reviewing a merchant's site, and large companies' vendor security questionnaires. Read the exact wording: if it asks only for "a valid SSL certificate" or "HTTPS", a free DV certificate meets it. If it names OV or EV, buy that level and keep your company registration documents ready for the CA's checks.
+
+## How to check a certificate
+
+You can check any site's certificate from the browser padlock or with OpenSSL. In Chrome or Edge, click the icon left of the address, then the connection details, to see the issuer, the validity dates and, for OV or EV, the organisation name. From a terminal:
+
+openssl s_client -connect example.in:443 -servername example.in /dev/null | openssl x509 -noout -subject -issuer -dates -ext subjectAltName
+
+For DV the subject line shows at most CN= with a hostname (some newer certificates leave the subject empty); OV and EV add O= with the organisation name, and EV also adds fields such as businessCategory, serialNumber and jurisdictionC. The issuer line names the CA, notBefore and notAfter give the validity, and subjectAltName lists every covered hostname. The -ext option needs OpenSSL 1.1.1 or later; on older versions use -text and look for "Subject Alternative Name". If the connection fails before any certificate appears, read ERR_SSL_PROTOCOL_ERROR: causes and fixes, and for what happens during connection setup see how the SSL/TLS handshake works.
+
+## Free and paid SSL on Bigdomainhost
+
+On Web & cPanel hosting and WordPress hosting, a free Let's Encrypt certificate is issued automatically for every domain and subdomain on the account and renews without any action from you. The SSL documentation notes that issuance needs the domain to resolve to the server, renewal happens 30 days before expiry, and a CAA record that leaves out the issuer blocks it. You can check status under cPanel, SSL/TLS Status.
+
+Paid DV, OV, EV and wildcard certificates are available if you need a warranty or organisation validation. To ask about one, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
+
+## Sources
+- CA/Browser Forum: Baseline Requirements for TLS Server Certificates (validity periods) (https://cabforum.org/working-groups/server/baseline-requirements/requirements/)
+- CA/Browser Forum: Guidelines for the Issuance and Management of Extended Validation Certificates (https://cabforum.org/working-groups/server/extended-validation/guidelines/)
+- Let's Encrypt: FAQ: certificate lifetime, OV/EV and wildcards (https://letsencrypt.org/docs/faq/)
+- Let's Encrypt: Decreasing certificate lifetimes to 45 days (https://letsencrypt.org/2025/12/02/from-90-to-45)
+- Wikipedia: Extended Validation Certificate (https://en.wikipedia.org/wiki/Extended_Validation_Certificate)
+- cPanel Documentation: Manage AutoSSL (https://docs.cpanel.net/whm/ssl-tls/manage-autossl/)
+
+## Frequently asked questions
+
+Do I need a paid SSL certificate?
+Usually not. A free domain-validated certificate gives the same encryption and the same browser padlock as a paid one. You need a paid certificate only when someone requires organisation or extended validation in writing, such as a tender, a bank or a client's security review, or when you want a CA warranty or vendor support.
+
+Is Let's Encrypt safe?
+Yes. Let's Encrypt is a publicly trusted, non-profit certificate authority, and its certificates use the same TLS encryption as paid ones. It issues domain-validated certificates only, valid for 90 days by default as of November 2026, and renews them automatically through the ACME protocol. The main risk is a renewal that fails unnoticed.
+
+What is the difference between DV, OV and EV SSL?
+They differ in how much the certificate authority checks. DV confirms only control of the domain. OV also verifies that the organisation legally exists and puts its name in the certificate. EV applies the stricter CA/Browser Forum EV Guidelines. Encryption strength is identical, and Chrome and Firefox show the same address-bar icon for all three.
+
+What is a wildcard SSL certificate?
+A wildcard certificate covers all first-level subdomains of a domain, written as *.example.in. It covers shop.example.in and blog.example.in but not deeper names such as a.b.example.in, and not the bare example.in, which is usually added to the same certificate as a second name. Let's Encrypt issues free wildcards using the DNS-01 challenge; paid wildcards suit setups where DNS validation cannot be automated.
+
+Does an SSL certificate in India need to be from an Indian CA?
+No. Browsers trust certificates from any publicly trusted CA, wherever it is based, so a Let's Encrypt or other international certificate works for Indian visitors. What matters is the validation level a tender or partner asks for. Read the wording: "valid SSL" or "HTTPS" is met by free DV, while OV or EV needs a paid certificate.
+
+---
+
+# FTP vs SFTP vs FTPS: differences, ports and which to use
+
+Source: https://bigdomainhost.in/guide-ftp-vs-sftp-vs-ftps.html
+
+FTP, SFTP and FTPS compared: ports, encryption and which one to pick
+
+Three protocols with nearly the same name move files to a server in very different ways. This guide compares them side by side, explains the ports and modes, and shows the client settings and error messages you are most likely to meet.
+
+Short answer: FTP vs SFTP in one line: FTP sends your password and files unencrypted on port 21, while SFTP is a separate protocol that runs inside SSH on port 22 and encrypts everything. FTPS is FTP with TLS added, on port 21 (explicit) or 990 (implicit). Use SFTP when you have SSH access, explicit FTPS when you only have FTP accounts, and plain FTP only on a closed network.
+
+## FTP vs SFTP: the short answer
+
+FTP sends your username, password and files as readable text, so it should not be used across the internet. SFTP is a separate protocol that runs inside an SSH connection, normally on port 22, and encrypts everything. FTPS is ordinary FTP with TLS encryption added, on port 21 (explicit) or port 990 (implicit). Use SFTP wherever you have SSH access, FTPS where you only have FTP accounts, and plain FTP only inside a closed network.
+
+## FTP types compared
+
+There are three FTP types people mean in practice: plain FTP, FTPS and SFTP. The names look alike, but SFTP shares nothing with the other two except the job it does.
+
+Point | FTP | FTPS | SFTP
+
+Built on | Its own protocol over plain TCP (RFC 959) | FTP wrapped in TLS (RFC 4217) | A subsystem of SSH, not FTP at all
+
+Encryption | None | TLS on the control channel, and on the data channel when the client asks for it | Always, for login, commands and data
+
+Default port | 21 for control, 20 for active-mode data | 21 for explicit, 990 for implicit | 22, or wherever SSH listens
+
+Connections used | Control plus a new data connection for each listing or transfer | The same as FTP | One connection for everything
+
+Authentication | FTP username and password, sent in clear text | FTP username and password inside TLS, and the server proves itself with a certificate | SSH user with a password or key, and the server proves itself with a host key
+
+Firewall behaviour | Needs port 21 and a range of data ports | The same ports, and firewalls cannot inspect the encrypted control channel | One port to open
+
+## Plain FTP and why it is unsafe
+
+FTP was standardised in RFC 959 in 1985, long before encryption on the internet was normal. A session uses two connections. The control connection on port 21 carries commands such as USER, PASS and LIST. A separate data connection is opened for every directory listing and file transfer.
+
+The password travels as the argument of the PASS command, as plain text. The specification itself only asks the client program to hide the password on screen. Anyone who can see the traffic, for example on shared office Wi-Fi, a hotel network or a compromised router, can read the login and every file. A stolen FTP password is one of the simplest ways for a website to be defaced or injected with malware, so treat plain FTP as a legacy option.
+
+## Active vs passive mode
+
+The two FTP modes differ only in who opens the data connection.
+
+- Active mode: the client listens on a port, tells the server about it with the PORT command, and the server connects back to the client. This usually fails when the client sits behind a home router, office firewall or carrier NAT, which covers most home broadband and mobile data connections.
+
+- Passive mode: the client sends PASV, the server answers with reply 227 carrying an address and port, and the client opens the data connection itself. Outbound connections pass through NAT without trouble, so passive is the default in WinSCP, curl and most other clients.
+
+Passive mode moves the work to the server side. The server firewall must allow port 21 and the range of passive data ports the FTP server is configured to use.
+
+## FTPS: explicit vs implicit
+
+FTPS keeps the FTP commands and adds TLS, the same encryption that protects HTTPS. It comes in two forms.
+
+- Explicit FTPS starts as normal FTP on port 21. The client sends AUTH TLS, the server replies 234, and the control connection switches to TLS before the login is sent. This is the form described in RFC 4217. The data connection is protected separately: its initial state is clear, and the client must send PBSZ 0 and PROT P to encrypt it. Good clients do this automatically.
+
+- Implicit FTPS expects TLS from the first byte, with no negotiation. It is registered with IANA on port 990 for control and 989 for data. RFC 4217 does not cover it, and it survives mostly for compatibility with older setups.
+
+FTPS still needs the extra data ports. Some firewalls and NAT routers read plain FTP control traffic to open those ports automatically. With FTPS they cannot, because the control channel is encrypted, so the passive port range has to be opened by hand on the server.
+
+## SFTP: an SSH subsystem, not FTP over SSH
+
+SFTP stands for SSH File Transfer Protocol. The cPanel documentation puts it plainly: "SFTP is not FTP over SSH. Instead, it is an entirely separate protocol." It has no USER or PASV commands, no port 21 and no FTP server behind it.
+
+On an OpenSSH server, SFTP is switched on by a Subsystem sftp line in sshd_config. The client opens a normal SSH connection, asks for that subsystem, and every file operation then travels inside the one encrypted channel. That gives SFTP three practical advantages:
+
+- Only one port has to be open, which is 22 unless the administrator changed it.
+
+- You can log in with an SSH key instead of a password. See what an SSH key is and how to set one up.
+
+- There is no active or passive mode to get wrong.
+
+The full command reference for sftp, scp and rsync is in our SFTP and SCP how-to. This page stays with the comparison.
+
+## Which to use when
+
+- You have SSH access (any VPS or dedicated server, and shared hosting where SSH is enabled): use SFTP.
+
+- You only have FTP accounts, or you need to give a designer access to one folder: use explicit FTPS and tell the client to require TLS.
+
+- A device or old application only speaks FTP, such as some printers, cameras and accounting exports: keep it on a private network or VPN, and give that account access to one folder only.
+
+- Automated deployments and backups: SFTP or rsync over SSH with a key, so that no password is stored in a script.
+
+## How to connect
+
+### Before you connect: a short checklist
+
+- Ask the host which protocols are enabled, and on which ports.
+
+- Note the server hostname, not just your domain name.
+
+- Know which login you hold: an FTP account, or the SSH or cPanel account user.
+
+- Pick the protocol in the client first. The port follows from it.
+
+### FileZilla
+
+Open File, Site Manager and create a new site. For SFTP, set the protocol to SFTP - SSH File Transfer Protocol and the port to 22. For FTPS, set the protocol to FTP - File Transfer Protocol and the encryption to Require explicit FTP over TLS. Avoid Only use plain FTP (insecure).
+
+### WinSCP
+
+WinSCP defaults to SFTP. For FTPS, choose FTP as the file protocol and TLS/SSL Explicit encryption below it. Passive mode is already the default.
+
+### Command line
+
+The sftp client is part of OpenSSH on Linux, macOS and current Windows. curl can speak explicit FTPS, and --ssl-reqd makes it refuse to continue without TLS:
+
+# SFTP, default port and a custom port
+sftp deploy@example.com
+sftp -P 2222 deploy@example.com
+
+# explicit FTPS: list a folder, then upload a file
+curl --ssl-reqd -u ftpuser --list-only ftp://ftp.example.com/
+curl --ssl-reqd -u ftpuser -T backup.zip ftp://ftp.example.com/public_html/
+
+Giving -u a username alone makes curl ask for the password, which keeps it out of your shell history. For implicit FTPS, use an ftps:// address instead.
+
+## Common errors and what they mean
+
+- ECONNREFUSED, connection refused by server: nothing is accepting connections on that port. The usual cause is a protocol and port mismatch, such as SFTP pointed at port 21 or FTP pointed at port 22. Otherwise the service is stopped or a firewall is rejecting you. For SFTP, work through SSH connection refused.
+
+- 530 Not logged in: the server rejected the username or password. In cPanel, copy the full login exactly as the FTP Accounts list shows it, and remember that an FTP account cannot log in over SFTP.
+
+- Login works, then the directory listing times out, or 425 Can't open data connection: the control connection is fine and the data connection is blocked. Switch the client to passive mode. If it is already passive, the server's passive port range is closed in its firewall, or the server is announcing a private address from behind NAT.
+
+- Unknown host key prompt (SFTP): normal on the first connection. Compare the fingerprint with one your host gives you, then accept it.
+
+- Host key has changed (SFTP): stop. It can mean the server was reinstalled, or that something is intercepting the connection. Confirm with the host before you type a password.
+
+- Certificate name mismatch (FTPS): cPanel notes that FTP does not support SNI, so connect to the server's own hostname instead of your domain.
+
+## FTP and SFTP in cPanel
+
+In cPanel, open Files, FTP Accounts. To add an account you fill in Log In, Domain, Password, Directory and Quota. The directory is the highest folder that account can reach, which makes FTP accounts handy for giving a freelancer access to one site and nothing else. Delete the account when the work is finished.
+
+cPanel also lists special FTP accounts that you cannot delete. One is the primary account, which reaches every file in the hosting account, and cPanel's own advice for it is to always use SFTP.
+
+SFTP in cPanel does not use those FTP accounts. You connect with the cPanel account username, on the port where the SSH daemon listens (22 by default), with the account password or a key created under Security, SSH Access. The other ports cPanel uses are listed in our cPanel port numbers guide.
+
+## File transfer on Bigdomainhost
+
+Web & cPanel hosting comes with full cPanel, hosted in Mumbai (BOM-1), from ₹49/month on a 3-year term, excluding 18% GST. Ask support which secure transfer options are enabled on your plan before you configure a client. A KVM VPS gives you full root access, and if you add your SSH key at order time, SFTP works with that key from the first login. For help, phone +91 75994 50220 in IST business hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
+
+## Sources
+- IETF: RFC 959: File Transfer Protocol (FTP) (https://www.rfc-editor.org/rfc/rfc959.html)
+- IETF: RFC 4217: Securing FTP with TLS (https://www.rfc-editor.org/rfc/rfc4217.html)
+- IANA: Service Name and Transport Protocol Port Number Registry (https://www.iana.org/assignments/service-names-port-numbers)
+- OpenBSD manual pages: sshd_config(5): Subsystem and Port (https://man.openbsd.org/sshd_config)
+- cPanel documentation: FTP Accounts (https://docs.cpanel.net/cpanel/files/ftp-accounts/)
+- WinSCP documentation: FTP connection modes (active and passive) (https://winscp.net/eng/docs/ftp_modes)
+
+## Frequently asked questions
+
+What is the difference between FTP and SFTP?
+FTP is an old protocol that sends the username, password and files as plain text on port 21, with a separate data connection for each transfer. SFTP is a different protocol that runs inside an SSH connection, normally on port 22, and encrypts everything over a single connection. They do the same job but are not compatible, so the server must offer the one your client is set to use.
+
+SFTP vs FTPS: which is better?
+Both encrypt the login and the files, so either is far safer than plain FTP. SFTP is usually easier because it needs one port and supports SSH keys. FTPS is the right choice when the server only offers FTP accounts, or when another system you work with requires it.
+
+What is the FTP port number?
+FTP uses port 21 for the control connection and, in active mode, port 20 for data. In passive mode the server picks a data port from a configured range. Explicit FTPS also uses port 21, implicit FTPS uses port 990, and SFTP uses the SSH port, which is 22 by default.
+
+What are the types of FTP?
+In everyday use there are three: plain FTP with no encryption, FTPS which is FTP protected by TLS, and SFTP which is the SSH File Transfer Protocol. FTPS itself has two forms, explicit on port 21 and implicit on port 990. Plain FTP also has two connection modes, active and passive.
+
+Is FTP safe to use in 2026?
+Not over the internet. Plain FTP sends your password and file contents unencrypted, so anyone on the network path can read them. Use SFTP or FTPS instead, and keep plain FTP only for devices on a private network that cannot do anything else.
+
+Can I use my cPanel FTP account for SFTP?
+No. The cPanel documentation states that you cannot use an FTP account to connect via SFTP. SFTP logs in with the cPanel account username on the SSH port, using the account password or an SSH key. FTP accounts work with FTP and FTPS only.
+
+---
+
+# GST on Web Hosting in India — Rate & Input Credit
+
+Source: https://bigdomainhost.in/guide-gst-on-web-hosting-india.html
+
+Home  Guides  GST on web hosting in India, explained
+
+Guide
+
+GST on web hosting in India, explained
+
+Hosting is an 18% GST service. Whether you get that 18% back depends on things most hosting pages never mention — and on whether your host can issue an Indian tax invoice at all.
+
+Short answer: Web hosting, VPS, dedicated servers, domain registration and SSL certificates are taxed at 18% GST in India. A GST-registered business using hosting for work can claim that 18% back as input tax credit, if it holds a valid tax invoice showing its GSTIN and the supplier has reported the sale in GSTR-1.
+
+28 September 2026 · Updated 13 November 2026 · 6 min read · Bigdomainhost
+
+## The rate
+
+Web hosting is taxed at 18% GST in India. So are VPS instances, dedicated servers, cloud hosting, domain registration, SSL certificates and control-panel licences. They are classified as IT and hosting services under SAC heading 9983 (hosting itself is 998315). The OIDAR label matters mainly when you buy from a foreign provider. There is no lower slab and no exemption for small websites.
+
+A plan advertised at ₹879/mo therefore costs ₹1,037/mo on the invoice. Honest hosts say "excluding GST" next to the price; less honest ones let you discover it at checkout.
+
+## Getting the 18% back
+
+If you are GST-registered and the hosting is for business use, that 18% is input tax credit — it offsets the GST you collect from your own customers. In practice the hosting costs you the base price and the tax washes out.
+
+Three conditions have to hold:
+
+- You hold a valid tax invoice with your GSTIN printed on it.
+
+- The service was actually received — not merely paid for in advance.
+
+- The supplier reported it in their GSTR-1, so it appears in your GSTR-2B.
+
+That third one is where claims fail. If your host does not file, the credit never shows up and your accountant cannot claim it; if it files late, your claim is held up until it does (and is lost if that slips past the annual deadline). It is worth asking before you buy.
+
+## What a valid tax invoice has to show
+
+- Supplier's name, address and GSTIN
+
+- Your name, address and GSTIN
+
+- A sequential invoice number and the date
+
+- A description of the service
+
+- The taxable value
+
+- CGST and SGST separately if supplier and customer are in the same state, or IGST if they are in different states
+
+- The place of supply
+
+A PayPal receipt is not a tax invoice. Neither is a credit-card statement. If what arrives after payment has no GSTIN on it, you cannot claim anything against it.
+
+## CGST + SGST, or IGST?
+
+It depends on where the supplier and the customer are:
+
+- Supplier and customer in the same state: 9% CGST + 9% SGST.
+
+- Supplier and customer in different states: 18% IGST.
+
+The total is identical and the credit is identical. Only the split on the invoice changes.
+
+## Buying from a foreign host
+
+This is where it gets tedious.
+
+If you are GST-registered, importing a service triggers the reverse charge mechanism: you pay the 18% directly to the government yourself, report it, and then claim it back as input credit. Net cost is the same, but you are doing the supplier's paperwork.
+
+If you are not GST-registered, the foreign supplier is supposed to register in India under the OIDAR rules and charge you GST. Many of the large ones do. Some do not, which leaves an obligation sitting somewhere uncomfortable.
+
+Add the forex markup your card issuer charges — usually 2–3.5% — and the "cheaper" foreign host is frequently not cheaper at all.
+
+## A worked comparison
+
+| Indian host | Foreign host |
+
+List price | ₹879/mo | $6.00/mo ≈ ₹528 |
+
+Forex markup (~3%) | — | ₹16 |
+
+GST | ₹158 (18%) | ₹98 (reverse charge) |
+
+Cash out | ₹1037 | ₹642 |
+
+Input credit claimable | ₹158, automatically | ₹98, after you self-report |
+
+Net cost | ₹879 | ₹544 |
+
+Rates are illustrative. The point is the direction, not the decimal: the foreign sticker can still win on price, but local billing is always simpler.
+
+## If you are not GST-registered
+
+You pay the 18% and cannot claim it, so it is a real cost. Compare hosts on the GST-inclusive figure. There is no legitimate way to avoid the tax, and any host offering to bill you without it is offering you a problem, not a discount.
+
+## Questions to ask any host before you buy
+
+- Is the advertised price inclusive or exclusive of GST?
+
+- If you are GST-registered: will you receive a tax invoice with your GSTIN on it?
+
+- Does the supplier report its sales in GSTR-1, so the credit appears in your GSTR-2B?
+
+Prices on our hosting price list, including Web & cPanel hosting and KVM VPS hosting, are shown excluding GST. For a billing question, email support@bigdomainhost.com.
+
+This is a general explanation, not tax advice. Your accountant knows your situation; we do not.
+
+## Sources (checked 13 November 2026)
+
+- CBIC (Central Board of Indirect Taxes and Customs): GST Acts: the CGST Act and the IGST Act
+
+- Goods and Services Tax Network: Goods & Services Tax portal
+
+## Further reading
+
+- Best web hosting in India (2026): cPanel, WordPress and reseller compared
+
+- Best VPS hosting in India (2026): an honest comparison
+
+- .com vs .in: which domain should an Indian business buy?
+
+- Hosting price list for India
+
+Answers
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+**What is the GST rate on web hosting in India?**
+
+Eighteen per cent. Web hosting, VPS, dedicated servers, domain registration, SSL certificates and cloud services are all taxed at 18% GST, classified as IT and hosting services under SAC heading 9983.
+
+**Can I claim input tax credit on web hosting?**
+
+Yes, if you are GST-registered and the hosting is used for business. You need a valid tax invoice showing your GSTIN, and the supplier must have reported the transaction in their GSTR-1 so it appears in your GSTR-2B.
+
+**Do I pay GST when buying hosting from a foreign company?**
+
+Yes, but differently. If you are GST-registered, the reverse charge mechanism applies — you pay the 18% directly to the government and can claim it back. If you are not registered, the foreign supplier is supposed to charge it under the OIDAR rules. Either way the 18% exists; the paperwork is just worse.
+
+**Is GST charged on domain name registration?**
+
+Yes, at 18%, the same as hosting.
+
+**What must a valid GST invoice show?**
+
+The supplier's name, address and GSTIN; your name, address and GSTIN; an invoice number and date; a description of the service; the taxable value; the rate and amount of CGST and SGST, or IGST; and the place of supply.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
+## Want this done for you?
+
+Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainhost.com.
+
+---
+
+# How Much RAM Does a VPS Need? A Sizing Guide for India
+
+Source: https://bigdomainhost.in/guide-how-much-ram-does-a-vps-need.html
+
+Home  Guides  How much RAM does a VPS actually need?
+
+Guide
+
+How much RAM does a VPS actually need?
+
+Almost every VPS is bought one size too big or one size too small. Here are the numbers, by workload, with the headroom you should leave on top.
+
+Short answer: 2 GB for a static site, small API or dev box; 4 GB for one to three cached WordPress sites; 8 GB for production WordPress with MySQL, or Tally on Cloud for one or two users; 8–16 GB for a WooCommerce store; and 16 GB or more for 10–20 sites behind cPanel, modded Minecraft or build servers. Add up what your stack uses, then leave 25–30% headroom.
+
+28 September 2026 · Updated 13 November 2026 · 7 min read · Bigdomainhost
+
+## RAM by workload
+
+Workload | RAM | Plan |
+
+Static site, small API, dev box | 2 GB | Starter (4 GB, the smallest plan), ₹674/mo |
+
+1–3 WordPress sites, cached | 4 GB | ₹674/mo |
+
+Production WordPress + MySQL | 8 GB | ₹1,348/mo |
+
+WooCommerce store | 8–16 GB | ₹1,348–₹2,696/mo |
+
+10–20 sites behind cPanel | 16 GB | ₹2,696/mo |
+
+Redis or Elasticsearch node | 16 GB+ | ₹2,696/mo |
+
+Tally on Cloud, 1–2 users | 8 GB | ₹1,899/mo |
+
+Modded Minecraft, 20–40 players | 16 GB | ₹2,696/mo |
+
+CI runners, build servers | 16–32 GB | ₹2,696–₹5,017/mo |
+
+Prices exclude 18% GST. The rest of this explains where those numbers come from.
+
+## What actually uses the memory
+
+On a typical LAMP or LEMP box:
+
+- The OS — 200–400 MB for a minimal Ubuntu or AlmaLinux with no desktop.
+
+- MySQL / MariaDB — 500 MB to 2 GB. The InnoDB buffer pool is the big one, and it should ideally hold your whole working data set.
+
+- PHP-FPM — 40–120 MB per worker, and a WordPress site with a page builder sits at the top of that range. Ten workers at 100 MB is a gigabyte.
+
+- The web server — Nginx is 50–100 MB, Apache with mod_php considerably more, LiteSpeed in between.
+
+- Redis, if used — whatever you cap it at, typically 256 MB to 2 GB.
+
+- cPanel, if installed — 1 GB before you host anything. Budget for it.
+
+Add those up for your stack, then add 25–30% headroom. Memory that is full at idle has nothing left for your busiest hour.
+
+## Why running out is worse than being slow
+
+A CPU-starved server is slow. A memory-starved server fails. Linux swaps to disk first — orders of magnitude slower — and when that is exhausted the out-of-memory killer picks the largest process and kills it. That is almost always MySQL, and the visible symptom is "Error establishing a database connection" until something restarts it.
+
+This is why the honest advice is to size RAM generously and CPU tightly. CPU pressure degrades; RAM pressure breaks.
+
+## Rules of thumb that hold up
+
+- WordPress, cached: ~1 GB per busy site, including its share of MySQL.
+
+- WooCommerce: double it. Cart, checkout and account pages cannot be page-cached, so they hit PHP and MySQL on every request.
+
+- Minecraft: ~1 GB per ten vanilla players, plus whatever the modpack asks for, rounded up.
+
+- Tally on Cloud: Windows Server needs 4 GB before Tally starts; 8 GB covers one or two concurrent users comfortably.
+
+- Node and Python APIs: measure. They vary more than anything else on this list.
+
+## Check what you are using now
+
+# free memory, human readable
+free -h
+
+# the ten biggest processes by memory
+ps aux --sort=-%mem | head -11
+
+# is it swapping?
+vmstat 1 5
+
+In free -h, look at available, not free — Linux uses spare memory for disk cache and hands it back on demand, so a low "free" figure is normal and healthy. In vmstat, non-zero si/so columns mean active swapping, which means buy more memory.
+
+## Do not over-buy either
+
+A 32 GB server running a 3 GB workload is money spent on nothing. Our plans resize in place — vCPU, RAM and disk grow with a single reboot, and nothing is reinstalled — so the right strategy is to start one size down and move up when the numbers say to. If it is CPU rather than RAM that runs short, a VDS with dedicated cores is the next step, and dedicated servers beyond that.
+
+If you tell us the workload on +91 75994 50220, we will size it with you. We would rather sell you the ₹674 plan that fits than the ₹2,696 one that does not.
+
+The full ladder is on our KVM VPS hosting page, and Best VPS hosting in India compares it with other providers. Machine-learning training and inference that need a GPU are a different sizing exercise: see GPU server hosting in India.
+
+## Sources (checked 13 November 2026)
+
+- man7.org: free(1): Linux manual page
+
+- MariaDB Knowledge Base: InnoDB Buffer Pool
+
+- WordPress.org: Requirements
+
+## Further reading
+
+- VPS vs shared hosting: which one do you actually need?
+
+- Best VPS hosting in India (2026): an honest comparison
+
+- Disk resize without a reboot
+
+- KVM VPS hosting in India
+
+Answers
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+**How much RAM does a WordPress VPS need?**
+
+One well-cached WordPress site runs comfortably in 2 GB. Four GB is the sensible starting point for a production site with its database on the same box, and 8 GB once WooCommerce or a dozen client sites are involved.
+
+**Is 1 GB RAM enough for a VPS?**
+
+For a static site, a small API or a personal project, yes. For WordPress with MySQL on the same machine it is tight enough that a traffic spike will trigger the out-of-memory killer. Start at 2 GB if the site matters.
+
+**What happens if a VPS runs out of RAM?**
+
+Linux starts swapping to disk, which is orders of magnitude slower, and if that is not enough the kernel picks a process and kills it — usually MySQL, because it is the largest. The site returns a database connection error until something restarts it.
+
+**Should I add swap to a VPS?**
+
+Yes, 1–2 GB, as an emergency buffer that turns a hard crash into a slow patch. It is not a substitute for real RAM: if you are swapping routinely, buy more memory.
+
+**Is more RAM or more CPU more important?**
+
+RAM runs out first for almost every web workload, and running out of it is catastrophic rather than merely slow. CPU matters most for video encoding, heavy cron work and game servers, where single-core speed beats core count.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
+## Want this done for you?
+
+Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainhost.com.

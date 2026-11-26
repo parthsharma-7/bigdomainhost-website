@@ -1,0 +1,2048 @@
+# Bigdomainhost — full site content: Guides A to M (part 3 of 3)
+
+> Part of the plain-text copy of bigdomainhost.in, split by topic so that each file stays under 200 KB.
+> Index of all parts: https://bigdomainhost.in/llms-full.txt. Structured index: https://bigdomainhost.in/llms.txt.
+> Prices exclude 18% GST; servers are billed in 30-day periods.
+
+Updated: 2026-11-23
+
+Pages in this file (10):
+
+- https://bigdomainhost.in/guide-how-to-host-a-website.html
+- https://bigdomainhost.in/guide-how-to-ssh-into-server.html
+- https://bigdomainhost.in/guide-html-vs-html5.html
+- https://bigdomainhost.in/guide-install-cpanel-on-vps.html
+- https://bigdomainhost.in/guide-install-docker-ubuntu.html
+- https://bigdomainhost.in/guide-install-wordpress.html
+- https://bigdomainhost.in/guide-linux-dedicated-server.html
+- https://bigdomainhost.in/guide-make-minecraft-server.html
+- https://bigdomainhost.in/guide-migrate-website-to-new-host.html
+- https://bigdomainhost.in/guide-minecraft-server-ram.html
+
+# How to Host a Website in India: Step-by-Step (2026)
+
+Source: https://bigdomainhost.in/guide-how-to-host-a-website.html
+
+Home / Guides / How to host a website in India
+
+Guide
+
+How to host a website in India, step by step
+
+To host a website in India, you register a domain name, buy a hosting plan, point the domain at the host's server, and upload your site's files or install WordPress. Once the domain resolves to the server, you switch on a free SSL certificate and the site is live on HTTPS.
+
+Short answer: Shared cPanel hosting is enough for most business sites, blogs and portfolios; a VPS is only worth it when you need root access or run your own server software. The hands-on work fits in an afternoon, and most of the waiting is for DNS changes to spread, which usually takes a few hours.
+
+15 November 2026 · 10 min read · Bigdomainhost
+
+## How to host a website: what you need first
+
+Every website, from a one-page portfolio to an online shop, rests on the same three things:
+
+- A domain name, such as yourbusiness.in, which people type to find you.
+
+- Web hosting: space on a web server that is always connected to the internet and answers visitors' browsers.
+
+- The website itself: either a set of files you have built, or an application such as WordPress that builds pages for you.
+
+That last choice decides a lot. MDN describes two kinds of web server. A static one sends the files it holds to the browser exactly as they are, which suits hand-built HTML sites and the output of site builders. A dynamic one adds an application server and a database that generate each page as it is requested, which is what WordPress, Joomla and most shops need. Ordinary cPanel hosting handles both.
+
+## Step 1: Choose the right type of web hosting
+
+For a first website in India, the choice is usually between three kinds of plan:
+
+Type | What you get | Who manages the server | Suits
+
+Shared cPanel hosting | Space on a server shared with other accounts, with cPanel, PHP, MySQL or MariaDB and email | The host | Static sites, business sites, blogs, small WordPress sites
+
+WordPress hosting | Shared hosting set up and tuned for WordPress, often with it already installed | The host | Sites that will only ever run WordPress
+
+VPS | Your own virtual server with root access | You | Custom applications, Node.js or Python apps, sites that outgrow shared limits
+
+Most people should start with shared cPanel hosting. cPanel gives you a control panel for files, databases, email and SSL without touching a command line; our guide to what cPanel is walks through it. Move to a VPS when you need software a shared server will not run, or full control over the operating system. The trade-offs are covered in VPS vs shared hosting.
+
+Also look at where the servers are. If most of your visitors are in India, a server in India keeps the distance their requests travel short. You can measure it yourself with our latency test.
+
+## Step 2: Register a domain name
+
+Domains ending in .com, .net, .org and other generic extensions are sold through ICANN-accredited registrars, of which there are more than two thousand. Country-code domains are handled by each country's own operator. The .in extension is administered by the National Internet Exchange of India (NIXI) through the .IN Registry, which sells through accredited registrars and has issued them eKYC guidelines for verifying new registrants.
+
+Two practical points. Register the domain in your own name, with an email address you control, even if a developer is building the site; otherwise moving away from that developer later becomes difficult. And decide early between .com and .in, since your email addresses and printed material will carry it. Our .com vs .in guide sets out the differences.
+
+Bigdomainhost does not sell domains, so if you host with us you register the domain with a registrar of your choice and point it at your hosting, as described next.
+
+## Step 3: Point your domain to your hosting
+
+The link between a domain name and a server is the DNS, the hierarchical and decentralised naming system for everything on the internet. You connect your domain to your host in one of two ways:
+
+Method | What you change at the registrar | Where DNS is then managed | Best when
+
+Change nameservers | Replace the nameservers with the two your host gives you | At the host, often inside cPanel | You want the host to handle web, email and SSL records together
+
+Add an A record | Point the domain's A record (and the www record) at the server's IP address | At the registrar or your existing DNS provider | Your DNS already holds records for other services you want to keep
+
+In DNS terms, an NS record names the nameserver that holds the authoritative records for your domain, and an A record gives a host's address. Each record also has a TTL: the number of seconds it may be cached before it should be discarded. That is why changes are not instant. Resolvers around the internet keep the old answer until its TTL runs out, so a change usually takes a few hours to reach everyone. If you are moving a live site, lower the TTL to 300 seconds at least 24 hours before you switch, so the switch itself spreads quickly.
+
+For Bigdomainhost hosting, the nameservers are ns1.bigdomainhost.com and ns2.bigdomainhost.com, and DNS management is free for domains on them.
+
+## Step 4: Upload your website files
+
+Once you have a hosting account, your files have to go onto the web server. On cPanel hosting the folder that the public sees, the document root, is public_html. Your home page file (usually index.html or index.php) must sit directly inside it, not inside a subfolder, or the site will not appear at your domain's address.
+
+There are two common ways to upload:
+
+- cPanel File Manager, in the browser. It cannot upload a whole folder, so compress your site into a zip file, upload that, and extract it in place. It also cannot edit files larger than 1 MB, which rarely matters for HTML but can for large scripts.
+
+- FTP or SFTP, with a desktop FTP program. cPanel lets you create separate FTP accounts, for a developer for example, and its documentation recommends SFTP for secure transfers on the main account.
+
+If your site uses a database, create it and its user in cPanel before uploading, then put those details into the site's configuration file.
+
+## Step 5: Install WordPress or another CMS
+
+If you are building with WordPress rather than uploading finished files, check the server first. WordPress.org currently recommends PHP 8.3 or newer, MariaDB 10.11 or newer (or MySQL 8.4 or newer), and HTTPS support. On cPanel hosting you can usually choose the PHP version for each domain.
+
+WordPress notes that many hosts offer an automatic installer, and that a manual install usually takes less than five minutes. On cPanel this installer is often Softaculous, which also installs Joomla, Magento, PrestaShop, Moodle and hundreds of other applications. Plans sold as WordPress hosting frequently arrive with WordPress already installed, so you only log in and choose a theme.
+
+A manual install is still worth knowing: create a database and user in cPanel, upload the WordPress files to public_html, open your domain in a browser, and enter the database details when asked.
+
+## Step 6: Turn on HTTPS with a free SSL certificate
+
+Every site should load over HTTPS, and WordPress lists it among its recommendations. You do not need to pay for a basic certificate. Let's Encrypt charges nothing for its certificates, which are valid for 90 days by default, and cPanel's AutoSSL issues domain-validated certificates for the domains on your account. On many cPanel hosts these are issued and renewed automatically; on our cPanel plans a Let's Encrypt certificate is issued and renewed for every domain and subdomain without any action from you.
+
+The usual reason a certificate fails to appear is order. cPanel's own documentation gives a domain that does not resolve to an address on the internet as an example of an AutoSSL problem, so the certificate can only be issued once Step 3 has taken effect. If HTTPS is missing a few hours after you changed DNS, check that the domain points at the right IP, and that no CAA record on the domain blocks the certificate authority your host uses.
+
+## Step 7: Set up email records if you send mail from the domain
+
+If your site or your staff send email from addresses on the domain, set up authentication records in DNS at the same time. Gmail requires everyone who sends to Gmail accounts to use SPF or DKIM, and those sending more than 5,000 messages a day to Gmail must use both SPF and DKIM and also publish a DMARC record. Without them, contact-form replies and invoices sent to Gmail addresses may not arrive. Your host should give you the exact SPF and DKIM values to add; the ports your mail program needs are in our email port numbers guide.
+
+## How much does it cost to host a website in India?
+
+For a small site the main costs are the domain, which the registrar prices, and the hosting plan. The certificate is free. As one example, here is what our own plans cost; all prices exclude 18% GST, which is added at checkout (see GST on web hosting):
+
+Plan | Monthly billing | On a 3-year term | Includes
+
+Web & cPanel hosting (Arsenic) | ₹149/mo | ₹49/mo (₹1,764 every 36 months) | 1 domain, 5 GB storage, 3 databases, free SSL
+
+WordPress Starter | ₹299/mo | ₹149/mo (₹5,364 every 36 months) | 1 domain, 10 GB NVMe, WordPress pre-installed, LiteSpeed
+
+KVM VPS | From ₹674 per 30-day period, paid in advance from a rupee wallet | Full root access, NVMe storage
+
+Whichever host you use, compare the renewal price, not just the first-term price, and check what happens after the term ends. Our hosting plans renew at the price you signed up at. Our price list has every plan, and paying for hosting in India covers UPI, cards and bank transfers.
+
+## Common mistakes when hosting a website for the first time
+
+- Uploading the folder instead of its contents. If your files end up in public_html/mysite/, the home page is at yourdomain.in/mysite/. Move them up a level.
+
+- Asking for SSL before DNS has spread. The certificate cannot be issued until the domain resolves to your server. Wait, then check again.
+
+- Switching DNS before the new host is tested. When moving an existing site, test it on the new server first. Our guide to moving hosts without downtime gives the order.
+
+- Leaving the domain in someone else's name. The registrant controls the domain. Make sure it is you or your business.
+
+- Picking an outdated PHP version. Old versions may still be selectable for legacy sites, but new WordPress sites should use 8.3 or newer.
+
+- Forgetting email records. Add SPF and DKIM as soon as the domain sends mail.
+
+## Sources (checked 15 November 2026)
+
+- MDN Web Docs: What is a web server?
+
+- MDN Web Docs: DNS (glossary)
+
+- RFC Editor: RFC 1035: Domain names, implementation and specification
+
+- ICANN: Registering a domain name
+
+- Wikipedia: .in
+
+- cPanel & WHM Documentation: File Manager
+
+- cPanel & WHM Documentation: FTP Accounts
+
+- cPanel & WHM Documentation: SSL/TLS Status
+
+- Let's Encrypt: FAQ
+
+- WordPress.org: Requirements
+
+- WordPress Developer Resources: How to install WordPress
+
+- Gmail Help: Email sender guidelines
+
+## Further reading
+
+- What is cPanel? A plain guide to the hosting control panel
+
+- .com vs .in: which domain to choose
+
+- How to move your website to a new host without downtime
+
+- VPS vs shared hosting
+
+- Best web hosting in India (2026)
+
+- How to pay for web hosting in India
+
+- Web & cPanel hosting
+
+Answers
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+### How long does it take to host a website?
+
+The hands-on work takes an hour or two: buying the plan, adding DNS records and uploading files. A manual WordPress install takes under five minutes by WordPress's own estimate, and an automatic installer is quicker. The waiting is DNS: a new nameserver or A record reaches visitors as cached records expire, which usually takes a few hours.
+
+### Can I buy my domain and hosting from different companies?
+
+Yes, and many people do. You register the domain with any registrar, then either change its nameservers to the ones your host gives you or add an A record pointing at the server's IP address. The domain and the hosting stay separate accounts, so you can change host later without moving the domain.
+
+### Do I need a VPS to host a website?
+
+Not for most sites. Shared cPanel hosting runs static sites, WordPress and other PHP applications with the server managed for you. A VPS makes sense when you need root access, want to run software a shared server does not allow, or have outgrown the limits of a shared plan.
+
+### Is an SSL certificate free?
+
+A basic one is. Let's Encrypt charges no fee for its certificates, which are valid for 90 days by default, and many cPanel hosts issue and renew them automatically. The certificate can only be issued once your domain resolves to the server, so set up DNS first.
+
+### Does Bigdomainhost sell domain names?
+
+No. Bigdomainhost does not sell domains and plans do not include a free domain. You register the domain with a registrar and point it at your hosting, either with the nameservers ns1.bigdomainhost.com and ns2.bigdomainhost.com or with an A record.
+
+### Can I move an existing website to a new host without downtime?
+
+Yes, if you do it in order: copy the site to the new host, test it on a preview URL or through your hosts file, and switch DNS only once it works. Lower the TTL on your records to 300 seconds at least a day before the switch so the change reaches visitors quickly. Bigdomainhost moves sites for free when you buy hosting.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
++91 75994 50220
+support@bigdomainhost.com
+WhatsApp
+
+## Ready to put your website online?
+
+Web & cPanel hosting from Mumbai with free SSL, one-click WordPress and free migration. Not sure which plan fits your site? Call +91 75994 50220 or email support@bigdomainhost.com.
+
+See cPanel hosting plans
+Call +91 75994 50220
+support@bigdomainhost.com
+
+---
+
+# How to SSH into a server from Windows, Mac and Linux
+
+Source: https://bigdomainhost.in/guide-how-to-ssh-into-server.html
+
+How to connect to a server over SSH, step by step
+
+SSH is how you log in to a VPS or dedicated server and run commands on it. This guide shows the exact commands for Windows, macOS and Linux, and how to fix the errors you are most likely to see.
+
+Short answer: To SSH into a server, open a terminal and run ssh user@server-ip, adding -p for a non-standard port and -i for a specific key. On first connection, verify the host key fingerprint and type yes, then sign in with your key or password. Windows 10 (version 1809 and later) and Windows 11, macOS and Linux all include the ssh command; PuTTY is an alternative on Windows.
+
+## How to SSH into a server: the short version
+
+To SSH into a server, open a terminal on your computer and run ssh username@server-ip, for example ssh root@203.0.113.10. The first time, check the host key fingerprint and type yes. Then sign in with your SSH key or password, and you get a shell on the remote machine. This works the same way from Windows 10 (version 1809 and later) and 11, macOS and Linux, because all three ship an OpenSSH client.
+
+The rest of this guide explains what SSH is, what details you need before you connect, the exact commands for each operating system, and how to fix the errors people hit most often.
+
+## Quick checklist before you connect
+
+- The server's public IP address or hostname.
+
+- A username on the server, often root on a new VPS.
+
+- Your private key (if you added a public key at order time) or the account password.
+
+- The port: 22 unless someone has changed it.
+
+- Port 22 (or your custom port) open in every firewall between you and the server.
+
+- A terminal: PowerShell or Windows Terminal, the macOS Terminal app, or any Linux terminal.
+
+## What is SSH, and what does SSH stand for?
+
+SSH stands for Secure Shell. It is a protocol for logging in to a remote computer and running commands on it over an encrypted connection. Everything you type, including your password, is encrypted between your machine and the server, which is why SSH replaced older tools such as Telnet. The server runs an SSH daemon (sshd), which listens on TCP port 22 by default; your computer runs the SSH client, the ssh command.
+
+SSH also checks the server's identity. Each server has a host key, and your client remembers it in ~/.ssh/known_hosts after the first connection. If that key ever changes unexpectedly, the client warns you rather than connecting silently.
+
+## The ssh command on macOS and Linux
+
+Open Terminal and use the basic form of the ssh command:
+
+ssh user@203.0.113.10
+
+The options you will use most:
+
+Option | What it does | Example
+
+-p | Connect to a port other than 22 | ssh -p 2222 user@203.0.113.10
+
+-i | Use a specific private key file | ssh -i ~/.ssh/work_ed25519 user@203.0.113.10
+
+-l | Give the username separately | ssh -l user 203.0.113.10
+
+-v | Print debugging output (up to -vvv) | ssh -v user@203.0.113.10
+
+Without -i, the client tries your default keys, such as ~/.ssh/id_rsa, ~/.ssh/id_ecdsa and ~/.ssh/id_ed25519, plus any key loaded in ssh-agent. You can also write the destination as a URI: ssh ssh://user@203.0.113.10:2222.
+
+## How to SSH from Windows
+
+### Built-in OpenSSH in PowerShell or Windows Terminal
+
+Windows 11 and Windows 10 from version 1809 include an OpenSSH client, so you do not need to install anything on a current build. Open PowerShell or Windows Terminal and type the same command as on a Mac:
+
+ssh root@203.0.113.10
+
+Your keys and known_hosts live in C:\Users\<you>\.ssh\, and every option in the table above works. If PowerShell says ssh is not recognised, the OpenSSH Client optional feature is not installed; add it from Optional features in Settings, or use PuTTY.
+
+### Using PuTTY
+
+PuTTY is a free SSH client for Windows. To connect:
+
+- Type the server's IP or hostname in Host Name.
+
+- Choose SSH as the connection type; the port changes to 22.
+
+- For key login, go to Connection > SSH > Auth > Credentials and select your private key. PuTTY uses its own .ppk format; PuTTYgen converts an OpenSSH key into it.
+
+- Click Open, check the host key prompt, and choose Accept to save the key.
+
+- Enter your username at the login as: prompt.
+
+Passwords do not show on screen as you type, in PuTTY or in any other SSH client. That is normal.
+
+## How to set up SSH key login
+
+Keys are safer than passwords and save you typing one every time. Create a key pair on your own computer:
+
+ssh-keygen -t ed25519 -C "laptop"
+
+Accept the default path, set a passphrase, and you get two files: id_ed25519 (private, never share it) and id_ed25519.pub (public). The public key goes on the server, in ~/.ssh/authorized_keys of the user you log in as. From macOS or Linux, if password login still works, copy it with:
+
+ssh-copy-id user@203.0.113.10
+
+Otherwise paste the contents of the .pub file into that file yourself, or into your provider's panel at order time. On the server, ~/.ssh should be mode 700 and authorized_keys 600 (chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys), and neither your home directory nor these files should be writable by other users, or sshd may ignore the key.
+
+## The first connection: verifying the host key fingerprint
+
+The first time you connect, the client cannot know whether the key it receives really belongs to your server, so it asks:
+
+The authenticity of host '203.0.113.10 (203.0.113.10)' can't be established.
+ED25519 key fingerprint is SHA256:...
+This key is not known by any other names.
+Are you sure you want to continue connecting (yes/no/[fingerprint])?
+
+Compare the fingerprint with the real one before answering. On the server itself, through a console that does not depend on SSH, run:
+
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+
+If the SHA256: strings match, type yes, or paste the fingerprint. The key is saved in known_hosts and you are not asked again. If they do not match, do not connect.
+
+## Common SSH errors and quick fixes
+
+### Connection refused
+
+Your request reached the machine, but nothing accepted it on that port: sshd is stopped, listening on another port, or a firewall is rejecting the packet. Our separate guide to SSH connection refused errors works through each cause.
+
+### Connection timed out
+
+No reply came back at all. Check that the IP is correct, that the server is powered on, and that port 22 is allowed in the server firewall and any provider firewall. Some office and public Wi-Fi networks block outgoing port 22; try another network to rule that out.
+
+### Permission denied (publickey)
+
+The server only accepts keys and did not accept any you offered. Check, in order:
+
+- The username is right: the image may expect root, or a user such as ubuntu.
+
+- You are offering the right key: add -i path/to/key.
+
+- The public key is in that user's ~/.ssh/authorized_keys, with the permissions above.
+
+- Run ssh -v to see which keys the client tried and what the server said.
+
+### WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED
+
+The server's host key no longer matches the one in your known_hosts. This is expected after you rebuild or reinstall a server, or when an IP moves to a new machine. It can also mean someone is intercepting the connection, so verify the new fingerprint first, as above. Once you are sure, remove the old entry and reconnect:
+
+ssh-keygen -R 203.0.113.10
+
+If you connect on a non-standard port, the entry is stored with the port, so remove it with ssh-keygen -R '[203.0.113.10]:2222'. Do not work around this warning by turning off StrictHostKeyChecking; that removes the protection the check gives you.
+
+## Save time with ~/.ssh/config
+
+Instead of typing the user, port and key each time, give the server a short name in ~/.ssh/config:
+
+Host web1
+    HostName 203.0.113.10
+    User deploy
+    Port 22
+    IdentityFile ~/.ssh/id_ed25519
+    ServerAliveInterval 30
+
+Now ssh web1 is enough, and scp and sftp use the same name. ServerAliveInterval sends a small probe every 30 seconds so idle connections are less likely to be dropped by routers. Put specific Host blocks above any Host * block, because for most settings the first value read wins.
+
+## Staying connected with tmux or screen
+
+If your connection drops, anything running in that shell normally stops with it. For long jobs, such as an upgrade or a big copy, start a tmux session first:
+
+tmux new -s work
+# run your job, then detach with Ctrl+b followed by d
+tmux attach -t work
+
+The job keeps running on the server while you are disconnected. screen does the same job: screen -S work, detach with Ctrl+a then d, and reattach with screen -r work. Install either with your package manager if it is missing.
+
+## Logging out
+
+Type exit or logout, or press Ctrl+d. If the session has frozen, press Enter, then type ~. (the escape only works at the start of a line) to make the OpenSSH client close the connection. In PuTTY, use exit rather than the window's close button unless the server has stopped responding.
+
+## SSH into your Bigdomainhost server
+
+A Bigdomainhost KVM VPS gives you full root access over SSH, a dedicated IPv4 address, and Ubuntu, Debian or AlmaLinux images, in Mumbai (BOM-1) or Delhi NCR (DEL-1). The VPS quickstart recommends pasting your SSH public key at order time, which disables password login from the first boot; the panel shows the IP as soon as provisioning finishes, and you connect with ssh root@your-ip.
+
+The panel's per-instance firewall denies inbound traffic except SSH on port 22, so if you move SSH to another port, open it there as well as on the server; the networking and firewall docs cover this. If you lock yourself out, the out-of-band console in the control panel still gets you in, and it is also where you can read the host key fingerprint. Once you are in, follow the Ubuntu VPS initial setup guide to add a sudo user and make SSH key-only. For help, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
+
+## Sources
+- OpenBSD manual pages: ssh(1): OpenSSH remote login client (https://man.openbsd.org/ssh.1)
+- OpenBSD manual pages: ssh_config(5): OpenSSH client configuration (https://man.openbsd.org/ssh_config.5)
+- OpenBSD manual pages: ssh-keygen(1): key generation and management (https://man.openbsd.org/ssh-keygen.1)
+- PuTTY documentation: Getting started with PuTTY (https://the.earth.li/~sgtatham/putty/0.85/htmldoc/Chapter2.html)
+- PuTTY: PuTTY home page (https://www.chiark.greenend.org.uk/~sgtatham/putty/)
+- OpenBSD manual pages: tmux(1): terminal multiplexer (https://man.openbsd.org/tmux.1)
+- IETF: RFC 4253: The Secure Shell (SSH) Transport Layer Protocol (https://www.rfc-editor.org/rfc/rfc4253.html)
+
+## Frequently asked questions
+
+What does SSH stand for?
+SSH stands for Secure Shell. It is a protocol for logging in to a remote computer and running commands over an encrypted connection, so passwords and data cannot be read in transit. The server side, sshd, listens on TCP port 22 by default, and the client is the ssh command or a program such as PuTTY.
+
+How do I SSH from Windows?
+Windows 11 and Windows 10 from version 1809 include an OpenSSH client, so run ssh user@server-ip in PowerShell or Windows Terminal. Your keys go in the .ssh folder in your user profile. If you prefer a graphical client, install PuTTY, enter the IP in Host Name, choose SSH, select your .ppk key under Auth and click Open.
+
+How do I SSH into a server on a different port?
+Add the -p option with the port number, for example ssh -p 2222 user@203.0.113.10. In PuTTY, type the number in the Port box. To avoid typing it every time, add a Host block with a Port line to ~/.ssh/config. Make sure the new port is open in the server firewall and any provider firewall.
+
+How do I fix Permission denied (publickey)?
+Check that you are using the right username, then point the client at the right key with -i. Confirm your public key is in that user's ~/.ssh/authorized_keys, with ~/.ssh set to 700 and the file to 600. Running ssh -v shows which keys were offered and why the server rejected them.
+
+Is it safe to type yes at the host key prompt?
+Only after you have compared the fingerprint with the real one. Read it on the server through a console that does not use SSH, with ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub. If the SHA256 strings match, type yes and the key is saved to known_hosts. If they differ, do not connect.
+
+---
+
+# HTML vs HTML5: Key Differences, and How XML Compares
+
+Source: https://bigdomainhost.in/guide-html-vs-html5.html
+
+HTML vs HTML5: what changed, which tags are obsolete, and where XML fits
+
+Tutorials still talk about HTML and HTML5 as if they were two languages. They are one language at different stages. Here is what HTML5 changed, what to stop using, and how XML differs.
+
+Short answer: HTML5 is the version of HTML that followed HTML 4.01. It added a short <!DOCTYPE html>, semantic elements such as header, nav, main and article, native audio and video, canvas, new form input types and JavaScript APIs such as Web Storage, and it made presentational tags like font and center obsolete. Since 2019 the WHATWG HTML Living Standard is the single current version. XML is a separate, stricter markup language for data, with tags you define yourself.
+
+## HTML vs HTML5: the short answer
+
+HTML5 is not a separate language from HTML. It is the name for the version of HTML that followed HTML 4.01 and XHTML 1.0, and it added semantic elements, native audio and video, the canvas element, new form controls and a set of JavaScript APIs. Today there is no numbered version at all: browsers follow the HTML Living Standard maintained by the WHATWG, and a page that starts with <!DOCTYPE html> is simply "HTML".
+
+So when people compare HTML and HTML5, they usually mean old HTML 4.01 or XHTML 1.0 markup against the modern standard. This guide shows what changed, which old tags to stop using, and how HTML compares with XML.
+
+## A short history: from HTML 4.01 to the Living Standard
+
+HTML 4.01 became a W3C Recommendation in 1999, and XHTML 1.0 rewrote it in XML syntax shortly afterwards. Browser makers then formed the WHATWG and began work on what became HTML5, which the W3C published as a Recommendation in October 2014. For several years the W3C and WHATWG maintained separate HTML documents. On 28 May 2019 the two bodies signed a memorandum of understanding to work on a single version, and the WHATWG HTML Living Standard is now the one that counts.
+
+MDN describes "HTML5" today as largely a buzzword for a set of modern web technologies: the HTML Living Standard plus JavaScript APIs for storage, multimedia and hardware access. The word is still useful when you are reading old tutorials or job listings, but there is no "HTML6" coming. The standard is updated continuously.
+
+## HTML vs HTML5 at a glance
+
+Feature | HTML 4.01 / XHTML 1.0 | HTML5 and the Living Standard
+
+Doctype | Long, with a DTD reference | <!DOCTYPE html>
+
+Character encoding | Long http-equiv meta tag | <meta charset="utf-8">; documents must use UTF-8
+
+Page structure | Generic <div> with class names | <header>, <nav>, <main>, <article>, <section>, <aside>, <footer>
+
+Audio and video | Plugins such as Flash through <object> or <embed> | Native <audio> and <video>
+
+Drawing | Images or plugins | <canvas> and inline <svg>
+
+Forms | Text, password, checkbox, radio, file | Adds email, url, tel, number, range, date, color, search, plus required, placeholder and pattern
+
+Error handling | Each browser guessed differently | The parsing algorithm is specified, so browsers handle broken markup the same way
+
+Presentational tags | <font>, <center> and others allowed | Obsolete; use CSS
+
+## The doctype
+
+An HTML 4.01 Strict page had to start with a long declaration that pointed to a document type definition:
+
+Modern HTML needs only this:
+
+The WHATWG standard explains that the doctype is required for legacy reasons. When it is missing, browsers tend to use a different rendering mode, often called quirks mode, that is incompatible with some specifications. The short doctype is case-insensitive and switches every current browser into standards mode. A minimal valid page now looks like this:
+
+  Example page
+
+    Hello
+
+## Semantic elements
+
+Older pages were built from nested <div> tags with class names such as header or sidebar. Those names meant something to the developer and nothing to the browser. HTML5 added elements whose names carry meaning:
+
+- <header> and <footer> for introductory and closing content of a page or section.
+
+- <nav> for major blocks of navigation links.
+
+- <main> for the main content of the page, used once.
+
+- <article> for self-contained content such as a blog post or a product card.
+
+- <section> for a thematic group of content, normally with a heading.
+
+- <aside> for related content such as a sidebar.
+
+- <figure> and <figcaption> for an image, chart or code sample with a caption.
+
+- <time> for dates and times in a machine-readable form.
+
+Screen readers use these elements to let people jump straight to the navigation or the main content, and search engines get a clearer picture of the page. They do not change how the page looks; you still style them with CSS.
+
+## Audio, video and canvas
+
+Before HTML5, playing a video in a browser usually needed a plugin. Now the browser plays media itself:
+
+  Your browser cannot play this video.
+
+The browser picks the first source it can play. <audio> works the same way for sound.
+
+The <canvas> element gives JavaScript a drawing surface. MDN describes the Canvas API as a way to draw graphics with JavaScript, used for animation, game graphics, data visualisation and photo manipulation. For logos, icons and diagrams that must stay sharp at any size, inline <svg> is usually the better choice, because it is vector markup rather than pixels.
+
+## Forms got smarter
+
+HTML5 added input types that bring the right keyboard on a phone and basic validation without JavaScript:
+
+  Send
+
+On an Android or iPhone keyboard, type="tel" opens the number pad and type="email" adds the @ key. The required and pattern attributes stop obviously wrong input before it is sent. Browser checks are a convenience for the visitor, not security: always validate again on the server, because anyone can send a request that skips the form.
+
+## JavaScript APIs that came with HTML5
+
+Much of what people call HTML5 is really a set of browser APIs defined alongside it. The ones you meet most often:
+
+- Web Storage: localStorage and sessionStorage keep small amounts of data in the browser.
+
+- History API: history.pushState() changes the URL without a full page load, which single-page apps rely on.
+
+- Drag and drop for moving elements and dropping files into the page.
+
+- Web Workers run JavaScript in a background thread so heavy work does not freeze the page.
+
+- Geolocation, WebSockets and offline features are often grouped under the HTML5 label too, although some are now separate specifications.
+
+## Obsolete tags: what to stop using
+
+The WHATWG standard lists elements that are entirely obsolete and must not be used by authors. Browsers still display most of them so that old pages keep working, but validators flag them and they carry no meaning. Common ones and their replacements:
+
+Obsolete element | Use instead
+
+<font>, <center>, <big>, <basefont> | CSS
+
+<tt> | <code>, <kbd>, <samp> or <var>, depending on meaning
+
+<strike> | <del> for an edit, otherwise <s>
+
+<acronym> | <abbr>
+
+<frame>, <frameset>, <noframes> | <iframe> and CSS, or server-side includes
+
+<applet> | <embed> or <object>
+
+<marquee>, <blink> | CSS animation, used sparingly
+
+<dir> | <ul>
+
+If an old site still uses <font> and tables for layout, it will usually display, but it is harder to make mobile-friendly and accessible. Replacing them is a good first step before a redesign.
+
+## XML vs HTML
+
+XML, the Extensible Markup Language, is a W3C Recommendation whose current edition is XML 1.0 Fifth Edition from 2008. It looks similar to HTML because both use tags in angle brackets, and both come from the same ancestor, SGML. Their purposes are different. HTML describes a document for people to read in a browser. XML describes data, and you invent the tag names yourself.
+
+Point | HTML | XML
+
+Purpose | Structure and display of web pages | Storing and exchanging data
+
+Tags | Fixed set defined by the standard | Defined by you or by a schema
+
+Case | Element and attribute names are case-insensitive | Case-sensitive
+
+Closing tags | Some can be left out, such as </p> and </li> | Every element must be closed
+
+Errors | Browsers recover from broken markup in a defined way | A well-formedness error is a fatal error the parser must report
+
+Typical use | Web pages and email templates | Sitemaps, RSS feeds, SOAP APIs, configuration and office file formats
+
+The same data in both looks like this:
+
+Plan: Starter, region Mumbai
+
+  Starter
+  Mumbai
+
+You meet XML on almost every website even if you never write it: the sitemap.xml file you submit to search engines and RSS feeds are both XML. XHTML is the bridge between the two, HTML written in XML syntax, which is why old XHTML pages close every tag, including <br />.
+
+## Should you upgrade old HTML pages?
+
+Use this quick checklist on an older site:
+
+- Replace the old doctype with <!DOCTYPE html> and add <meta charset="utf-8">.
+
+- Add a viewport meta tag so the page works on phones.
+
+- Swap layout tables and <font> tags for CSS.
+
+- Wrap the main areas in <header>, <nav>, <main> and <footer>.
+
+- Replace Flash or plugin media with <video> or <audio>.
+
+- Run the page through a validator and fix the errors it reports.
+
+If the site is old enough to need all of this, it may be worth rebuilding it on WordPress or a modern framework instead. Our guide to building a website covers the options, and what is PHP explains the language most hosted sites run on.
+
+## Hosting HTML5 sites on Bigdomainhost
+
+Any HTML page, old or new, runs on Web & cPanel hosting: upload the files through cPanel's File Manager or FTP and they are served by LiteSpeed from servers in Mumbai, with a free Let's Encrypt SSL certificate. For apps built with a JavaScript framework that need their own server process, a KVM VPS gives you full root access. If you would rather have someone build the site, web development is quoted in writing after a free scoping call.
+
+## Sources
+- WHATWG: HTML Living Standard: The HTML syntax (the DOCTYPE) (https://html.spec.whatwg.org/multipage/syntax.html)
+- WHATWG: HTML Living Standard: Obsolete features (https://html.spec.whatwg.org/multipage/obsolete.html)
+- MDN Web Docs: HTML5 (glossary) (https://developer.mozilla.org/en-US/docs/Glossary/HTML5)
+- MDN Web Docs: Canvas API (https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API)
+- W3C: Memorandum of Understanding Between W3C and WHATWG (https://www.w3.org/2019/04/WHATWG-W3C-MOU.html)
+- W3C: Extensible Markup Language (XML) 1.0 (Fifth Edition) (https://www.w3.org/TR/xml/)
+
+## Frequently asked questions
+
+What is the difference between HTML and HTML5?
+HTML5 is the version of HTML that replaced HTML 4.01. It added semantic elements, native audio and video, canvas, new form input types and JavaScript APIs, and it made presentational tags such as font and center obsolete. Today both names point to the same HTML Living Standard.
+
+Is HTML5 still used, or is there an HTML6?
+Every modern page that starts with <!DOCTYPE html> uses current HTML, which grew out of HTML5. There is no HTML6 planned. The WHATWG maintains HTML as a living standard that is updated continuously instead of in numbered versions.
+
+What is the HTML5 doctype?
+It is <!DOCTYPE html>, placed on the first line of the page. It is not case-sensitive. Without it, browsers may fall back to quirks mode and render the page differently.
+
+What is the difference between XML and HTML?
+HTML describes web pages with a fixed set of tags and browsers recover from mistakes. XML describes data with tags you define, is case-sensitive, and every element must be closed; a well-formedness error is fatal. Sitemaps and RSS feeds are common XML files.
+
+Which HTML tags are obsolete in HTML5?
+The WHATWG standard lists font, center, big, tt, strike, acronym, applet, frame, frameset, marquee, blink and several others as obsolete. Browsers still display most of them, but you should use CSS or the modern replacement elements instead.
+
+Do old HTML 4 websites still work?
+Yes, browsers still display them, because the standard keeps backward compatibility. They may look poor on phones and be hard to use with screen readers, so updating the doctype, adding a viewport tag and replacing layout tables is worth doing.
+
+---
+
+# How to Install cPanel on a VPS (Step by Step, 2026)
+
+Source: https://bigdomainhost.in/guide-install-cpanel-on-vps.html
+
+Home / Guides / How to install cPanel on a VPS
+
+Guide
+
+How to install cPanel and WHM on a VPS
+
+Installing cPanel yourself takes one command, but only on a server that is set up the way cPanel expects. Here are the requirements, the supported operating systems, each step from a clean VPS to a working WHM, and the problems cPanel's documentation warns can stop an install.
+
+Short answer: To install cPanel on a VPS, start with a fresh AlmaLinux, CloudLinux or Ubuntu 24.04 server with at least 2 GB of RAM, log in as root and run cd /home && curl -o latest -L https://securedownloads.cpanel.net/latest && sh latest. When it finishes, open WHM at https://<server-IP>:2087, log in as root and activate the 15-day trial licence.
+
+15 November 2026 · 7 min read · Bigdomainhost
+
+## What you need before you install cPanel
+
+cPanel is strict about the server it goes on, so check these before you start. You need root access, a 64-bit server (ARM is not supported), a supported operating system that has just been installed, and a public, static IP address. cPanel licenses only publicly visible static IPs with working DNS, so a dynamic, reserved, sticky or internal address will not do.
+
+Requirement | Minimum | Recommended
+
+Processor | 64-bit, 1.1 GHz | 2 GHz (cPanel's Ubuntu figure)
+
+RAM | 2 GB | 4 GB; 3 GB or more strongly recommended with ClamAV
+
+Disk | 20 GB, with 5 GB free in /usr/local/cpanel | 40 GB
+
+File system | XFS or ext4 | 1,000,000 inodes, plus 50,000 per account
+
+Network | Static IP (no DHCP) and at least one IPv4 address | 1:1 NAT with NAT loopback if the server sits behind NAT
+
+Memory is a hard limit: the installer exits if there is too little. IPv6-only servers are not supported, and each server needs its own licence.
+
+## Which operating system to choose for cPanel
+
+cPanel & WHM runs on AlmaLinux OS, CloudLinux and Ubuntu, and the requirements differ a little between them. Rocky Linux used to be supported, but cPanel's documentation now says new installs on Rocky Linux are no longer possible, so older tutorials that recommend it are out of date. Debian and other distributions are not on the list, so a VPS running them has to be reinstalled first.
+
+Operating system | Supported versions | Worth knowing
+
+AlmaLinux OS | 8 (cPanel 110+), 9 (114+), 10 (132+) | The usual choice. Disable the firewall and SELinux before installing.
+
+CloudLinux | 7, 8, 9, 10 (10 needs cPanel 134+) | Version 7 cannot take cPanel 112 or later and is not recommended. Minimum 2 GB RAM and 20 GB disk.
+
+Rocky Linux | None for new installs | cPanel no longer installs on Rocky Linux. Choose AlmaLinux instead.
+
+Ubuntu | 24.04 LTS only | Only PowerDNS is supported for DNS. AppArmor can stay enabled.
+
+If you have no strong preference, AlmaLinux 9 or 10 is the straightforward pick: it avoids Ubuntu's DNS restriction, and from version 9 the installer does not need to change the network service. Pick Ubuntu 24.04 if your team already works on Ubuntu, and accept PowerDNS as the DNS server.
+
+One surprise to avoid: if your server's IP address already carries a CloudLinux licence, the installer converts AlmaLinux to CloudLinux. Add --skip-cloudlinux to the install command if you do not want that.
+
+## Step 1: prepare a fresh server
+
+Start from a clean OS image. cPanel's installation guide says to install only on a freshly installed operating system, and not to install services such as a web server, mail server or database before or during the install. The installer adds them itself, and anything you add first can cause compatibility problems. If the VPS has been used, reinstall it rather than trying to clean it up.
+
+Set a proper hostname. The hostname must be a fully qualified domain name (FQDN) on a domain you have registered, such as server.example.com. It must not match any domain you will host on the server, so use a subdomain rather than example.com itself. It can be at most 60 characters and must resolve to the server's IP, so add an A record (or AAAA for IPv6) in your DNS before you start. If there is no resolvable FQDN, cPanel issues one automatically, which works but is less tidy.
+
+hostnamectl set-hostname server.example.com
+hostname -f
+Disable the OS firewall. cPanel's requirements say to turn off the operating system's firewall before installing and add a firewall such as CSF or APF afterwards. On AlmaLinux that is usually firewalld; on Ubuntu, UFW, where cPanel's Ubuntu page has you save the current rules first.
+
+# AlmaLinux / CloudLinux
+systemctl stop firewalld
+systemctl disable firewalld
+
+# Ubuntu 24.04
+iptables-save > ~/firewall.rules
+systemctl stop ufw.service
+systemctl disable ufw.service
+Disable SELinux on AlmaLinux or CloudLinux. Set SELINUX=disabled in /etc/selinux/config and reboot, then check with sestatus that SELinux is disabled (cPanel says enforcing mode does not work; permissive can work but is not recommended). Ubuntu uses AppArmor instead, which can stay on.
+
+Leave networking to the installer. The IP must be static, not assigned by DHCP. On AlmaLinux 8 the installer disables NetworkManager for you; on version 9 and later that is not needed. Perl must be present, but the installer tries to add it if it is missing.
+
+## Step 2: run the cPanel installation command
+
+Log in over SSH as root (not a sudo user) and run the official command from cPanel's installation guide:
+
+cd /home && curl -o latest -L https://securedownloads.cpanel.net/latest && sh latest
+This downloads the latest installer to /home and runs it. To stop a CloudLinux conversion, run the last part as sh latest --skip-cloudlinux instead.
+
+The installer checks the server first, then downloads and configures the web server, mail, DNS, databases and cPanel itself. It prints a lot of output; let it finish. cPanel's DigitalOcean guide puts the whole job at about 10–15 minutes, but that is for a ready-made marketplace image, and cPanel gives no official time for a plain VPS. So that a dropped SSH connection does not cut the installer off, it is worth running the command inside screen or tmux if your image has one of them.
+
+If it stops early, read the last lines of the output and check them against the requirements above: too little RAM, an unsupported OS version and services installed beforehand are the ones cPanel's documentation warns about.
+
+## Step 3: log in to WHM and finish the setup
+
+Open https://<your-server-IP>:2087 in a browser. Then follow cPanel's own walkthrough:
+
+- Log in as root with the server's root password.
+
+- Read the legal agreements, tick the box to accept them and click Continue.
+
+- Activate a licence. A new install can get a free 15-day trial, which needs a cPanel Store account with a verified email address.
+
+- Complete Server Setup: a contact email address for server alerts, and the nameservers the server will use.
+
+- You land on WHM Home. From here you create cPanel accounts for each website.
+
+With WHM working, add the firewall you skipped earlier (CSF or APF), then point your domains' DNS at the server and create the first cPanel account. If you are new to the split between the two panels, our guide on what WHM is and how it differs from cPanel explains who uses which.
+
+## cPanel licence: the trial and what comes after
+
+The trial gives you 15 days to set up and test. After that, each server needs a paid cPanel & WHM licence. Only the server's main public IPv4 address has to be licensed, and the tier depends on how many accounts you host: Solo covers 1 account, Admin up to 5, Pro up to 30 and Premier up to 100, with extra accounts available on Premier for a fee. Accounts you create for resellers in WHM count towards the total.
+
+We have left the prices out on purpose. cPanel's pricing page says licence prices change on 16 December 2026 for new orders and renewals, so check the current figures there before you budget. Whatever the tier, the licence is a recurring cost on top of the server itself.
+
+## Common cPanel install errors and how to avoid them
+
+Problem | Likely cause | Fix
+
+Installer exits at the start | Less than 2 GB RAM, or an unsupported OS or version | Resize the VPS or reinstall a supported OS
+
+Licence will not activate | Dynamic, reserved, sticky or internal IP; broken DNS | Use a public static IPv4 with working DNS
+
+Hostname warnings in WHM | Hostname is not an FQDN, matches a hosted domain, or does not resolve | Use a subdomain FQDN with an A record
+
+Services conflict after install | Apache, MySQL or similar installed beforehand | Reinstall the OS and start again
+
+Server became CloudLinux unexpectedly | The IP has a CloudLinux licence | Install with --skip-cloudlinux
+
+Disk fills up quickly | 20 GB minimum disk with growing accounts | Start at 40 GB or more
+
+## Installing cPanel on a Bigdomainhost VPS
+
+Every KVM VPS we offer meets cPanel's minimum, and the Starter plan's 4 GB of RAM and 40 GB of NVMe match cPanel's recommended spec. Each VPS has a dedicated IPv4 address and root access, and the OS images include AlmaLinux 8, 9 and 10 and Ubuntu 24.04, all of which cPanel supports. A Linux VPS is usually ready in under 60 seconds in Mumbai or Delhi NCR, and the out-of-band console in the control panel lets you get back in if a firewall change locks you out.
+
+You can run the steps above yourself, or ask for cPanel and WHM to be pre-installed at order time or added later; the licence is billed at the vendor price with no markup. Plans start at ₹674 (US$7.66)/mo, billed in 30-day periods paid in advance from your rupee wallet, and prices exclude 18% GST.
+
+If you want cPanel without running a server at all, Web & cPanel hosting includes the licence, and reseller hosting gives you white-label WHM for client sites while we look after the server.
+
+Bigdomainhost is not affiliated with cPanel, L.L.C. Requirements and commands are taken from cPanel's documentation as of 15 November 2026; check it for changes before you install.
+
+## Sources (checked 15 November 2026)
+
+- cPanel: Installation Guide - Installation
+
+- cPanel: Installation Guide - System Requirements
+
+- cPanel: Installation Guide - AlmaLinux OS Requirements
+
+- cPanel: Installation Guide - Ubuntu Requirements
+
+- cPanel: Installation Guide - CloudLinux Requirements
+
+- cPanel: How to Install cPanel & WHM on DigitalOcean
+
+- cPanel: cPanel Pricing
+
+## Further reading
+
+- WHM full form: what WebHost Manager does, and how it differs from cPanel
+
+- What is cPanel?
+
+- How much RAM does a VPS need?
+
+- What is a VPS?
+
+- Best VPS hosting in India (2026): an honest comparison
+
+- KVM VPS hosting in India
+
+Answers
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+### How long does it take to install cPanel on a VPS?
+
+cPanel's own DigitalOcean guide says about 10–15 minutes, but that figure is for a ready-made marketplace image. cPanel gives no official time for a plain VPS, where the installer downloads and sets up every service itself, so let it run to the end and do not interrupt it.
+
+### Can I install cPanel on Ubuntu?
+
+Yes, but only on Ubuntu 24.04 LTS. The hardware minimums are the same as on AlmaLinux, only PowerDNS is supported as the DNS server, and AppArmor can stay enabled. Older Ubuntu releases are not supported.
+
+### Is cPanel free to install?
+
+The installer is free, and a new install can activate a 15-day trial licence through a cPanel Store account with a verified email address. After that each server needs a paid licence, priced by the number of accounts. cPanel has announced new prices from 16 December 2026, so check its pricing page before you budget.
+
+### How much RAM does cPanel need?
+
+At least 2 GB, with 4 GB recommended, and 3 GB or more strongly recommended if you run the ClamAV virus scanner. The installer stops if the server has too little memory. Disk space starts at 20 GB, with 40 GB recommended.
+
+### Can I install cPanel on a server that already has websites on it?
+
+No. cPanel should only be installed on a freshly installed operating system, without web, mail or database services added beforehand. Back up the sites, reinstall the OS, run the cPanel installer, then restore the sites into cPanel accounts.
+
+### Can Bigdomainhost set up cPanel on my VPS?
+
+Yes. cPanel and WHM, Plesk and CyberPanel can be pre-installed at order time or added later. Licence costs are billed at the vendor price with no markup.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
++91 75994 50220
+support@bigdomainhost.com
+WhatsApp
+
+## Want cPanel on a VPS without the setup?
+
+Order a KVM VPS with cPanel and WHM pre-installed, or ask us to add it to a server you already have. Call +91 75994 50220 or email support@bigdomainhost.com.
+
+See VPS plans
+Call +91 75994 50220
+support@bigdomainhost.com
+
+---
+
+# How to install Docker on an Ubuntu VPS (official repo method)
+
+Source: https://bigdomainhost.in/guide-install-docker-ubuntu.html
+
+Install Docker Engine and Docker Compose on Ubuntu, step by step
+
+Docker's own apt repository is the cleanest way to put Docker on an Ubuntu server. This guide follows Docker's documentation command by command, then covers the parts most tutorials skip: the docker group's root access, ports that slip past ufw, and logs that fill the disk.
+
+Short answer: To install Docker on Ubuntu, remove old packages such as docker.io, add Docker's GPG key and apt repository, then run sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin. Test with sudo docker run hello-world. Use docker compose (with a space), remember that the docker group equals root access, and bind published ports to 127.0.0.1 because Docker ports bypass ufw.
+
+## How to install Docker on Ubuntu: the short version
+
+To install Docker on Ubuntu, remove any old or unofficial Docker packages, add Docker's own apt repository and signing key, then install docker-ce, docker-ce-cli, containerd.io, docker-buildx-plugin and docker-compose-plugin with apt. Check it with sudo docker run hello-world. The whole job takes a few minutes on a fresh VPS, and the install commands in Steps 1 to 4 follow Docker's documentation as it stood on 23 November 2026.
+
+On that date Docker's Ubuntu page listed four supported 64-bit releases: Ubuntu 26.10, 26.04 LTS, 24.04 LTS and 22.04 LTS. The newest Docker Engine release was 29.10.0, published on 16 November 2026, and the latest Docker Compose release was v5.8.0. Run lsb_release -a first if you are not sure which release you have; our guide on how to check your Ubuntu version covers the other ways.
+
+Bigdomainhost tip: Docker needs a server with its own kernel. A Bigdomainhost KVM VPS boots its own kernel, runs Docker natively, and comes with full root access and an Ubuntu image in Mumbai or Delhi NCR.
+Run Docker on a KVM VPS
+
+## Before you start: KVM vs container-based VPS
+
+Docker containers share the kernel of the machine they run on. Docker Engine uses kernel features such as namespaces, cgroups and iptables to isolate containers and route their traffic. That works on a dedicated server or a full virtual machine, because each one runs its own kernel.
+
+It often does not work on a container-based VPS. OpenVZ and LXC plans share the host's kernel between every customer, so you cannot load kernel modules or change kernel settings, and Docker either fails to start or runs with missing networking features. A KVM VPS is a full virtual machine with its own kernel, so Docker installs on it the same way it does on a physical server. If you are unsure what your provider sells, our explainer on what a VPS is has a section on KVM vs OpenVZ and LXC.
+
+Also do the basic hardening first: a sudo user, SSH keys, ufw and automatic security updates. Our Ubuntu VPS initial setup guide walks through each step. The commands below assume you are logged in as that sudo user.
+
+### Quick checklist
+
+- 64-bit Ubuntu 22.04, 24.04, 26.04 or 26.10 on a KVM VPS or a dedicated server.
+
+- A sudo user, not a root login.
+
+- ufw already allowing SSH (you will see below why ufw does not cover Docker ports).
+
+- Enough disk for images: they add up faster than most people expect.
+
+## docker.io vs docker-ce: which package to install
+
+Ubuntu's own archive has a package called docker.io. It is built and maintained by Ubuntu, not by Docker, and its version follows Ubuntu's release cycle. docker-ce (Community Edition) comes from Docker's own apt repository at download.docker.com and gets each new Docker Engine release as Docker publishes it.
+
+ | docker.io | docker-ce
+
+Built by | Ubuntu | Docker
+
+Repository | Ubuntu archive (no setup) | Docker's apt repository (added once)
+
+Updates | Follow Ubuntu's packaging | Each upstream Docker Engine release
+
+Compose | Separate Ubuntu packages | docker-compose-plugin from Docker
+
+Docker's install docs | Listed as a conflicting package to remove | The documented method
+
+This guide uses docker-ce, because it matches Docker's documentation and you get fixes as soon as they ship. Do not install both: they conflict.
+
+## Step 1: remove old or conflicting packages
+
+Docker's docs list the unofficial packages to remove first: docker.io, docker-compose, docker-compose-v2, docker-doc, docker-buildx and podman-docker. Docker Engine also ships its own bundle of containerd and runc as containerd.io, so separately installed containerd or runc packages have to go too. This one command removes whichever of them are installed:
+
+sudo apt remove $(dpkg --get-selections docker.io docker-compose docker-compose-v2 docker-doc docker-buildx podman-docker containerd runc | cut -f1)
+
+On a fresh VPS, apt will usually report that none of them are installed. That is fine. Removing packages does not delete images, containers or volumes stored in /var/lib/docker/, so data from an earlier install stays where it is.
+
+## Step 2: add Docker's apt repository and GPG key
+
+Download Docker's signing key into /etc/apt/keyrings, then add the repository as a deb822 .sources file. The Suites line reads your Ubuntu codename from /etc/os-release, so the same block works on every supported release.
+
+# Add Docker's official GPG key:
+sudo apt update
+sudo apt install ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+
+# Add the repository to Apt sources:
+sudo tee /etc/apt/sources.list.d/docker.sources If the last apt update shows a line for download.docker.com without errors, the repository is set up. A NO_PUBKEY error means the key file did not download, so run the curl line again and check the server can reach the internet.
+
+## Step 3: install Docker Engine, the CLI, containerd, Buildx and Compose
+
+Install the five packages in one go:
+
+sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+On Ubuntu the Docker service starts automatically and is enabled at boot. Check it, then run the test image:
+
+sudo systemctl status docker
+sudo docker run hello-world
+docker --version
+docker compose version
+
+hello-world downloads a tiny image, prints a confirmation message and exits. If the service is not running, start it with sudo systemctl start docker.
+
+### Installing a specific version
+
+To pin a version, for example to match another server, list what the repository offers and install that exact string for both docker-ce and docker-ce-cli:
+
+apt list --all-versions docker-ce
+VERSION_STRING=5:29.10.0-1~ubuntu.24.04~noble
+sudo apt install docker-ce=$VERSION_STRING docker-ce-cli=$VERSION_STRING containerd.io docker-buildx-plugin docker-compose-plugin
+
+The string above is the Ubuntu 24.04 build of 29.10.0. Copy the exact one that apt list prints on your server. To upgrade later, run sudo apt update and sudo apt install the packages again; normal apt upgrade runs pick them up too.
+
+### Use docker compose, not docker-compose
+
+The docker-compose-plugin package adds Compose as a subcommand, so you type docker compose up -d with a space. The old hyphenated docker-compose was Compose v1, written in Python, and it is no longer supported. Docker's docs name Compose v2 and Compose v5 as the supported versions today; v5 works the same way as v2 and adds an official Go SDK. Old tutorials that start a compose.yaml with a version: line still work, because current Compose ignores that element.
+
+Docker also offers a convenience script at get.docker.com. Its own docs say it is not recommended for production, because it installs the latest release without asking and can bring unexpected major upgrades. On a server, use the repository method above.
+
+## Step 4: run Docker without sudo (and what that costs)
+
+By default the Docker daemon runs as root and listens on a Unix socket, /var/run/docker.sock. Only root and members of the docker group can use that socket. That is why a plain docker ps from your own user fails with:
+
+permission denied while trying to connect to the docker API at unix:///var/run/docker.sock
+
+Docker 28 and earlier worded it as "permission denied while trying to connect to the Docker daemon socket at", so you will still find that phrase in older answers.
+
+To use Docker without typing sudo each time, add your user to the group:
+
+sudo groupadd docker
+sudo usermod -aG docker $USER
+newgrp docker
+docker run hello-world
+
+On Ubuntu the package normally creates the group already, so groupadd may report that it exists. Log out and back in so every new session picks up the membership; newgrp only applies it to the current shell.
+
+The trade-off: Docker's documentation warns that the docker group grants root-level privileges. Anyone in it can start a container that mounts the host's root filesystem and change any file on the server. Treat group membership exactly like sudo access without a password. Add only the people who already have sudo, never a web application user, and never mount docker.sock into a container unless you trust that container with root. If you need real separation, Docker supports rootless mode, where the daemon runs as an ordinary user.
+
+If you see permission denied on ~/.docker/config.json after joining the group, you ran Docker with sudo earlier and the folder is owned by root. Fix it with:
+
+sudo chown "$USER":"$USER" /home/"$USER"/.docker -R
+sudo chmod g+rwx "$HOME/.docker" -R
+
+## Step 5: Docker and ufw (published ports bypass your firewall)
+
+This catches many people on a new VPS. Docker's docs state it plainly: when you publish a container port, that traffic is diverted in the nat table before it reaches the INPUT and OUTPUT chains that ufw uses. So docker run -p 8080:80 nginx makes port 8080 reachable from the whole internet, even if ufw status says 8080 is denied.
+
+Three ways to keep control:
+
+- Bind to localhost. If a reverse proxy such as Nginx or Caddy on the same server is the only thing that should reach the container, publish the port on 127.0.0.1 only:
+
+docker run -d -p 127.0.0.1:8080:80 nginx
+
+In a compose.yaml file, write the same thing in the ports list:
+
+services:
+  web:
+    image: nginx
+    ports:
+      - "127.0.0.1:8080:80"
+
+- Do not publish at all. Containers on the same user-defined network reach each other by service name. A database container that only your app uses needs no ports entry.
+
+- Filter in the DOCKER-USER chain. Docker processes rules in this chain before its own. To allow only one source address to reach published ports, replace eth0 with your external interface and 203.0.113.10 with the allowed IP:
+
+sudo iptables -I DOCKER-USER -i eth0 ! -s 203.0.113.10 -j DROP
+sudo iptables -I DOCKER-USER -m state --state RELATED,ESTABLISHED -j ACCEPT
+
+Run the second command after the first. Because -I inserts at the top of the chain, the ACCEPT rule ends up above the DROP rule, so replies to connections your containers open themselves (image pulls, apt, API calls) still get through. These are IPv4 rules only. If your VPS has IPv6 and containers publish on [::], add the same pair with ip6tables, replacing 2001:db8::10 with your allowed IPv6 address:
+
+sudo ip6tables -I DOCKER-USER -i eth0 ! -s 2001:db8::10 -j DROP
+sudo ip6tables -I DOCKER-USER -m state --state RELATED,ESTABLISHED -j ACCEPT
+
+Rules added this way are not saved across reboots unless you persist them, so most single-server setups are better served by option 1, which covers IPv4 and IPv6 alike.
+
+Do not try to fix this by setting "iptables": false in the daemon configuration. Docker's docs say that is not appropriate for most users and is likely to break container networking. Docker also supports only iptables-nft and iptables-legacy for its rules; rulesets you write directly with nft are not supported on a host running Docker. Docker 29 adds an experimental nftables backend (set "firewall-backend": "nftables" in daemon.json), but the iptables backend remains the default and the documented choice.
+
+After starting your containers, run sudo ss -tlnp and check which addresses each port listens on. Anything on 0.0.0.0 or [::] is public.
+
+## Step 6: logs, disk use and clean-up
+
+By default Docker uses the json-file logging driver and does not rotate its logs. A chatty container can fill a small NVMe disk on its own. Set rotation for all new containers in /etc/docker/daemon.json:
+
+{
+  "log-driver": "json-file",
+  "log-opts": {
+    "max-size": "10m",
+    "max-file": "3"
+  }
+}
+
+Then restart the daemon with sudo systemctl restart docker. The values must be strings in quotes. The setting applies only to containers created after the change, so re-create existing ones (docker compose up -d --force-recreate). Docker's docs also suggest the local logging driver, set with "log-driver": "local", which rotates by default and uses a more compact format.
+
+To see where disk space goes and reclaim it:
+
+docker system df
+docker system prune
+docker system prune -a
+
+docker system prune removes stopped containers, unused networks, dangling images and unused build cache, and asks before it does. Adding -a also removes every image not used by a container, so the next deploy has to pull them again. Volumes are kept unless you add --volumes, and even then only anonymous volumes are removed. Check what a volume holds before you delete it: a database volume is your data.
+
+## Common errors after installing Docker
+
+Error | Likely cause | Fix
+
+permission denied ... /var/run/docker.sock | Your user is not in the docker group yet | Use sudo, or add the user and log in again (Step 4)
+
+failed to connect to the docker API at unix:///var/run/docker.sock (older versions: Cannot connect to the Docker daemon) | The service is stopped | sudo systemctl start docker, then read journalctl -u docker
+
+docker-compose: command not found | You typed the v1 command | Use docker compose with a space
+
+Conflicts during apt install | docker.io or containerd still installed | Run the removal command in Step 1
+
+Port open despite ufw | Published ports skip ufw | Bind to 127.0.0.1 or use DOCKER-USER (Step 5)
+
+With Docker running you can move on to real projects, such as deploying a Python app on a VPS, deploying a Node.js app or self-hosting n8n with Docker Compose.
+
+## Docker on a Bigdomainhost VPS
+
+The entry KVM VPS plan has 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer, which is enough for a reverse proxy and a few small containers; the current price is on the pricing page. Take a snapshot before a major Docker upgrade so you can roll back in minutes if a container breaks. Billing is prepaid in 30-day periods, with no free trial. Support is on WhatsApp at +91 75994 50220 at any time, and by phone in IST working hours.
+
+Written by the Bigdomainhost team with AI assistance; facts checked against the linked sources.
+
+## Sources
+- Docker Docs: Install Docker Engine on Ubuntu (https://docs.docker.com/engine/install/ubuntu/)
+- Docker Docs: Linux post-installation steps for Docker Engine (https://docs.docker.com/engine/install/linux-postinstall/)
+- Docker Docs: Packet filtering and firewalls (Docker and ufw) (https://docs.docker.com/engine/network/packet-filtering-firewalls/)
+- Docker Docs: Docker with iptables (DOCKER-USER chain) (https://docs.docker.com/engine/network/firewall-iptables/)
+- Docker Docs: Configure logging drivers (https://docs.docker.com/engine/logging/configure/)
+- Docker Docs: History and development of Docker Compose (https://docs.docker.com/compose/intro/history/)
+
+## Frequently asked questions
+
+How do I install Docker on Ubuntu 24.04?
+Remove any old Docker packages, add Docker's GPG key and apt repository, then run sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin. Test the install with sudo docker run hello-world. The same commands work on Ubuntu 22.04, 26.04 and 26.10.
+
+What is the difference between docker.io and docker-ce?
+docker.io is Ubuntu's own build of Docker from the Ubuntu archive, and its version follows Ubuntu's packaging. docker-ce comes from Docker's apt repository and gets every Docker Engine release as it is published. Docker's install guide treats docker.io as a conflicting package and uses docker-ce.
+
+How do I fix permission denied on /var/run/docker.sock?
+Your user cannot access the Docker socket. Either run the command with sudo, or add the user to the docker group with sudo usermod -aG docker $USER and log out and back in. Be aware that docker group membership gives root-level access to the server.
+
+How do I install Docker Compose on Ubuntu?
+Install the docker-compose-plugin package from Docker's repository, which the standard install command already includes. Then use docker compose with a space, for example docker compose up -d. The old docker-compose v1 command is no longer supported.
+
+Why can I reach a Docker port even though ufw blocks it?
+Docker writes its own iptables rules for published ports, and that traffic is redirected before it reaches the chains ufw uses. Publish ports on 127.0.0.1 when only a local reverse proxy needs them, or add rules to the DOCKER-USER chain. Do not disable Docker's iptables handling; Docker's docs say that is not appropriate for most users and is likely to break container networking.
+
+Can I run Docker on any VPS?
+Docker needs a VPS with its own kernel, which a KVM VPS has. Container-based plans such as OpenVZ or LXC share the host kernel, so Docker often fails to start or misses networking features there. Check the virtualisation type before you buy.
+
+---
+
+# How to install WordPress on cPanel or an Ubuntu VPS
+
+Source: https://bigdomainhost.in/guide-install-wordpress.html
+
+Installing WordPress on cPanel hosting or an Ubuntu VPS, step by step
+
+There are two common ways to get WordPress running: a cPanel hosting account or your own Ubuntu server. This guide covers both with exact steps and commands, then shows how to turn the fresh install into a working website.
+
+Short answer: How to install WordPress depends on your hosting. On cPanel, use Softaculous if available, or create a MySQL database and user, upload WordPress to public_html and run the installer. On an Ubuntu 24.04 VPS, install Nginx or Apache, PHP-FPM and MariaDB, add HTTPS with Certbot, then run wp core download, wp config create and wp core install.
+
+## How to install WordPress: the two routes
+
+How to install WordPress depends on where your site will live. On cPanel hosting you either use the Softaculous one-click installer, if your host provides it, or do a manual install: create a MySQL database and user, upload the files and run the web installer. On a VPS you build the stack yourself (web server, PHP-FPM and MariaDB or MySQL) and then install WordPress with the browser installer or WP-CLI. Both routes end at the same dashboard, and both take well under an hour.
+
+WordPress currently recommends PHP 8.3 or newer and MariaDB 10.11 or newer (or MySQL 8.4 or newer), plus HTTPS. Ubuntu 24.04 ships PHP 8.3 and MariaDB 10.11, so its stock packages meet that.
+
+## Quick checklist
+
+- Point your domain's DNS at the hosting account or server.
+
+- Create an empty database and a database user with all privileges on it.
+
+- Put the WordPress files in the web root (or let Softaculous or WP-CLI do it).
+
+- Fill in wp-config.php with the database name, user, password and host.
+
+- Run the installer and create an admin user with a strong password.
+
+- Switch on HTTPS, then set permalinks, timezone and basic security.
+
+## How to install WordPress on cPanel
+
+### One-click: Softaculous
+
+If your cPanel has a Softaculous icon, open it, choose WordPress and click Install. Set the protocol to https:// (once the domain's SSL certificate is active), pick the domain, and leave In Directory empty so the site loads at the root rather than at /wp. Enter the site name, an admin username that is not admin, a strong password and your email, then click Install. Softaculous creates the database, user and wp-config.php for you and shows links to the site and its admin area when it finishes.
+
+### Manual install in cPanel
+
+- In MySQL Databases (or the MySQL Database Wizard), create a database, then a user, and add the user to the database with All Privileges. cPanel prefixes both names with your account name, for example acct_wp. Note the full names.
+
+- Download the latest zip from wordpress.org, upload it in File Manager to public_html and extract it. Move the contents of the wordpress folder up into public_html and delete the empty folder and the zip.
+
+- Open your domain in a browser. WordPress finds no wp-config.php and offers to create one; enter the database name, username and password, keep the host as localhost, and keep the table prefix or change wp_ to something unique.
+
+- Click Run the installation, fill in the site title, admin username, password and email, and submit.
+
+If you see "Error establishing a database connection" at this point, one of the four values is wrong; this database connection guide walks through each check.
+
+## How to install WordPress on Ubuntu 24.04 (Nginx, PHP-FPM, MariaDB)
+
+Start from a secured server with a sudo user and a firewall that allows ports 80 and 443, as set out in Ubuntu VPS initial setup. Then install the stack:
+
+sudo apt update
+sudo apt install nginx mariadb-server php8.3-fpm php8.3-mysql php8.3-curl \
+  php8.3-gd php8.3-intl php8.3-mbstring php8.3-xml php8.3-zip php-imagick
+sudo mariadb-secure-installation
+
+### Create the database and user
+
+sudo mariadb
+CREATE DATABASE wordpress DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'wpuser'@'localhost' IDENTIFIED BY 'use-a-long-random-password';
+GRANT ALL PRIVILEGES ON wordpress.* TO 'wpuser'@'localhost';
+EXIT;
+
+### Nginx server block
+
+Create /etc/nginx/sites-available/example.com:
+
+server {
+    listen 80;
+    server_name example.com www.example.com;
+    root /var/www/example.com;
+    index index.php index.html;
+    client_max_body_size 64M;
+
+    location / {
+        try_files $uri $uri/ /index.php?$args;
+    }
+
+    location ~ \.php$ {
+        include snippets/fastcgi-php.conf;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+    }
+}
+
+sudo mkdir -p /var/www/example.com
+sudo chown -R www-data:www-data /var/www/example.com
+sudo ln -s /etc/nginx/sites-available/example.com /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+
+client_max_body_size only lifts Nginx's limit; PHP's own default upload limit is 2 MB, so also raise upload_max_filesize and post_max_size in /etc/php/8.3/fpm/php.ini and run sudo systemctl restart php8.3-fpm.
+
+Prefer Apache? Install apache2 instead of nginx, then run sudo a2enmod proxy_fcgi setenvif rewrite and sudo a2enconf php8.3-fpm. Create a virtual host in /etc/apache2/sites-available/ with DocumentRoot /var/www/example.com, enable it with sudo a2ensite, and set AllowOverride All for the site directory so WordPress can write its permalink rules to .htaccess.
+
+### HTTPS with Certbot
+
+Once the domain resolves to the server, get a free Let's Encrypt certificate. Certbot's own instructions use the snap package (remove any apt-installed certbot first with sudo apt remove certbot):
+
+sudo snap install --classic certbot
+sudo ln -s /snap/bin/certbot /usr/local/bin/certbot
+sudo certbot --nginx -d example.com -d www.example.com
+sudo certbot renew --dry-run
+
+Use --apache instead of --nginx on Apache. Doing this before the install means WordPress records an https:// address from the start.
+
+## How to install WordPress with WP-CLI
+
+For a WP-CLI install, WordPress needs just three commands in place of the browser installer. Install it first:
+
+curl -O https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+php wp-cli.phar --info
+chmod +x wp-cli.phar
+sudo mv wp-cli.phar /usr/local/bin/wp
+
+Run the WordPress commands as www-data so the files get the right owner. --prompt asks for passwords interactively, which keeps them out of your shell history:
+
+cd /var/www/example.com
+sudo -u www-data wp core download
+sudo -u www-data wp config create --dbname=wordpress --dbuser=wpuser --prompt=dbpass
+sudo -u www-data wp core install --url=https://example.com --title="My Site" \
+  --admin_user=siteowner --admin_email=you@example.com --prompt=admin_password
+
+wp config create also fills in fresh security keys and salts. If you prefer the browser, skip the last two commands and open your domain instead.
+
+### File permissions
+
+The WordPress hardening guide uses 755 for directories and 644 for files, with wp-config.php tighter at 440 or 400:
+
+sudo find /var/www/example.com -type d -exec chmod 755 {} \;
+sudo find /var/www/example.com -type f -exec chmod 644 {} \;
+sudo chmod 440 /var/www/example.com/wp-config.php
+
+## First settings after you install WordPress
+
+On a VPS, run the wp commands below from the web root as sudo -u www-data wp ...; WP-CLI refuses to run as root unless you add --allow-root, which is best avoided.
+
+- Permalinks: Settings, Permalinks, choose Post name, or run wp rewrite structure '/%postname%/'.
+
+- Timezone: Settings, General, choose Kolkata, or run wp option update timezone_string Asia/Kolkata.
+
+- Default content: delete the "Hello world!" post, "Sample Page" and the sample comment. On a fresh install, wp post delete 1 2 --force and wp comment delete 1 --force do it.
+
+- Security basics: a unique admin username and strong password, two-factor login, only the plugins you use, automatic updates on, and define( 'DISALLOW_FILE_EDIT', true ); in wp-config.php to turn off the dashboard code editor.
+
+- Backups: confirm they run before you add content.
+
+## How to create a WordPress website after installing
+
+Installing gives you an empty site. Here is how to make a WordPress website that people can use:
+
+- Pick a theme. Appearance, Themes, Add New Theme. A lightweight block theme is the simplest start; the Site Editor then lets you change the header, footer and colours without code.
+
+- Create the core pages. Pages, Add New Page: Home, About, Services or Products, and Contact, plus a privacy policy.
+
+- Set the home page. Settings, Reading, choose "A static page" and select Home.
+
+- Build the menu in the Site Editor (Navigation) or under Appearance, Menus on classic themes.
+
+- Add only essential plugins: a contact form, an SEO plugin and a cache plugin suited to your server. If one misbehaves, see WordPress plugin not working.
+
+- Untick Discourage search engines under Settings, Reading when you are ready to launch.
+
+## Installing WordPress on Bigdomainhost
+
+On Bigdomainhost WordPress hosting you can skip the install: WordPress comes pre-installed and hardened, with LiteSpeed Cache already configured, on LiteSpeed servers in Mumbai (BOM-1). You get full cPanel, daily backups, and one-click staging on the Advanced plan and above. On Web & cPanel hosting you can use the Softaculous one-click installer or the manual cPanel route above, with PHP 5.6 to 8.4 selectable per domain and a free SSL certificate for every domain. Moving an existing site is free on both.
+
+For the VPS route, a Bigdomainhost KVM VPS offers Ubuntu 24.04, lets you add your SSH key at order time, and includes an out-of-band console in the control panel if a firewall change locks you out. Servers are in Mumbai (BOM-1) and Delhi NCR (DEL-1). For help, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
+
+## Sources
+- WordPress Developer Resources: How to install WordPress (https://developer.wordpress.org/advanced-administration/before-install/howto-install/)
+- WordPress.org: Requirements (https://wordpress.org/about/requirements/)
+- WP-CLI Handbook: Installing WP-CLI (https://make.wordpress.org/cli/handbook/guides/installing/)
+- WordPress Developer Resources: wp core install (https://developer.wordpress.org/cli/commands/core/install/)
+- Softaculous: Install a script (https://www.softaculous.com/docs/enduser/install-a-script/)
+- WordPress Developer Resources: Hardening WordPress (https://developer.wordpress.org/advanced-administration/security/hardening/)
+
+## Frequently asked questions
+
+How do I install WordPress on cPanel?
+Open Softaculous in cPanel if your host provides it, choose WordPress, set the domain and admin details and click Install. Without it, create a MySQL database and user in cPanel, upload and extract WordPress into public_html, then open your domain and enter the database details when the installer asks.
+
+How do I install WordPress on Ubuntu?
+On Ubuntu 24.04, install Nginx or Apache, PHP 8.3 FPM with the usual extensions, and MariaDB. Create a database and user, add a server block pointing at your web root, get a certificate with Certbot, then download WordPress and run the installer in a browser or with WP-CLI.
+
+How do I install WordPress with WP-CLI?
+Install the wp-cli.phar file as /usr/local/bin/wp, then from the web root run wp core download, wp config create with your database name and user, and wp core install with the site URL, title, admin username and admin email. Use the --prompt option so passwords are not saved in shell history.
+
+How do I create a WordPress website after installing it?
+Choose a theme under Appearance, Themes, then create the main pages such as Home, About, Services and Contact. Set Home as the static front page under Settings, Reading, build the navigation menu, add a few essential plugins, and untick Discourage search engines when you are ready to launch.
+
+Why does WordPress show a database connection error after install?
+The values in wp-config.php do not match the database. Check DB_NAME, DB_USER, DB_PASSWORD and DB_HOST, remembering that cPanel adds your account name as a prefix to database and user names. Also confirm the user was added to the database with all privileges and the database server is running.
+
+---
+
+# Linux Dedicated Server: distros, hardware and first-day setup
+
+Source: https://bigdomainhost.in/guide-linux-dedicated-server.html
+
+Choosing and setting up a Linux dedicated server in India
+
+A dedicated server gives you a whole machine, and with it a set of decisions a VPS never asked you to make. This guide covers the distribution, the hardware, the first day on the server and what drives the price in India.
+
+Short answer: A Linux dedicated server is a physical machine rented to a single customer, running a Linux distribution such as Ubuntu LTS, Debian, Rocky Linux or AlmaLinux with full root access. Choose it when a workload keeps CPU, RAM or disks busy all day or needs single-tenant hardware. Pick the distribution by support window and software compatibility, use RAID plus separate backups, and secure SSH and the firewall on day one.
+
+## What a Linux dedicated server is
+
+A Linux dedicated server is a whole physical machine in a data centre, rented to one customer and running a Linux distribution such as Ubuntu, Debian, Rocky Linux or AlmaLinux. You get every CPU core, all the RAM and all the disks, with full root access and no other tenants on the hardware. It suits steady, heavy workloads that have outgrown a virtual server.
+
+The rest of this guide covers who needs one, which distribution to choose, the hardware decisions, and what to do on the first day.
+
+## Dedicated server, VPS or VDS
+
+A VPS is a virtual machine that shares a physical host with other customers. A VDS is also virtual, but with CPU cores reserved for you. A dedicated server has no virtualisation layer at all unless you add one.
+
+Linux dedicated server hosting makes sense when:
+
+- A database, game server, build system or analytics job keeps CPU or disk busy all day, so sharing a host hurts.
+
+- You need more RAM or storage than virtual plans offer at a sensible price.
+
+- You want to run your own hypervisor, containers at scale, or a custom kernel.
+
+- A client or auditor requires single-tenant hardware in India.
+
+Stay on a VPS, or look at a VDS with dedicated cores, when the workload is small or bursty, or when nobody on the team is ready to look after hardware-level concerns such as RAID and drive health.
+
+## Choosing a Linux distribution for a server
+
+There is no single best Linux distro for a server. The four below are all free, well maintained and widely used on servers, so choose by what your team already knows, what your software vendor supports, and how long you need security updates. The dates in this table were taken from each project's own release page on 21 November 2026.
+
+Distribution | Family and package tool | Current release | Free support window
+
+Ubuntu LTS | Debian family, apt | 26.04 LTS (April 2026). 24.04 LTS is also current. | 5 years of standard security maintenance: 26.04 to May 2031, 24.04 to May 2029. Ubuntu Pro extends each by 5 more years.
+
+Debian | Debian, apt | 13 "trixie" (August 2025) | Full support to 9 August 2028, then LTS to 30 June 2030. Debian 12 is now in its LTS phase, to 30 June 2028.
+
+Rocky Linux | RHEL-compatible, dnf | 10. Version 9 is also supported. | Rocky 10: general support to 31 May 2030, security support to 31 May 2035. Rocky 9: 31 May 2027 and 31 May 2032.
+
+AlmaLinux | RHEL-compatible, dnf | 10. Version 9 is also supported. | AlmaLinux 10: active support to 31 May 2030, security support to 31 May 2035. AlmaLinux 9: 31 May 2027 and 31 May 2032.
+
+Some practical pointers:
+
+- Ubuntu LTS has the most tutorials and vendor packages, and a new LTS arrives every two years.
+
+- Debian is conservative and lean, a good base for servers you set up once and leave alone.
+
+- Rocky Linux and AlmaLinux follow the Red Hat Enterprise Linux way of doing things, with roughly ten years of updates per major version. Choose one if your team or your software expects a RHEL-style system.
+
+Avoid installing a release that is close to the end of its support window. Reinstalling the operating system on a production server is far more work than choosing the newer release on day one. Windows Server is a separate, licensed option that this guide does not cover.
+
+## Control panels on Linux
+
+If you plan to run a control panel, let the panel decide the distribution. cPanel & WHM is the strictest common example. Its system requirements pages, as fetched on 21 November 2026, list:
+
+- AlmaLinux 8, 9 and 10 (version 10 from cPanel & WHM 132).
+
+- Ubuntu 24.04 LTS, using the server install image with the default installation.
+
+- CloudLinux, a commercial distribution aimed at shared hosting.
+
+- Rocky Linux: the page now says you can no longer install cPanel & WHM on a Rocky Linux server.
+
+Debian is not on the list. cPanel asks for at least 2 GB of RAM and 20 GB of disk, with 4 GB and 40 GB recommended, and does not support ARM processors. Decide on the panel before you order, because changing the distribution later means reinstalling the server.
+
+## Hardware choices
+
+### CPU cores
+
+Count the things that run at the same time. Web and application workers, database connections and virtual machines all use cores in parallel, so busy multi-site or multi-tenant servers want many cores. A single heavy process that cannot split its work gains more from faster individual cores than from a higher count.
+
+### RAM
+
+Memory is what databases and caches are hungriest for. Add up what your database, application workers, cache and file system cache need at peak, then leave headroom. A server that starts swapping to disk slows down sharply.
+
+### NVMe or HDD
+
+NVMe solid-state drives handle many small reads and writes at once, which is what databases, mail queues and busy websites produce. Hard disks are much slower at random access but cost far less per terabyte, so they fit backups, archives, media libraries and CCTV footage. Many setups use NVMe for the system and database, and HDDs for bulk storage.
+
+### RAID 1, 5 and 10 in brief
+
+Level | How it works | Usable space | Typical use
+
+RAID 1 | Every drive holds the same data (a mirror) | One drive's worth | Two-drive servers, boot volumes
+
+RAID 5 | Data plus parity spread across three or more drives. Survives one drive failure. | All drives minus one | Large HDD arrays where capacity matters
+
+RAID 10 | Mirrored pairs striped together, normally four or more drives | Half of the total | Databases and write-heavy work
+
+RAID keeps a server running through a drive failure. It is not a backup: a deleted file or a ransomware attack is copied to every drive in the array at once.
+
+## Managed vs unmanaged
+
+With an unmanaged server, the provider looks after the hardware, power and network. Everything from the operating system upward is yours: updates, security, backups, monitoring and fixing things at 2 am. With a managed server, the provider's administrators take on some or all of that for a monthly fee. Ask for the exact list of what is included, because "managed" means different things at different companies. Our guide to dedicated server management lists the tasks involved.
+
+## First-day checklist
+
+Do these before any real data goes on the server. Replace admin and 203.0.113.10 with your own user and IP address.
+
+- Install updates.
+
+# Ubuntu and Debian
+sudo apt update && sudo apt full-upgrade
+
+# Rocky Linux and AlmaLinux
+sudo dnf upgrade
+
+- Log in with SSH keys. Create a key on your own computer and copy the public half to the server:
+
+ssh-keygen -t ed25519
+ssh-copy-id admin@203.0.113.10
+
+Confirm the key login works in a second terminal. Then set PasswordAuthentication no in /etc/ssh/sshd_config, check the file with sudo sshd -t, and reload the SSH service. OpenSSH's default of PermitRootLogin prohibit-password already blocks password logins for root.
+
+- Turn on a firewall. Allow SSH first, or you will lock yourself out. On Ubuntu:
+
+sudo ufw allow 22/tcp
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+sudo ufw enable
+sudo ufw status verbose
+
+Rocky Linux and AlmaLinux use firewalld for the same job.
+
+- Block password guessing. fail2ban reads the login logs and bans addresses that keep failing:
+
+# Ubuntu and Debian
+sudo apt install fail2ban
+sudo systemctl enable --now fail2ban
+sudo fail2ban-client status sshd
+
+- Set up monitoring. At minimum, an outside check that alerts you when the server stops answering, plus alerts for disk space, memory and drive health. On software RAID, cat /proc/mdstat shows the state of each array.
+
+- Set up backups. Copy them to a different machine or location, automate them, and restore one as a test. An untested backup is a guess.
+
+## IPMI and out-of-band access
+
+IPMI is a small management controller built into the server's motherboard, with its own network connection. It works even when the operating system has crashed or the firewall has locked you out. Through it you can open a remote screen and keyboard, power the machine off and on, and mount an ISO image to reinstall the system.
+
+That makes IPMI the safety net for the mistakes everyone makes eventually, such as a bad firewall rule or a broken network configuration. Treat its login like a root password, and ask the provider how access to it is restricted.
+
+## What decides the cost in India
+
+Prices for a Linux dedicated server in India vary widely. These are the factors that move them:
+
+- The hardware: core count and generation, RAM, and above all the number and type of drives.
+
+- Network: port speed, and whether transfer is metered or unmetered.
+
+- Location: Mumbai and Delhi NCR are the main Indian hubs. A server in India answers Indian visitors on Jio or Airtel sooner than one overseas.
+
+- Licences: the Linux distributions above are free, while control panels such as cPanel are paid monthly.
+
+- Management: an administration plan adds to the monthly bill.
+
+- Billing terms: setup fees, contract length, and 18% GST, which most quoted prices exclude.
+
+Our comparison of dedicated servers in India explains how to read a provider's offer line by line.
+
+## Linux dedicated servers at Bigdomainhost
+
+Bigdomainhost offers single-tenant dedicated servers in Mumbai (BOM-1) and Delhi NCR (DEL-1), at the same price in both regions:
+
+- DS-Entry: 8 cores/16 threads, 32 GB RAM, 2 × 960 GB NVMe, ₹14,499/month.
+
+- DS-Compute: 64 cores, 128 GB RAM, 4 × 1.92 TB NVMe, ₹40,699/month.
+
+- DS-Storage: 16 cores, 64 GB RAM, 12 × 16 TB HDD, ₹51,999/month.
+
+Prices exclude 18% GST. Linux is installed before handover: Ubuntu LTS, Debian, Rocky Linux, AlmaLinux, or your own ISO through IPMI. Hardware or software RAID is set up before handover as well. Every server comes with full root access, IPMI out-of-band access, unmetered transfer on the port, a private VLAN between your servers, and 4-hour hardware replacement. Servers are unmanaged by default, with managed administration as an add-on, and cPanel can be pre-installed at the vendor's licence cost. Stock configurations are handed over in 2 to 4 hours during working hours.
+
+Servers are ordered by enquiry. Send your requirements through the enquiry form, phone +91 75994 50220 in IST business hours, or WhatsApp the same number at any time.
+
+## Sources
+- Canonical: Ubuntu release cycle (https://ubuntu.com/about/release-cycle)
+- Debian Project: Debian releases (https://www.debian.org/releases/)
+- Rocky Linux documentation: Rocky releases (https://docs.rockylinux.org/releases/)
+- AlmaLinux Wiki: Release notes and support dates (https://wiki.almalinux.org/release-notes/)
+- cPanel documentation: System requirements (https://docs.cpanel.net/installation-guide/system-requirements/)
+- OpenBSD manual pages: sshd_config(5) (https://man.openbsd.org/sshd_config)
+
+## Frequently asked questions
+
+What is a Linux dedicated server?
+It is a physical server in a data centre that is rented to one customer and runs a Linux distribution. You get all of its CPU, RAM and storage, with full root access. Nothing is shared with other tenants, unlike a VPS.
+
+Which is the best Linux distro for a server?
+There is no single best one. Ubuntu LTS has the widest software and tutorial support, Debian is lean and conservative, and Rocky Linux and AlmaLinux suit teams that want a RHEL-compatible system with about ten years of updates. If you need a control panel such as cPanel, choose from the list the panel supports.
+
+Do I need a dedicated server or is a VPS enough?
+A VPS is enough for most websites, small applications and test environments. Move to a dedicated server when the workload uses CPU, memory or disk heavily all day, when you need more RAM or storage than virtual plans offer, or when a client requires single-tenant hardware. A VDS with dedicated cores sits between the two.
+
+Is a Linux dedicated server hard to manage?
+It needs the same skills as a Linux VPS, plus attention to hardware matters such as RAID and drive health. You are responsible for updates, security, monitoring and backups unless you pay for managed administration. If nobody on your team is comfortable on the command line, choose a managed plan.
+
+Which Linux versions does cPanel support on a dedicated server?
+According to cPanel's system requirements pages in November 2026, cPanel and WHM installs on AlmaLinux 8, 9 and 10, on Ubuntu 24.04 LTS and on CloudLinux. The Rocky Linux page says new installations are no longer possible, and Debian is not listed. Check the cPanel documentation again before you order, because the list changes.
+
+How much does a Linux dedicated server cost in India?
+It depends on the processor, RAM, drives, port speed and whether management is included, so prices vary widely between providers. Linux itself is free, while control panel licences and managed administration cost extra, and most prices exclude 18% GST. Bigdomainhost dedicated servers start at ₹14,499 a month excluding GST for the DS-Entry plan.
+
+---
+
+# How to make a Minecraft server on a Linux VPS (Java)
+
+Source: https://bigdomainhost.in/guide-make-minecraft-server.html
+
+Making your own Minecraft Java server on a VPS, step by step
+
+A Minecraft server on a VPS stays online when your PC is off and avoids the port-forwarding problems of home broadband. This guide takes you from a fresh Ubuntu server to friends joining on port 25565.
+
+Short answer: To make a Minecraft server, install Java 25 on a Linux VPS, download Paper or the vanilla server.jar, run it once and set eula=true in eula.txt. Start it with matching -Xms and -Xmx values under systemd, open TCP 25565 in ufw and your provider's firewall, enable the whitelist and online-mode, then players join using the server's IP.
+
+## How to make a Minecraft server on a Linux VPS
+
+To make a Minecraft server for Java Edition, you need a Linux machine with a public IP address, the Java version your Minecraft release expects, and the server software: Paper or the vanilla server.jar from minecraft.net. You accept the EULA, run it under systemd and open TCP port 25565, and players join with your IP address. The steps below assume Ubuntu 24.04 on a VPS, but any recent Debian or Ubuntu release works the same way.
+
+## Minecraft server setup: quick checklist
+
+- Secure the VPS first: SSH key login, updates, a non-root sudo user.
+
+- Install Java 25 (needed from Minecraft 26.1 onwards).
+
+- Create a dedicated minecraft user to run the server.
+
+- Download Paper or the vanilla server jar.
+
+- Run it once, then set eula=true in eula.txt.
+
+- Write a start script with matching -Xms and -Xmx values.
+
+- Run it under systemd so it starts on boot and restarts after a crash.
+
+- Open TCP 25565 in ufw and in your provider's firewall.
+
+- Turn on the whitelist, add operators, and schedule backups.
+
+## Requirements for a Minecraft server on VPS hosting
+
+Minecraft Java Edition 26.1 and later needs Java 25. Releases 1.20.5 to 1.21.11 need Java 21, 1.18 to 1.20.4 need Java 17, and 1.17 needs Java 16, so match Java to the version you plan to run. Memory matters more than CPU count: a small vanilla or Paper server for a group of friends runs comfortably on 4 GB of RAM, while modpacks need far more. Our guide on how much RAM a VPS needs covers sizing in more detail.
+
+Before installing anything, follow Ubuntu VPS initial setup and switch to SSH key login.
+
+## Install Java and create a server user
+
+On Ubuntu 24.04 the OpenJDK 25 runtime is in the standard repositories. The headless package is enough, since a server needs no graphics:
+
+sudo apt update
+sudo apt install openjdk-25-jre-headless jq tmux
+java -version
+
+Never run the server as root. A plugin bug or exploit would then have full control of the machine. Create a system user that owns only the game files:
+
+sudo adduser --system --group --home /opt/minecraft minecraft
+sudo -u minecraft -H bash
+cd /opt/minecraft
+
+## How to create a Minecraft server: download Paper or vanilla
+
+Paper is a widely used, faster fork of the vanilla server that also loads Bukkit and Spigot plugins. Fetch the latest stable build through PaperMC's download service. It asks for a User-Agent that identifies you, so replace the example below with your own name or contact URL:
+
+UA="my-mc-server/1.0 (admin@example.com)"
+VER=$(curl -s -H "User-Agent: $UA" https://fill.papermc.io/v3/projects/paper | jq -r '.versions | to_entries[0] | .value[0]')
+URL=$(curl -s -H "User-Agent: $UA" "https://fill.papermc.io/v3/projects/paper/versions/$VER/builds" | jq -r 'first(.[] | select(.channel == "STABLE") | .downloads."server:default".url) // empty')
+echo "$VER $URL"
+[ -n "$URL" ] && curl -fL -H "User-Agent: $UA" -o paper.jar "$URL"
+
+If URL comes back empty, that Minecraft version has no stable Paper build yet; pick the previous version or wait. For the vanilla server, copy the server.jar link from the official download page on minecraft.net and fetch it with curl -fL -o server.jar followed by the link. The rest of this guide uses paper.jar; swap the file name if you chose vanilla.
+
+## Accept the EULA and write a start script
+
+Run the server once. It creates its folders and an eula.txt file, then stops:
+
+java -Xms2G -Xmx2G -jar paper.jar --nogui
+
+Read the Minecraft EULA at minecraft.net, especially if you plan to charge players for anything, then accept it:
+
+sed -i 's/eula=false/eula=true/' eula.txt
+
+Now create /opt/minecraft/start.sh. PaperMC's docs set -Xms and -Xmx to the same value. Leave roughly 1 to 1.5 GB for the operating system, so on a 4 GB VPS give the server 3 GB:
+
+#!/bin/sh
+cd /opt/minecraft
+exec java -Xms3G -Xmx3G -jar paper.jar --nogui
+
+Make it executable with chmod +x start.sh, then type exit to leave the minecraft user's shell.
+
+## Run the server under systemd or tmux
+
+tmux is the quickest way to get going and gives you the live server console. Start a session with sudo -u minecraft tmux new -s mc /opt/minecraft/start.sh, detach with Ctrl+B then D, and reattach later with sudo -u minecraft tmux attach -t mc. Use it for the first run so you can type console commands such as op.
+
+For a server that should stay up, systemd is better: it starts the server at boot and restarts it after a crash. Create /etc/systemd/system/minecraft.service:
+
+[Unit]
+Description=Minecraft server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=minecraft
+WorkingDirectory=/opt/minecraft
+ExecStart=/opt/minecraft/start.sh
+Restart=on-failure
+RestartSec=10
+SuccessExitStatus=0 1 143
+TimeoutStopSec=90
+
+[Install]
+WantedBy=multi-user.target
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now minecraft
+journalctl -u minecraft -f
+
+On stop, systemd sends SIGTERM: the server saves the world and exits with code 143, which SuccessExitStatus treats as a clean stop. Do not run the tmux session and the service at the same time; two copies on one world folder will corrupt it.
+
+## Minecraft server port 25565: open the firewall
+
+Java Edition listens on TCP 25565 by default. Allow SSH before enabling ufw so you do not lock yourself out, then open the game port:
+
+sudo ufw allow OpenSSH
+sudo ufw allow 25565/tcp
+sudo ufw enable
+sudo ufw status
+
+Many providers also run a network firewall in front of the VPS. If that firewall blocks inbound traffic by default, add a rule for TCP 25565 there as well, or players will time out even though ufw is open. If you change server-port, open the new port instead.
+
+## server.properties basics
+
+Stop the server before editing server.properties, then start it again. The settings that matter most on a public server:
+
+Setting | Recommended | Why
+
+online-mode | true | Only players with a verified Minecraft account can join, so nobody can impersonate your username.
+
+white-list | true | Only listed players can join. Recent versions (from the 26.3 snapshots) enable it by default; set it explicitly.
+
+enforce-whitelist | true | Kicks anyone removed from the list when it reloads.
+
+view-distance | 8 to 10 | Chunks sent to each player (3 to 32). Lower it first if the server lags.
+
+simulation-distance | 6 to 10 | How far from players the world keeps ticking.
+
+max-players | Your real group size | Default is 20.
+
+### Operators and the whitelist
+
+From the server console (the tmux session), add players and make yourself an operator:
+
+whitelist add YourName
+whitelist add FriendName
+op YourName
+
+Operators can run admin commands in game, so give it only to people you trust. After that, manage the whitelist in game and run the server under systemd.
+
+## Backups and updates
+
+Back up the whole /opt/minecraft folder, not just the world. The simplest consistent backup stops the server for a moment:
+
+sudo systemctl stop minecraft
+sudo tar -czf /root/mc-$(date +%F).tar.gz -C /opt minecraft
+sudo systemctl start minecraft
+
+Run it nightly from cron and copy the archives off the server. To update, take a backup, stop the service, replace paper.jar with the new build, check that your plugins support the new Minecraft version, and start again. Check whether the new release needs a newer Java first. Opening a world in an older version after a newer one has converted it is not supported, so the backup is your only way back.
+
+## Bedrock players: Bedrock Dedicated Server or Geyser
+
+Bedrock Edition (phones, consoles, Windows Bedrock) cannot join a Java server directly. You have two options:
+
+- Bedrock Dedicated Server: Mojang's separate server for Bedrock only. It listens on UDP 19132 (and 19133 for IPv6), and Ubuntu 22.04 or later is the officially supported Linux.
+
+- Geyser: a Paper plugin that lets Bedrock players join your Java server for crossplay. Put the jar in plugins, restart, and open its port (19132 by default). Geyser's setup docs ask for that port on both TCP and UDP, for example sudo ufw allow 19132. The optional Floodgate plugin lets Bedrock players join without a Java account.
+
+## How players connect
+
+In Minecraft Java, players choose Multiplayer, then Add Server, and enter your VPS IP address. On the default port, no :25565 suffix is needed. To use a name such as play.example.com, create a DNS A record pointing at the server IP with your DNS provider. Bedrock players add the same address with port 19132.
+
+### How to host a Minecraft server at home in India
+
+If you are working out how to make a Minecraft server on a home PC instead, you must forward port 25565 on your router to that PC. That only works if your connection has a public IPv4 address, and many Indian broadband ISPs, and every mobile network, put customers behind CGNAT. If the WAN address in your router's status page does not match the public IP that websites show you, you are behind CGNAT and port forwarding cannot work. Home connections also change IP and lose power. A VPS avoids all of this.
+
+## Running a Minecraft server on Bigdomainhost
+
+A Bigdomainhost KVM VPS gives you full root access, NVMe storage and out-of-band console access, with servers in Mumbai (BOM-1) and Delhi NCR (DEL-1) so Indian players get low ping. Every server sits behind a panel firewall that denies inbound traffic except SSH on port 22, so add a rule for TCP 25565 (and 19132 if you use Bedrock) in the control panel as well as in ufw. The networking docs explain how. To skip the manual work, Minecraft server hosting plans are the same kind of VPS with the Pterodactyl panel pre-installed on request, and support Java and Bedrock. For sizing help, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
+
+## Sources
+- PaperMC Docs: Getting started with Paper (https://docs.papermc.io/paper/getting-started/)
+- PaperMC Docs: Downloads service (Fill API) (https://docs.papermc.io/misc/downloads-service/)
+- PaperMC Docs: server.properties reference (https://docs.papermc.io/paper/reference/server-properties/)
+- GeyserMC Wiki: Geyser setup (https://geysermc.org/wiki/geyser/setup/)
+
+## Frequently asked questions
+
+How do I make a Minecraft server?
+Get a Linux VPS, install Java 25, and download Paper or the vanilla server.jar. Run it once, change eula=false to eula=true in eula.txt, then start it with a script that sets -Xms and -Xmx. Run it under systemd, open TCP port 25565 in your firewall, and share the server's IP with your players.
+
+What port does a Minecraft server use?
+Java Edition uses TCP port 25565 by default, set by server-port in server.properties. Bedrock Dedicated Server uses UDP 19132 for IPv4 and 19133 for IPv6. If you add Geyser for Bedrock crossplay, its setup docs ask for port 19132 on both TCP and UDP. Open these in ufw and in any provider firewall.
+
+What Java version does a Minecraft server need?
+Minecraft Java Edition 26.1 and later needs Java 25. Versions 1.20.5 to 1.21.11 need Java 21, 1.18 to 1.20.4 need Java 17, and 1.17 needs Java 16. On Ubuntu 24.04 you can install the runtime with sudo apt install openjdk-25-jre-headless, then check it with java -version before starting the server.
+
+How do I host a Minecraft server for free at home?
+You can run it on your own PC and forward port 25565 on your router, but only if your connection has a public IPv4 address. Many Indian broadband ISPs and all mobile networks use CGNAT, which blocks this. Your IP may also change, and the server goes offline whenever the PC or power does.
+
+Can Bedrock players join my Java Minecraft server?
+Not directly. Install the Geyser plugin on your Paper server so Bedrock players on phones and consoles can join, and open its port, 19132 by default. Add Floodgate if Bedrock players do not own a Java account. Alternatively, run Mojang's separate Bedrock Dedicated Server, which only Bedrock players can join.
+
+---
+
+# Changing Web Hosts Without Downtime: Migration Checklist
+
+Source: https://bigdomainhost.in/guide-migrate-website-to-new-host.html
+
+Home  Guides  How to switch web hosts with zero downtime
+
+Guide
+
+How to switch web hosts with zero downtime
+
+Migrations go wrong in the same four places every time. Here is the order that avoids all of them — and the reason you should never let anyone delete the old host on cutover day.
+
+Short answer: Copy everything to the new host first, test it there, and only then point DNS at it. Both hosts serve the site during propagation, so visitors hit one or the other and neither is broken.
+
+28 September 2026 · Updated 15 November 2026 · 8 min read · Bigdomainhost
+
+## The principle
+
+Never move a site. Copy it, verify the copy, then redirect traffic. At no point should there be only one working version.
+
+Every migration horror story starts with someone doing it in the other order.
+
+## When should you switch web hosts?
+
+Changing web hosts is a day of careful work, so it should fix a real problem. These are the ones worth moving for:
+
+- The site is slow for the people who use it. If your visitors are in India and the server is in the US or Europe, every request crosses an ocean before anything loads. A server in Mumbai or Delhi NCR keeps round trips within each region to around 6–14 ms.
+
+- Support does not answer when it matters. A ticket queue with a 48-hour first reply is fine until the site is down on a weekday morning.
+
+- The renewal bill is nothing like the first one. A cheap first term that renews at several times the price is the commonest reason people move. Compare renewal prices, not introductory ones.
+
+- You have outgrown the plan. Resource-limit errors, a shop that slows at peak hours, or software shared hosting will not run are signs you need a KVM VPS with full root rather than a bigger shared plan.
+
+If none of these applies, stay put: a migration has to beat the risk of making one. If one does, the steps below keep the site up throughout.
+
+Free migration: rather not do it yourself?
+
+Migration is free on every Bigdomainhost plan, including VPS and dedicated, and our team does it for you: we copy, you test, we cut over when you say so, and nothing at the old host is deleted until you confirm. Call +91 75994 50220, WhatsApp us, or send the details for a free migration.
+
+## Before you touch anything
+
+- Take a full backup and download it to your own machine. Not to the old host, not to the new one — somewhere neither can lose.
+
+- Write down what exists. Every domain and subdomain, every email account, every cron job, every DNS record, every SSL certificate, every database. The inventory is where the forgotten items get caught.
+
+- Note your current DNS TTL. You will need it in step four.
+
+- Check your PHP and MySQL versions so the new host matches. A site on PHP 7.4 will not necessarily start on 8.3.
+
+## Step 1 — Copy everything to the new host
+
+cPanel to cPanel is the easy case: a full account transfer moves files, databases, email accounts, cron jobs and DNS zones in one operation. Otherwise, move each by hand:
+
+- Files, over SSH or FTP, preserving permissions.
+
+- Databases, as a mysqldump restored on the other side.
+
+- Email accounts and their mailboxes — see the warning below.
+
+- Cron jobs, copied out of crontab -l.
+
+- Any .htaccess rules, redirects and custom server config.
+
+## Step 2 — Test on the new host before DNS moves
+
+Two ways to reach the new server while the domain still points at the old one:
+
+- A hosts-file entry on your own machine, mapping the domain to the new IP. Your browser sees the new site; the rest of the world does not.
+
+- A preview URL or a temporary subdomain, which most hosts provide.
+
+Then actually test: the homepage, a deep page, a form submission, login, checkout if you have one, image loading, and the 404 page. Click as a customer would, not as someone hoping it works.
+
+## Step 3 — Sort SSL out now, not after
+
+Get a certificate onto the new host before cutover, either through a DNS-01 challenge or by copying the existing certificate and key across. Let's Encrypt's HTTP validation only works once DNS points at the new server, so on a well-run host this happens automatically within minutes of the switch — but confirm it rather than assume it. A browser security warning on cutover day undoes a lot of goodwill.
+
+## Step 4 — Lower the TTL a day ahead
+
+TTL tells resolvers how long to cache a record. If yours is 86400 seconds, some visitors will keep hitting the old server for a day after you switch.
+
+At least 24 hours before the move, set the TTL on your A and MX records to 300. Wait for the old TTL to expire, then make the change. Most resolvers will pick it up inside five minutes. How resolvers cache and answer lookups is covered in the fastest DNS resolvers for India; if the move also changes your domain, read .com vs .in first and plan the 301 redirects.
+
+## Step 5 — Switch, at a quiet hour
+
+Update the A record — and the MX records, if mail is moving too — to the new IPs. For an Indian audience that means late evening or early morning IST. Keep both servers running.
+
+Watch for an hour: check the site resolves to the new IP, that SSL is valid, that a form arrives, and that the new server's error log is quiet.
+
+## Step 6 — Wait a week, then cancel
+
+Keep the old hosting for at least seven days. It costs one month of a cheap plan and it is the only real rollback you have. Restore the TTL to a normal value once you are settled.
+
+## The four things people forget
+
+Email
+
+The one that causes real damage. Moving MX records without moving the mailboxes means mail arrives at a server with no accounts on it and bounces. Create every account on the new host first, copy the mailboxes with IMAPsync, then move MX. Warn users that mail may arrive in either place for a few hours.
+
+Cron jobs
+
+Silent when missing. The site works perfectly and the nightly backup, the invoice run and the feed import simply stop. Copy crontab -l before you leave, and verify each job has run once on the new server.
+
+DNS records that are not A or MX
+
+SPF, DKIM, DMARC, TXT verification records for Google or Microsoft, CNAMEs for a CDN or a help desk, SRV records. Export the whole zone rather than transcribing the records you remember.
+
+Search engines
+
+If URLs change — and they should not, in a host migration — set up 301 redirects before anyone notices. Afterwards, check Search Console for a crawl-error spike, and resubmit sitemap.xml.
+
+## WordPress in particular
+
+Do not use a migration plugin if you can help it; copying files and the database directly is faster and does not leave plugin artefacts. Afterwards, update the site URL if it changed, flush permalinks by re-saving the permalink settings, and check wp-config.php for the new database credentials.
+
+## Or let someone else do it
+
+We migrate free on every plan, including VPS and dedicated, and we do it non-destructively: we copy, you test, we cut over when you say so, and nothing at the old host is deleted until you confirm. Typical downtime is under five minutes, at a time you pick. If you are moving because your current host is far from your visitors, our Mumbai and Delhi NCR data centres keep round trips within each region to 6–14 ms, and the latency test shows what you get from your own connection.
+
+Moving to our Web & cPanel hosting, or need the site rebuilt rather than moved? We also offer website design and development. Send the details to support@bigdomainhost.com or call +91 75994 50220.
+
+## Sources (checked 13 November 2026)
+
+- Google Search Central: Changing your web hosting and SEO
+
+- Let's Encrypt: Challenge types
+
+## Further reading
+
+- The fastest DNS resolvers for India
+
+- .com vs .in: which domain should an Indian business buy?
+
+- Best web hosting in India (2026): cPanel, WordPress and reseller compared
+
+- Web & cPanel hosting in India
+
+Answers
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+**Will my site go down when I change hosts?**
+
+It should not. Copy everything to the new host first, test it there, and only then point DNS at it. Both hosts serve the site during propagation, so visitors hit one or the other and neither is broken.
+
+**How long does DNS propagation take?**
+
+Usually minutes to a few hours, governed by the TTL on your records. Drop the TTL to 300 seconds a day before the move and most resolvers pick up the change within five minutes.
+
+**Should I cancel my old hosting immediately?**
+
+No. Keep it for at least a week after cutover. It costs one month of a cheap plan and it is your rollback if something surfaces that testing missed.
+
+**What gets forgotten in a website migration?**
+
+Email, cron jobs, DNS records other than A and MX, and SSL. Email is the big one — moving MX records without moving the mailboxes loses mail, and it is the failure people notice loudest.
+
+**Do hosts migrate sites for free?**
+
+Most do for cPanel-to-cPanel moves, and we do it free on every plan including VPS and dedicated. It takes us an hour or two and we have done it hundreds of times, which is usually a better trade than doing it yourself at midnight.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
+## Want this done for you?
+
+Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainhost.com.
+
+---
+
+# How much RAM for Minecraft server? Java, Bedrock, mods
+
+Source: https://bigdomainhost.in/guide-minecraft-server-ram.html
+
+How much RAM a Minecraft server needs, from vanilla to heavy modpacks
+
+Most Minecraft lag is not a RAM problem, and too much heap can cause its own. This guide gives sensible starting sizes for Java and Bedrock servers, then shows how to measure and fix lag.
+
+Short answer: How much RAM for a Minecraft server depends on edition and mods: a 2–4 GB heap for a small vanilla or Paper group, 4–6 GB for a plugin server, about 6 GB for a light modpack and 8–12 GB for a heavy one. Bedrock Dedicated Server needs 4 GB or more. Leave 1–1.5 GB outside the heap, and measure with spark.
+
+## How much RAM for a Minecraft server do you actually need?
+
+If you are asking how much RAM for a Minecraft server is enough, the honest answer is less than most people buy for vanilla, and more than they expect for modpacks. A small group of friends on vanilla or Paper Java runs well with a 2–4 GB heap. A plugin server for 20–30 players wants 4–6 GB. Modpacks are where memory goes: a light Fabric or Forge pack needs around 6 GB, and a heavy pack with a few hundred mods can need 8–12 GB. Bedrock Dedicated Server is not Java, so it is sized differently.
+
+Whatever the figure, the machine needs more than the heap. Java and the operating system need room outside -Xmx, so leave 1–1.5 GB spare at minimum.
+
+## Quick checklist
+
+- Decide Java or Bedrock first. Java needs a JVM and a heap size; Bedrock does not.
+
+- Count real concurrent players, not the max-players slot count.
+
+- Check the modpack's own stated server requirement, then add room for players.
+
+- Set -Xms and -Xmx to the same value, about 1–1.5 GB below the server's total RAM.
+
+- Run Paper (or performance mods on Fabric) rather than the vanilla jar.
+
+- Pre-generate the world with Chunky before players arrive.
+
+- Measure with spark before buying more RAM.
+
+## Minecraft server requirements: Java Edition vs Bedrock
+
+Java Edition servers run on the JVM. You choose how much memory Java may use with -Xmx, and you need the right Java version for your game version: 1.20.5 onwards needs Java 21, and 26.1 onwards needs Java 25. The Minecraft Wiki's setup tutorial treats a 2 GB heap as more than enough for a home server of about five players at default settings, and notes that larger servers may need 4 GB. The standard start command looks like this:
+
+java -Xms4G -Xmx4G -jar server.jar --nogui
+
+Bedrock Dedicated Server (BDS) is Mojang's native server for Windows and Linux, with Ubuntu 22.04 or later the officially supported Linux. It has no heap flag; it simply uses what it needs. The wiki lists 4 GB of RAM as the minimum, with more beyond about ten players, and recommends a quad-core CPU at 3 GHz or faster. Bedrock has no Paper or Forge equivalent: add-ons built on Mojang's scripting API take the place of plugins.
+
+## What drives Minecraft server RAM
+
+### Player count and where they go
+
+Players in one base share loaded chunks. Twenty players exploring in twenty directions load twenty separate areas, which costs far more memory and CPU than twenty in one town.
+
+### View-distance and simulation-distance
+
+In Java server.properties, view-distance sets how many chunks are sent to each player and simulation-distance sets how far from players entities and crops are ticked. Both default to 10 and accept 3 to 32. Loaded area grows with the square of the radius, so dropping view-distance from 10 to 8 removes roughly a third of the chunks each player keeps loaded. Bedrock uses view-distance and tick-distance (4 to 12, default 4).
+
+### Plugins
+
+Most Paper plugins are small. Dynamic web maps, logging plugins with large in-memory caches and anti-cheat are the usual exceptions.
+
+### Modpacks on Forge and Fabric
+
+Every mod adds classes, blocks, recipes and often new world generation. Memory use climbs with mod count before anyone joins, which is why modpack authors state a minimum. Treat that number as the floor.
+
+### World pre-generation
+
+Generating new chunks is the heaviest thing a server does. A pre-generated world saves CPU and avoids memory spikes while players explore.
+
+## A practical sizing table
+
+These are starting points, not guarantees. Mods, farms and player behaviour vary too much for any table to be exact, so measure and adjust.
+
+Server type | Players | Heap (-Xmx) | Total server RAM
+
+Vanilla or Paper, small group | 2–10 | 2–3 GB | 4 GB
+
+Paper with plugins | 10–30 | 4–6 GB | 8 GB
+
+Light modpack (Fabric or Forge, under about 100 mods) | 5–15 | 6 GB | 8 GB
+
+Heavy modpack (200+ mods) | 10–30 | 8–12 GB | 16 GB
+
+Bedrock Dedicated Server | up to 10 | not applicable | 4 GB or more
+
+If the same machine runs a website or database as well, add their needs using how much RAM a VPS needs.
+
+## How much RAM for a modded Minecraft server, and why more is not always better
+
+Giving Java far more heap than it uses can make things worse. Java's garbage collector clears dead objects from the heap; a bigger heap lets more garbage pile up, and some collections then take longer. You also risk the opposite problem: if -Xmx is set to the server's full RAM, the JVM's own overhead pushes the machine out of memory and the Linux OOM killer stops the server. PaperMC's documentation advises subtracting about 1,000–1,500 MB from the available memory, for example about 6,500 MB on an 8 GB machine.
+
+### Aikar's flags for a Paper Minecraft server
+
+Aikar's flags are a set of G1 garbage collector settings that PaperMC recommends to keep collection pauses short. They set -Xms equal to -Xmx and add options such as -XX:+UseG1GC and -XX:MaxGCPauseMillis=200. The full list is long and changes occasionally, so copy the current version from the Aikar's flags page on docs.papermc.io, or use its start script generator, rather than an old forum post. A trimmed example of the shape:
+
+java -Xms6500M -Xmx6500M -XX:+UseG1GC -XX:+ParallelRefProcEnabled \
+  -XX:MaxGCPauseMillis=200 -XX:+DisableExplicitGC -XX:+AlwaysPreTouch \
+  -jar paper.jar --nogui
+
+The flags page itself suggests 6–10 GB for the setup it describes. A small Paper server runs on less; the wider point is that past a certain size, extra RAM brings little.
+
+## CPU: single-thread speed matters
+
+The game runs 20 ticks a second, and most of each tick happens on one thread. When a tick takes longer than 50 ms, TPS falls below 20 and the game lags, however much RAM is free. A few fast cores therefore beat many slow ones. Much of the lag people blame on memory is really CPU: entity farms, redstone clocks and chunk generation.
+
+## Measure with the spark profiler
+
+Paper bundles spark from 1.21 onwards; on Fabric or Forge, install the spark mod. Useful commands:
+
+/spark tps
+/spark health
+/spark gc
+/spark profiler start --timeout 600
+
+/spark health reports TPS, CPU, memory and disk use, and /spark gc shows garbage collection history. If memory sits well below the heap after collections while ticks are slow, more RAM will not help. The profiler report, returned as a link after ten minutes, shows which plugin, mod or entity is using the tick.
+
+## Minecraft server lag fix: practical steps
+
+- Run Paper. It is a plugin-compatible replacement for the vanilla Java server with many performance fixes. For Fabric packs, performance mods do a similar job.
+
+- Lower view-distance before simulation-distance. A view-distance of 8 and simulation-distance of 6 is a sensible start on a busy server.
+
+- Limit entity farms. Mob and villager farms are the tick hogs spark most often reveals.
+
+- Restart on a schedule on heavily modded servers, where memory use tends to creep up.
+
+- Pre-generate the world with Chunky. Run it before launch, from the console:
+
+chunky world world
+chunky center 0 0
+chunky radius 5000
+chunky start
+chunky progress
+
+Use chunky pause and chunky continue if players need the server mid-run, and set a world border to match so nobody generates new chunks beyond it. The vanilla command takes a diameter, not a radius, so a 5,000-block radius around 0 0 is worldborder center 0 0 then worldborder set 10000.
+
+## Latency for Indian players
+
+RAM cannot fix distance. Every block placed and every hit is a round trip, so a server in Singapore or Europe feels slow to players in India however well it is tuned. Host close to most of your players: a server in Mumbai or Delhi NCR keeps ping low in those regions, and players in the south still get a shorter route than going abroad.
+
+## Running a Minecraft server on Bigdomainhost
+
+Bigdomainhost Minecraft hosting runs on KVM VPS in data centres in Mumbai (BOM-1) and Delhi NCR (DEL-1). The site lists typical ping of 6–14 ms in those cities and up to about 50 ms in the far south, against 55–70 ms to Singapore; check your own route with the browser latency test. The plans map onto the table above: Starter has 2 vCPU and 4 GB RAM, Survival 4 vCPU and 8 GB, Modded 8 vCPU and 16 GB, and Network 16 vCPU and 32 GB for several worlds behind a proxy.
+
+Java and Bedrock are both supported, with Forge, Fabric, Paper, Spigot and CurseForge or Modrinth packs on full root access. The Pterodactyl panel is pre-installed on request, DDoS filtering is included, and vCPU, RAM and disk can grow in place with one reboot if you outgrow a plan. Each plan is billed in 30-day periods paid in advance. If you prefer setting up over SSH, a plain KVM VPS runs Minecraft just as well, and VDS plans with pinned physical cores suit busy servers that need steady tick times.
+
+To have a server sized before you buy, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
+
+## Sources
+- PaperMC Docs: Server properties (https://docs.papermc.io/paper/reference/server-properties/)
+- PaperMC Docs: Aikar's flags (https://docs.papermc.io/paper/aikars-flags/)
+- PaperMC Docs: Profiling (https://docs.papermc.io/paper/profiling/)
+- spark: Command usage (https://spark.lucko.me/docs/Command-Usage)
+- Chunky: Commands (https://github.com/pop4959/Chunky/wiki/Commands)
+
+## Frequently asked questions
+
+How much RAM for a Minecraft server with friends?
+For two to ten friends on vanilla or Paper Java, a 2–3 GB heap on a machine with 4 GB in total is usually enough. Keep view-distance at 10 or lower and pre-generate the world. If spark shows memory staying well below the heap and TPS at 20, you do not need more.
+
+How much RAM for a modded Minecraft server?
+Start from the modpack's stated server requirement and add room for players. As a rough guide, a light Fabric or Forge pack under about 100 mods wants a 6 GB heap on an 8 GB server, and a heavy pack with 200 or more mods wants 8–12 GB on a 16 GB server.
+
+What are the Minecraft server requirements for Bedrock?
+Bedrock Dedicated Server runs on Windows 10 (version 1703) or later or Windows Server 2016 or later, and on Linux, with Ubuntu 22.04 or later officially supported. The Minecraft Wiki lists 4 GB of RAM as the minimum, more beyond about ten players, and recommends a quad-core CPU at 3 GHz or faster. It does not use Java or heap flags.
+
+Can too much RAM cause Minecraft server lag?
+It can. A very large heap lets garbage build up, and some collections then pause for longer. Setting -Xmx to all of the server's memory also leaves nothing for Java's own overhead and the operating system, so the server can be killed. Leave 1–1.5 GB outside the heap and use Aikar's flags.
+
+What is the best Minecraft server lag fix?
+Find the cause before changing anything. Run /spark health and a spark profile to see whether ticks or memory are the problem. The common fixes are running Paper, lowering view-distance and simulation-distance, pre-generating the world with Chunky, limiting large entity farms and choosing a server close to your players.

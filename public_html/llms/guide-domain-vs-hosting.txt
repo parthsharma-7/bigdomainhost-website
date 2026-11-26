@@ -1,0 +1,173 @@
+# What is hosting and domain? Domain vs hosting explained
+
+Source: https://bigdomainhost.in/guide-domain-vs-hosting.html
+Updated: 2026-11-17
+
+> What is hosting and domain? See the difference, how to connect a domain to hosting, buying them separately, what happens at expiry, and a setup checklist.
+
+Plain-text copy of this page for AI assistants and other tools, generated from its HTML. Prices are the Indian-rupee prices shown on the page; if this copy and the page ever differ, the page is current. Index of the site: https://bigdomainhost.in/llms.txt
+
+# What hosting and a domain name are, and how they work together
+
+A domain is the address of your website and hosting is the server that holds it. This guide explains both, how to connect them, and what to check before you launch a new site.
+
+Short answer: What is hosting and domain? A domain name is the address people type, rented yearly from a registrar. Web hosting is server space that stores and serves your site's files, databases and optionally email. You need both for a website, you can buy them from different companies, and you link them by changing nameservers or adding an A record.
+
+Bigdomainhost tip: We do not sell domains, so you keep your domain at any registrar and bring it to us for the hosting half. Bigdomainhost Web & cPanel hosting runs on servers in Mumbai with the full cPanel, free Let's Encrypt SSL for every domain and subdomain, and free migration from your current host.
+
+17 November 2026 · 7 min read · Bigdomainhost
+
+## What is hosting and domain? The short version
+
+If you are asking what is hosting and domain, think of two separate things you rent. A domain name is the address people type, such as `yourshop.in`. Web hosting is the server space where your website's files, database and, optionally, email actually live. The domain tells browsers where to go; the hosting is what answers when they arrive. You need both for a working website, and you can rent them from different companies.
+
+People also phrase it as "what is web hosting and domain", and the answer is the same. A useful comparison: the domain is your postal address, and hosting is the building at that address. An address with no building leads nowhere, and a building nobody can find gets no visitors.
+
+## Quick checklist for a new website
+
+1. Pick a name and register it at any accredited registrar for one year or more.
+2. Turn on auto-renew and keep the registrar account's email address current.
+3. Buy hosting that suits the site: shared cPanel hosting for most small sites, WordPress hosting for a blog or shop, a VPS if you need root access.
+4. Connect the two: either change the domain's nameservers to the host's, or add an A record pointing at the server's IP address.
+5. Wait for DNS to update, then check with `dig` or `nslookup`.
+6. Install an SSL certificate so the site loads over HTTPS.
+7. Note both renewal dates; either one lapsing takes the site offline.
+
+## What a domain name is
+
+A domain name is a human-readable label that maps to the numeric IP address of a server. You do not buy it outright. You hold the right to use it for a fixed term, usually between one and ten years, and you must renew it to keep it. Four parties are involved:
+
+| Party | Role | Example |
+| --- | --- | --- |
+| Registry | Runs the master database for one extension and keeps every name in it unique | NIXI for `.in` |
+| Registrar | The company you register and renew through; it passes your details to the registry | Any ICANN-accredited registrar, or an accredited `.in` registrar |
+| Registrant | You, the holder of the right to use the name | Your business |
+| DNS provider | Hosts the records that say where the name points | Your registrar, your web host or a separate DNS service |
+
+ICANN coordinates the system and accredits registrars for generic extensions such as `.com`, but it does not sell names to the public. Registrars compete with each other on price and service, and each one sets its own renewal fees and terms.
+
+### DNS: how a name finds a server
+
+The Domain Name System is the internet's lookup service. When someone types your domain, their device asks a resolver, which follows the chain from the root servers to the extension's (TLD) servers to the nameservers listed for your domain. Those nameservers hold your records, and the most important one for a website is the A record, which gives the server's IPv4 address (an `AAAA` record does the same for IPv6). Other records handle email (`MX`), aliases (`CNAME`) and verification (`TXT`).
+
+## What web hosting is
+
+Web hosting is space and computing power on a server that is connected to the internet all the time. It stores your HTML, images, PHP code and databases, and it runs the web server software that sends pages to visitors. Hosting comes in several sizes:
+
+- Shared hosting: many sites on one server, managed through a panel such as cPanel. Cheapest and simplest.
+- WordPress hosting: shared hosting tuned for WordPress.
+- VPS: your own virtual server with root access, which you manage yourself.
+- Dedicated server: a whole physical machine for one customer.
+
+Email is optional. Many shared hosting plans include mailboxes on your domain, but you can also run email elsewhere and point only the `MX` records there, leaving the website on your host.
+
+## Domain vs hosting: the difference at a glance
+
+|  | Domain name | Web hosting |
+| --- | --- | --- |
+| What it is | An address | Server space and software |
+| Bought from | A registrar | A hosting company |
+| Term | Usually 1 to 10 years | Usually monthly or yearly |
+| Holds your files? | No | Yes |
+| Can move to another provider? | Yes, by registrar transfer | Yes, by migrating files and databases |
+
+So the difference between domain and hosting comes down to this: one is a name you rent, the other is a share of a computer you rent. Neither is a website on its own.
+
+## Can I buy domain and hosting separately?
+
+Yes. Buying them from different companies is normal and often sensible. Your domain stays at a registrar you trust, and you can change hosting later without touching the registration. You link them in one of two ways.
+
+### Option 1: change the nameservers
+
+At your registrar, replace the default nameservers with the two your host gives you. The host then manages all DNS records for the domain, including the website and email records. This is the easiest route with shared cPanel hosting, and it is the route we suggest for connecting a domain to Bigdomainhost Web & cPanel hosting.
+
+### Option 2: keep DNS where it is and add an A record
+
+Leave the nameservers alone and, in your current DNS panel, create an A record for the bare domain (`@`) and for `www`, both pointing at the server's IP address (or make `www` a `CNAME` to the bare domain). If the zone also has `AAAA` records pointing at an old server, update or remove them, or IPv6 visitors will reach the wrong place. This suits a VPS, or a setup where email already runs on the existing DNS. The full steps are in how to point a domain to a VPS.
+
+### Check that the connection works
+
+On Linux or macOS:
+
+```
+dig NS yourshop.in +short
+dig A yourshop.in +short
+```
+
+On Windows, in PowerShell or Command Prompt:
+
+```
+nslookup -type=NS yourshop.in
+nslookup yourshop.in
+```
+
+The first command shows which nameservers are answering; the second shows the IP address the name points to. If the old values still appear, wait for the TTL to run out. If one public resolver keeps giving a stale answer, try another from our best DNS for India comparison.
+
+## Do I need hosting if I have a domain?
+
+For a website, yes. A registered domain with no hosting usually shows a registrar's parking page or nothing at all. You do not need hosting if you only want to reserve the name, forward it to another site, or use it for email on a separate mail service. If you want pages that people can visit, you need a server to hold them.
+
+## What happens when either one expires
+
+### When the domain expires
+
+For generic extensions such as `.com`, ICANN's Expired Registration Recovery Policy requires registrars to send reminders about a month and about a week before expiry, and another within five days after expiry if the name has not been renewed or deleted. After expiry the registrar must interrupt DNS for at least the last eight consecutive days before deletion during which you can still renew, so your website and email on that domain stop working even though the hosting is still paid. If the name is then deleted, most generic registries offer a 30-day redemption grace period in which it can still be restored, usually for an extra fee, followed by about five days of pending delete. After that anyone can register it. Country-code extensions such as `.in` follow their own registry's policy (NIXI for `.in`), so check your registrar's terms for the exact grace periods.
+
+### When the hosting expires
+
+The domain keeps pointing at the old server, but the host suspends and later removes your account, so visitors see an error or a suspension page. Your files, databases and mailboxes may be deleted after the host's retention period, so keep your own backups.
+
+## Costs in general terms
+
+A domain is a small yearly fee that depends on the extension and the registrar. Look at the renewal price, not just the first-year offer, because introductory prices are often lower. Hosting costs vary far more, from a small sum for shared hosting to considerably more for a VPS or dedicated server.
+
+## Common confusion: the "free domain with hosting" offer
+
+Many hosts bundle a free domain for the first year. The domain is still a separate registration with its own renewal date and price, and it is usually charged at the normal rate from year two. Check who is listed as registrant and whether you can move the domain away if you change host.
+
+Bigdomainhost does not sell domains, and our hosting plans do not include a free domain. You register your domain at any registrar you like, keep full control of it there, and point it at our servers.
+
+## Domain and hosting on Bigdomainhost
+
+Our Web & cPanel hosting and WordPress hosting run on servers in Mumbai. To connect a domain registered elsewhere, set its nameservers to `ns1.bigdomainhost.com` and `ns2.bigdomainhost.com`; domains pointed at our nameservers get DNS management at no charge. Plans include free Let's Encrypt SSL for every domain and subdomain, mailboxes with webmail and IMAP/POP access, and free migration from your current host. For a KVM VPS, point an A record at your server's IP instead. If you are new to all this, start with how to host a website or read the Hindi explainer web hosting kya hai.
+
+For help connecting a domain, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
+
+## Sources (checked 17 November 2026)
+
+- ICANN: General Questions: domain names, registrars and registries
+- ICANN: FAQs for Registrants: Domain Name Renewals and Expiration
+- ICANN: Expired Registration Recovery Policy
+- IANA: Delegation record for .IN
+- IETF: RFC 1034: Domain Names, Concepts and Facilities
+
+## How Bigdomainhost can help
+
+Once you have a domain from any registrar, we take care of the hosting half. Our Web & cPanel hosting runs on servers in Mumbai with free Let's Encrypt SSL for every domain and subdomain, DNS management when you point your nameservers to us, and free migration if your site already lives somewhere else. Not sure which records to change? Call us in IST hours or WhatsApp at any time and we will walk you through connecting your domain.
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+Q: What is hosting and domain?
+A: A domain is the name people type to reach your website, such as yourshop.in, and you rent it yearly from a registrar. Hosting is space on an always-on server that stores your site's files and databases and sends pages to visitors. A website needs both, connected through DNS.
+
+Q: What is the difference between domain and hosting?
+A: The domain is only an address and holds no files. Hosting is the server that stores and serves your website. You buy a domain from a registrar and hosting from a hosting company, each with its own renewal date. If either one lapses, the website stops loading for visitors.
+
+Q: Do I need hosting if I have a domain?
+A: Yes, if you want a website. A domain on its own shows a parking page or nothing. You can skip hosting only if you just want to reserve the name, forward it to another site, or use it for email with a separate mail provider that you point the MX records at.
+
+Q: Can I buy domain and hosting separately?
+A: Yes. Many people keep the domain at one registrar and host the site elsewhere. You connect them by setting the domain's nameservers to the ones your host gives you, or by adding an A record that points at the server's IP address. Changing host later then needs no domain transfer.
+
+Q: Does Bigdomainhost give a free domain with hosting?
+A: No. Bigdomainhost does not sell domains and its hosting plans do not include a free domain. Register your domain at any registrar you choose, then point it to ns1.bigdomainhost.com and ns2.bigdomainhost.com, or add an A record for a VPS. The domain stays in your own registrar account.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
+## Need cPanel or WHM with the ports already sorted?
+
+Web & cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel & WHM pre-installed. Call +91 75994 50220 or email support@bigdomainhost.com.

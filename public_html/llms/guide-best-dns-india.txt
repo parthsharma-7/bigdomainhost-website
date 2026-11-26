@@ -1,0 +1,174 @@
+# Best DNS for India: Fastest Public Resolvers Compared
+
+Source: https://bigdomainhost.in/guide-best-dns-india.html
+Updated: 2026-11-26
+
+> Best DNS for India: which public resolver is fastest, how to run a DNS speed test on your own connection, and whether changing DNS is worth it.
+
+Plain-text copy of this page for AI assistants and other tools, generated from its HTML. Prices are the Indian-rupee prices shown on the page; if this copy and the page ever differ, the page is current. Index of the site: https://bigdomainhost.in/llms.txt
+
+# The fastest DNS resolvers for India
+
+Every list of "fastest DNS" is written from somewhere else. What matters is which resolver is fastest from your connection, in your city — and that takes about two minutes to measure properly.
+
+Short answer: Usually Cloudflare (1.1.1.1) or Google (8.8.8.8), both of which have nodes inside India. Which of the two wins depends on your ISP and city, so measure rather than assume — the difference between them is often smaller than the difference between either and your ISP default.
+
+Bigdomainhost tip: A fast resolver helps you look sites up; for your own website, the distance to the server matters more. Bigdomainhost Web & cPanel hosting runs in Mumbai with a DNS zone editor in cPanel, so you keep your domain at its registrar and point it at our nameservers.
+
+28 September 2026 · Updated 26 November 2026 · 6 min read · Bigdomainhost
+
+## What a resolver actually does
+
+Type a domain, and before your browser can request anything it has to turn that name into an IP address. That lookup goes to a resolver — by default, one your ISP runs.
+
+ISP resolvers are frequently slow, occasionally misconfigured, and sometimes return an advertising page instead of an honest NXDOMAIN for a name that does not exist. Public resolvers are usually faster and better behaved.
+
+## The candidates
+
+| Resolver | Primary | Secondary | Notes |
+| --- | --- | --- | --- |
+| Cloudflare | 1.1.1.1 | 1.0.0.1 | Nodes in Mumbai, Delhi, Chennai, Bengaluru, Hyderabad. Strong privacy stance. |
+| Google | 8.8.8.8 | 8.8.4.4 | Nodes in India. Very reliable, logs more than Cloudflare. |
+| Quad9 | 9.9.9.9 | 149.112.112.112 | Blocks known malicious domains. Slightly slower from India. |
+| Cloudflare Family | 1.1.1.3 | 1.0.0.3 | Same speed, filters malware and adult content. |
+| Your ISP | — | — | Sometimes fastest, being closest. Often not. Measure it. |
+
+## Measure DNS speed yourself: this is the whole point
+
+Published rankings are averages across the world, and they tell you nothing about your line in your city. Two minutes of measurement beats any list:
+
+```
+# Linux or macOS — compare three resolvers
+for dns in 1.1.1.1 8.8.8.8 9.9.9.9; do
+  echo -n "$dns  "
+  dig @$dns google.com +noall +stats | grep "Query time"
+done
+
+# Windows (PowerShell) — time each resolver
+foreach ($dns in '1.1.1.1','8.8.8.8','9.9.9.9') { "$dns  " + (Measure-Command { Resolve-DnsName google.com -Server $dns -DnsOnly }).TotalMilliseconds + " ms" }
+```
+
+Run each several times against a few different domains. First lookups are slower than cached ones, so a single measurement tells you very little. What you want is the consistent winner over a dozen queries.
+
+Typical query times from an Indian broadband connection to a resolver with local nodes are 5–25 ms. If yours is over 60 ms, changing resolver is worth doing.
+
+## DNS speed test: how to read the result
+
+A DNS speed test is simply the loop above: ask each resolver the same question several times and compare the query times. Two details decide whether the numbers mean anything.
+
+Test cached and uncached lookups separately. A popular name such as `google.com` is nearly always in the resolver's cache, so it measures only the trip from you to the resolver. To see how quickly the resolver finds an answer it does not already hold, ask for a name nobody has asked for before:
+
+```
+# Uncached lookup: a random label forces the resolver to do the full work
+dig @1.1.1.1 "test-$RANDOM.example.com" +noall +stats | grep "Query time"
+```
+
+Look at consistency, not the single best figure. A resolver that answers in 12 ms every time is a better choice than one that answers in 6 ms most of the time and 300 ms now and then. Run the test at the hour you actually use the connection, because evening load changes the result.
+
+| Cached query time | What it means | What to do |
+| --- | --- | --- |
+| Under about 25 ms | The resolver has a node near you | Nothing; DNS is not your bottleneck |
+| About 25 to 60 ms | Usable, probably answered from another city | Compare with one more resolver |
+| Over about 60 ms, or very uneven | The resolver is far away or overloaded | Switch to the fastest one you measured |
+
+These bands are rules of thumb from the typical figures above, not a standard. Browser-based DNS speed test pages can only time lookups through the resolver your device already uses, so they cannot compare resolvers the way `dig` or `Resolve-DnsName` can.
+
+## How much does it actually matter?
+
+Honestly: less than the people recommending it suggest. A DNS lookup happens once per domain, then it is cached for the duration of the TTL. Saving 40 ms on the first request to each new domain is real but modest, and it does nothing at all for bandwidth.
+
+Where it is genuinely noticeable: browsing lots of new sites, pages that pull resources from many different domains, and connections whose ISP resolver is badly overloaded at peak hours — which in India is a real phenomenon on some networks between 8pm and 11pm. The other half of the wait is the round trip to the server itself, which you can measure against our Mumbai server with the Bigdomainhost latency test.
+
+## How to change DNS server: Windows 11, Android, iPhone and router
+
+Pick the resolver that won your own test, then set it in one of these places. The steps follow each platform's current menus as Cloudflare documents them for 1.1.1.1; for Google use 8.8.8.8 and 8.8.4.4, and for Quad9 9.9.9.9 and 149.112.112.112.
+
+### On your router (every device at once)
+
+1. Open the router's admin page in a browser, usually at an address such as 192.168.0.1 or 192.168.1.1, and sign in.
+2. Find the DNS settings, usually under WAN or Internet.
+3. Write down the current DNS addresses so you can go back.
+4. Enter a primary and a secondary resolver, for example 1.1.1.1 and 1.0.0.1, and save.
+
+### Windows 11
+
+1. Open Start > Settings > Network & internet and select your Wi-Fi or Ethernet adapter.
+2. Next to DNS server assignment, select Edit.
+3. Change Automatic (DHCP) to Manual and turn on IPv4.
+4. Enter the preferred and alternate addresses, for example 1.1.1.1 and 1.0.0.1. Turn on IPv6 too if your connection has it, and enter the resolver's IPv6 addresses.
+5. Select Save.
+
+### Android (Private DNS)
+
+1. Open Settings > Network & internet (on some phones under Advanced) and tap Private DNS.
+2. Choose Private DNS provider hostname.
+3. Enter `one.one.one.one` for Cloudflare or `dns.google` for Google, and save.
+
+Private DNS is available from Android 9 and applies on mobile data as well as Wi-Fi.
+
+### iPhone and iPad
+
+1. Open Settings > Wi-Fi and tap the i next to the network you are connected to.
+2. Tap Configure DNS and change Automatic to Manual.
+3. Tap Add Server, enter the resolver's addresses, remove the old ones and tap Save.
+
+On iPhone this applies only to that Wi-Fi network and not to mobile data, so repeat it for each network, or install the provider's app or an encrypted-DNS profile to cover everything.
+
+### macOS
+
+System Settings → Network → your connection → Details → DNS, then add the addresses with the + button.
+
+Always set a secondary. If your only resolver goes down, nothing resolves and the internet appears to be broken. After changing, flush the old answers with our guide to clearing the DNS cache.
+
+## A different question: DNS for your domain
+
+Everything above is about the resolver you query. Your website has the opposite problem — the authoritative nameservers that answer when someone else looks your domain up.
+
+There, what matters is that the nameservers are anycast, have presence in India, and answer quickly for visitors. If you host with us on Web & cPanel hosting, you keep your domain where it is registered and point it at our nameservers; its DNS zone then lives in your cPanel account alongside your hosting.
+
+If your site feels slow to start loading and you have already dealt with hosting location and caching, authoritative DNS is a reasonable next place to look. It is rarely the biggest problem, and it is worth ruling out.
+
+## Sources (checked 13 November 2026)
+
+- Cloudflare: 1.1.1.1 (DNS Resolver)
+- Cloudflare: Set up 1.1.1.1, including 1.1.1.1 for Families
+- Cloudflare: Set up 1.1.1.1 on Android
+- Cloudflare: Set up 1.1.1.1 on Windows (checked 25 November 2026)
+- Cloudflare: Set up 1.1.1.1 on iOS (checked 25 November 2026)
+- Cloudflare: Set up 1.1.1.1 on a router (checked 25 November 2026)
+- Google Public DNS: Get started with Google Public DNS
+- Quad9: Service addresses & features
+
+## How Bigdomainhost can help
+
+A fast resolver only gets visitors to your server sooner; the server itself still has to be close to them. Our Web & cPanel hosting runs on servers in Mumbai (BOM-1), with NVMe storage from the Crofter plan up and your DNS zone managed from the same cPanel account, free Let's Encrypt SSL for every domain, 30 days of free backups and free migration done by our team. Keep your domain at its current registrar, point it at our nameservers, and check the round trip from your own connection with our latency test.
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+Q: Which is the best DNS for India?
+A: Usually Cloudflare (1.1.1.1) or Google (8.8.8.8), both of which have nodes inside India. Which of the two wins depends on your ISP and city, so measure rather than assume — the difference between them is often smaller than the difference between either and your ISP default.
+
+Q: Is changing DNS going to make my internet faster?
+A: It makes name lookups faster, which is a fraction of page load time — typically 20 to 120 milliseconds on the first request to each new domain. It does nothing for download speed. Worth doing, but it is not a bandwidth upgrade.
+
+Q: What DNS should I use for my website, as opposed to my laptop?
+A: Different question entirely. Your laptop uses a resolver; your domain uses authoritative nameservers. For the domain, use your registrar or host’s nameservers, or an anycast provider with Indian presence if you need the extra resilience.
+
+Q: Is 1.1.1.1 safe to use?
+A: Yes. Cloudflare publishes a privacy policy stating it does not write querying IP addresses to disk (apart from a tiny troubleshooting sample) and deletes resolver logs within 25 hours. Whether you trust that is a judgement, but it is a stronger commitment than most ISP resolvers make.
+
+Q: How do I change DNS on my router?
+A: Log into the router, find WAN or Internet settings, and set the primary and secondary DNS servers. Doing it at the router covers every device on the network at once, which is much less work than configuring each one.
+
+Q: How do I change my DNS server?
+A: On Windows 11, open Settings, Network & internet, your adapter, then Edit next to DNS server assignment and choose Manual. On Android 9 or later, set Private DNS to one.one.one.one or dns.google. On iPhone, tap the i next to your Wi-Fi network, then Configure DNS and Manual. On a router, change the DNS fields under WAN or Internet.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
+## Want this done for you?
+
+Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainhost.com.
