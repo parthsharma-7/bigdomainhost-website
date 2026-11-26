@@ -427,7 +427,7 @@ if (floatbar) {
 // and enquiry links. See privacy.html, "Visit statistics".
 (() => {
   if (navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1') return;
-  if (navigator.webdriver || !/^https?:$/.test(location.protocol) || !/(^|\.)bigdomainhost\.com$/.test(location.hostname)) return;
+  if (navigator.webdriver || !/^https?:$/.test(location.protocol) || !/(^|\.)bigdomainhost\.(com|in)$/.test(location.hostname)) return;
   const ENDPOINT = 'https://api.bigdomainhost.com/v.php';
   const send = (data) => {
     const body = JSON.stringify(data);
