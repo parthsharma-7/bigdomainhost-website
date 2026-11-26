@@ -516,6 +516,24 @@ function gtag(){dataLayer.push(arguments);}
           </tbody>
         </table></div>
 
+        <h2 id="mumbai-measurements">DNS resolver speed from Mumbai: our measurements (26 Nov 2026)</h2>
+        <p>On 26 November 2026 we timed <strong>100 lookups per resolver</strong> from a server in a Mumbai data centre: 20 popular domains (Indian banks, shops and apps as well as global sites), 5 rounds each, with <code>dig</code>, plus 20 pings to each resolver. Lower is better.</p>
+        <div class="prose-table"><table>
+          <caption>Public DNS resolver latency measured from Mumbai, 26 Nov 2026 (100 queries each)</caption>
+          <thead><tr><th>Resolver</th><th>Address</th><th>Median query</th><th>90th percentile</th><th>Ping</th><th>Timeouts</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Control D</strong></td><td>76.76.2.0</td><td>2 ms</td><td>4 ms</td><td>2 ms</td><td>4 of 100</td></tr>
+            <tr><td><strong>OpenDNS (Cisco)</strong></td><td>208.67.222.222</td><td>2 ms</td><td>59 ms</td><td>2 ms</td><td>0 of 100</td></tr>
+            <tr><td><strong>Cloudflare</strong></td><td>1.1.1.1</td><td>3 ms</td><td>5 ms</td><td>3 ms</td><td>0 of 100</td></tr>
+            <tr><td><strong>Google Public DNS</strong></td><td>8.8.8.8</td><td>4 ms</td><td>8 ms</td><td>4 ms</td><td>0 of 100</td></tr>
+            <tr><td><strong>Quad9</strong></td><td>9.9.9.9</td><td>5 ms</td><td>17 ms</td><td>3 ms</td><td>0 of 100</td></tr>
+            <tr><td><strong>CleanBrowsing</strong></td><td>185.228.168.9</td><td>186 ms</td><td>195 ms</td><td>187 ms</td><td>0 of 100</td></tr>
+            <tr><td><strong>AdGuard DNS</strong></td><td>94.140.14.14</td><td>248 ms</td><td>402 ms</td><td>243 ms</td><td>1 of 100</td></tr>
+          </tbody>
+        </table></div>
+        <p>What it shows: OpenDNS, Control D, Cloudflare and Google all answered in 2 to 4 ms at the median, because each has servers in or near Mumbai. Cloudflare and Control D had the tightest spread (90% of answers within 5 ms), though Control D did not answer 4 of its 100 queries within 2 seconds; OpenDNS and Quad9 were as fast most of the time but had occasional slow answers (up to about 100 ms and 1 s). AdGuard DNS and CleanBrowsing were answered from outside India on this route (pings of about 243 ms and 187 ms), so every uncached lookup is far slower for users here.</p>
+        <p>These are numbers from a data-centre network in Mumbai, not from a home broadband or mobile connection, and they do not include your ISP's own resolver, which only answers its own customers. Treat them as a starting point and run the two-minute test below on your own line. Download the summary: <a href="assets/data/dns-resolver-latency-mumbai-2026-11.csv">dns-resolver-latency-mumbai-2026-11.csv</a> (CC BY 4.0, cite "Bigdomainhost, Nov 2026").</p>
+
         <h2>Measure DNS speed yourself: this is the whole point</h2>
         <p>Published rankings are averages across the world, and they tell you nothing about your line in your city. Two minutes of measurement beats any list:</p>
         <pre><code><span class="c"># Linux or macOS — compare three resolvers</span>
@@ -766,6 +784,6 @@ dig @1.1.1.1 "test-$RANDOM.example.com" +noall +stats | grep "Query time"</code>
   <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
 </div>
 
-<script type="module" src="assets/js/main.min.js?v=e7aa9ea1"></script>
+<script type="module" src="assets/js/main.min.js?v=708c3136"></script>
 </body>
 </html>

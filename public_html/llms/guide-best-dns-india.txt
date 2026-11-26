@@ -33,6 +33,26 @@ ISP resolvers are frequently slow, occasionally misconfigured, and sometimes ret
 | Cloudflare Family | 1.1.1.3 | 1.0.0.3 | Same speed, filters malware and adult content. |
 | Your ISP | — | — | Sometimes fastest, being closest. Often not. Measure it. |
 
+## DNS resolver speed from Mumbai: our measurements (26 Nov 2026)
+
+On 26 November 2026 we timed 100 lookups per resolver from a server in a Mumbai data centre: 20 popular domains (Indian banks, shops and apps as well as global sites), 5 rounds each, with `dig`, plus 20 pings to each resolver. Lower is better.
+
+Public DNS resolver latency measured from Mumbai, 26 Nov 2026 (100 queries each)
+
+| Resolver | Address | Median query | 90th percentile | Ping | Timeouts |
+| --- | --- | --- | --- | --- | --- |
+| Control D | 76.76.2.0 | 2 ms | 4 ms | 2 ms | 4 of 100 |
+| OpenDNS (Cisco) | 208.67.222.222 | 2 ms | 59 ms | 2 ms | 0 of 100 |
+| Cloudflare | 1.1.1.1 | 3 ms | 5 ms | 3 ms | 0 of 100 |
+| Google Public DNS | 8.8.8.8 | 4 ms | 8 ms | 4 ms | 0 of 100 |
+| Quad9 | 9.9.9.9 | 5 ms | 17 ms | 3 ms | 0 of 100 |
+| CleanBrowsing | 185.228.168.9 | 186 ms | 195 ms | 187 ms | 0 of 100 |
+| AdGuard DNS | 94.140.14.14 | 248 ms | 402 ms | 243 ms | 1 of 100 |
+
+What it shows: OpenDNS, Control D, Cloudflare and Google all answered in 2 to 4 ms at the median, because each has servers in or near Mumbai. Cloudflare and Control D had the tightest spread (90% of answers within 5 ms), though Control D did not answer 4 of its 100 queries within 2 seconds; OpenDNS and Quad9 were as fast most of the time but had occasional slow answers (up to about 100 ms and 1 s). AdGuard DNS and CleanBrowsing were answered from outside India on this route (pings of about 243 ms and 187 ms), so every uncached lookup is far slower for users here.
+
+These are numbers from a data-centre network in Mumbai, not from a home broadband or mobile connection, and they do not include your ISP's own resolver, which only answers its own customers. Treat them as a starting point and run the two-minute test below on your own line. Download the summary: dns-resolver-latency-mumbai-2026-11.csv (CC BY 4.0, cite "Bigdomainhost, Nov 2026").
+
 ## Measure DNS speed yourself: this is the whole point
 
 Published rankings are averages across the world, and they tell you nothing about your line in your city. Two minutes of measurement beats any list:

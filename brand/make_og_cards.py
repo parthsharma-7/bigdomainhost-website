@@ -172,6 +172,7 @@ TOPICS = {
     'guide-static-ip-algo-trading-india': ('Guide', "Static IP for algo trading in India"),
     'guide-what-is-cloud-server': ('Guide', "What is a cloud server? vs a VPS"),
     'guide-windows-server-licensing-setup': ('Guide', "Windows Server licensing and RDP setup"),
+    'guide-tally-on-cloud-for-mac': ('Guide', "Tally on Cloud on a Mac: setup guide"),
     'vds-hosting': ('Servers', 'VDS hosting in India: dedicated CPU cores'),
     'vps-hosting': ('Servers', 'KVM VPS hosting in India'),
     'web-development': ('Services', 'Websites we build, host and keep running'),
