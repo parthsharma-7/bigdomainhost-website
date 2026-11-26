@@ -1,0 +1,210 @@
+# Managed vs Unmanaged VPS: Which Do You Need?
+
+Source: https://bigdomainhost.in/guide-managed-vs-unmanaged-vps.html
+Updated: 2026-11-26
+
+> Managed vs unmanaged VPS explained: who patches the OS, who runs backups and security, the cPanel middle path, the skills you need, and a decision checklist.
+
+Plain-text copy of this page for AI assistants and other tools, generated from its HTML. Prices are the Indian-rupee prices shown on the page; if this copy and the page ever differ, the page is current. Index of the site: https://bigdomainhost.in/llms.txt
+
+# Managed vs unmanaged VPS: which do you need?
+
+The server is the same either way. What changes is who patches the operating system, who keeps the backups and who answers when it breaks at night. This guide shows who does what, the skills an unmanaged VPS needs and where cPanel fits, and ends with a checklist to help you choose.
+
+Short answer: On an unmanaged VPS the host runs the hardware, network and hypervisor, and you handle everything from the operating system up: security patches, firewall, backups, monitoring and your software. A managed VPS adds the host's engineers for OS patching, hardening, monitoring and usually a control panel, for an extra fee. Choose unmanaged if you are comfortable with SSH and Linux administration; choose managed if your time costs more than the fee.
+
+26 November 2026 · 11 min read · Bigdomainhost
+
+## What is the difference between a managed and an unmanaged VPS?
+
+A VPS is a virtual machine with its own operating system, root access and reserved resources (our what is a VPS guide explains the basics). Every VPS has the same layers: physical hardware, the network, the hypervisor that runs the virtual machine, the operating system, and your applications and data. "Managed" and "unmanaged" describe who looks after the layers above the hypervisor.
+
+- Unmanaged VPS (also called self-managed): the host keeps the hardware, network and hypervisor running. Everything from the operating system up, including updates, firewall, backups and the software you install, is your job.
+- Managed VPS: the host's engineers also take on some or all of the operating-system work, such as patching, hardening, monitoring and a control panel, for an extra fee.
+
+The large cloud providers describe the same split as a shared responsibility model. AWS, for example, says that for a virtual server the customer is responsible for guest operating system updates and security patches, the application software installed on it, and the firewall configuration. That is the unmanaged model. The server underneath is identical either way; what you buy with "managed" is someone else's time and skill.
+
+## Who does what: managed vs unmanaged VPS
+
+Who is responsible for each job on a managed and an unmanaged VPS
+
+| Job | Unmanaged VPS | Managed VPS |
+| --- | --- | --- |
+| Hardware, power, network, hypervisor | Host | Host |
+| DDoS filtering at the network edge | Host, where offered | Host, where offered |
+| Installing the operating system | You pick an image; the host provisions it | Host |
+| OS security patches and reboots | You | Host (check how fast, and who decides reboot times) |
+| Firewall and SSH hardening | You | Host sets a baseline; you approve changes |
+| Control panel (cPanel, Plesk) | Optional; you install and maintain it | Usually installed and kept updated by the host |
+| Backups | You, unless you buy a backup add-on | Often included or an add-on; check where copies are stored |
+| Monitoring and alerts | You | Host watches the server and acts on alerts |
+| Security incident clean-up | You | Host helps, within the agreed scope |
+| Your website or application code | You | Usually still you |
+
+The last row surprises people. "Managed" rarely means the host will fix a broken plugin, debug your Node.js app or rewrite a slow query. It means the platform under your application is looked after. Ask any host to list the scope in writing before you pay for it.
+
+## The real jobs on an unmanaged VPS
+
+If you choose unmanaged, these are the jobs you are signing up for. None is hard on its own; the risk is forgetting one.
+
+### 1. Security updates
+
+On Ubuntu Server, the `unattended-upgrades` package is installed and switched on by default, so security updates install themselves. What it does not do by default is reboot: the `Unattended-Upgrade::Automatic-Reboot` setting is `false`, so a new kernel waits until you restart. Check it is running and whether a reboot is pending:
+
+```
+systemctl status unattended-upgrades
+cat /etc/apt/apt.conf.d/20auto-upgrades
+ls /var/run/reboot-required 2>/dev/null && echo "Reboot needed"
+```
+
+Also watch the release itself. Ubuntu LTS releases get five years of standard security maintenance: 20.04's ended in May 2025 and 22.04's ends in May 2027, after which updates need Ubuntu Pro. For a new server, start on 24.04. On AlmaLinux, the equivalent of automatic updates is the `dnf-automatic` package. NIST's patch management guidance (SP 800-40 Rev. 4) treats patching as routine preventive maintenance rather than an emergency task, which is the right mindset.
+
+### 2. Firewall and SSH
+
+Allow only the ports you use, log in with keys rather than passwords, and add the SSH rule before you enable the firewall:
+
+```
+sudo ufw allow OpenSSH
+sudo ufw allow 80,443/tcp
+sudo ufw enable
+sudo ufw status verbose
+```
+
+Once your key works, set `PasswordAuthentication no` in the SSH server configuration and reload SSH with `sudo systemctl reload ssh`. Our SSH keys guide and Ubuntu VPS initial setup walk through each step.
+
+### 3. Backups
+
+A snapshot of the VPS is quick to restore but lives on the same platform as the server. A backup is a separate copy kept somewhere else. CISA's #StopRansomware Guide recommends offline, encrypted backups of critical data, with their availability and integrity tested regularly. On a VPS that means at least one copy the server cannot overwrite, and a restore you have actually tried.
+
+### 4. Monitoring
+
+Know when the disk is filling, memory is exhausted or a service has stopped, before your visitors do. On a small server, an external uptime check plus disk and memory alerts covers most of it.
+
+### 5. Incidents and logs
+
+If the server is compromised, you are the one who finds out, isolates it and rebuilds from a clean image. Indian businesses should also know that CERT-In's 28 April 2022 directions require listed cyber incidents to be reported to CERT-In within 6 hours and ICT system logs to be kept for 180 days; check with your compliance adviser whether they apply to you.
+
+## Skills you need to run an unmanaged VPS
+
+An honest self-check. If most of these are comfortable, unmanaged will save you money. If several are new, either budget time to learn them or pay for management.
+
+- SSH and the Linux command line: logging in with a key, editing files with `nano` or `vim`, reading `journalctl` and log files. See how to SSH into a server.
+- Package management: `apt` on Ubuntu and Debian, `dnf` on AlmaLinux, and knowing when an update needs a reboot.
+- Firewall basics: `ufw` or `firewalld`, and which ports your services need.
+- A web server and TLS: Nginx or Apache virtual hosts, and free certificates with Certbot.
+- Databases: creating users, taking a consistent dump, and restoring it.
+- DNS: pointing records at the server (see point a domain to a VPS).
+- Scheduling and automation: cron jobs for backups and maintenance.
+- Troubleshooting under pressure: reading an error such as 502 Bad Gateway or SSH connection refused and working out which layer is at fault.
+
+## The cPanel option: a middle path
+
+Many people who search for a managed VPS really want a server they can run without the command line. Installing cPanel and WHM on the VPS gives you that: websites, email accounts, databases, SSL and backups are handled from a web interface, and WHM lets you create separate cPanel accounts for clients. It is the usual choice for agencies and for anyone moving up from shared hosting.
+
+Three things to know first:
+
+- cPanel needs a fresh OS and enough memory. cPanel supports AlmaLinux, CloudLinux, Rocky Linux and Ubuntu; for AlmaLinux it asks for at least 2 GB of RAM and 20 GB of disk, and recommends 4 GB and 40 GB. Our install cPanel on a VPS guide covers the steps and version rules.
+- The licence is a monthly cost on top of the server, priced by cPanel according to the number of accounts. Check cPanel's own pricing page before you budget.
+- A panel is not the same as management. cPanel automates a lot, including its own updates, but someone still has to watch the server, respond to alerts and decide what to do when something breaks.
+
+If you only need to host a few websites and do not need root access, shared web & cPanel hosting from ₹49/mo on a 3-year term (plus GST) is cheaper, and the host runs the server for you. Our VPS vs shared hosting guide helps with that choice, and what is cPanel and what is WHM explain the panels.
+
+## Managed vs unmanaged VPS: cost and control compared
+
+Managed and unmanaged VPS compared on the points that decide the choice
+
+|  | Unmanaged VPS | Managed VPS |
+| --- | --- | --- |
+| Price | Lowest: you pay for the server only | Server plus a management fee, often plus a panel licence |
+| Root access | Full | Usually full, though some hosts restrict changes they support |
+| Your time each month | Routine checks, and more when something breaks | Little routine work |
+| Who responds at 2 a.m. | You | The host, within the response target you bought |
+| Best for | Developers, sysadmins, learners, single apps | Businesses without an in-house admin, agencies with client sites |
+
+## What about a managed dedicated server?
+
+The split is the same on bare metal: the host looks after hardware, power and network, and "managed" moves operating-system work to the host. The difference is scale. A dedicated server usually runs more important workloads, and it adds physical jobs such as failed-disk replacement and RAID checks. Our dedicated server management guide covers those in detail, and best dedicated server in India compares options.
+
+## Managed or unmanaged VPS on Bigdomainhost
+
+We offer both, on the same KVM VPS plans in Mumbai (BOM-1) and Delhi NCR (DEL-1). Plans start at ₹674 per 30 days plus 18% GST for 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer, with a dedicated IPv4 address, an IPv6 /64 and free DDoS filtering. Servers are prepaid in 30-day periods, and there is no free trial.
+
+How managed and unmanaged work on a Bigdomainhost VPS
+
+| Job | Unmanaged (bare OS) | With cPanel or Plesk | With managed support |
+| --- | --- | --- | --- |
+| Hardware, network, hypervisor | Bigdomainhost | Bigdomainhost | Bigdomainhost |
+| DDoS filtering | Free, included | Free, included | Free, included |
+| OS image | You choose: Ubuntu, Debian, AlmaLinux and others, or Windows Server | Pre-installed with the panel at order time, or added later | Pre-installed |
+| OS patching and hardening | You | You, with the panel's help | Our engineers |
+| Control panel licence | None | Vendor price, no markup | Vendor price, no markup |
+| Snapshots | ₹5 per GB a month for the space they use |  |  |
+| Off-server backups | Add-on |  |  |
+| Support | WhatsApp support any time, phone in IST hours; managed support adds a named engineer, a private channel and a 15-minute response target |  |  |
+
+- Unmanaged: take the bare OS. You get full root access, an out-of-band console in the control panel for when a firewall rule locks you out, and the option to rebuild from any image.
+- cPanel, Plesk or CyberPanel: pre-installed at order time or added later, with the licence billed at the vendor price and no markup.
+- Managed support: ₹9,999 a month as an add-on, with a named engineer, a private channel and a 15-minute response target. Weigh it against what your own staff's time costs.
+- Dedicated servers from ₹14,499/mo plus GST are unmanaged by default; managed administration (OS patching, panel management, monitoring and hardening) is an add-on, quoted when you enquire. Hardware replacement, IPMI access and remote hands are included either way. See dedicated servers.
+
+Our uptime SLA covers the platform; it excludes downtime caused by your own software, configuration, scripts, CMS, plugins or database, whichever option you choose.
+
+Bigdomainhost tip: Not sure yet? Start with an unmanaged KVM VPS, take a snapshot before every risky change, and add a control panel later if the command line gets in the way. The 4 vCPU / 8 GB plan at ₹1,348 per 30 days is the usual starting point for a production site with its database on the same server.
+
+## Decision checklist: which VPS do you need?
+
+Answer these honestly.
+
+1. Can you log in over SSH, update packages and edit a config file without a tutorial open? If not, lean managed or add a panel.
+2. Who will notice and fix an outage at night or on a holiday? If nobody on your team, lean managed.
+3. Will the server hold client websites you are paid to keep online? If yes, use cPanel or Plesk at least, and consider managed support.
+4. Do you need custom software, Docker or a specific runtime? If yes, unmanaged gives you the most freedom; see install Docker on Ubuntu.
+5. Is the budget tight and the project a single app or a learning server? Unmanaged is the right fit.
+6. Do you have an off-server backup plan you have tested? If not, buy the backup add-on or set one up before going live, whichever model you choose.
+
+Mostly "unmanaged" answers: pick a plan on our VPS hosting page and follow the initial setup guide. Mostly "managed": choose the same plan with cPanel or Plesk, and add managed support from the pricing page. To place the server near your users, see VPS in Mumbai or VPS in Delhi NCR, and use how much RAM a VPS needs to size it. Questions before you order: message us on WhatsApp at +91 75994 50220 at any time, or call during IST working hours.
+
+This guide was written by the Bigdomainhost team with AI assistance; facts and commands were checked against the linked sources on 26 November 2026.
+
+## Sources (checked 26 November 2026)
+
+- Amazon Web Services: Shared Responsibility Model
+- Canonical (Ubuntu Server documentation): Automatic updates (unattended-upgrades)
+- Canonical: Ubuntu release cycle
+- Canonical (Ubuntu Server documentation): Firewalls (ufw)
+- Canonical (Ubuntu Server documentation): OpenSSH server
+- NIST: SP 800-40 Rev. 4, Guide to Enterprise Patch Management Planning: Preventive Maintenance for Technology
+- CISA: #StopRansomware Guide
+- cPanel: cPanel & WHM system requirements
+- cPanel: System requirements for AlmaLinux OS
+- CERT-In: Directions under section 70B(6) of the IT Act, 28 April 2022
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+Q: What is the difference between managed and unmanaged VPS?
+A: On an unmanaged VPS the host looks after the hardware, network and hypervisor, and you run everything from the operating system up: updates, firewall, backups, monitoring and software. On a managed VPS the host's engineers also take on OS patching, hardening, monitoring and usually a control panel, for an extra fee.
+
+Q: Is an unmanaged VPS safe?
+A: It is as safe as you keep it. Ubuntu Server installs security updates automatically by default through unattended-upgrades, but it does not reboot for new kernels unless you enable that. Add a firewall, key-only SSH logins and tested off-server backups, and an unmanaged VPS is a sound choice.
+
+Q: Does a managed VPS include fixing my website?
+A: Usually not. Managed service normally covers the server platform: the operating system, security updates, the control panel and monitoring. Bugs in your own code, plugins or database queries generally stay your responsibility, so ask the host for its written scope.
+
+Q: Is cPanel the same as a managed VPS?
+A: No. cPanel and WHM let you run websites, email, databases and SSL from a web interface, which removes most command-line work. But someone still has to watch the server, apply updates outside the panel and respond to alerts. A panel makes self-management easier; managed service hands that work to the host.
+
+Q: Does Bigdomainhost offer managed VPS hosting in India?
+A: Yes. The same KVM VPS plans in Mumbai and Delhi NCR can be taken as a bare OS (unmanaged), with cPanel, Plesk or CyberPanel at the vendor licence price with no markup, and with a managed support add-on at Rs 9,999 a month that gives a named engineer, a private channel and a 15-minute response target.
+
+Q: Can I get a managed dedicated server?
+A: At Bigdomainhost, dedicated servers are unmanaged by default, and managed administration covering OS patching, panel management, monitoring and hardening is available as an add-on, quoted on enquiry. Hardware replacement, IPMI access and remote hands are included either way.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
+## Need cPanel or WHM with the ports already sorted?
+
+Web & cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel & WHM pre-installed. Call +91 75994 50220 or email support@bigdomainhost.com.

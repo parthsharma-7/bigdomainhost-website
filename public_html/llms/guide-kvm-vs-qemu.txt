@@ -1,0 +1,200 @@
+# KVM vs QEMU: What a KVM VPS Really Means
+
+Source: https://bigdomainhost.in/guide-kvm-vs-qemu.html
+Updated: 2026-11-26
+
+> KVM vs QEMU explained: KVM is the Linux kernel hypervisor, QEMU emulates the hardware. How KVM differs from OpenVZ and LXC, and why a KVM VPS runs Docker.
+
+Plain-text copy of this page for AI assistants and other tools, generated from its HTML. Prices are the Indian-rupee prices shown on the page; if this copy and the page ever differ, the page is current. Index of the site: https://bigdomainhost.in/llms.txt
+
+# KVM vs QEMU: what they are, and what a KVM VPS means
+
+KVM and QEMU are usually named together, and they are not competitors. This guide explains what each one does, how full virtualisation differs from OpenVZ and LXC containers, how to check what your VPS runs on, and why a KVM VPS gives you your own kernel and native Docker.
+
+Short answer: KVM is the Linux kernel module that uses Intel VT-x or AMD-V to run virtual machines at near-native speed. QEMU is the user-space program that emulates each machine's disks, network and firmware, and can also emulate CPUs in software. Together, QEMU/KVM runs full virtual machines, each with its own kernel: that is what a KVM VPS is.
+
+26 November 2026 · 10 min read · Bigdomainhost
+
+## KVM vs QEMU: the short definition
+
+Definition: KVM is the Linux kernel module that uses Intel VT-x or AMD-V to run virtual machines at near-native speed. QEMU is the program that emulates each machine's disks, network and firmware. Together, QEMU/KVM boots a full guest operating system with its own kernel.
+
+So "KVM vs QEMU" is not a choice between rivals. On a Linux host they are two halves of one hypervisor stack. The KVM project describes itself as a full virtualization solution for Linux on x86 hardware with virtualization extensions, built from a core module, `kvm.ko`, and a processor-specific module, `kvm-intel.ko` or `kvm-amd.ko`. It adds that the userspace part of KVM has been in mainline QEMU since version 1.3, and the kernel part in mainline Linux since 2.6.20.
+
+## What is QEMU?
+
+QEMU is an open-source machine emulator and virtualizer. Its documentation says system emulation provides a virtual model of a machine (CPU, memory and emulated devices) to run a guest OS. QEMU can do that in two very different ways:
+
+- Pure emulation (TCG). QEMU's Tiny Code Generator is a JIT that translates guest CPU instructions into host instructions. It can emulate a different architecture altogether, such as an ARM board on an x86 laptop, but it is much slower than hardware virtualisation. The QEMU docs list TCG as the default accelerator.
+- Hardware-accelerated virtualisation. QEMU hands CPU and memory work to an accelerator: KVM on Linux, Hypervisor Framework on macOS, Windows Hypervisor Platform on Windows, or Xen. Guest instructions then run directly on the real CPU, and QEMU keeps the job of emulating devices: virtual disks, network cards, the display, USB and firmware.
+
+QEMU also ships `qemu-img`, the tool that creates and converts disk images such as `qcow2`.
+
+## What is KVM?
+
+KVM (Kernel-based Virtual Machine) is part of the Linux kernel. When the modules are loaded, Linux exposes `/dev/kvm`, and a user-space program, almost always QEMU, opens it to create virtual CPUs and guest memory. The CPU's virtualisation extensions (Intel VT-x or AMD-V) run guest code directly on the processor, so a KVM guest gets close to bare-metal CPU speed. Each guest is an ordinary Linux process on the host, scheduled like any other.
+
+KVM on its own cannot boot a machine: it has no virtual disk, no network card and no BIOS. That is why you nearly always see the pair written as QEMU/KVM, and why tools such as libvirt, `virsh`, `virt-manager` and Proxmox VE drive QEMU with KVM acceleration turned on.
+
+## KVM vs QEMU compared
+
+KVM and QEMU: what each part does
+
+|  | KVM | QEMU |
+| --- | --- | --- |
+| What it is | A Linux kernel module (`kvm.ko` plus `kvm-intel.ko` or `kvm-amd.ko`) | A user-space machine emulator and virtualizer |
+| Job in the stack | Runs guest CPU and memory on the real processor using VT-x or AMD-V | Emulates the machine around it: disks, network, display, USB, firmware |
+| Works alone? | No, it needs a user-space program such as QEMU | Yes, in slow pure-emulation mode (TCG) |
+| Speed | Near native for CPU work | Near native with KVM; far slower without it |
+| Can run a different CPU architecture? | No, guest and host architecture match | Yes, with TCG (for example ARM on x86) |
+| Host operating system | Linux only | Linux, macOS, Windows, BSD |
+| Hardware needed | Intel VT or AMD-V turned on in firmware | None for TCG; an accelerator for full speed |
+| Where you meet it | Behind most Linux VPS and private clouds | As `qemu-system-x86_64`, `qemu-img`, or under libvirt and Proxmox |
+
+## Full virtualisation vs containers: KVM vs OpenVZ and LXC
+
+Hosting providers sell two quite different things under the name "VPS":
+
+- Full virtualisation (KVM). Each VPS is a whole virtual machine. It boots its own kernel, sees its own virtual hardware and can run any operating system built for the CPU, including Windows Server.
+- Container virtualisation (OpenVZ, LXC). Each VPS is an isolated group of processes on one shared Linux kernel. LXC describes itself as a userspace interface for the Linux kernel containment features, built on namespaces, control groups, AppArmor or SELinux and seccomp. The systemd manual groups OpenVZ and LXC under container virtualisation, which it defines as "shared kernel virtualization".
+
+Containers are light, but a shared kernel decides a lot for you. You cannot pick your own kernel version, you cannot load kernel modules (WireGuard on older kernels, custom firewall modules, filesystem drivers), and whether Docker, swap or certain `sysctl` settings work depends on how the provider configured the host. On a KVM VPS those are your decisions.
+
+What you get on a KVM VPS compared with a container VPS
+
+|  | Bigdomainhost KVM VPS (Starter, ₹674 per 30 days + 18% GST) | Container VPS (OpenVZ, LXC) |
+| --- | --- | --- |
+| Kernel | Your own; it boots its own kernel | The host's shared kernel |
+| Docker | Runs natively | Depends on the host's kernel and settings |
+| Kernel modules | Load your own | Not possible from inside the container |
+| Swap | Mount your own | Set by the host |
+| Operating system | Ubuntu, Debian or AlmaLinux at this price; Windows Server 2019 or 2022 priced on request (licence extra); a custom ISO attached on request | Linux only, from the provider's templates |
+| RAM | 4 GB reserved for your server, never oversold | Depends on the provider |
+| Rescue access | Out-of-band console in the control panel, even after a firewall mistake | Depends on the provider |
+| Network | Dedicated IPv4, IPv6 /64, reverse DNS you set, free DDoS filtering | Depends on the provider |
+
+## Why a KVM VPS gives you your own kernel and Docker
+
+Docker is not a virtual machine. Docker's security documentation explains that containers are isolated with kernel namespaces and that control groups handle resource accounting and limiting. Both are features of the Linux kernel the container runs on. On a KVM VPS that kernel belongs to your virtual machine, so Docker uses it like it would on any physical server: you install Docker Engine from Docker's repository and it works, with overlay storage, its own iptables or nftables rules and cgroups that you control.
+
+Inside an OpenVZ or LXC VPS, Docker would be a container inside a container, sharing a kernel you cannot change. Whether it runs at all, and with which storage driver, is up to the host's configuration. If Docker, Kubernetes (k3s, microk8s), WireGuard or a specific kernel version is the reason you are buying a VPS, choose KVM. Our guide to installing Docker on Ubuntu takes about ten minutes on a fresh KVM VPS.
+
+## How to check whether your VPS is KVM, QEMU or a container
+
+Log in over SSH and run:
+
+```
+systemd-detect-virt
+# kvm     = a KVM virtual machine (QEMU with KVM acceleration)
+# qemu    = QEMU pure emulation, without KVM (slow)
+# openvz  = an OpenVZ / Virtuozzo container
+# lxc     = an LXC container
+
+hostnamectl | grep -i virtualization
+uname -r        # the kernel your VPS is actually running
+```
+
+The systemd manual says `qemu` means "QEMU software virtualization, without KVM", so a VPS that reports it is being emulated in software. `systemd-detect-virt --container` checks only for shared-kernel containers, and `systemd-detect-virt --vm` only for full virtual machines.
+
+## How to run QEMU/KVM on your own Linux machine
+
+To build virtual machines yourself, you need a Linux host whose CPU supports virtualisation. These steps follow Ubuntu Server's QEMU documentation.
+
+1. Check that the CPU has virtualisation extensions. A count above zero means Intel VT-x (`vmx`) or AMD-V (`svm`) is present:
+  ```
+  grep -Ec '(vmx|svm)' /proc/cpuinfo
+  sudo apt install cpu-checker
+  kvm-ok          # should print: KVM acceleration can be used
+  ```
+2. Install QEMU and confirm the KVM modules and device are present:
+  ```
+  sudo apt install qemu-system
+  lsmod | grep kvm
+  ls -l /dev/kvm
+  sudo usermod -aG kvm $USER   # log out and back in afterwards
+  ```
+3. Create a virtual disk with `qemu-img`:
+  ```
+  qemu-img create -f qcow2 disk.qcow2 20G
+  ```
+4. Boot an installer ISO with KVM acceleration:
+  ```
+  qemu-system-x86_64 -enable-kvm -cpu host -m 4G -smp 2 \
+    -drive file=disk.qcow2,format=qcow2,if=virtio \
+    -cdrom ubuntu-24.04-live-server-amd64.iso -boot d
+  ```
+  Drop `-enable-kvm` and the same command runs under TCG emulation, which works anywhere but is many times slower.
+5. For anything long-lived, use libvirt (`sudo apt install libvirt-daemon-system virtinst`) so that `virsh` can start virtual machines at boot, take snapshots and manage networks.
+
+### Can you run KVM inside a VPS? (nested virtualisation)
+
+Only if the host enables nested virtualisation. On a physical Linux host you can check with `cat /sys/module/kvm_intel/parameters/nested` (or `kvm_amd` on AMD); `Y` or `1` means it is on. Inside a VPS, `grep -Ec '(vmx|svm)' /proc/cpuinfo` returning 0 means the provider does not pass the extensions through. Bigdomainhost does not list nested virtualisation on its VPS plans, so if you need to run your own hypervisor, take a dedicated server, which gives you the whole machine; or message us on WhatsApp before you order.
+
+## Run it on a Bigdomainhost KVM VPS or dedicated server
+
+Bigdomainhost tip: Every Bigdomainhost VPS is a true KVM virtual machine with its own kernel, so Docker, your own kernel modules, swap and Windows Server (licence extra, priced on request) all work. Linux plans start at ₹674 per 30 days plus 18% GST for 2 vCPU, 4 GB RAM, 40 GB NVMe, 5 TB of transfer, a dedicated IPv4 address and an IPv6 /64, in Mumbai or Delhi NCR.
+
+What every KVM VPS plan includes:
+
+- Your own kernel and reserved resources. RAM and NVMe are reserved for your server and memory is never oversold. The vCPU is fair-share, with headroom to burst; if you need steady CPU all day, a VDS pins whole physical cores to your server.
+- Any operating system. Ubuntu 20.04, 22.04 and 24.04, Debian 11, 12 and 13, AlmaLinux 8, 9 and 10, Windows Server 2019 or 2022 with the licence priced on request (see Windows VPS), or a custom ISO attached on request. A Linux VPS is usually ready in under 60 seconds.
+- Root access with a safety net. Full root over SSH, an out-of-band console in the control panel, snapshots before a risky change, and resizing in place with one reboot.
+- Network. A dedicated IPv4 address, an IPv6 /64, reverse DNS you set yourself and free DDoS filtering. Check the delay from your city with our latency test.
+- Billing and support. Prepaid 30-day periods in rupees with no setup fees, paid by UPI, card or net banking. Support is on WhatsApp any time and by phone in IST hours.
+
+Bigdomainhost KVM VPS plans (per 30 days, excluding 18% GST; same price in Mumbai and Delhi NCR)
+
+| Plan | vCPU | RAM | NVMe | Transfer | Price |
+| --- | --- | --- | --- | --- | --- |
+| Starter | 2 | 4 GB | 40 GB | 5 TB | ₹674 |
+| Standard | 4 | 8 GB | 80 GB | 5 TB | ₹1,348 |
+| Performance | 8 | 16 GB | 160 GB | 5 TB | ₹2,696 |
+| Power | 16 | 32 GB | 240 GB | 5 TB | ₹5,017 |
+
+Under the hood our VPS platform is QEMU/KVM: our engineering note on how incremental snapshots work explains how we use QEMU's dirty bitmaps to snapshot only the blocks that changed. Servers are prepaid, there is no free trial, and VPS plans are not covered by the 7-day money-back guarantee that applies to web hosting, so start with the smallest plan that fits; you can resize later.
+
+If you want to run QEMU/KVM yourself, with your own virtual machines, Proxmox VE or a lab, rent a dedicated server from ₹14,499/mo plus GST, in Mumbai or Delhi NCR. You get the whole physical machine, full root, IPMI to mount your own ISO, and Windows Server or Linux installed before handover. To compare entry VPS prices across Indian providers first, see our best VPS hosting in India comparison and the India VPS and server price index.
+
+This guide was written by the Bigdomainhost team with AI assistance; facts and commands were checked against the linked sources on 26 November 2026. Bigdomainhost sells the VPS and dedicated server plans linked here.
+
+## Sources (checked 26 November 2026)
+
+- KVM project: Kernel-based Virtual Machine, main page (kvm.ko, kvm-intel.ko, kvm-amd.ko; mainline Linux 2.6.20, QEMU 1.3)
+- QEMU documentation: System Emulation: Introduction (accelerators, KVM and TCG)
+- Ubuntu Server documentation: QEMU (kvm-ok, qemu-system, qemu-img, -enable-kvm)
+- Linux kernel documentation: Running nested guests with KVM
+- systemd (freedesktop.org): systemd-detect-virt manual (kvm, qemu, openvz, lxc identifiers)
+- Linux Containers project: LXC introduction (namespaces, cgroups, seccomp)
+- OpenVZ project: OpenVZ: open source container-based virtualization for Linux
+- Docker documentation: Docker Engine security (kernel namespaces and control groups)
+- Red Hat: What is KVM?
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+Q: What is the difference between KVM and QEMU?
+A: KVM is a Linux kernel module that runs guest CPU and memory directly on the processor using Intel VT-x or AMD-V. QEMU is a user-space program that emulates the rest of the machine: disks, network cards, display and firmware. QEMU uses KVM for speed; without it, QEMU emulates the CPU in software and is much slower.
+
+Q: Is QEMU a type 1 or type 2 hypervisor?
+A: On its own, QEMU runs as an ordinary program on a host operating system, which fits the usual type 2 description. With KVM, the hypervisor work is done inside the Linux kernel itself, which is why QEMU/KVM is often described as closer to type 1. The labels matter less than the result: KVM guests run at near-native CPU speed.
+
+Q: Can QEMU run without KVM?
+A: Yes. QEMU's Tiny Code Generator (TCG) emulates the CPU in software, so it works on any host and can even run a different architecture, such as ARM on x86. It is much slower than KVM acceleration, so it suits testing and cross-architecture work rather than production servers.
+
+Q: What is the difference between a KVM VPS and an OpenVZ VPS?
+A: A KVM VPS is a full virtual machine that boots its own kernel and can run Linux, Windows Server or a custom ISO. An OpenVZ or LXC VPS is a container that shares the host's Linux kernel, so you cannot choose the kernel or load kernel modules, and Docker support depends on the host's settings.
+
+Q: Can I run Docker on a KVM VPS?
+A: Yes. A KVM VPS has its own Linux kernel, so Docker Engine installs and runs natively, exactly as on a physical server. Every Bigdomainhost VPS is a KVM virtual machine, starting at ₹674 per 30 days plus 18% GST for 2 vCPU, 4 GB RAM and 40 GB NVMe in Mumbai or Delhi NCR.
+
+Q: How do I check whether my VPS uses KVM?
+A: Run systemd-detect-virt over SSH. It prints kvm for a KVM virtual machine, qemu for QEMU software emulation without KVM, and openvz or lxc for a container VPS. hostnamectl shows the same information on its Virtualization line.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
+## Need cPanel or WHM with the ports already sorted?
+
+Web & cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel & WHM pre-installed. Call +91 75994 50220 or email support@bigdomainhost.com.

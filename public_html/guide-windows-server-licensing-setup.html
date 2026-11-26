@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Windows Server Licensing and Setup on a Dedicated Server</title>
+<meta name="description" content="Windows Server 2019 vs 2022 on a dedicated server: core and RDS CAL licensing, RDP hardening, IIS and SQL Server setup, and when a Windows VDS is enough.">
+<meta name="keywords" content="windows server licensing, windows server core licensing, rds cal, rds cal licensing, windows server 2022 vs 2019, rdp hardening, secure rdp, iis setup windows server, sql server on dedicated server, windows server dedicated server setup, windows vds">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.in/guide-windows-server-licensing-setup.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.in/guide-windows-server-licensing-setup.html">
+<link rel="alternate" hreflang="en" href="https://bigdomainhost.in/guide-windows-server-licensing-setup.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.in/guide-windows-server-licensing-setup.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.in/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-26">
+<meta property="article:modified_time" content="2026-11-26">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="Windows Server Licensing and Setup on a Dedicated Server">
+<meta property="og:description" content="Windows Server 2019 vs 2022 on a dedicated server: core and RDS CAL licensing, RDP hardening, IIS and SQL Server setup, and when a Windows VDS is enough.">
+<meta property="og:url" content="https://bigdomainhost.in/guide-windows-server-licensing-setup.html">
+<meta property="og:image" content="https://bigdomainhost.in/assets/img/og-guide-windows-server-licensing-setup-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Windows Server Licensing and Setup on a Dedicated Server">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="Windows Server Licensing and Setup on a Dedicated Server">
+<meta name="twitter:description" content="Windows Server 2019 vs 2022 on a dedicated server: core and RDS CAL licensing, RDP hardening, IIS and SQL Server setup, and when a Windows VDS is enough.">
+<meta name="twitter:image" content="https://bigdomainhost.in/assets/img/og-guide-windows-server-licensing-setup-v3.png">
+<meta name="twitter:image:alt" content="Windows Server Licensing and Setup on a Dedicated Server">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the theme and currency before first paint, so neither flashes.
+     Currency: the visitor's own choice if they made one; otherwise a guess from
+     the device's time zone (India: rupees, Europe: euros, elsewhere: dollars).
+     Crawlers keep the rupee default, so search engines index INR prices. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+  (function () {
+    var d = document.documentElement, c = null, z = '';
+    try { c = localStorage.getItem('currency'); } catch (e) {}
+    if (c !== 'inr' && c !== 'usd' && c !== 'eur') {
+      c = 'inr';
+      if (!/bot|crawl|spider|slurp|google|inspectiontool|lighthouse|headless|preview/i.test(navigator.userAgent || '')) {
+        try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+        if (z && !/^Asia\/(Kolkata|Calcutta)$/.test(z)) {
+          c = /^(Europe\/|Atlantic\/(Azores|Madeira|Canary)$|Asia\/(Nicosia|Famagusta)$)/.test(z) &&
+            !/^Europe\/(London|Guernsey|Jersey|Isle_of_Man|Moscow|Kirov|Volgograd|Saratov|Ulyanovsk|Astrakhan|Samara|Simferopol|Kaliningrad|Minsk|Istanbul|Gibraltar)$/.test(z)
+            ? 'eur' : 'usd';
+        }
+      }
+    }
+    if (c !== 'inr') d.setAttribute('data-currency', c);
+    // Euro prices are written by main.js; if it never runs, show the dollar ones.
+    if (c === 'eur') setTimeout(function () { d.setAttribute('data-cur-ready', ''); }, 3000);
+  })();
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=056bba1e">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.in/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.in",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.in/",
+      "logo": "https://bigdomainhost.in/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026-09-28",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.in/#website",
+      "url": "https://bigdomainhost.in/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.in",
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.in/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.in/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Windows Server licensing and setup",
+          "item": "https://bigdomainhost.in/guide-windows-server-licensing-setup.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How much does a Windows dedicated server cost in India?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Entry dedicated servers in India start from about ₹5,500 a month for the hardware (MilesWeb DS 6C at ₹5,499, as checked November 2026), and some hosts, such as Cantech, charge the Windows Server licence on top. Bigdomainhost's DS-Entry is ₹14,499 a month plus 18% GST for 8 cores, 32 GB RAM and 2 × 960 GB NVMe, with the Windows Server licence included for the first 180 days."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is the Windows Server licence included in a Windows dedicated server?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It depends on the host, so ask. At Bigdomainhost, Windows Server 2019 or 2022 is installed and activated, with the licence included for the first 180 days; after that you bring your own or we bill it at the Microsoft SPLA rate. RDS CALs for multi-user Remote Desktop and SQL Server are licensed separately."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How many users can connect to a Windows dedicated server over RDP?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "By default Windows Server allows two concurrent Remote Desktop connections for administration. For more people you need the Remote Desktop Services role, a licence server and an RDS CAL for each user or device; Microsoft allows a 120-day grace period while you set it up."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Should I choose Windows Server 2019 or 2022?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Choose Windows Server 2022 for a new server unless your software vendor supports only 2019. Both are in extended support, but 2022 gets security updates until October 2031, against January 2029 for 2019."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is a Windows VDS enough instead of a dedicated server?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "For many offices, yes. A Bigdomainhost Windows VDS 8 has 8 dedicated cores and 32 GB RAM for ₹9,199 per 30 days plus GST, with the licence included. Choose bare metal for a busy SQL Server database, software licensed by physical core, your own Hyper-V VMs or a single-tenancy requirement."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I run SQL Server Express on a Windows dedicated server?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, but Express uses at most 4 cores and 1,410 MB of buffer pool memory, and caps each database at 10 GB in SQL Server 2022 or 50 GB in SQL Server 2025. On a dedicated server you will usually want Standard edition to use the hardware you are paying for."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "Windows Server on a dedicated server: licensing, RDP and setup",
+      "description": "Windows Server 2019 vs 2022 on a dedicated server: core and RDS CAL licensing, RDP hardening, IIS and SQL Server setup, and when a Windows VDS is enough.",
+      "url": "https://bigdomainhost.in/guide-windows-server-licensing-setup.html",
+      "datePublished": "2026-11-26",
+      "dateModified": "2026-11-26",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.in/guide-windows-server-licensing-setup.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "Windows Server 2025 Licensing & Pricing",
+          "url": "https://www.microsoft.com/en-us/windows-server/pricing",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Windows Server 2025 licensing guidance (cores, CALs)",
+          "url": "https://www.microsoft.com/licensing/guidance/Windows-Server-2025",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Licensing"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Windows Server 2022 - Microsoft Lifecycle",
+          "url": "https://web.archive.org/web/20261109024532/https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2022",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Windows Server 2019 - Microsoft Lifecycle",
+          "url": "https://web.archive.org/web/20261109024513/https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2019",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Windows Server 2025 - Microsoft Lifecycle",
+          "url": "https://web.archive.org/web/20261109030102/https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2025",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "License Remote Desktop Services with Client Access Licenses (CALs)",
+          "url": "https://web.archive.org/web/20261023145955/https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/rds-client-access-license",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "I have Windows Server 2022 Standard Edition I have 6 users (community answer)",
+          "url": "https://learn.microsoft.com/en-us/answers/questions/2190753/i-have-windows-server-2022-standard-edition-i-have",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Q&A"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Change the Remote Desktop listening port on Windows and Windows Server",
+          "url": "https://web.archive.org/web/20261016185332/https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remotepc/change-listening-port",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Install-WindowsFeature (ServerManager) cmdlet reference",
+          "url": "https://web.archive.org/web/20261126054901/https://learn.microsoft.com/en-us/powershell/module/servermanager/install-windowsfeature?view=windowsserver2025-ps",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Host ASP.NET Core on Windows with IIS",
+          "url": "https://web.archive.org/web/20261126054736/https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/iis/?view=aspnetcore-11.0",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Host ASP.NET Core on Linux with Nginx",
+          "url": "https://web.archive.org/web/20261126085603/https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/linux-nginx?view=aspnetcore-11.0",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Editions and supported features of SQL Server 2022",
+          "url": "https://web.archive.org/web/20261126085739/https://learn.microsoft.com/en-us/sql/sql-server/editions-and-components-of-sql-server-2022?view=sql-server-ver17",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Editions and supported features of SQL Server 2025",
+          "url": "https://web.archive.org/web/20261126085903/https://learn.microsoft.com/en-us/sql/sql-server/editions-and-components-of-sql-server-2025?view=sql-server-ver17",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "SQL Server pricing",
+          "url": "https://www.microsoft.com/en-us/sql-server/sql-server-2022-pricing",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "SQL Server licensing guidance (per-core minimums)",
+          "url": "https://www.microsoft.com/licensing/guidance/SQL",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Licensing"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Windows dedicated servers (price as checked 26 Nov 2026)",
+          "url": "https://www.milesweb.in/hosting/dedicated-servers/windows",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MilesWeb"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Windows dedicated server (price as checked 26 Nov 2026)",
+          "url": "https://www.cantech.in/dedicated-servers/windows-dedicated-server",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Cantech"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Windows dedicated server prices and licence terms",
+          "url": "https://bigdomainhost.in/windows-dedicated-server.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Bigdomainhost"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.in/assets/img/og-guide-windows-server-licensing-setup-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" aria-label="Search the site" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch currency: rupees, dollars or euros">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">Windows Server licensing and setup</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>Windows Server on a dedicated server: licensing, RDP and setup</h1>
+    <p class="sec-lede">A Windows dedicated server is the usual answer when an office runs Tally for many users, a busy SQL Server database or classic ASP.NET on IIS. This guide covers how Windows Server and RDP licensing work, how to set one up safely, what it costs in India, and when a Windows VDS does the same job for less.</p>
+    <p class="short-answer"><strong>Short answer:</strong> A Windows dedicated server is a whole physical server running Windows Server, used over Remote Desktop. In India, entry servers start from about ₹5,500 a month (MilesWeb and OVHcloud, as checked Nov 2026) before GST and the Windows licence. Bigdomainhost's DS-Entry (8 cores, 32 GB RAM, 2 × 960 GB NVMe) is ₹14,499 a month plus 18% GST with Windows Server 2019 or 2022 and the licence included for the first 180 days; RDS CALs and SQL Server are extra.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-26">26 November 2026</time> <span>·</span> 12 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>What a Windows dedicated server is</h2>
+<p>A Windows dedicated server is a whole physical machine in a data centre, rented to one customer and running Windows Server. Every core, all the RAM and every disk are yours; nothing else runs on the hardware unless you add Hyper-V guests yourself. You work on it over Remote Desktop (RDP) as Administrator, the way you would on an office PC that never switches off.</p>
+<p>It is the Windows twin of a <a href="guide-linux-dedicated-server.html">Linux dedicated server</a>. The hardware is the same; what changes is the operating system, how you log in (RDP instead of SSH) and, above all, the licences you have to budget for. If you are new to the operating system itself, start with <a href="guide-what-is-windows-server.html">what Windows Server is</a>.</p>
+
+<h2 id="cost">Windows dedicated server cost in India (November 2026)</h2>
+<p>A Windows dedicated server costs the hardware rent plus licences. For a single rented server the licence bill has up to four parts:</p>
+<ol>
+<li><strong>Windows Server itself.</strong> Microsoft licenses Standard and Datacenter per physical core, with at least 8 core licences per processor and 16 per server. Its list price for Windows Server 2025 Standard is US$1,176 for 16 core licences, and Microsoft notes that prices vary by country. When you rent, the licence may be included, billed monthly under the host's SPLA agreement, charged as an add-on, or brought by you, so ask which applies.</li>
+<li><strong>Windows Server CALs.</strong> Each user or device that accesses the server needs a client access licence.</li>
+<li><strong>RDS CALs.</strong> Each user or device that works in a Remote Desktop session (for example, an accounts team running Tally) also needs a Remote Desktop Services CAL.</li>
+<li><strong>Application licences.</strong> SQL Server, Tally and other software are licensed by their own vendors.</li>
+</ol>
+<p>That is why a quote that looks cheap can end up costing more. Before comparing, ask each host three questions: is the Windows Server licence in the price, for how long, and are RDS CALs and SQL Server extra?</p>
+
+<h3>Bigdomainhost Windows dedicated servers</h3>
+<p>Our <a href="windows-dedicated-server.html">Windows dedicated servers</a> use the same hardware and prices as our Linux servers, in Mumbai (BOM-1) or Delhi NCR (DEL-1), and the Windows Server licence is included for the first 180 days. Prices are per month and exclude 18% GST; checked 26 November 2026.</p>
+<div class="prose-table"><table>
+<caption>Bigdomainhost Windows dedicated servers, checked 26 November 2026</caption>
+<thead><tr><th>Server</th><th>CPU</th><th>RAM</th><th>Storage</th><th>Windows Server</th><th>Price a month</th></tr></thead><tbody>
+<tr><td><strong>DS-Entry</strong></td><td>8 cores / 16 threads</td><td>32 GB</td><td>2 × 960 GB NVMe</td><td>2019 or 2022, licence included 180 days</td><td><span data-cur="inr">₹14,499</span><span data-cur="usd"><span class="cur-sep"> (US</span>$164.76<span class="cur-sep">)</span></span></td></tr>
+<tr><td><strong>DS-Compute</strong></td><td>64 cores</td><td>128 GB</td><td>4 × 1.92 TB NVMe</td><td>2019 or 2022, licence included 180 days</td><td><span data-cur="inr">₹40,699</span><span data-cur="usd"><span class="cur-sep"> (US</span>$462.49<span class="cur-sep">)</span></span></td></tr>
+<tr><td><strong>DS-Storage</strong></td><td>16 cores</td><td>64 GB</td><td>12 × 16 TB HDD</td><td>2019 or 2022, licence included 180 days</td><td><span data-cur="inr">₹51,999</span><span data-cur="usd"><span class="cur-sep"> (US</span>$590.90<span class="cur-sep">)</span></span></td></tr>
+</tbody></table></div>
+<p>Every model includes unmetered transfer, free DDoS filtering, IPMI out-of-band access, 24×7 remote hands and 4-hour hardware replacement. After day 180 you either bring your own Windows Server licence or we bill it at the Microsoft SPLA rate. RDS CALs, SQL Server and Tally are licensed separately, so tell us how many people will connect when you <a href="enquiry.html#plan=Dedicated%20Server%20-%20Entry%20%E2%80%94%20%E2%82%B914%2C499%2Fmo">enquire about DS-Entry</a>.</p>
+
+<h3>How other Indian hosts price Windows dedicated servers</h3>
+<p>Bigdomainhost wrote this guide and sells the servers above, so our plan is listed first, and every other figure links to the provider's own page. Figures were copied from those pages on 26 November 2026; where a page does not say something, the table says so rather than guessing.</p>
+<div class="prose-table"><table>
+<caption>Entry Windows dedicated servers from Indian hosts, as checked 26 November 2026</caption>
+<thead><tr><th>Provider and plan</th><th>Hardware</th><th>Price a month</th><th>Windows Server licence</th><th>Renewal</th><th>Source</th></tr></thead><tbody>
+<tr><td><strong>Bigdomainhost DS-Entry</strong>, Mumbai or Delhi NCR</td><td>8 cores / 16 threads, 32 GB, 2 × 960 GB NVMe, unmetered transfer</td><td><span data-cur="inr">₹14,499</span><span data-cur="usd"><span class="cur-sep"> (US</span>$164.76<span class="cur-sep">)</span></span> excl. 18% GST</td><td>Included for the first 180 days, then bring your own or SPLA rate</td><td>Same rate</td><td><a href="windows-dedicated-server.html">Windows dedicated server</a></td></tr>
+<tr><td>MilesWeb DS 6C</td><td>AMD EPYC 7C13, 6 cores / 12 threads, 32 GB DDR4, 1 × 480 GB NVMe, 5 TB at 1 Gbps</td><td>₹5,499 (shown against ₹6,999); GST not stated</td><td>On request; the page says the cost depends on the licence type</td><td>₹6,499 a month</td><td><a href="https://www.milesweb.in/hosting/dedicated-servers/windows" rel="noopener">MilesWeb</a></td></tr>
+<tr><td>Cantech, cheapest plan in its Windows plans table</td><td>Intel Xeon Gold 6244, 8 cores / 16 threads, 64 GB DDR4, 2 × 960 GB NVMe RAID 1, 10 TB at 1 Gbps</td><td>₹20,020; GST not stated</td><td>Plan lists 'Windows OS' with 2019 or 2022; a note elsewhere on the page says Windows OS licensing charges are additional, so ask</td><td>Not stated for this plan; the page says listed pricing applies to the first month only</td><td><a href="https://www.cantech.in/dedicated-servers/windows-dedicated-server" rel="noopener">Cantech</a></td></tr>
+</tbody></table></div>
+<p>Read it fairly: MilesWeb's hardware rent is lower than ours, and Cantech's plan has twice the RAM. What our price adds is the Windows Server licence for the first 180 days, unmetered transfer and the same rate at renewal. Add the Windows licence to any quote that excludes it before you compare. For Linux prices from eight providers, see the table in our <a href="guide-linux-dedicated-server.html#price">Linux dedicated server guide</a>.</p>
+
+<h2>Windows Server 2019 or 2022?</h2>
+<p>We install Windows Server 2019 or 2022, and Cantech's Windows page offers the same two versions (as checked Nov 2026). Both follow Microsoft's Fixed Lifecycle Policy and both are now in extended support, which means security updates only. The difference is how long that lasts.</p>
+<div class="prose-table"><table>
+<caption>Windows Server support dates from Microsoft Lifecycle, status on 26 November 2026</caption>
+<thead><tr><th>Version</th><th>Mainstream support</th><th>Extended support ends</th><th>Pick it when</th></tr></thead><tbody>
+<tr><td>Windows Server 2022</td><td>Ended October 2026</td><td>October 2031</td><td>Default for a new server: almost three more years of security updates than 2019</td></tr>
+<tr><td>Windows Server 2019</td><td>Ended January 2024</td><td>January 2029</td><td>Your software vendor certifies only 2019</td></tr>
+<tr><td>Windows Server 2025</td><td>Until November 2029</td><td>November 2034</td><td>Your software needs it; on bare metal you can mount your own media through IPMI and install it with your own licence</td></tr>
+</tbody></table></div>
+<p>Check the version and activation status on a running server from PowerShell:</p>
+<pre><code>Get-ComputerInfo -Property WindowsProductName, OsVersion
+slmgr /xpr</code></pre>
+<p><code>slmgr /xpr</code> opens a dialog that says whether Windows is permanently activated. Licences must match the version too: Microsoft states that an RDS CAL must be the same version as the session host or newer, so 2019 RDS CALs do not cover a 2022 server.</p>
+
+<h2>Licensing in practice: cores, CALs and RDP users</h2>
+<div class="prose-table"><table>
+<caption>Windows Server licences on a dedicated server, from Microsoft's licensing pages</caption>
+<thead><tr><th>Licence</th><th>What it covers</th><th>What it means on an 8-core server</th></tr></thead><tbody>
+<tr><td>Core licences (Standard or Datacenter)</td><td>The server; minimum 8 per processor and 16 per server</td><td>16 core licences, even though there are only 8 physical cores</td></tr>
+<tr><td>Edition rights</td><td>Standard: 2 virtual machines plus the Hyper-V host. Datacenter: unlimited VMs</td><td>Standard is enough unless you run more than two of your own VMs</td></tr>
+<tr><td>Windows Server CAL</td><td>Each user or device that accesses the server</td><td>One per person (user CAL) or per PC (device CAL)</td></tr>
+<tr><td>RDS CAL</td><td>Each user or device in a Remote Desktop session, with a 120-day grace period</td><td>An accounts team of ten on RDP needs ten user RDS CALs</td></tr>
+</tbody></table></div>
+<p>A Microsoft Q&amp;A answer (a community reply, not official documentation) says that by default Windows Server 2022 Standard allows two concurrent RDP connections, and that more simultaneous users need the Remote Desktop Services role, a licence server and RDS CALs. One or two administrators is simple; a whole office is a licensing project, which is why our <a href="guide-tally-multi-user.html">Tally multi-user guide</a> covers the Microsoft side as well as Tally's.</p>
+
+<h2 id="setup">Setting up a Windows dedicated server: first-day checklist</h2>
+<p>On our servers Windows is installed, activated and RDP-ready at handover, and you get the IP, the Administrator credentials and the IPMI details by email. These are the first steps after you log in.</p>
+<h3>1. Connect over RDP</h3>
+<p>On a Windows PC, open Remote Desktop Connection (<code>mstsc</code>) and enter the server's IP. On a Mac, iPhone or Android phone, use Microsoft's Windows App. RDP listens on TCP port 3389 by default.</p>
+<h3>2. Lock RDP down to your own IP addresses</h3>
+<p>An RDP port open to the whole internet is scanned constantly. Restrict the built-in Remote Desktop firewall rules to your office and home addresses:</p>
+<pre><code>Set-NetFirewallRule -DisplayGroup "Remote Desktop" -RemoteAddress 203.0.113.10,198.51.100.0/24</code></pre>
+<p>Replace the example addresses with your own. Keep Network Level Authentication on, as Microsoft recommends, set a long unique Administrator password, and create a named account for each person instead of sharing Administrator. If a rule ever locks you out, IPMI gives you the console without RDP.</p>
+<h3>3. Change the RDP port, if you want to</h3>
+<p>Moving RDP off 3389 cuts down noise in the logs but is not a security control on its own. Microsoft's documented method is a registry value plus a Windows Firewall rule. Add the rule first, then change the port, then restart:</p>
+<pre><code>$portValue = 50389
+New-NetFirewallRule -DisplayName 'RDP-Custom-TCP-In' -Direction Inbound -Action Allow -Protocol TCP -LocalPort $portValue -RemoteAddress 203.0.113.10
+Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name 'PortNumber' -Value $portValue
+Restart-Computer</code></pre>
+<p>Afterwards, connect to <code>your-server-ip:50389</code>.</p>
+<h3>4. Updates, RAID and backups</h3>
+<p>Install Windows updates before you load data, then set a maintenance window. Ask for DS-Entry's two NVMe drives to be mirrored as RAID 1 before handover, and keep backups off the server: RAID protects against a failed disk, not against deletion or ransomware.</p>
+
+<h2>IIS and ASP.NET on a Windows dedicated server</h2>
+<p>IIS (Internet Information Services) is the web server built into Windows Server, at no extra licence cost. Install it with its management tools in one PowerShell line:</p>
+<pre><code>Install-WindowsFeature Web-Server -IncludeManagementTools</code></pre>
+<p>Without <code>-IncludeManagementTools</code> you get the role but not IIS Manager. Open ports 80 and 443 in Windows Firewall, then bind your site and certificate in IIS Manager. For ASP.NET Core apps, install the .NET Hosting Bundle after IIS; Microsoft's hosting guide says that if you install it before IIS, you must run the installer again to repair it.</p>
+<p>Do you need Windows for .NET at all? Classic ASP.NET on .NET Framework (Web Forms, MVC 5) needs Windows and IIS. ASP.NET Core also runs on Linux behind Nginx, which Microsoft documents, so a Linux server avoids the Windows licence. Our <a href="guide-what-is-web-server.html">web server guide</a> compares IIS with Apache and Nginx.</p>
+
+<h2>MSSQL on a Windows dedicated server</h2>
+<p>SQL Server is the most common reason to rent Windows bare metal rather than a VPS: a busy database wants all the RAM and all the disk IOPS. Pick the edition first, because each one caps how much hardware it will use.</p>
+<div class="prose-table"><table>
+<caption>SQL Server edition limits from Microsoft Learn, checked 26 November 2026</caption>
+<thead><tr><th>Edition</th><th>Max compute per instance</th><th>Max buffer pool memory</th><th>Max database size</th><th>Licence</th></tr></thead><tbody>
+<tr><td>Express 2022</td><td>Lesser of 1 socket or 4 cores</td><td>1,410 MB</td><td>10 GB</td><td>Free</td></tr>
+<tr><td>Express 2025</td><td>Lesser of 1 socket or 4 cores</td><td>1,410 MB</td><td>50 GB</td><td>Free</td></tr>
+<tr><td>Standard 2022</td><td>Lesser of 4 sockets or 24 cores</td><td>128 GB</td><td>524 PB</td><td>Per core, or server + CAL</td></tr>
+<tr><td>Standard 2025</td><td>Lesser of 4 sockets or 32 cores</td><td>256 GB</td><td>524 PB</td><td>Per core, or server + CAL</td></tr>
+<tr><td>Enterprise</td><td>Operating system maximum</td><td>Operating system maximum</td><td>524 PB</td><td>Per core</td></tr>
+<tr><td>Developer</td><td>All Enterprise features (2025 adds a Standard Developer edition)</td><td>As the edition it mirrors</td><td>As the edition it mirrors</td><td>Free, for development and test only, not production</td></tr>
+</tbody></table></div>
+<p>Microsoft's SQL Server 2022 pricing page lists Standard at US$3,945 per 2-core pack, or US$989 per server plus US$230 per CAL, and Enterprise at US$15,123 per 2-core pack (open no-level estimated retail prices). Its licensing guidance sets a minimum of four core licences per physical processor. On an 8-core DS-Entry, per-core Standard means four 2-core packs, so for a small team the server + CAL route is often cheaper. Confirm with Microsoft's licensing guide or your reseller before you buy.</p>
+<p>Two practical points. The default SQL Server instance listens on TCP 1433; do not open it to the internet, but reach it over RDP or allow only your application server's IP. And size memory for the edition: Standard 2022 will not use more than 128 GB for its buffer pool, so DS-Entry's 32 GB or DS-Compute's 128 GB are natural fits. To see which version you are running, use our guide to <a href="guide-check-sql-server-version.html">checking your SQL Server version</a>.</p>
+
+<h2>Windows dedicated server, VDS or VPS: when is a VDS enough?</h2>
+<p>Many people who ask for a Windows dedicated server need guaranteed CPU and enough RAM, not a whole machine. A Windows VDS gives you physical cores reserved for you on a virtual server, with the Windows Server licence included in the price.</p>
+<div class="prose-table"><table>
+<caption>Bigdomainhost Windows options compared, prices excluding 18% GST, checked 26 November 2026</caption>
+<thead><tr><th>Option</th><th>Hardware</th><th>Price</th><th>Windows licence</th><th>Best for</th></tr></thead><tbody>
+<tr><td><a href="windows-dedicated-server.html">Windows dedicated server</a> (DS-Entry)</td><td>8 cores / 16 threads, 32 GB RAM, 2 × 960 GB NVMe, unmetered transfer</td><td><span data-cur="inr">₹14,499</span><span data-cur="usd"><span class="cur-sep"> (US</span>$164.76<span class="cur-sep">)</span></span> a month</td><td>Included for 180 days</td><td>Busy MSSQL, software licensed by physical core, your own Hyper-V guests, a single-tenancy requirement</td></tr>
+<tr><td><a href="vds-hosting.html">Windows VDS 8</a></td><td>8 dedicated cores, 32 GB RAM, 400 GB NVMe, 10 TB transfer</td><td><span data-cur="inr">₹9,199</span><span data-cur="usd"><span class="cur-sep"> (US</span>$104.53<span class="cur-sep">)</span></span> per 30 days</td><td>Included</td><td>An office on Tally or an ERP over RDP, mid-size IIS sites</td></tr>
+<tr><td><a href="vds-hosting.html">Windows VDS 4</a></td><td>4 dedicated cores, 16 GB RAM, 240 GB NVMe, 10 TB transfer</td><td><span data-cur="inr">₹4,499</span><span data-cur="usd"><span class="cur-sep"> (US</span>$51.13<span class="cur-sep">)</span></span> per 30 days</td><td>Included</td><td>A small office, an ASP.NET app with SQL Server Express</td></tr>
+<tr><td><a href="windows-vps-india.html">Windows on a KVM VPS</a></td><td>Starter to Power sizes</td><td>Ask us for the size you need</td><td>Ask us</td><td>One administrator, testing, a light Windows app</td></tr>
+<tr><td><a href="tally-on-cloud.html">Tally on Cloud</a> (managed)</td><td>For 1 to 2 users</td><td><span data-cur="inr">₹1,899</span><span data-cur="usd"><span class="cur-sep"> (US</span>$21.58<span class="cur-sep">)</span></span> per 30 days</td><td>Windows Server and RDP included; the Tally licence is your own</td><td>One or two people using Tally from anywhere</td></tr>
+</tbody></table></div>
+<p>Choose bare metal when the database needs more than a VDS offers, when software is licensed by physical core, when you want to run your own VMs, or when an auditor wants the hardware to be yours alone. Otherwise a Windows VDS 8 has the same core count as DS-Entry for under two-thirds of the price. Our <a href="guide-vds-vs-vps.html">VDS vs VPS guide</a> explains how reserved cores differ from shared vCPUs.</p>
+
+<h2>Running Windows on a Bigdomainhost server</h2>
+<p>Every Bigdomainhost dedicated server runs in our Mumbai (BOM-1) or Delhi NCR (DEL-1) region at the same price, with Windows Server 2019 or 2022 installed and activated, RDP ready, and the licence included for the first 180 days. Stock configurations are handed over in 2 to 4 hours during working hours; custom builds usually take 1 to 3 working days. Plesk can be pre-installed at vendor licence cost with no markup. Dedicated servers are ordered by enquiry, paid in rupees by UPI, card, net banking or bank transfer, and are not covered by the 7-day money-back guarantee because the hardware is allocated to you on order (see the <a href="refund.html">refund policy</a>). There is no free trial.</p>
+<p>See the full feature list on <a href="dedicated-servers.html">dedicated server hosting in India</a>, compare the two cities on <a href="dedicated-server-mumbai.html">dedicated server in Mumbai or Delhi NCR</a>, or check every plan on our <a href="pricing.html">pricing page</a>. If your software runs on Linux, our <a href="vps-hosting.html">KVM VPS plans</a> start at <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span> per 30 days for 2 vCPU, 4 GB RAM and 40 GB NVMe, with no operating-system licence to pay.</p>
+<aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> Write the Windows Server version, the region (BOM-1 or DEL-1) and the number of people who will use RDP at the same time in your enquiry. That one number decides whether you need RDS CALs and whether a <a href="vds-hosting.html">Windows VDS</a> would do the job for less.</p></aside>
+<p>Not sure which you need? Message us on WhatsApp at +91 75994 50220 at any time, or call during IST working hours, and tell us what software you run.</p>
+<p class="muted"><em>Bigdomainhost wrote this guide with AI assistance and sells the Windows servers it describes. Microsoft licence prices, edition limits and support dates, and the other providers' prices, were checked against the linked pages on 26 November 2026; licence terms are Microsoft's and can change, so check them before you budget.</em></p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-26">26 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>Microsoft: <a href="https://www.microsoft.com/en-us/windows-server/pricing" rel="noopener">Windows Server 2025 Licensing &amp; Pricing</a></li>
+          <li>Microsoft Licensing: <a href="https://www.microsoft.com/licensing/guidance/Windows-Server-2025" rel="noopener">Windows Server 2025 licensing guidance (cores, CALs)</a></li>
+          <li>Microsoft Learn: <a href="https://web.archive.org/web/20261109024532/https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2022" rel="noopener">Windows Server 2022 - Microsoft Lifecycle</a></li>
+          <li>Microsoft Learn: <a href="https://web.archive.org/web/20261109024513/https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2019" rel="noopener">Windows Server 2019 - Microsoft Lifecycle</a></li>
+          <li>Microsoft Learn: <a href="https://web.archive.org/web/20261109030102/https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2025" rel="noopener">Windows Server 2025 - Microsoft Lifecycle</a></li>
+          <li>Microsoft Learn: <a href="https://web.archive.org/web/20261023145955/https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/rds-client-access-license" rel="noopener">License Remote Desktop Services with Client Access Licenses (CALs)</a></li>
+          <li>Microsoft Q&amp;A: <a href="https://learn.microsoft.com/en-us/answers/questions/2190753/i-have-windows-server-2022-standard-edition-i-have" rel="noopener">I have Windows Server 2022 Standard Edition I have 6 users (community answer)</a></li>
+          <li>Microsoft Learn: <a href="https://web.archive.org/web/20261016185332/https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remotepc/change-listening-port" rel="noopener">Change the Remote Desktop listening port on Windows and Windows Server</a></li>
+          <li>Microsoft Learn: <a href="https://web.archive.org/web/20261126054901/https://learn.microsoft.com/en-us/powershell/module/servermanager/install-windowsfeature?view=windowsserver2025-ps" rel="noopener">Install-WindowsFeature (ServerManager) cmdlet reference</a></li>
+          <li>Microsoft Learn: <a href="https://web.archive.org/web/20261126054736/https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/iis/?view=aspnetcore-11.0" rel="noopener">Host ASP.NET Core on Windows with IIS</a></li>
+          <li>Microsoft Learn: <a href="https://web.archive.org/web/20261126085603/https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/linux-nginx?view=aspnetcore-11.0" rel="noopener">Host ASP.NET Core on Linux with Nginx</a></li>
+          <li>Microsoft Learn: <a href="https://web.archive.org/web/20261126085739/https://learn.microsoft.com/en-us/sql/sql-server/editions-and-components-of-sql-server-2022?view=sql-server-ver17" rel="noopener">Editions and supported features of SQL Server 2022</a></li>
+          <li>Microsoft Learn: <a href="https://web.archive.org/web/20261126085903/https://learn.microsoft.com/en-us/sql/sql-server/editions-and-components-of-sql-server-2025?view=sql-server-ver17" rel="noopener">Editions and supported features of SQL Server 2025</a></li>
+          <li>Microsoft: <a href="https://www.microsoft.com/en-us/sql-server/sql-server-2022-pricing" rel="noopener">SQL Server pricing</a></li>
+          <li>Microsoft Licensing: <a href="https://www.microsoft.com/licensing/guidance/SQL" rel="noopener">SQL Server licensing guidance (per-core minimums)</a></li>
+          <li>MilesWeb: <a href="https://www.milesweb.in/hosting/dedicated-servers/windows" rel="noopener">Windows dedicated servers (price as checked 26 Nov 2026)</a></li>
+          <li>Cantech: <a href="https://www.cantech.in/dedicated-servers/windows-dedicated-server" rel="noopener">Windows dedicated server (price as checked 26 Nov 2026)</a></li>
+          <li>Bigdomainhost: <a href="https://bigdomainhost.in/windows-dedicated-server.html" rel="noopener">Windows dedicated server prices and licence terms</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="windows-dedicated-server.html">Windows dedicated server in India, licence included for 180 days</a></li>
+          <li><a href="guide-linux-dedicated-server.html">Linux dedicated server: distros, specs and setup</a></li>
+          <li><a href="guide-what-is-windows-server.html">What is Windows Server? Editions, licensing and IIS</a></li>
+          <li><a href="windows-vps-india.html">Windows VPS hosting in India: Windows Server over RDP</a></li>
+          <li><a href="guide-vds-vs-vps.html">VDS vs VPS: reserved cores or shared vCPUs</a></li>
+          <li><a href="guide-tally-multi-user.html">Tally multi user: Silver vs Gold and office network setup</a></li>
+          <li><a href="guide-best-dedicated-server-india.html">Best dedicated servers in India compared</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>How much does a Windows dedicated server cost in India?</summary><p>Entry dedicated servers in India start from about ₹5,500 a month for the hardware (MilesWeb DS 6C at ₹5,499, as checked November 2026), and some hosts, such as Cantech, charge the Windows Server licence on top. Bigdomainhost's DS-Entry is ₹14,499 a month plus 18% GST for 8 cores, 32 GB RAM and 2 × 960 GB NVMe, with the Windows Server licence included for the first 180 days.</p></details>
+      <details><summary>Is the Windows Server licence included in a Windows dedicated server?</summary><p>It depends on the host, so ask. At Bigdomainhost, Windows Server 2019 or 2022 is installed and activated, with the licence included for the first 180 days; after that you bring your own or we bill it at the Microsoft SPLA rate. RDS CALs for multi-user Remote Desktop and SQL Server are licensed separately.</p></details>
+      <details><summary>How many users can connect to a Windows dedicated server over RDP?</summary><p>By default Windows Server allows two concurrent Remote Desktop connections for administration. For more people you need the Remote Desktop Services role, a licence server and an RDS CAL for each user or device; Microsoft allows a 120-day grace period while you set it up.</p></details>
+      <details><summary>Should I choose Windows Server 2019 or 2022?</summary><p>Choose Windows Server 2022 for a new server unless your software vendor supports only 2019. Both are in extended support, but 2022 gets security updates until October 2031, against January 2029 for 2019.</p></details>
+      <details><summary>Is a Windows VDS enough instead of a dedicated server?</summary><p>For many offices, yes. A Bigdomainhost Windows VDS 8 has 8 dedicated cores and 32 GB RAM for ₹9,199 per 30 days plus GST, with the licence included. Choose bare metal for a busy SQL Server database, software licensed by physical core, your own Hyper-V VMs or a single-tenancy requirement.</p></details>
+      <details><summary>Can I run SQL Server Express on a Windows dedicated server?</summary><p>Yes, but Express uses at most 4 cores and 1,410 MB of buffer pool memory, and caps each database at 10 GB in SQL Server 2022 or 50 GB in SQL Server 2025. On a dedicated server you will usually want Standard edition to use the hardware you are paying for.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Message any time · phone in IST hours</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93zm-1.29 19.5h2.04L6.49 3.24H4.3z"/></svg></a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=e7aa9ea1"></script>
+</body>
+</html>

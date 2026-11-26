@@ -6,12 +6,12 @@
 
 Updated: 2026-11-23
 
-Pages in this file (12):
+Pages in this file (14):
 
-- https://bigdomainhost.in/guide-cron-jobs.html
 - https://bigdomainhost.in/guide-dedicated-server-management.html
 - https://bigdomainhost.in/guide-deploy-nodejs-app-vps.html
 - https://bigdomainhost.in/guide-deploy-python-app-vps.html
+- https://bigdomainhost.in/guide-digitalocean-bangalore-alternative.html
 - https://bigdomainhost.in/guide-domain-vs-hosting.html
 - https://bigdomainhost.in/guide-dpdp-act-data-localisation-hosting.html
 - https://bigdomainhost.in/guide-email-port-numbers.html
@@ -19,241 +19,9 @@ Pages in this file (12):
 - https://bigdomainhost.in/guide-free-vs-paid-ssl.html
 - https://bigdomainhost.in/guide-ftp-vs-sftp-vs-ftps.html
 - https://bigdomainhost.in/guide-gst-on-web-hosting-india.html
+- https://bigdomainhost.in/guide-hostinger-vps-alternative-india.html
 - https://bigdomainhost.in/guide-how-much-ram-does-a-vps-need.html
-
-# Cron Job Examples: Every 5 Minutes, Hourly & Daily
-
-Source: https://bigdomainhost.in/guide-cron-jobs.html
-
-Home  Guides  Cron jobs explained, and how to set one up
-
-Guide
-
-Cron jobs explained, and how to set one up
-
-A cron job is a command your server runs on a schedule. The concept takes a minute; the five-field syntax is what trips everyone up. Here is both, plus the four reasons a cron that looks right does not run.
-
-Short answer: A cron job is a command scheduled to run automatically at fixed times or intervals. Backups at 2am, an invoice run on the first of the month, a feed imported every fifteen minutes — anything that should happen without someone remembering to do it.
-
-28 September 2026 · Updated 15 November 2026 · 7 min read · Bigdomainhost
-
-## What it is
-
-Cron is the scheduler that has been part of Unix since the 1970s. It reads a table of jobs — the crontab — and runs each command when its schedule comes round. That is the whole idea.
-
-What people use it for, in practice: nightly backups, clearing temp files, importing a supplier feed, sending invoice reminders on the first of the month, renewing certificates, and driving WordPress's scheduler properly.
-
-## The five fields
-
-┌───────────── minute        (0 - 59)
-│ ┌─────────── hour          (0 - 23)
-│ │ ┌───────── day of month  (1 - 31)
-│ │ │ ┌─────── month         (1 - 12)
-│ │ │ │ ┌───── day of week    (0 - 6, Sunday = 0)
-│ │ │ │ │
-* * * * *  /usr/bin/php /home/user/script.php
-
-Four operators, and that is the entire syntax:
-
-- * — every value. * * * * * is every minute.
-
-- , — a list. 0 9,17 * * * is 9am and 5pm.
-
-- - — a range. 0 9-17 * * * is hourly from 9am to 5pm.
-
-- / — a step. */15 * * * * is every fifteen minutes.
-
-## Common cron expressions
-
-Jump to: every 5 minutes · every 15 minutes · every hour · daily · weekly · monthly · list cron jobs · cron job not running
-
-Expression | Runs |
-
-* * * * * | Every minute — the shortest interval cron allows; use it for testing |
-
-*/5 * * * * | Every 5 minutes, at :00, :05, :10 and so on |
-
-*/10 * * * * | Every 10 minutes |
-
-*/15 * * * * | Every 15 minutes — the usual WP-Cron replacement |
-
-*/30 * * * * | Every 30 minutes, at :00 and :30 |
-
-0 * * * * | Every hour, on the hour |
-
-0 */6 * * * | Every 6 hours: midnight, 6am, noon and 6pm |
-
-30 2 * * * | 2:30am daily — the classic backup slot |
-
-0 0 * * * | Daily at midnight |
-
-0 9 * * 1-5 | 9am on weekdays only |
-
-0 3 * * 0 | 3am every Sunday |
-
-0 0 1 * * | Midnight on the first of every month |
-
-A step counts from the start of its range, not from when you saved the job: */5 in the minute field always fires at :00, :05, :10 and so on through :55. To run every 5 minutes but start at :02 instead, write 2-59/5 * * * *. Most crons also accept shortcuts such as @hourly, @daily, @weekly and @reboot, which save typing but are harder to read at a glance in a long crontab.
-
-Cron runs in the server's timezone. On our servers that is IST, so 30 2 * * * is 2:30am in India, not UTC. Check with date before you assume.
-
-## Setting one up in cPanel
-
-- cPanel → Cron Jobs.
-
-- Put an address in Cron Email. Cron mails you anything the command prints, which is how you find out it has been failing for three weeks.
-
-- Pick a Common Setting, or type the five fields yourself.
-
-- Enter the command with absolute paths:
-
-/usr/local/bin/php /home/username/public_html/cron.php
-
-- Add the job, then wait for the first run and check the mail.
-
-To silence a job that works and prints noise, append >/dev/null 2>&1 — but only once you have seen it succeed.
-
-## On a VPS
-
-# edit your own crontab
-crontab -e
-
-# list what is scheduled
-crontab -l
-
-# run as another user
-sudo crontab -u www-data -e
-
-System-wide jobs live in /etc/cron.d/ and take an extra field — the user to run as — between the schedule and the command. That difference catches people out constantly.
-
-## How to list cron jobs in Linux
-
-There is no single command that shows every scheduled job on a server, because cron reads from several places. To check cron jobs properly, look at each:
-
-# your own jobs
-crontab -l
-
-# another user's jobs (needs root)
-sudo crontab -u www-data -l
-
-# every user's crontab at once
-sudo ls /var/spool/cron/crontabs/   # Debian and Ubuntu
-sudo ls /var/spool/cron/            # AlmaLinux and Rocky
-
-# system-wide jobs
-cat /etc/crontab
-ls /etc/cron.d/ /etc/cron.hourly/ /etc/cron.daily/ /etc/cron.weekly/ /etc/cron.monthly/
-
-crontab -l answering "no crontab for user" does not mean nothing runs — the job may sit in /etc/cron.d/ or belong to another user. On a modern distribution, also run systemctl list-timers: some scheduled work is a systemd timer rather than a cron entry. In cPanel, the Cron Jobs page lists the account's jobs under Current Cron Jobs, where you can edit or delete each one.
-
-## Cron job not running? The four usual reasons
-
-First rule out the obvious: if no job on the server runs at all, the cron daemon itself may be stopped. Check it with systemctl status cron on Debian and Ubuntu, or systemctl status crond on AlmaLinux and Rocky. If the daemon is running and only your job is silent, it is almost always one of these four.
-
-1. Relative paths
-
-Cron runs your job from your home directory, not the folder you tested it in, and does not have your shell's PATH. php script.php fails; /usr/local/bin/php /home/user/script.php works. Find the binary with which php and use what it prints.
-
-2. A missing environment
-
-Your interactive shell loads .bashrc; cron does not. Anything that depends on an environment variable needs it set in the crontab itself:
-
-PATH=/usr/local/bin:/usr/bin:/bin
-30 2 * * * /home/user/backup.sh
-
-3. The script is not executable
-
-chmod +x /home/user/backup.sh, and make sure the first line is a shebang: #!/bin/bash.
-
-4. An unescaped percent sign
-
-The one nobody guesses. In a crontab, % means a newline. A command containing date +%Y-%m-%d is silently cut off at the first percent. Escape every one as \%.
-
-## WordPress: replace WP-Cron
-
-WordPress's scheduler is not cron. It fires when someone loads a page, so on a quiet site scheduled posts do not publish and backups do not run — and on a busy site it fires on every page load, which is its own problem.
-
-Fix both at once. In wp-config.php:
-
-define('DISABLE_WP_CRON', true);
-
-Then add a real cron job every fifteen minutes:
-
-*/15 * * * * /usr/local/bin/php /home/user/public_html/wp-cron.php >/dev/null 2>&1
-
-This is one of the highest-value five-minute changes on a WordPress site, and it is covered in more depth in our WordPress speed guide.
-
-## Debugging one that has gone quiet
-
-- Check the cron log — /var/log/syslog on Ubuntu, journalctl -u cron on Debian 12 and later, /var/log/cron on AlmaLinux and Rocky.
-
-- Redirect output to a file and read it: >> /home/user/cron.log 2>&1.
-
-- Run the exact command by hand first. If it fails interactively, cron was never the problem.
-
-- Test with * * * * * so you find out in a minute rather than tomorrow, then set the real schedule.
-
-Cron jobs are available on every plan we sell, from Web & cPanel hosting upwards. If one will not behave, call +91 75994 50220 and we will look at it with you.
-
-## Sources (checked 13 November 2026)
-
-- man7.org: crontab(5): Linux manual page
-
-- cPanel & WHM Documentation: Cron Jobs
-
-## Further reading
-
-- What is cPanel, and do you need it?
-
-- WordPress speed optimization for an Indian audience
-
-- How much RAM does a VPS actually need?
-
-- Web & cPanel hosting in India
-
-Answers
-
-## Frequently asked questions
-
-Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
-
-**What is a cron job?**
-
-A command scheduled to run automatically at fixed times or intervals. Backups at 2am, an invoice run on the first of the month, a feed imported every fifteen minutes — anything that should happen without someone remembering to do it.
-
-**How do I read cron syntax?**
-
-Five fields before the command: minute, hour, day of month, month, day of week. An asterisk means every value. So 30 2 * * * is 2:30am daily, and */15 * * * * is every fifteen minutes.
-
-**How do I set up a cron job in cPanel?**
-
-cPanel → Cron Jobs. Pick a common setting or type the five fields, put the full command in the box, and set an email address for the output. Always use absolute paths — cron does not have your shell PATH.
-
-**Why is my cron job not running?**
-
-Almost always one of four things: a relative path instead of an absolute one, a missing PATH environment variable, the script not being executable, or an unescaped percent sign — in crontab, % means a newline and silently truncates your command.
-
-**What is WP-Cron and should I replace it?**
-
-WordPress has its own scheduler that fires on page loads, so on a quiet site scheduled posts and backups never run. Disable it in wp-config.php and call wp-cron.php from a real cron job every fifteen minutes instead.
-
-**How do I list cron jobs in Linux?**
-
-Run crontab -l for your own jobs and sudo crontab -u username -l for another user's. System-wide jobs live in /etc/crontab and /etc/cron.d/, so check those too, and run systemctl list-timers for anything scheduled as a systemd timer instead.
-
-**What is the minimum cron interval?**
-
-One minute, on standard cron. Anything finer needs a long-running process or a loop with sleep. On shared hosting the practical minimum is often five or fifteen minutes to protect the server.
-
-## Support that picks up the phone.
-
-In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
-
-## Want this done for you?
-
-Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainhost.com.
-
----
+- https://bigdomainhost.in/guide-how-to-host-a-website.html
 
 # Dedicated Server Management: Managed vs Unmanaged
 
@@ -1099,6 +867,174 @@ Both are fine when Nginx runs on the same server. A Unix socket avoids TCP overh
 
 How many Gunicorn workers should I run?
 Gunicorn's documentation suggests 2 to 4 workers per CPU core as a starting point, then tuning for your workload. Each worker loads a full copy of your app, so on a VPS with 1 or 2 GB of RAM, memory is usually the limit. Watch free -m under load before adding workers.
+
+---
+
+# DigitalOcean Bangalore Alternative: INR VPS Prices
+
+Source: https://bigdomainhost.in/guide-digitalocean-bangalore-alternative.html
+
+DigitalOcean Bangalore alternative: a 4 GB VPS in rupees
+
+DigitalOcean's 4 GiB Droplet in Bangalore costs $24 a month as checked in November 2026, charged in US dollars. This page compares it, Vultr and Akamai (Linode) with Bigdomainhost's KVM VPS in Mumbai and Delhi NCR: what the same budget buys, price per GB of RAM, billing currency, latency and support, and when DigitalOcean is still the better choice.
+
+Short answer: Bigdomainhost is a rupee-billed alternative to DigitalOcean in India: its Starter KVM VPS gives 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB transfer for ₹674 per 30 days plus 18% GST, paid by UPI, card or net banking, in Mumbai or Delhi NCR. DigitalOcean's 4 GiB Droplet in Bangalore is $24 a month (about ₹2,112) as checked Nov 2026, billed in USD. DigitalOcean is better for per-second billing and managed databases.
+
+## What the same money buys: Bigdomainhost vs DigitalOcean and Vultr
+
+Put the same monthly budget into each provider and compare what comes back. The budget below is the price of our Performance KVM VPS. For DigitalOcean and Vultr, the column shows the largest standard shared-CPU plan that fits inside that budget, from each provider's own price list as checked in November 2026.
+
+At the same budget, inside India: Bigdomainhost Performance vs the largest DigitalOcean and Vultr plan that fits (as checked Nov 2026, before tax)
+At about ₹2,696 (US$30.64) a month | Bigdomainhost Performance | DigitalOcean Basic Droplet | Vultr Cloud Compute
+
+What it costs | ₹2,696 (US$30.64) per 30 days | $24 (about ₹2,112); the next size is $48 | $20 (about ₹1,760); the next size is $40
+
+vCPU / RAM | 8 vCPU / 16 GB | 2 vCPU / 4 GiB | 2 vCPU / 4 GB
+
+Disk | 160 GB NVMe | 80 GiB SSD | 80 GB SSD
+
+Transfer included | 5 TB | 4,000 GiB | 3 TB
+
+Data location in India | Mumbai (BOM-1) or Delhi NCR (DEL-1) | Bangalore (BLR1) | Mumbai, Delhi NCR or Bangalore
+
+Support | WhatsApp any time, phone in IST hours | Support plans from $0 a month, with free email support | See provider
+
+DDoS | Free DDoS filtering | See provider | See provider
+
+Billing currency | ₹, UPI, cards | USD, FX on every bill | Listed in USD; see provider
+
+Where a global cloud wins, it wins properly: more regions, deeper managed services, a bigger ecosystem. If you need per-second billing, a managed database or a server in Bangalore itself, buy that. This table is about price-for-hardware inside India.
+
+DigitalOcean and Vultr prices are their US-dollar list prices, converted at ₹88 to US$1, the rate our India VPS price index uses. DigitalOcean's tax documentation says USD is the only currency it accepts and that all its invoices are in USD. Vultr's figures come from its public plans API, which lists the monthly cost in US dollars; we did not find a statement of Vultr's billing currency, so we say only that it is listed in USD. "See provider" means the source we used (the provider's pricing page, or Vultr's plans API) did not state it when we checked.
+
+See every KVM VPS plan or compare all our prices.
+
+## The 4 GB VPS, side by side
+
+The question most people searching for a DigitalOcean India price are really asking: what does a 4 GB server cost in an Indian region? DigitalOcean's 4 GiB Basic Droplet in Bangalore is $24 a month, about ₹2,112 before tax, charged in US dollars to a card. Bigdomainhost's Starter KVM VPS gives you 4 GB of RAM for ₹674 (US$7.66) per 30 days in rupees, paid by UPI, card or net banking, in Mumbai or Delhi NCR.
+
+4 GB RAM VPS plans with an Indian region, as checked November 2026 (prices before tax unless the row says otherwise)
+ | Bigdomainhost Starter | DigitalOcean Basic 4 GiB | Vultr vc2-2c-4gb | Akamai (Linode) 4 GB
+
+vCPU / RAM | 2 vCPU / 4 GB | 2 vCPU / 4 GiB | 2 vCPU / 4 GB | 2 CPU / 4 GB
+
+Storage | 40 GB NVMe | 80 GiB SSD | 80 GB SSD | 80 GB
+
+Transfer included | 5 TB | 4,000 GiB | 3 TB | 4 TB
+
+Indian locations | Mumbai (BOM-1), Delhi NCR (DEL-1) | Bangalore (BLR1) | Mumbai, Delhi NCR, Bangalore | Mumbai, Mumbai 2, Chennai
+
+Listed price | ₹674 (US$7.66) per 30 days | $24.00 a month | $20.00 a month | $24.00 a month
+
+In rupees (₹88 to US$1) | ₹674 (US$7.66) | ₹2,112 | ₹1,760 | ₹2,112
+
+With 18% tax | ₹795.32 (US$9.04) (18% GST) | about ₹2,492 (DigitalOcean lists an 18% rate for India) | about ₹2,077 if 18% applies (not stated on the page) | about ₹2,492 if 18% applies (not stated on the page)
+
+Billing | Prepaid 30-day periods; same price at renewal | Per-second, capped at the monthly price | No term; monthly cost from Vultr's plans API | No term; monthly price
+
+Where the others give more: each of the three global clouds includes 80 GB of disk on its 4 GB plan, twice our 40 GB, and DigitalOcean bills per second rather than by the 30-day period. Where we give more: the price is about a third of DigitalOcean's and Akamai's and under 40% of Vultr's, transfer is 5 TB, and you pay in rupees. If 40 GB is too small, our Standard plan doubles everything (4 vCPU, 8 GB RAM, 80 GB NVMe) for ₹1,348 (US$15.32), still well under the $24 Droplet.
+
+## Price per GB of RAM
+
+RAM is what most small servers run out of first (see how much RAM a VPS needs), so price per GB of RAM is a fair single number to compare on. Before tax, as checked in November 2026:
+
+- Bigdomainhost: ₹168.50 per GB per 30 days, the same on Starter (4 GB), Standard (8 GB) and Performance (16 GB).
+
+- Vultr: $5 per GB a month on the 4 GB plan, about ₹440.
+
+- DigitalOcean: $6 per GB a month on the 4 GiB Droplet, about ₹528.
+
+- Akamai (Linode): $6 per GB a month on the 4 GB plan, about ₹528.
+
+Across the wider market, our November 2026 price index found a median of ₹2,112 a month for a 4 GB VPS from the four US-dollar clouds it covers (DigitalOcean, Vultr, AWS Lightsail and Akamai), against ₹584 for 4 GB plans priced in rupees. Some rupee-priced hosts are cheaper than us on the first term, but usually on a 12- to 36-month prepayment or with a higher renewal price; ours is the same 30-day price every time.
+
+## Renewal and billing currency: USD vs INR
+
+DigitalOcean bills in US dollars only. Its tax documentation says USD is the only currency it accepts for payments, so all invoices are in USD, and it lists an 18% tax rate for India. It takes credit and debit cards and services such as PayPal, Google Pay and Apple Pay. Paying from an Indian card means your bank converts every bill, so the rupee amount moves with the exchange rate, and some cards add a foreign-currency markup; check your own card's charges.
+
+Bigdomainhost bills in rupees. Each server is prepaid in 30-day periods from a rupee wallet that you top up by UPI, card, net banking, a wallet or bank transfer. The price is before 18% GST, there is no setup fee, and you renew at the price you signed up on. How we bill cloud servers sets out every rule, including the one that costs you: deleting a server early does not refund the rest of the period (see the refund policy).
+
+The trade-off is real. DigitalOcean's pricing page says Droplets moved to per-second billing in 2026, with a minimum charge of 60 seconds or $0.01. A server you need for an afternoon costs cents there and a full 30-day period with us. A server that runs all month costs about a third as much with us. For GST on hosting in general, see GST on web hosting in India.
+
+## Locations and latency to Indian users
+
+DigitalOcean's Indian region is Bangalore (BLR1). Bigdomainhost runs servers in Mumbai (BOM-1) and Delhi NCR (DEL-1), both Tier III facilities, at the same price in each. Our published typical round trips are 6–12 ms within Mumbai and 14–22 ms from Pune to our Mumbai region, and 8–14 ms within Delhi NCR, 18–26 ms from Jaipur and 20–35 ms from Lucknow, Kanpur and Chandigarh to our Delhi NCR region.
+
+To be straight about it: we have no Bangalore region. Bangalore users reach our Mumbai region at a typical 28–40 ms, which is hard to notice on a cached website but matters more for Remote Desktop or game servers. If almost all your users are in Bangalore, a Bangalore server is closer; if they are in the west, the north or spread across India, Mumbai or Delhi NCR is the better centre. VPS for Chennai and Bengaluru explains the southern picture, and our latency test measures your own connection to Mumbai.
+
+## Support
+
+Bigdomainhost support is on WhatsApp at +91 75994 50220 at any time, which replies fastest, and by phone on the same number in IST hours, in Hindi or English. Email goes to support@bigdomainhost.com, with a first reply inside an hour during IST hours. DigitalOcean's pricing page lists support plans starting at $0 a month, with free email support; its paid tiers and response times are on its own site. Vultr's plans API and Akamai's pricing page, which we used as sources, do not state support hours.
+
+## When DigitalOcean is the better pick
+
+- Short-lived servers. Per-second billing suits CI runners, tests and anything that lives for hours. Our 30-day periods do not.
+
+- Managed products. DigitalOcean's pricing page lists fully managed databases from $15 a month, alongside other managed services. On a Bigdomainhost VPS you run the database on your own server with root access.
+
+- Regions outside India. If you also need servers in Europe, the US or Singapore under one account, a global cloud has them; we have Mumbai and Delhi NCR only.
+
+- A Bangalore location. If your users are concentrated in Bangalore, BLR1 is nearer to them than our Mumbai region.
+
+## Who should pick which
+
+Which provider fits which buyer
+If you are | Pick | Why
+
+An Indian business or developer running a server all month for Indian users | Bigdomainhost KVM VPS | 4 GB for ₹674 (US$7.66) per 30 days in rupees, 5 TB transfer, free DDoS filtering, Mumbai or Delhi NCR, WhatsApp support any time
+
+Serving the north (Delhi NCR, Jaipur, Lucknow, Chandigarh) | Bigdomainhost Delhi NCR | Typical 8–35 ms across the region, same price as Mumbai
+
+Paying by UPI or without an international card | Bigdomainhost | Rupee wallet topped up by UPI, card, net banking or bank transfer
+
+Needing steady CPU all day (builds, encoding, ERP) | Bigdomainhost VDS | Dedicated physical cores; VDS 4 is ₹3,576 (US$40.64) per 30 days, by enquiry
+
+Spinning servers up for hours, then deleting them | DigitalOcean | DigitalOcean bills per second; a 30-day period would be wasted
+
+Wanting managed databases and a large product catalogue | DigitalOcean | Managed databases from $15 a month and many managed services
+
+Needing a Bangalore or Chennai location | DigitalOcean (Bangalore), Vultr (Bangalore) or Akamai (Chennai) | We have no southern region yet
+
+For the full Indian market, including rupee-priced hosts, see the best VPS hosting in India and what a server costs in India.
+
+Moving off a Droplet? A Bigdomainhost Starter KVM VPS is ₹674 (US$7.66) per 30 days plus 18% GST for 2 vCPU, 4 GB RAM, 40 GB NVMe, 5 TB of transfer, a dedicated IPv4 address and an IPv6 /64, in Mumbai or Delhi NCR. A Linux server is usually ready in under 60 seconds after you order. Choose a plan, or message us on WhatsApp at +91 75994 50220 to size it first.
+
+## How we compared
+
+Competitor plans and prices come from each provider's own pricing page or public API, checked on 25 and 26 November 2026, and from our India VPS and server price index (CSV), checked 25 November 2026. We compared standard shared-CPU plans only, not premium or dedicated-CPU tiers. US-dollar prices are converted at ₹88 to US$1. Prices exclude tax unless stated; the 18% figures for Vultr and Akamai are estimates because their pages do not state tax for India. Where a provider's page did not state something, we wrote "see provider" rather than guess. Bigdomainhost facts are from our own VPS, pricing and locations pages. Prices change; check each provider before you buy.
+
+Bigdomainhost wrote this comparison and sells the VPS plans in it, so weigh our column with that in mind. It was written by the Bigdomainhost team with AI assistance; prices and facts were checked against the linked sources on 26 November 2026.
+
+## Sources
+- DigitalOcean: Droplet pricing (Basic Droplets, per-second billing) (https://www.digitalocean.com/pricing/droplets)
+- DigitalOcean: Pricing overview (support plans, managed databases) (https://www.digitalocean.com/pricing)
+- DigitalOcean documentation: Tax information by country (18% for India; invoices in USD) (https://docs.digitalocean.com/platform/billing/taxes/)
+- DigitalOcean documentation: How to pay bills (payment methods) (https://docs.digitalocean.com/platform/billing/pay-bills/)
+- Vultr: Public plans API, Cloud Compute (vc2) plans and locations (https://api.vultr.com/v2/plans?type=vc2)
+- Akamai: Cloud computing pricing, Shared CPU plans (https://www.akamai.com/cloud/pricing/cpu)
+- Bigdomainhost: India VPS and server price index, November 2026 (https://bigdomainhost.in/india-vps-server-price-index.html)
+- Bigdomainhost: KVM VPS hosting plans (https://bigdomainhost.in/vps-hosting.html)
+- Bigdomainhost: How we bill cloud servers (https://bigdomainhost.in/post-how-we-bill-cloud-servers.html)
+
+## Frequently asked questions
+
+What is a good DigitalOcean alternative in India?
+For a server that runs all month for Indian users, Bigdomainhost's KVM VPS is a rupee-billed alternative: 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB transfer for ₹674 per 30 days plus 18% GST, in Mumbai or Delhi NCR, paid by UPI, card or net banking. Vultr and Akamai (Linode) are US-dollar alternatives with Indian regions.
+
+How much does a DigitalOcean Droplet cost in Bangalore in rupees?
+As checked in November 2026, DigitalOcean's Basic Droplets start at $4 a month for 512 MiB, and the 4 GiB Droplet is $24 a month, about ₹2,112 at ₹88 to the dollar, before tax. DigitalOcean lists an 18% tax rate for India and invoices only in US dollars, so the rupee amount on your card changes with the exchange rate.
+
+Can I pay for a VPS in India by UPI instead of an international card?
+Yes, with an Indian provider that bills in rupees. Bigdomainhost servers are paid from a rupee wallet topped up by UPI, card, net banking, a wallet or bank transfer. DigitalOcean takes cards and services such as PayPal, Google Pay and Apple Pay, and invoices in US dollars.
+
+Is DigitalOcean or Bigdomainhost cheaper for a 4 GB VPS?
+Bigdomainhost, for a server that runs all month: ₹674 per 30 days for 4 GB RAM against $24 (about ₹2,112) a month for DigitalOcean's 4 GiB Droplet, both before tax, as checked in November 2026. DigitalOcean includes more disk (80 GiB against 40 GB) and bills per second, so it costs less for a server you keep only for a few hours.
+
+Which is closer to Indian users, DigitalOcean Bangalore or a Mumbai or Delhi VPS?
+It depends where the users are. DigitalOcean's Indian region is Bangalore. Bigdomainhost publishes typical round trips of 6 to 12 ms within Mumbai, 8 to 14 ms within Delhi NCR and 28 to 40 ms from Bangalore to Mumbai. For audiences in the west or north, or spread across India, Mumbai or Delhi NCR is usually the better centre.
+
+When should I still choose DigitalOcean?
+Choose DigitalOcean if you need per-second billing for short-lived servers, managed databases (listed from $15 a month as checked in November 2026), regions outside India under one account, or a server physically in Bangalore. For a long-running server billed in rupees in Mumbai or Delhi NCR, Bigdomainhost costs about a third as much for the same RAM.
 
 ---
 
@@ -2225,6 +2161,211 @@ Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainh
 
 ---
 
+# Hostinger VPS India Alternative: Prices Compared
+
+Source: https://bigdomainhost.in/guide-hostinger-vps-alternative-india.html
+
+Hostinger VPS India alternative: 3-year cost, specs and renewal compared
+
+Hostinger's KVM 1 is ₹599 a month, but only when you pay ₹14,376 upfront for 24 months, and it renews at ₹999. This page puts it side by side with Bigdomainhost, MilesWeb and YouStable on what the same budget buys, what three years really cost, and where each server sits in India.
+
+Short answer: Our pick as a Hostinger VPS alternative in India is Bigdomainhost Starter (we sell it): ₹674 per 30 days plus 18% GST for 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer in Mumbai or Delhi NCR, paid 30 days at a time and renewing at ₹674. Hostinger's KVM 1 is ₹599 a month only with ₹14,376 paid upfront for 24 months, has 1 vCPU, and renews at ₹999 a month, so three years cost about ₹26,364 pro-rated against ₹24,938 for 37 periods of Starter (as listed, Nov 2026).
+
+Bigdomainhost Starter is our pick for anyone in India looking at Hostinger's KVM 1: ₹674 (US$7.66) per 30 days plus 18% GST buys 2 vCPU, 4 GB RAM, 40 GB NVMe, 5 TB of transfer and a server in Mumbai or Delhi NCR, paid 30 days at a time, at the same price at renewal. We sell it and wrote this page, so every number below is linked to its source, and the section on when Hostinger is the better pick says plainly where it wins.
+
+## What the same budget buys
+
+Entry Linux VPS at about the same monthly budget, as listed (checked Nov 2026)
+At about ₹674 (US$7.66) a month | Bigdomainhost Starter | Hostinger KVM 1 | MilesWeb Cloud VPS SM-L1
+
+Listed price | ₹674 (US$7.66) per 30 days, no upfront term | ₹599/mo on 24 months paid upfront (₹14,376) | ₹569/mo, term not stated on the plan card
+
+vCPU / RAM | 2 vCPU / 4 GB | 1 vCPU / 4 GB | 1 vCPU / 4 GB
+
+NVMe disk | 40 GB NVMe | 50 GB NVMe | 50 GB NVMe
+
+Transfer included | 5 TB | 4 TB | 4 TB
+
+Data location | Mumbai (BOM-1) or Delhi NCR (DEL-1), your choice | India (city not stated) | India (city not stated)
+
+Support | WhatsApp any time, phone in IST hours | "24/7 support" with an AI assistant, Kodee (as stated) | See provider
+
+DDoS | Free DDoS filtering | Wanguard DDoS filtering described on the page (not in the KVM 1 feature list) | Network-level filtering (as stated)
+
+Billing currency | ₹, UPI, cards | ₹, all plans paid upfront | ₹
+
+Price at renewal | Same: ₹674 (US$7.66) | ₹999/mo, for the same term | ₹949/mo
+
+Where Hostinger wins
+Where Hostinger wins, it wins properly: 10 data centres across 4 continents, a 30-day money-back guarantee, a bigger ecosystem and 10 GB more disk on this plan. If you need a server in the US, Europe or South-East Asia, or a refund window while you test, buy that. This table is about price-for-hardware inside India.
+
+Competitor figures are from each provider's own VPS page, checked on 25 and 26 Nov 2026 and recorded in our India VPS and server price index. Bigdomainhost's price excludes 18% GST; Hostinger's and MilesWeb's pages do not say whether theirs do.
+
+Deploy a VPS from ₹674 (US$7.66) See all prices
+
+## Hostinger VPS India price over 3 years
+
+A headline monthly price tells you little until you add the term it needs and what it renews at. Here is what each entry plan costs over three years at the prices listed in November 2026, excluding GST. Totals for 24-month plans count the third year at the renewal monthly rate. Bigdomainhost bills in 30-day periods, so three years is 37 periods (1,110 days, a little over three years).
+
+Three-year cost of an entry 4 GB VPS in India, as listed (checked Nov 2026, excluding GST)
+Plan | First payment | How the price changes | 3-year total
+
+Bigdomainhost Starter (we sell this) | ₹674 (US$7.66) for 30 days | Same price every 30 days; nothing to lock in | ₹24,938 (US$283.39) for 37 periods
+
+Hostinger KVM 1 | ₹14,376 for 24 months | ₹599/mo for 24 months, then ₹999/mo; Hostinger says renewal is "for the same term" | ₹26,364 pro-rated (₹14,376 + 12 × ₹999); in cash, the renewal is a second 24-month payment of ₹23,976
+
+YouStable vStart | ₹14,376 for 24 months | ₹599/mo; the page says it renews at the same price | ₹21,564 pro-rated (36 × ₹599); renewing for 12 months instead costs ₹8,388 at ₹699/mo, ₹22,764 in all
+
+MilesWeb Cloud VPS SM-L1 | Term not stated | ₹569/mo, then renews at ₹949/mo | Not totalled: the first term is not stated. Each year at the renewal price is ₹11,388
+
+Three things stand out:
+
+- Cash up front. To start on Hostinger's ₹599 price you pay ₹14,376 on day one. To start on Bigdomainhost you pay ₹674 (US$7.66) plus GST, and you can stop after any 30-day period.
+
+- The renewal jump. Hostinger's KVM 1 goes from ₹599 to ₹999 a month at renewal, a 67% rise. Because renewal is for the same term, the next 24-month payment would be ₹23,976. Bigdomainhost renews at the price you signed up at.
+
+- YouStable is cheaper over three years if you can pay two years up front and one vCPU is enough: about ₹21,564 (pro-rated) against our ₹24,938 (US$283.39). You get half the vCPU and 4 TB of transfer instead of 5 TB, and two years are locked in.
+
+Billing in 30-day periods means about 12.2 periods a year, so a year of Starter is about ₹8,200 before GST. How the wallet and periods work is explained in how we bill cloud servers, and GST on hosting in GST on web hosting in India.
+
+## Hostinger VPS vs Indian alternatives: full comparison
+
+Entry Linux VPS plans sold with an Indian location, as each provider lists them (checked Nov 2026)
+ | Bigdomainhost Starter | Hostinger KVM 1 | MilesWeb SM-L1 | YouStable vStart
+
+Listed price | ₹674 (US$7.66) per 30 days | ₹599/mo | ₹569/mo | ₹599/mo
+
+Term for that price | 30 days, prepaid | 24 months upfront (₹14,376) | Not stated | 24 months upfront (₹14,376); ₹699/mo on 12 months
+
+Renewal | Same price | ₹999/mo | ₹949/mo | Same price (as stated)
+
+vCPU | 2 | 1 | 1 | 1
+
+RAM | 4 GB | 4 GB | 4 GB | 4 GB
+
+Disk | 40 GB NVMe | 50 GB NVMe | 50 GB NVMe | 50 GB NVMe
+
+Transfer | 5 TB | 4 TB | 4 TB | 4 TB
+
+India location | Mumbai (BOM-1) or Delhi NCR (DEL-1) | India, city not stated | India, city not stated | Mumbai, Noida or Indore (plan city not stated)
+
+Network extras | Dedicated IPv4, IPv6 /64, free DDoS filtering | Wanguard DDoS filtering described on the page (not in the KVM 1 feature list) | Dedicated IP, 1 Gbps network (as stated) | 1 dedicated IPv4; DDoS protection included on every plan (as stated)
+
+Tax on the listed price | Excludes 18% GST | Not stated on the page | Not stated on the page | Excludes GST (as stated)
+
+Source | Our VPS page | hostinger.com/in | milesweb.in | youstable.com
+
+The rest of the market, including Vultr, DigitalOcean, AWS Lightsail and Akamai in US dollars, is in our India VPS and server price index and the longer best VPS hosting in India comparison.
+
+## Price per GB of RAM and per vCPU
+
+All four plans have 4 GB of RAM, so the RAM price follows the listed price. The difference is in what else comes with it.
+
+Listed monthly price divided by resources (as listed, Nov 2026, excluding GST)
+Plan | Per GB RAM | Per vCPU | Per TB transfer | Per GB RAM at renewal
+
+Bigdomainhost Starter | ₹168.50 | ₹337 | ₹134.80 | ₹168.50
+
+Hostinger KVM 1 | ₹149.75 | ₹599 | ₹149.75 | ₹249.75
+
+MilesWeb SM-L1 | ₹142.25 | ₹569 | ₹142.25 | ₹237.25
+
+YouStable vStart | ₹149.75 | ₹599 | ₹149.75 | ₹149.75
+
+On the introductory price, the other three are cheaper per GB of RAM. Per vCPU, per TB of transfer, and per GB of RAM once Hostinger and MilesWeb renew, Bigdomainhost Starter costs less. If your workload is CPU-bound (PHP workers, Node.js, builds, bots), the second vCPU matters more than the extra 10 GB of disk. Not sure how much you need? See how much RAM does a VPS need. The next size up is our Standard plan: 4 vCPU, 8 GB RAM, 80 GB NVMe and 5 TB for ₹1,348 (US$15.32) per 30 days.
+
+## Renewal and billing currency
+
+All four providers list rupee prices on their India pages, so this is not a USD-versus-INR choice: none of these four plans adds a foreign-exchange charge for a rupee card. The differences are in the term and how you pay.
+
+- Bigdomainhost: rupee prices, paid by UPI, cards, net banking, wallets or bank transfer into a prepaid wallet; each server is charged in 30-day periods. No setup fee, same price at renewal. See how to pay for hosting in India.
+
+- Hostinger: rupee prices; the page says all plans are paid upfront, and KVM 1's ₹599 needs 24 months. It renews at ₹999/mo for the same term.
+
+- Global clouds such as Vultr, DigitalOcean and AWS Lightsail list their prices in US dollars (see the price index), so your rupee bill depends on the exchange rate. That is the case where currency matters.
+
+## Locations and latency to Indian users
+
+For users in India, a server in India answers faster than one in Singapore or Europe. What helps with planning, and with data-location questions from clients, is knowing which city your server is in.
+
+- Bigdomainhost lets you pick the city: VPS in Mumbai (BOM-1) or VPS in Delhi NCR (DEL-1).
+
+- Hostinger lists India among the nine countries it offers VPS in, without naming a city.
+
+- MilesWeb says "India data center" without a city. YouStable lists Mumbai, Noida and Indore, without saying which city each plan is in.
+
+Measure the round trip from your own connection with our latency test before you buy.
+
+## Support
+
+Bigdomainhost offers WhatsApp support any time, phone in IST hours, on +91 75994 50220, in Hindi or English, and email at support@bigdomainhost.com. Hostinger's VPS page states "24/7 support" and an AI assistant, Kodee; it does not list phone support on that page. YouStable's India VPS page states 24x7 Hindi and English support for server-level issues (as checked Nov 2026). MilesWeb's VPS page does not state support hours, so check with MilesWeb.
+
+## When Hostinger is the better pick
+
+- You need servers outside India. Hostinger lists 10 data centres across 4 continents. Bigdomainhost runs in Mumbai and Delhi NCR only.
+
+- You want a refund window. Hostinger states a 30-day money-back guarantee. Bigdomainhost VPS plans are not covered by our 7-day money-back guarantee (it applies to shared hosting), and there is no free trial; cancelling stops the next renewal. See our refund policy.
+
+- Disk matters more than CPU and you are happy to pay two years upfront: KVM 1 has 50 GB NVMe against our 40 GB.
+
+- You want the lowest three-year total on a single vCPU: that is YouStable vStart, at about ₹21,564 (pro-rated) if you pay 24 months upfront.
+
+## Who should pick which
+
+Which entry VPS fits which buyer
+If you | Pick | Why
+
+Want an Indian server, paid 30 days at a time, with no renewal jump | Bigdomainhost Starter | ₹674 (US$7.66) per 30 days, same at renewal, 2 vCPU, 5 TB, Mumbai or Delhi NCR
+
+Run a trading bot or need a static IP to whitelist with a broker | Bigdomainhost Mumbai | Dedicated IPv4 on every plan, server in Mumbai (BOM-1)
+
+Need Windows Server and Remote Desktop in India | Bigdomainhost Windows VPS | Windows Server with the licence included, Mumbai or Delhi NCR, prepaid 30-day periods, by enquiry
+
+Need steady, dedicated CPU | Bigdomainhost VDS | Dedicated physical cores, by enquiry
+
+Need regions in several countries | Hostinger | 10 data centres on 4 continents
+
+Can pay two years upfront and want the lowest 3-year total | YouStable vStart | ₹599/mo, renews at the same price
+
+Bigdomainhost tip: Moving from Hostinger? Keep the old VPS running, build the new one, copy your files and database, then lower your DNS TTL and switch. Our guide to migrating a website to a new host walks through it, and you can message us on WhatsApp at any time.
+See VPS plans All prices
+
+## How we compared
+
+Method and disclosure
+Bigdomainhost wrote this page and sells the Starter plan it recommends. Bigdomainhost (bigdomainhost.in, formerly bigdomainhost.com) is not connected with the US company Big Domain Host LLC. We compared the entry 4 GB Linux VPS each provider lists for India, using each provider's own page: Hostinger and MilesWeb checked on 25 and 26 November 2026, YouStable on 25 November 2026, all recorded in our Nov 2026 price index. Prices are as listed, before any coupon or sale code. Three-year totals and per-unit prices are our arithmetic from the listed prices, terms and renewal prices. We did not benchmark CPU, disk, network speed, uptime or support response times. Prices change often, so confirm on each provider's site before you buy.
+
+This page was written by the Bigdomainhost team with AI assistance; prices and facts were checked against the linked sources on 26 November 2026.
+
+## Sources
+- Hostinger: VPS hosting (India): KVM 1 price, term, renewal, specs, data centres, support and money-back wording (https://www.hostinger.com/in/vps-hosting)
+- MilesWeb: VPS hosting: Cloud VPS SM-L1 price, renewal, specs and DDoS wording (https://www.milesweb.in/hosting/vps-hosting/)
+- YouStable: VPS hosting India: vStart price, term and renewal (https://www.youstable.com/vps-hosting/india/)
+- Bigdomainhost: India VPS and server price index, November 2026 (https://bigdomainhost.in/india-vps-server-price-index.html)
+- Bigdomainhost: KVM VPS hosting in India: plans, network and billing (https://bigdomainhost.in/vps-hosting.html)
+
+## Frequently asked questions
+
+What is a good Hostinger VPS alternative in India?
+Bigdomainhost Starter is a Hostinger KVM 1 alternative with servers in Mumbai or Delhi NCR: ₹674 per 30 days plus 18% GST for 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer, paid 30 days at a time and renewing at the same price. Bigdomainhost sells this plan. YouStable vStart (₹599/mo on 24 months, same price at renewal) and MilesWeb SM-L1 (₹569/mo, renews at ₹949) are other Indian options, as listed in Nov 2026.
+
+How much does Hostinger VPS cost in India?
+As listed in November 2026, Hostinger's KVM 1 VPS (1 vCPU, 4 GB RAM, 50 GB NVMe, 4 TB bandwidth) is ₹599 a month when you pay ₹14,376 upfront for 24 months. It renews at ₹999 a month for the same term, so three years cost about ₹26,364 pro-rated (the third year counted at ₹999 a month) before any tax.
+
+Is Hostinger VPS cheaper than Bigdomainhost?
+On the introductory price, yes: ₹599 a month against ₹674 per 30 days. Over three years, no: Hostinger KVM 1 totals about ₹26,364 pro-rated (₹14,376 for 24 months, then ₹999 a month), while 37 thirty-day periods of Bigdomainhost Starter total ₹24,938, with 2 vCPU instead of 1 and 5 TB of transfer instead of 4 TB. Bigdomainhost's price excludes 18% GST; Hostinger's page does not say. Prices as listed, Nov 2026.
+
+Does Hostinger have a VPS data centre in India?
+Yes. Hostinger's VPS page lists India among the countries where it offers VPS, but does not name the city (checked Nov 2026). Bigdomainhost lets you choose Mumbai (BOM-1) or Delhi NCR (DEL-1) when you deploy.
+
+Can I pay for a VPS monthly in India without a long contract?
+Yes. Bigdomainhost VPS plans are prepaid in 30-day periods from a rupee wallet, paid by UPI, cards, net banking, wallets or bank transfer, with no setup fee and the same price at renewal; the Starter plan is ₹674 per 30 days plus 18% GST. Hostinger's ₹599 KVM 1 price, by contrast, needs 24 months paid upfront.
+
+Does Bigdomainhost offer a free trial or money-back guarantee on VPS?
+No. There is no free trial, and VPS plans are not covered by the 7-day money-back guarantee that applies to shared hosting, because the resources are reserved from the first minute. You pay for 30 days at a time, and cancelling stops the next renewal. Hostinger states a 30-day money-back guarantee on its VPS page.
+
+---
+
 # How Much RAM Does a VPS Need? A Sizing Guide for India
 
 Source: https://bigdomainhost.in/guide-how-much-ram-does-a-vps-need.html
@@ -2373,3 +2514,217 @@ In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sal
 ## Want this done for you?
 
 Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainhost.com.
+
+---
+
+# How to Host a Website in India: Step-by-Step (2026)
+
+Source: https://bigdomainhost.in/guide-how-to-host-a-website.html
+
+Home / Guides / How to host a website in India
+
+Guide
+
+How to host a website in India, step by step
+
+To host a website in India, you register a domain name, buy a hosting plan, point the domain at the host's server, and upload your site's files or install WordPress. Once the domain resolves to the server, you switch on a free SSL certificate and the site is live on HTTPS.
+
+Short answer: Shared cPanel hosting is enough for most business sites, blogs and portfolios; a VPS is only worth it when you need root access or run your own server software. The hands-on work fits in an afternoon, and most of the waiting is for DNS changes to spread, which usually takes a few hours.
+
+15 November 2026 · 10 min read · Bigdomainhost
+
+## How to host a website: what you need first
+
+Every website, from a one-page portfolio to an online shop, rests on the same three things:
+
+- A domain name, such as yourbusiness.in, which people type to find you.
+
+- Web hosting: space on a web server that is always connected to the internet and answers visitors' browsers.
+
+- The website itself: either a set of files you have built, or an application such as WordPress that builds pages for you.
+
+That last choice decides a lot. MDN describes two kinds of web server. A static one sends the files it holds to the browser exactly as they are, which suits hand-built HTML sites and the output of site builders. A dynamic one adds an application server and a database that generate each page as it is requested, which is what WordPress, Joomla and most shops need. Ordinary cPanel hosting handles both.
+
+## Step 1: Choose the right type of web hosting
+
+For a first website in India, the choice is usually between three kinds of plan:
+
+Type | What you get | Who manages the server | Suits
+
+Shared cPanel hosting | Space on a server shared with other accounts, with cPanel, PHP, MySQL or MariaDB and email | The host | Static sites, business sites, blogs, small WordPress sites
+
+WordPress hosting | Shared hosting set up and tuned for WordPress, often with it already installed | The host | Sites that will only ever run WordPress
+
+VPS | Your own virtual server with root access | You | Custom applications, Node.js or Python apps, sites that outgrow shared limits
+
+Most people should start with shared cPanel hosting. cPanel gives you a control panel for files, databases, email and SSL without touching a command line; our guide to what cPanel is walks through it. Move to a VPS when you need software a shared server will not run, or full control over the operating system. The trade-offs are covered in VPS vs shared hosting.
+
+Also look at where the servers are. If most of your visitors are in India, a server in India keeps the distance their requests travel short. You can measure it yourself with our latency test.
+
+## Step 2: Register a domain name
+
+Domains ending in .com, .net, .org and other generic extensions are sold through ICANN-accredited registrars, of which there are more than two thousand. Country-code domains are handled by each country's own operator. The .in extension is administered by the National Internet Exchange of India (NIXI) through the .IN Registry, which sells through accredited registrars and has issued them eKYC guidelines for verifying new registrants.
+
+Two practical points. Register the domain in your own name, with an email address you control, even if a developer is building the site; otherwise moving away from that developer later becomes difficult. And decide early between .com and .in, since your email addresses and printed material will carry it. Our .com vs .in guide sets out the differences.
+
+Bigdomainhost does not sell domains, so if you host with us you register the domain with a registrar of your choice and point it at your hosting, as described next.
+
+## Step 3: Point your domain to your hosting
+
+The link between a domain name and a server is the DNS, the hierarchical and decentralised naming system for everything on the internet. You connect your domain to your host in one of two ways:
+
+Method | What you change at the registrar | Where DNS is then managed | Best when
+
+Change nameservers | Replace the nameservers with the two your host gives you | At the host, often inside cPanel | You want the host to handle web, email and SSL records together
+
+Add an A record | Point the domain's A record (and the www record) at the server's IP address | At the registrar or your existing DNS provider | Your DNS already holds records for other services you want to keep
+
+In DNS terms, an NS record names the nameserver that holds the authoritative records for your domain, and an A record gives a host's address. Each record also has a TTL: the number of seconds it may be cached before it should be discarded. That is why changes are not instant. Resolvers around the internet keep the old answer until its TTL runs out, so a change usually takes a few hours to reach everyone. If you are moving a live site, lower the TTL to 300 seconds at least 24 hours before you switch, so the switch itself spreads quickly.
+
+For Bigdomainhost hosting, the nameservers are ns1.bigdomainhost.com and ns2.bigdomainhost.com, and DNS management is free for domains on them.
+
+## Step 4: Upload your website files
+
+Once you have a hosting account, your files have to go onto the web server. On cPanel hosting the folder that the public sees, the document root, is public_html. Your home page file (usually index.html or index.php) must sit directly inside it, not inside a subfolder, or the site will not appear at your domain's address.
+
+There are two common ways to upload:
+
+- cPanel File Manager, in the browser. It cannot upload a whole folder, so compress your site into a zip file, upload that, and extract it in place. It also cannot edit files larger than 1 MB, which rarely matters for HTML but can for large scripts.
+
+- FTP or SFTP, with a desktop FTP program. cPanel lets you create separate FTP accounts, for a developer for example, and its documentation recommends SFTP for secure transfers on the main account.
+
+If your site uses a database, create it and its user in cPanel before uploading, then put those details into the site's configuration file.
+
+## Step 5: Install WordPress or another CMS
+
+If you are building with WordPress rather than uploading finished files, check the server first. WordPress.org currently recommends PHP 8.3 or newer, MariaDB 10.11 or newer (or MySQL 8.4 or newer), and HTTPS support. On cPanel hosting you can usually choose the PHP version for each domain.
+
+WordPress notes that many hosts offer an automatic installer, and that a manual install usually takes less than five minutes. On cPanel this installer is often Softaculous, which also installs Joomla, Magento, PrestaShop, Moodle and hundreds of other applications. Plans sold as WordPress hosting frequently arrive with WordPress already installed, so you only log in and choose a theme.
+
+A manual install is still worth knowing: create a database and user in cPanel, upload the WordPress files to public_html, open your domain in a browser, and enter the database details when asked.
+
+## Step 6: Turn on HTTPS with a free SSL certificate
+
+Every site should load over HTTPS, and WordPress lists it among its recommendations. You do not need to pay for a basic certificate. Let's Encrypt charges nothing for its certificates, which are valid for 90 days by default, and cPanel's AutoSSL issues domain-validated certificates for the domains on your account. On many cPanel hosts these are issued and renewed automatically; on our cPanel plans a Let's Encrypt certificate is issued and renewed for every domain and subdomain without any action from you.
+
+The usual reason a certificate fails to appear is order. cPanel's own documentation gives a domain that does not resolve to an address on the internet as an example of an AutoSSL problem, so the certificate can only be issued once Step 3 has taken effect. If HTTPS is missing a few hours after you changed DNS, check that the domain points at the right IP, and that no CAA record on the domain blocks the certificate authority your host uses.
+
+## Step 7: Set up email records if you send mail from the domain
+
+If your site or your staff send email from addresses on the domain, set up authentication records in DNS at the same time. Gmail requires everyone who sends to Gmail accounts to use SPF or DKIM, and those sending more than 5,000 messages a day to Gmail must use both SPF and DKIM and also publish a DMARC record. Without them, contact-form replies and invoices sent to Gmail addresses may not arrive. Your host should give you the exact SPF and DKIM values to add; the ports your mail program needs are in our email port numbers guide.
+
+## How much does it cost to host a website in India?
+
+For a small site the main costs are the domain, which the registrar prices, and the hosting plan. The certificate is free. As one example, here is what our own plans cost; all prices exclude 18% GST, which is added at checkout (see GST on web hosting):
+
+Plan | Monthly billing | On a 3-year term | Includes
+
+Web & cPanel hosting (Arsenic) | ₹149/mo | ₹49/mo (₹1,764 every 36 months) | 1 domain, 5 GB storage, 3 databases, free SSL
+
+WordPress Starter | ₹299/mo | ₹149/mo (₹5,364 every 36 months) | 1 domain, 10 GB NVMe, WordPress pre-installed, LiteSpeed
+
+KVM VPS | From ₹674 per 30-day period, paid in advance from a rupee wallet | Full root access, NVMe storage
+
+Whichever host you use, compare the renewal price, not just the first-term price, and check what happens after the term ends. Our hosting plans renew at the price you signed up at. Our price list has every plan, and paying for hosting in India covers UPI, cards and bank transfers.
+
+## Common mistakes when hosting a website for the first time
+
+- Uploading the folder instead of its contents. If your files end up in public_html/mysite/, the home page is at yourdomain.in/mysite/. Move them up a level.
+
+- Asking for SSL before DNS has spread. The certificate cannot be issued until the domain resolves to your server. Wait, then check again.
+
+- Switching DNS before the new host is tested. When moving an existing site, test it on the new server first. Our guide to moving hosts without downtime gives the order.
+
+- Leaving the domain in someone else's name. The registrant controls the domain. Make sure it is you or your business.
+
+- Picking an outdated PHP version. Old versions may still be selectable for legacy sites, but new WordPress sites should use 8.3 or newer.
+
+- Forgetting email records. Add SPF and DKIM as soon as the domain sends mail.
+
+## Sources (checked 15 November 2026)
+
+- MDN Web Docs: What is a web server?
+
+- MDN Web Docs: DNS (glossary)
+
+- RFC Editor: RFC 1035: Domain names, implementation and specification
+
+- ICANN: Registering a domain name
+
+- Wikipedia: .in
+
+- cPanel & WHM Documentation: File Manager
+
+- cPanel & WHM Documentation: FTP Accounts
+
+- cPanel & WHM Documentation: SSL/TLS Status
+
+- Let's Encrypt: FAQ
+
+- WordPress.org: Requirements
+
+- WordPress Developer Resources: How to install WordPress
+
+- Gmail Help: Email sender guidelines
+
+## Further reading
+
+- What is cPanel? A plain guide to the hosting control panel
+
+- .com vs .in: which domain to choose
+
+- How to move your website to a new host without downtime
+
+- VPS vs shared hosting
+
+- Best web hosting in India (2026)
+
+- How to pay for web hosting in India
+
+- Web & cPanel hosting
+
+Answers
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+### How long does it take to host a website?
+
+The hands-on work takes an hour or two: buying the plan, adding DNS records and uploading files. A manual WordPress install takes under five minutes by WordPress's own estimate, and an automatic installer is quicker. The waiting is DNS: a new nameserver or A record reaches visitors as cached records expire, which usually takes a few hours.
+
+### Can I buy my domain and hosting from different companies?
+
+Yes, and many people do. You register the domain with any registrar, then either change its nameservers to the ones your host gives you or add an A record pointing at the server's IP address. The domain and the hosting stay separate accounts, so you can change host later without moving the domain.
+
+### Do I need a VPS to host a website?
+
+Not for most sites. Shared cPanel hosting runs static sites, WordPress and other PHP applications with the server managed for you. A VPS makes sense when you need root access, want to run software a shared server does not allow, or have outgrown the limits of a shared plan.
+
+### Is an SSL certificate free?
+
+A basic one is. Let's Encrypt charges no fee for its certificates, which are valid for 90 days by default, and many cPanel hosts issue and renew them automatically. The certificate can only be issued once your domain resolves to the server, so set up DNS first.
+
+### Does Bigdomainhost sell domain names?
+
+No. Bigdomainhost does not sell domains and plans do not include a free domain. You register the domain with a registrar and point it at your hosting, either with the nameservers ns1.bigdomainhost.com and ns2.bigdomainhost.com or with an A record.
+
+### Can I move an existing website to a new host without downtime?
+
+Yes, if you do it in order: copy the site to the new host, test it on a preview URL or through your hosts file, and switch DNS only once it works. Lower the TTL on your records to 300 seconds at least a day before the switch so the change reaches visitors quickly. Bigdomainhost moves sites for free when you buy hosting.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
++91 75994 50220
+support@bigdomainhost.com
+WhatsApp
+
+## Ready to put your website online?
+
+Web & cPanel hosting from Mumbai with free SSL, one-click WordPress and free migration. Not sure which plan fits your site? Call +91 75994 50220 or email support@bigdomainhost.com.
+
+See cPanel hosting plans
+Call +91 75994 50220
+support@bigdomainhost.com

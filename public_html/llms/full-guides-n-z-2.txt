@@ -1,4 +1,4 @@
-# Bigdomainhost — full site content: Guides N to Z (part 2 of 3)
+# Bigdomainhost — full site content: Guides N to Z (part 2 of 4)
 
 > Part of the plain-text copy of bigdomainhost.in, split by topic so that each file stays under 200 KB.
 > Index of all parts: https://bigdomainhost.in/llms-full.txt. Structured index: https://bigdomainhost.in/llms.txt.
@@ -6,21 +6,631 @@
 
 Updated: 2026-11-23
 
-Pages in this file (13):
+Pages in this file (11):
 
+- https://bigdomainhost.in/guide-static-ip-algo-trading-india.html
+- https://bigdomainhost.in/guide-streak-shutdown-alternatives.html
+- https://bigdomainhost.in/guide-tier-3-data-centre.html
 - https://bigdomainhost.in/guide-ubuntu-vps-initial-setup.html
 - https://bigdomainhost.in/guide-vds-vs-vps.html
+- https://bigdomainhost.in/guide-vps-india-3-year-cost.html
 - https://bigdomainhost.in/guide-vps-vs-shared-hosting.html
 - https://bigdomainhost.in/guide-web-hosting-vs-web-publishing.html
 - https://bigdomainhost.in/guide-website-cost-india.html
 - https://bigdomainhost.in/guide-what-does-99-9-uptime-mean.html
 - https://bigdomainhost.in/guide-what-is-a-host-hostname.html
-- https://bigdomainhost.in/guide-what-is-a-server.html
-- https://bigdomainhost.in/guide-what-is-bare-metal-server.html
-- https://bigdomainhost.in/guide-what-is-cdn.html
-- https://bigdomainhost.in/guide-what-is-cpanel.html
-- https://bigdomainhost.in/guide-what-is-dns.html
-- https://bigdomainhost.in/guide-what-is-mcp-server.html
+
+# Static IP for Algo Trading in India: VPS Guide
+
+Source: https://bigdomainhost.in/guide-static-ip-algo-trading-india.html
+
+Static IP for algo trading in India: broker rules, ISP vs VPS, and setup steps
+
+Since 1 April 2026, Indian brokers accept API orders only from an IP address you have registered with them. This guide explains the rule, how a static IP from your internet provider compares with the dedicated IPv4 on a VPS, and how to whitelist it with Zerodha, Upstox, Dhan, Kotak Neo, Angel One, Fyers and ICICI Direct.
+
+Short answer: If you place orders through a broker API from your own code, NSE's retail algo rules require the orders to come from a static IP registered with your broker, with an optional secondary IP, changeable at most once a calendar week. Market data calls work from any IP. You can use a true static IP from your ISP or the dedicated IPv4 address of a VPS; a VPS also keeps the bot running when your home PC or internet is off.
+
+Not investment advice. This guide covers the IP address and server your own trading code runs from, not whether any strategy, broker or platform suits you.
+
+## Why Indian brokers ask for a static IP
+
+SEBI's circular of 4 February 2025, Safer participation of retail investors in Algorithmic trading, asked the exchanges to set standards for orders placed through broker APIs. NSE's circular NSE/INVG/67858 (5 May 2025) turned that into a rule brokers now enforce: a client who sends orders through an API must give the broker a static IP, may add a secondary IP for redundancy, and may change it no more than once a calendar week. An IP is mapped to one client at a time, or shared within a family as SEBI defines it, on a written request from the registered email or with 2FA. The framework took full effect on 1 April 2026, after SEBI's glide-path circular of 30 September 2025.
+
+In practice this means three things:
+
+- Only order calls are checked. Zerodha, Upstox, Fyers and Kotak Neo say market data, positions, holdings and similar read-only calls still work from any IP. Placing, modifying and cancelling orders from an unregistered IP is rejected.
+
+- It applies to your own code. NSE's retail algo FAQ says that when you trade through an empanelled algo provider's platform hosted at your broker, the broker's server IP is used and you do not need your own.
+
+- It is meant for people who write their own algos. NSE circular NSE/INSP/77559 (20 November 2026) says personal static IPs are only for "tech-savvy" retail investors who develop their own algos, and brokers must take an undertaking from each such client. Renting a server does not put you in that category; ask your broker whether you qualify.
+
+If you do write your own code, the question becomes practical: where will your bot run, and which address will the broker see? There are two realistic answers: a static IP from your home or office internet provider, or the dedicated IPv4 address that comes with a server in a data centre.
+
+## ISP static IP or a VPS dedicated IPv4?
+
+Both satisfy the broker, as long as the address never changes without you knowing. Fyers staff have said in the Fyers Community (checked 23 November 2026) that a home connection works only if your ISP gives you a static IP. Many home broadband plans give you an address that changes, or one shared with other customers behind carrier-grade NAT (the 100.64.0.0/10 shared address space that RFC 6598 sets aside for this purpose). So the first job is to find out which kind you have.
+
+Where your registered static IP can come from (prices as listed by each provider, checked 26 November 2026)
+ | Bigdomainhost KVM VPS (dedicated IPv4) | Static IP from your home or office ISP | Cloud static or Elastic IP (AWS)
+
+Cost of the IP | Included: a dedicated IPv4 and an IPv6 /64 with every VPS, from ₹674 (US$7.66) per 30 days plus 18% GST | Depends on the ISP and plan; ask your ISP. Jio lists a public static IP on its Business Broadband Max plans but shows no price on that page | Lightsail: a static IP is included in all plans (Linux from $5 USD/mo). EC2: $0.005 USD per hour for each public IPv4, in use or idle
+
+Bot keeps running when your PC is off | Yes, the server runs in a data centre in Mumbai or Delhi NCR | Only if a PC at home stays on and online | Yes
+
+Power cut or broadband outage at home | Does not affect the server | Stops the bot until power and the line are back | Does not affect the server
+
+Risk of the address changing | Stays with the server; confirm with us before registering, and register a new one if you replace the server | Fixed only on a plan sold as a static IP; a normal plan can change on reconnect | Stays while the static or Elastic IP is kept on your account
+
+Billing | Rupees, prepaid in 30-day periods from a wallet (UPI, cards, net banking) | Rupees, with your broadband bill | Prices listed in US dollars; Indian accounts are invoiced in rupees by AWS India
+
+Help when something breaks | WhatsApp support any time, phone in IST hours | Your ISP's support | AWS support plans
+
+Bigdomainhost publishes this guide and sells the first column, so weigh that. A home static IP is perfectly valid if your PC is on all day and the line is reliable. A server is the better fit when you want the bot to keep running through power cuts, router restarts and Windows updates at home, and when you would rather not depend on one PC. For a wider comparison of providers with a static IP in India, including E2E Networks and Vultr, see our VPS for trading in India guide and the India VPS and server price index.
+
+### How to check whether your home IP is static
+
+- Open your router's status page and note the WAN IP (sometimes called Internet IP).
+
+- From a computer on the same connection, ask a public service which address it sees: curl -4 https://icanhazip.com (Windows 10 and 11 include curl.exe).
+
+- If the WAN IP is between 100.64.0.0 and 100.127.255.255, or differs from what the service shows, you are behind carrier-grade NAT and share the public address with other customers. You cannot register that address as your own.
+
+- If the two match, restart the router and check again over a few days. If the address changes, it is dynamic. Only a plan your ISP sells as a static IP stays fixed.
+
+## Find and verify your VPS's static IP
+
+On a Linux VPS, check the address on the network interface and the address the internet sees. They should be the same:
+
+# address on the server's interface
+ip -4 addr show scope global
+
+# address the outside world sees, over IPv4 and IPv6
+curl -4 https://icanhazip.com
+curl -6 https://icanhazip.com
+
+Register the IPv4 address from the first curl with your broker. On Windows Server, run curl.exe -4 https://icanhazip.com in PowerShell.
+
+### Watch out for IPv6 on a dual-stack server
+
+Our servers have both an IPv4 address and an IPv6 /64. By default, systems prefer IPv6: RFC 6724 says "The default policy table gives IPv6 addresses higher precedence than IPv4 addresses." If your broker's API hostname also has an IPv6 address, your bot's order may leave over IPv6, from an address you did not register, and be rejected. Check first:
+
+getent ahosts api.your-broker.example   # lists the host's IPv4 and IPv6 addresses
+
+You have three clean fixes:
+
+- Register both. Upstox and Dhan accept IPv4 or IPv6, so you can register your IPv4 as primary and one fixed IPv6 address from your /64 as secondary.
+
+- Prefer IPv4 for the whole server. RFC 6724, section 10.3, says an administrator can prefer IPv4 "by giving the ::ffff:0.0.0.0/96 prefix a higher precedence". On Linux with glibc, that is this line in /etc/gai.conf:
+
+precedence ::ffff:0:0/96  100
+
+- Force IPv4 in your code, for example by binding your HTTP client to the IPv4 address. This is the most explicit, but it has to be done in every script.
+
+Then confirm from the bot itself: log an icanhazip check over the same route at start-up, so you know which address your orders will come from before the market opens.
+
+## How to whitelist your static IP, broker by broker
+
+Each broker uses its own screens. These are the steps and limits each broker publishes, checked 26 November 2026 unless noted. Menus change, so follow the broker's page if it differs.
+
+Static IP rules for API orders by Indian broker (sources below)
+Broker | Where you register it | IPs | Change limit | Family sharing
+
+Zerodha (Kite Connect) | developers.kite.trade, Profile, IP Whitelist | Primary + optional secondary | Once per calendar week | Spouse, dependent children and dependent parents, through one developer account
+
+Upstox | My Apps in the developer portal, or the Update static IPs API | Primary + secondary, IPv4 or IPv6 | Once per calendar week; access tokens reset after a change | Linked family group of up to 5 (Upstox Community, Nov 2026)
+
+Dhan (DhanHQ) | DhanHQ static IP setup, or set_ip in the official Python SDK | Primary + secondary, IPv4 or IPv6 | Locked for 7 days after whitelisting | No: each person needs a unique IP
+
+Kotak Neo (Trade API) | Kotak Neo, More, Trade API, Create API Application, Add IP | Primary + optional secondary; IPv4 now | Once every 7 days, then start a new session | Up to 10 family members
+
+Angel One (SmartAPI) | Log in, Add App, enter your primary static IP | Primary + optional secondary | Not more than once a calendar week | Within a family as SEBI defines it, on written request with 2FA
+
+Fyers | Against your API app ("one app, one IP") | One per app | Not stated | Common family IP on request (Fyers Community)
+
+ICICI Direct (Breeze) | Given to ICICI Direct when you get your API key | Primary + secondary | Once per week | Not stated
+
+### Zerodha Kite Connect
+
+- Log in to the Kite Connect developer console at developers.kite.trade.
+
+- Open Profile at the top right.
+
+- Under IP Whitelist, enter your static IP, one per line (a primary and an optional secondary).
+
+- Select Update. Check the address carefully first: Zerodha notes that exchange rules allow one change per calendar week.
+
+For family members, Zerodha says to use one developer account, create separate apps, add each client ID, and confirm the declaration that the IPs are used only by you and your immediate family.
+
+### Upstox
+
+- Sign in to the Upstox developer portal and open My Apps (Manage API Apps).
+
+- Add a primary and, if you want, a secondary IP, in IPv4 or IPv6 notation.
+
+- Generate a new access token afterwards: Upstox says existing tokens are invalidated when the IPs change.
+
+Upstox also offers Get and Update static IP API endpoints, and checks the IP on place, modify and cancel order, multi-order, GTT and exit-all calls.
+
+### Dhan (DhanHQ)
+
+Set a primary and a secondary IP in the static IP setup described in the DhanHQ authentication docs, or from code with the official Python SDK, which exposes set_ip, modify_ip and get_ip:
+
+response = dhan_login.set_ip(access_token, "203.0.113.10", "PRIMARY")
+
+A whitelisted IP cannot be changed for 7 days, and Dhan requires a unique static IP per person (checked 21 November 2026).
+
+### Kotak Neo
+
+- Log in to Kotak Neo and go to More, then Trade API.
+
+- Select Create API Application if you have none.
+
+- Select Add IP and enter your primary static IP; add a secondary from the application details page if you want one.
+
+- Create the API session from the same IP that will send orders.
+
+### Angel One SmartAPI
+
+Angel One's instructions are to log in, select Add App, and enter your primary static IP, with an optional secondary for redundancy. API orders are accepted only from the registered IPs.
+
+### Fyers and ICICI Direct
+
+Fyers needs a static IP only for order placement. Its team describes the rule as "one app, one IP" in the Fyers Community (checked 23 November 2026). ICICI Direct's Breeze SDK says orders must come only from the static IP registered when you get your API key, and the primary or secondary can be updated once a week.
+
+## Run the bot on the server so it uses that IP
+
+Registering the IP is half the job; the order has to leave from it. On a Linux VPS, run the bot as a service so it starts on boot and restarts if it crashes. A minimal systemd unit:
+
+# /etc/systemd/system/tradebot.service
+[Unit]
+Description=Trading bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=trader
+WorkingDirectory=/home/trader/bot
+ExecStart=/home/trader/bot/.venv/bin/python main.py
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now tradebot
+journalctl -u tradebot -f    # follow the log
+
+Then lock the server down. The bot only makes outbound connections, so it needs no open inbound port of its own. Allow SSH only from your own address and use SSH keys; our Ubuntu VPS initial setup and SSH keys guides cover this step by step, and deploying a Python app on a VPS covers virtual environments. Keep your API secret in an environment file readable only by the bot's user, never in the code.
+
+If you run MetaTrader or another Windows program instead, use a Windows VPS, keep Network Level Authentication on and allow Remote Desktop only from your own IPs.
+
+## Running it on a Bigdomainhost VPS or dedicated server
+
+Bigdomainhost tip: Every KVM VPS comes with one dedicated IPv4 address, an IPv6 /64, reverse DNS you set yourself and free DDoS filtering, from ₹674 (US$7.66) per 30 days plus 18% GST. That IPv4 address is the one you register with your broker.
+
+For a single Python or Node.js bot, the Starter KVM VPS is enough to start: 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer for ₹674 (US$7.66) per 30 days plus GST. If you also store tick data or run several bots, the next size, with 4 vCPU, is ₹1,348 (US$15.32). Both are available in Mumbai (BOM-1) and Delhi NCR (DEL-1) at the same price, so choose by measured ping to your broker. Our latency test checks your own connection to each region.
+
+- A second address for the secondary slot. Most brokers let you register a secondary IP. An additional static IPv4 address is ₹319 (US$3.63) a month on our pricing page, or you can register the IPv6 address where your broker accepts IPv6.
+
+- Dedicated cores for heavy workloads. A VDS pins 4 dedicated cores, 16 GB RAM and 240 GB NVMe to your server from ₹3,576 (US$40.64) per 30 days plus GST, set up after an enquiry. A dedicated server, from ₹14,499 (US$164.76) a month plus GST, gives you the whole machine.
+
+- Billing you can plan around. Servers are prepaid in 30-day periods from a rupee wallet, paid by UPI, cards or net banking. There is no free trial, and an unpaid renewal suspends the server 2 days after the due date, which would stop your bot, so keep auto-renew on. How server billing works has the details.
+
+- Help in your hours. WhatsApp support any time, phone in IST hours, at +91 75994 50220.
+
+Before you register the address with your broker, message us to confirm it stays with your server. Moving a server to the other region is free, but a moved or replaced server may get a new IP, which you would then register again within your broker's weekly limit. The 99.9% uptime SLA pays service credits; it cannot undo a missed order, so make your bot handle a dropped connection safely.
+
+## Checklist before your first live order
+
+- Confirm with your broker that you are allowed your own static IP under NSE's rules.
+
+- Note the server's IPv4 from curl -4 https://icanhazip.com, and an IPv6 address if your broker takes it.
+
+- Register the IP in your broker's console and generate a fresh token or session afterwards.
+
+- Make sure orders cannot leave over an unregistered IPv6 address.
+
+- Run the bot as a service, with SSH limited to your IP and keys only.
+
+- Place a single small test order in market hours and check that it is accepted.
+
+- Write down the date you registered the IP, so you know when the weekly change window reopens.
+
+This guide was written by the Bigdomainhost team with AI assistance; broker rules and commands were checked against the linked sources on 26 November 2026, except where an earlier check date is given.
+
+## Sources
+- Securities and Exchange Board of India: Safer participation of retail investors in Algorithmic trading (4 Feb 2025) (https://www.sebi.gov.in/legal/circulars/feb-2025/safer-participation-of-retail-investors-in-algorithmic-trading_91614.html)
+- Securities and Exchange Board of India: Circular SEBI/HO/MIRSD/MIRSD-PoD/P/CIR/2025/132, glide path to 1 April 2026 (checked 23 Nov 2026) (https://www.sebi.gov.in/legal/circulars/sep-2025/extension-of-timeline-for-implementation-of-sebi-circular-dated-february-04-2025-on-safer-participation-of-retail-investors-in-algorithmic-trading-_96979.html)
+- National Stock Exchange of India: Circular NSE/INVG/67858 (5 May 2025), archived copy (checked 21 Nov 2026) (https://web.archive.org/web/20261014191203/https://nsearchives.nseindia.com/content/circulars/INVG67858.pdf)
+- National Stock Exchange of India: FAQ on Retail Algo (3 Nov 2025), archived copy (checked 23 Nov 2026) (https://web.archive.org/web/20260314230151/https://nsearchives.nseindia.com/web/sites/default/files/inline-files/FAQ_Retail%20Algo_03112025_NSE.pdf)
+- Zerodha Support: What is a static IP and how to add one to your developer account? (https://support.zerodha.com/category/trading-and-markets/general-kite/kite-api/articles/static-ip)
+- Upstox Developer API: Algo Registration & Static IP Requirement (https://upstox.com/developer/api-documentation/announcements/algo-trading-circular/)
+- Upstox Community: Can we use multiple accounts with single static IP, archived (checked 23 Nov 2026) (https://web.archive.org/web/20261123091642/https://community.upstox.com/t/can-we-use-multiple-accounts-with-single-static-ip/18482)
+- DhanHQ: API documentation: Authentication and static IP setup (checked 21 Nov 2026) (https://dhanhq.co/docs/v2/authentication/)
+- DhanHQ (GitHub): DhanHQ-py README: IP Management (set_ip, modify_ip, get_ip) (https://github.com/dhan-oss/DhanHQ-py)
+- Kotak Neo: Static IP Whitelisting for Retail Algo Trading (https://www.kotakneo.com/platform/kotak-neo-trade-api/static-ip-details/)
+- Angel One: What's Changing in Angel One's SmartAPI Access from April 1, 2026 (https://www.angelone.in/news/market-updates/what-s-changing-in-angel-one-s-smartapi-access-from-april-1-2026)
+- Fyers: FYERS Trading API (static IP FAQ) (https://fyers.in/products/api)
+- Fyers Community: Shared family IP, thread 22987, archived (checked 23 Nov 2026) (https://web.archive.org/web/20261123091758/https://fyers.in/community/t/shared-family-ip/22987)
+- Fyers Community: SEBI's new algo trading rules kick in on April 1, thread 12267, archived (checked 23 Nov 2026) (https://web.archive.org/web/20261123091737/https://fyers.in/community/t/sebis-new-algo-trading-rules-kick-in-on-april-1-here-is-what-changes-for-you/12267)
+- ICICI Direct (GitHub): Breeze Python SDK README, Regulatory Changes (https://github.com/Idirect-Tech/Breeze-Python-SDK)
+- IETF (RFC Editor): RFC 6598: IANA-Reserved IPv4 Prefix for Shared Address Space (100.64.0.0/10) (https://www.rfc-editor.org/rfc/rfc6598.html)
+- IETF (RFC Editor): RFC 6724: Default Address Selection for IPv6, section 10.3 (https://www.rfc-editor.org/rfc/rfc6724.html#section-10.3)
+- Linux man-pages: gai.conf(5): getaddrinfo configuration file (https://man7.org/linux/man-pages/man5/gai.conf.5.html)
+- Jio Business: Business Broadband Max (public static IP) (https://www.jio.com/business/services/connectivity/business-broadband-max)
+- AWS: Amazon Lightsail pricing (static IP included in all plans) (https://aws.amazon.com/lightsail/pricing/)
+- AWS: Amazon VPC pricing, public IPv4 addresses (https://aws.amazon.com/vpc/pricing/)
+- AWS: Manage accounts in India (AWS India invoices in INR) (https://docs.aws.amazon.com/accounts/latest/reference/managing-accounts-india.html)
+
+## Frequently asked questions
+
+Do I need a static IP for algo trading in India?
+Only if you place orders through a broker API from code you wrote yourself. Since 1 April 2026, under SEBI's retail algo framework and NSE's standards, brokers accept API orders only from a registered static IP; market data and other read-only calls work from any IP. If you use an empanelled algo platform hosted at your broker, the broker's server IP is used and you need none.
+
+Can I use my home broadband IP for Zerodha or Upstox API orders?
+Only if your ISP sells you a true static IP. Many home plans give an address that changes, or one shared with other customers through carrier-grade NAT (100.64.0.0/10, RFC 6598), which you cannot register. Compare your router's WAN IP with what curl -4 https://icanhazip.com shows; if they differ, or the address changes after a router restart, it is not static.
+
+Does a VPS come with a static IP?
+Usually, but check the provider. Every Bigdomainhost KVM VPS includes one dedicated IPv4 address and an IPv6 /64, from Rs 674 per 30 days plus 18% GST in Mumbai or Delhi NCR; confirm with us that the address stays with your server before registering it. AWS Lightsail includes a static IP in all plans, and AWS EC2 charges $0.005 USD per hour for each public IPv4, as checked in November 2026.
+
+How often can I change my registered static IP?
+NSE's standard is no more than once a calendar week, and brokers apply it: Zerodha, Upstox and Angel One allow one change per calendar week, Kotak Neo once every 7 days, Dhan locks a whitelisted IP for 7 days, and ICICI Direct once a week. Upstox and Kotak Neo also require a new token or session after a change.
+
+Can family members share one static IP?
+It depends on the broker. Zerodha allows immediate family (spouse, dependent children, dependent parents) through one developer account; Upstox a linked family group of up to 5; Kotak Neo up to 10 family members; Angel One within a family as SEBI defines it, on written request with 2FA; Fyers a common family IP on request. Dhan requires a unique static IP per person.
+
+Why are my API orders rejected even though I registered my server's IP?
+The order is probably leaving from a different address. On a server with IPv6, the system prefers IPv6 by default (RFC 6724), so if the broker's API host has an IPv6 address your order may go out over an unregistered IPv6 address. Register the IPv6 address too where the broker allows it, or prefer IPv4 by adding 'precedence ::ffff:0:0/96 100' to /etc/gai.conf. Also generate a new token after any IP change.
+
+---
+
+# Streak shutting down: alternatives before 10 Dec 2026
+
+Source: https://bigdomainhost.in/guide-streak-shutdown-alternatives.html
+
+Streak is shutting down: what to use next
+
+Zerodha's Streak stops at 4:00 PM on 10 December 2026, and your strategies are deleted with it. This guide explains what is ending, the three realistic replacements, the static IP rules that decide which one you can use, and what to save before the deadline.
+
+Short answer: Streak's notice says the platform and all its services, including running strategies, stop at 4:00 PM on 10 December 2026, and all saved data is then permanently deleted. There is no export tool and no announced replacement. Record your rules and screenshots now, then move to an NSE-empanelled no-code platform, Kite's own tools such as GTT, or your own code through Kite Connect. Only the own-code route needs your own static IP.
+
+## What is ending, and when
+
+Streak's notice, dated 19 November 2026, says Streak will discontinue its platform and all associated services with effect from 4:00 PM on 10 December 2026. Zerodha's technicals site carries the same date in a banner that links to the notice.
+
+The notice applies to every place Streak appears:
+
+- the Streak Android and iOS apps and the mobile website;
+
+- www.streak.tech and streak.zerodha.com;
+
+- Streak widgets, tools and integrations inside the Kite website, the Kite app, Kite subdomains and other Zerodha platforms.
+
+From that time, the notice says, you cannot log in, and you cannot create, view, modify, backtest, deploy or execute strategies. Scanners and charts stop too. This includes strategies that are already deployed and running, so do not expect a live Streak strategy to keep firing after the deadline.
+
+All user data is to be permanently deleted after 4:00 PM on 10 December 2026 and cannot be restored. That covers saved strategies, scanner configurations, charts, preferences and settings. Customer support ends at the same time, and support@streak.tech will be disabled.
+
+### What the notice does not say
+
+- No reason. The notice gives no reason for the shutdown. Reasons offered on forums are user speculation.
+
+- No replacement. As of 24 November 2026, Zerodha has not announced a Streak replacement inside Kite.
+
+- No export tool. The notice describes no way to export strategies. It only advises users to retain whatever information they need before the deadline.
+
+- Nothing on refunds. The notice does not mention refunds, subscriptions or plans. That does not mean refunds will or will not be given. If you paid for Streak, ask Zerodha or Streak directly while support is still running.
+
+A TradingQnA thread opened on 21 November asks about the reason, a replacement and exports. As of 24 November no Zerodha or Streak staff member had replied. Users there advise writing down your entry, exit and stop-loss rules and taking screenshots of scanner settings, because there may be no export.
+
+## Three ways to replace Streak
+
+Streak did three jobs: building rules without code, backtesting them, and placing orders when the rules fired. No single broker feature replaces all three. Your options fall into three groups.
+
+Path | Suits | Cost (where checked) | Static IP from you? | Acts on conditions automatically?
+
+Another no-code algo platform (for example Tradetron or AlgoTest) | People who want to build, backtest and deploy rules without writing code | Tradetron: free to build and run in "Live Offline"; you pay only when a strategy trades live (plan prices not checked here). AlgoTest: not checked | No. When the platform runs on the broker's infrastructure, the broker's server IP is used | Yes
+
+Broker-native tools in Kite (GTT, basket orders, alerts) | Swing and positional traders whose rules are a few price levels | Part of Kite; we did not check for any separate fee | No | Only GTT, and only on price. Baskets run when you click execute
+
+Your own code through a broker API (for example Kite Connect) | People who can program and will write and maintain their own strategy logic | Kite Connect Personal: free. Connect (streaming and historical data): ₹500 a month, waivable with developer credits | Yes, for API order placement | Yes
+
+If you are not sure, start with the question "Do I write code?" If the answer is no, the regulated route is a vendor platform or broker tools, not a personal API setup. The next section explains why.
+
+## Static IP rules: who needs one
+
+Since SEBI's February 2025 circular on retail algo trading, brokers may not offer open APIs. API access must go through a client-specific API key and a whitelisted static IP. SEBI's September 2025 circular made the framework apply to all brokers from 1 April 2026. For most Streak users, three NSE documents settle who needs their own IP.
+
+- Only people who use an API to place their own orders. NSE's retail algo FAQ of 3 November 2025 says a client static IP is needed only for a "tech-savvy" investor who uses an API to place orders (Q3 and Q6). Such a client hosts the algo with a static IP at their own end (Q5).
+
+- Vendor platforms use the broker's IP. When an empanelled vendor's platform is hosted on the broker's infrastructure, the static IP is that of the broker's server, not yours (FAQ Q10). NSE's original May 2025 circular (NSE/INVG/67858) said the IP "shall be that of the vendor or the client" for empanelled providers. The later FAQ and the November 2026 circular below narrow that.
+
+- Personal static IPs are only for people who write their own algos. NSE circular NSE/INSP/77559 (20 November 2026, effective immediately) says the static IP is meant only for tech-savvy retail investors who develop their own algos with programming knowledge. Brokers and algo providers must not, under any circumstances, give static IP access to other retail clients. NSE says some providers had handed out static IPs "under the guise" of clients being tech-savvy.
+
+Under the same circular, brokers must take an undertaking from each tech-savvy client. In it the client confirms they meet SEBI's definition and accepts that they have no recourse to the exchange's Investor Grievance mechanism for losses caused by the algo's logic. A broker that does not collect it pays ₹5,000 per client, capped at ₹1 lakh, with escalation for repeat cases. An algo provider that breaks the rules may have its empanelment suspended or revoked.
+
+In practice: if a platform asks you to set up your own static IP and declare yourself tech-savvy when you do not write code, that is the arrangement NSE/INSP/77559 forbids. A static IP, wherever it comes from, does not make you eligible. Writing your own algo does.
+
+## Path 1: another no-code algo platform
+
+This is the closest replacement for Streak's build, backtest and deploy flow. Before you choose one, check that the provider is on NSE's list of empanelled algo providers. On the list dated 19 November 2026:
+
+- Tradetron. Its operator, Neutrino Trading Private Limited, is listed as a White Box provider with provisional status (NSE/INVG/71470, 25 November 2025). Tradetron's homepage says strategies run in your own broker account, with Zerodha, Angel One, Upstox and 100+ brokers listed, and that building and Live Offline are free until a strategy trades live.
+
+- AlgoTest. Its operator, Oraph Private Limited, is listed as Whitebox and Blackbox with provisional status (NSE/INVG/71820, 16 December 2025). AlgoTest's homepage calls it an exchange empanelled platform.
+
+Provisional status can change, so check the list again before you pay. Other providers are on the list too; these two are named only because we checked them. We have not tested either platform, and no platform paid to appear here.
+
+Questions to ask any vendor before moving:
+
+- Is your platform hosted on my broker's infrastructure, so the broker's IP is used? Ask for your specific broker.
+
+- Which order types do you send? NSE does not allow algo orders as market orders (FAQ Q11, citing NSE/MSD/67753), and in the commodity segment IOC and market orders are not allowed through algos.
+
+- What do backtests and live deployment cost per month, and is it prepaid or per strategy?
+
+- Can I export my strategies, so I am not in the same position again?
+
+Your Streak strategies will not import. You will rebuild each one by hand from your notes, so record the rules first (see the checklist below). Backtest numbers may not match Streak's exactly, because platforms can use different data and fill assumptions. Compare the trade lists, not only the headline returns.
+
+## Path 2: broker-native tools in Kite
+
+If your Streak use was mostly "buy at this level, exit at that level", Kite's own tools may be enough, and they need no API or static IP.
+
+- GTT (Good Till Triggered). Zerodha's support page says a GTT stays active for up to 365 days and places your order when the price reaches your trigger, with a maximum of 500 active GTTs per account. It triggers on price only, not on indicator conditions such as a moving average crossover.
+
+- Basket orders. Zerodha's support page says a basket can hold up to 20 orders, with up to 50 baskets. Kite places the orders when you click execute. Baskets do not wait for a condition, so they cannot replace an automated strategy.
+
+- Alerts. Price alerts tell you when to act, and you place the order yourself.
+
+Scanners are the gap. Kite's tools do not replace Streak's scanners, so you would need another charting or screening tool for that part.
+
+## Path 3: your own code through a broker API
+
+This route is only for people who will write and understand their own strategy code. It is the one case where you need your own static IP and the tech-savvy undertaking.
+
+### Kite Connect plans and the fee waiver
+
+According to kite.trade, the Personal plan is free and gives order, GTT and alerts management, margin computation and portfolio management. The Connect plan adds the full API suite, with realtime WebSocket streaming and historical candle data, for ₹500 a month. If your strategy reacts to live ticks or you want to backtest on Zerodha's candle data, you need Connect.
+
+From October 2026 Zerodha waives the Connect fee for active traders through developer credits. On 3 November 2026 Zerodha staff on the Kite Connect forum cut the threshold to ₹500 of brokerage in the previous month, effective 5 November 2026. Eligible users get 500 credits (₹500) on the 5th of each month, which renew the app for the next month. You need an active paid Connect app when the credits are processed, and Personal (free) users are not eligible.
+
+### Zerodha's static IP rules
+
+Zerodha's static IP article says a static IP has been required for API order placement since 1 April 2026. WebSocket market data, the order book and positions APIs work from any IP. You can register up to two IPs, a primary and an optional secondary, and exchange rules allow one change per calendar week. Family members can share IPs through separate apps under one developer account, after you declare that the IPs are used only by you and/or your immediate family. NSE's May 2025 circular defines the family sharing and the weekly change limit, and SEBI defines family as self, spouse, dependent children and dependent parents.
+
+Other brokers' APIs follow the same exchange rules with their own details. The page linked at the end of this section has a broker-by-broker table, checked 21 to 23 November 2026.
+
+### Other rules for self-written algos
+
+- Order speed. Below 10 orders per second per exchange, you do not have to register your algo. Above it, it must be registered with each exchange through your broker. Brokers may set lower limits.
+
+- No market orders from algos, as above.
+
+- Mock sessions. An individual tech-savvy client does not have to join the exchange's monthly mock trading sessions (NSE FAQ Q9), because the profit or loss is the client's own responsibility.
+
+- The undertaking. As of 23 November 2026, a TradingQnA thread asking how to sign the NSE/INSP/77559 undertaking on Kite had no answer from Zerodha. Watch your Kite Connect developer console and Zerodha's announcements.
+
+### Where the code runs
+
+Because orders must come from your registered IP, your code has to run somewhere with a fixed address. That can be a home connection with a static IP from your ISP, a cloud VM, or a VPS such as a Bigdomainhost VPS in Mumbai. Zerodha's article says static IPs typically come from ISPs, cloud providers or VPS providers. The IP only gives your orders a fixed address; it does not make you eligible. Our VPS for trading in India page covers sizing, the region choice and those broker-by-broker static IP rules.
+
+## Checklist before 4:00 PM on 10 December 2026
+
+- Now, while you can still log in: list every strategy, deployed or not. For each one, write down the instrument, timeframe, entry and exit conditions, stop-loss, target, position size and order type.
+
+- Screenshot each strategy's settings, each scanner's settings and the backtest summary and trade list. Save them off your phone, for example to a laptop and a cloud drive.
+
+- Stop or note deployed strategies. Decide what happens to any open positions they manage, because Streak will stop acting on them at the deadline.
+
+- Ask about your subscription. If you paid for Streak, email support@streak.tech before it is disabled and ask about refunds. Cancel any renewal you control.
+
+- By early December: pick a path and rebuild your most-used strategy first. On a vendor platform, confirm it is on NSE's empanelled list. For your own code, set up the API app and static IP.
+
+- Test on paper before going live. Use the platform's paper or offline mode, or log signals without placing orders, for at least a few sessions. Compare the signals with your notes.
+
+- Go live small, then increase size once live behaviour matches the test.
+
+## Not investment advice
+
+This guide explains what changed and what the rules say. It is not investment advice and does not recommend any strategy, platform or broker. Check each platform's terms and your broker's rules yourself, and remember that algo trading can lose money.
+
+Written by the Bigdomainhost team with AI assistance; facts checked against the linked sources on 24 November 2026.
+
+## Sources
+- Streak: Notice of discontinuation (dated 19 November 2026) (https://www.streak.tech/notice)
+- Zerodha: Zerodha technicals: Streak discontinuation banner (https://technicals.zerodha.com/)
+- TradingQnA (Zerodha community): Why is Streak being discontinued? (https://tradingqna.com/t/why-is-streak-being-discontinued/199616)
+- Zerodha (Kite Connect): Kite Connect plans and pricing (https://kite.trade/)
+- Kite Connect developer forum: Free API subscription for active users (https://kite.trade/forum/discussion/16294/free-api-subscription-for-active-users)
+- Kite Connect developer forum: Why was I asked to pay 500 for Kite Connect despite the fee waiver (https://kite.trade/forum/discussion/16385/why-was-i-asked-to-pay-500-for-kite-connect-despite-the-fee-waiver)
+- Zerodha Support: Static IP for Kite Connect API (https://support.zerodha.com/category/trading-and-markets/general-kite/kite-api/articles/static-ip)
+- Zerodha Support: What is the Good Till Triggered (GTT) feature? (https://support.zerodha.com/category/trading-and-markets/gtt/articles/what-is-the-good-till-triggered-gtt-feature)
+- Zerodha Support: Kite basket orders (https://support.zerodha.com/category/trading-and-markets/kite-features/basket-order/articles/kite-basket-orders)
+- NSE: Empanelled algo providers (list dated 19 November 2026) (https://nsearchives.nseindia.com/web/mediaattachment/2026-11/ap_vendors__20261119161549.xlsx)
+- Tradetron: Tradetron homepage (https://tradetron.tech/)
+- AlgoTest: AlgoTest homepage (https://algotest.in/)
+- NSE: FAQ on retail algo trading (3 November 2025) (https://nsearchives.nseindia.com/web/sites/default/files/inline-files/FAQ_Retail%20Algo_03112025_NSE.pdf)
+- NSE: Circular NSE/INVG/67858: retail algo trading (5 May 2025) (https://nsearchives.nseindia.com/content/circulars/INVG67858.pdf)
+- NSE: Circular NSE/INSP/77559: static IP for tech-savvy retail investors (20 November 2026) (https://nsearchives.nseindia.com/content/circulars/INSP77559.pdf)
+- SEBI: Safer participation of retail investors in algorithmic trading (4 February 2025) (https://www.sebi.gov.in/legal/circulars/feb-2025/safer-participation-of-retail-investors-in-algorithmic-trading_91614.html)
+- SEBI: Extension of timeline for the retail algo trading circular (30 September 2025) (https://www.sebi.gov.in/legal/circulars/sep-2025/extension-of-timeline-for-implementation-of-sebi-circular-dated-february-04-2025-on-safer-participation-of-retail-investors-in-algorithmic-trading-_96979.html)
+- TradingQnA: Latest NSE guideline on static IP and declaration for algo trading (https://tradingqna.com/t/latest-nse-guideline-on-static-ip-and-declaration-for-algo-trading/199642)
+
+## Frequently asked questions
+
+When does Streak shut down?
+Streak's notice, dated 19 November 2026, says the platform and all associated services are discontinued from 4:00 PM on 10 December 2026. That includes the apps, streak.tech, streak.zerodha.com and Streak widgets inside Kite. Logins, backtests, deployments, scanners and charts all stop at that time, including strategies already running.
+
+Can I export my Streak strategies?
+The notice describes no export tool. It says all data, including strategies, scanners and settings, will be permanently deleted after the deadline and advises users to retain what they need. Write down each strategy's rules and take screenshots of the settings and backtests before 10 December.
+
+Will I get a refund for my Streak plan?
+The notice does not mention refunds or subscriptions, so it neither promises nor rules them out. Email support@streak.tech or contact Zerodha before 4:00 PM on 10 December 2026, when Streak support ends and the address is disabled.
+
+Is Zerodha launching a Streak replacement?
+As of 24 November 2026, no. The notice gives no reason and names no replacement, and no Zerodha or Streak staff had answered the replacement question on TradingQnA. Kite still has GTT, basket orders and alerts, and Kite Connect for people who write their own code.
+
+Do I need a static IP to use Tradetron or AlgoTest?
+Not if the platform runs on your broker's infrastructure. NSE's retail algo FAQ says the broker's server IP is used in that case. NSE circular NSE/INSP/77559 of 20 November 2026 says personal static IPs are only for tech-savvy investors who write their own algos. Ask the vendor how it connects to your broker.
+
+Is Kite Connect free?
+The Personal plan is free and covers orders, GTT, alerts and portfolio data. The Connect plan, with live streaming and historical candles, is ₹500 a month. Since 5 November 2026, Zerodha credits ₹500 a month to paid Connect users who paid at least ₹500 in brokerage the previous month. API orders need a registered static IP.
+
+---
+
+# What is a Tier 3 data center? Tier III, IV and certification
+
+Source: https://bigdomainhost.in/guide-tier-3-data-centre.html
+
+What is a Tier 3 data centre? Concurrent maintainability, Tier IV and checking a claim
+
+Hosting providers often say their servers sit in a Tier III facility. This guide explains what that tier actually guarantees, how it differs from Tier IV and TIA-942, and how to verify the claim yourself.
+
+Short answer: A Tier 3 data center is a facility built to Uptime Institute's Tier III standard, which means it is concurrently maintainable: every power and cooling component and distribution path can be removed for planned maintenance without shutting down the IT equipment. It usually uses N+1 redundancy, but unlike Tier IV it is not fault tolerant, so an unplanned failure can still cause an outage.
+
+## What is a Tier 3 data center?
+
+A Tier 3 data center (written Tier III by Uptime Institute) is a facility that is concurrently maintainable: every power and cooling component, and every path that carries power and cooling to the IT equipment, can be taken out of service for planned maintenance or replacement without switching off the servers. Uptime Institute, which created the Tier Classification System, places it third of four levels, between Tier II (redundant components) and Tier IV (fault tolerant).
+
+The key word is planned. A Tier III site can carry out scheduled work without an outage, but Uptime Institute states plainly that it is still exposed to an unplanned equipment failure or an operator error. Protection against those is what Tier IV adds.
+
+## Quick checklist for judging a Tier III claim
+
+- Ask whose standard: Uptime Institute Tier III, or a TIA-942 Rated-3 level. They are separate schemes.
+
+- Ask what was assessed: the design, the constructed facility, or the day-to-day operations.
+
+- Find the facility on the Uptime Institute awards list, or in TIA's directory of certified data centres, by operator and city.
+
+- Treat "Tier III design" or "Tier III compliant" as the operator's own description unless a certificate is shown.
+
+- Read the hosting provider's SLA separately. A building's tier is not an uptime promise to you.
+
+- Test the network path from your users yourself, because tiers say nothing about carriers or latency.
+
+## Uptime Institute tier levels: I, II, III and IV
+
+Uptime Institute tier levels describe four progressively stronger infrastructure designs, and each tier includes all the requirements of the tiers below it. Uptime Institute notes that a higher tier is not automatically better; it fits a different need and budget.
+
+Tier | Uptime Institute name | Planned maintenance | Unplanned failure
+
+Tier I | Basic Capacity | Needs a site-wide shutdown | Capacity or distribution failure hits the IT load
+
+Tier II | Redundant Capacity Components | Spare components can be serviced without a shutdown, but work on the single distribution path still needs one | Spare components help, but a distribution path failure hits the IT load
+
+Tier III | Concurrently Maintainable | No shutdown: any component or path can be removed on a planned basis | Still exposed to equipment failure or operator error
+
+Tier IV | Fault Tolerant | No shutdown | A single equipment failure or path interruption does not affect the IT load
+
+## What concurrently maintainable means in practice
+
+Concurrently maintainable means maintenance and IT operation happen at the same time, so engineers can isolate any single piece of plant without dropping the load. Two things make that possible:
+
+- Redundant capacity components. Sites are typically built N+1: if N generators, UPS modules or cooling units are needed for the load, at least one more is installed, so one can be serviced while the rest carry the load.
+
+- Redundant distribution paths. Power and cooling reach the IT room by more than one route, so one route can be isolated for work while the other keeps serving the equipment.
+
+Uptime Institute defines the tiers by these outcomes, not by a list of approved equipment. N+1 is the common way of reaching Tier III, but the standard does not prescribe a particular technology, which is why two Tier III sites can look quite different inside.
+
+## Tier 3 vs tier 4 data center
+
+The difference between a Tier 3 and a Tier 4 data center is fault tolerance: Tier III survives planned work without an outage, while Tier IV also survives an unplanned failure of one component or path without affecting the IT load. To get there, a Tier IV design uses several independent, physically isolated systems, so a single event cannot take out both. Uptime Institute notes that Tier IV also expects fault-tolerant power design on the IT equipment itself, in practice servers with dual power supplies, and continuous cooling.
+
+Tier IV costs far more to build and run. For most web, application and database workloads, a Tier III site combined with good backups and, where it matters, a second region is the more common choice.
+
+## The 99.982% figure: what the availability numbers really are
+
+The percentages often quoted next to each tier are older industry figures, not part of the current Uptime Institute standard. Uptime Institute's own journal explains that it removed references to expected downtime per year in 2009, and that the Tier Standard: Topology no longer assigns availability predictions to tiers, because operations affect real availability so heavily.
+
+Tier | Commonly quoted availability | Equivalent downtime per year
+
+Tier I | 99.671% | about 28.8 hours
+
+Tier II | 99.741% | about 22.7 hours
+
+Tier III | 99.982% | about 1.6 hours (95 minutes)
+
+Tier IV | 99.995% | about 26 minutes
+
+A tier is a design and construction outcome; it is not a measured uptime record and not a contractual guarantee. If a provider quotes 99.982% because a building is Tier III, ask for the SLA that actually binds them.
+
+## Design, Constructed Facility and Operational Sustainability certification
+
+Uptime Institute certifies a data centre in three separate stages, and a claim means very different things depending on which stage was reached.
+
+- Tier Certification of Design Documents (TCDD) confirms that the drawings and specifications meet the target tier. It says nothing about what was built, and Uptime Institute certifies designs for a period of two years.
+
+- Tier Certification of Constructed Facility (TCCF) confirms the building was built as designed and can perform as the target tier requires. Uptime Institute consultants visit the site and witness live demonstrations of the installed systems.
+
+- Tier Certification of Operational Sustainability (TCOS) assesses how the site is staffed, maintained and run, and the awards list shows it at Bronze, Silver or Gold. A separate Management and Operations (M&O) Stamp of Approval assesses operations against the same operational criteria.
+
+Uptime Institute says it is the only firm licensed to issue Tier Certification. Phrases such as "Tier III design", "Tier III compliant" or "built to Tier III standards" usually mean the operator has followed the standard without, or before, certification. The site may be well built, but that is not independently verified.
+
+### How to verify a claim
+
+Uptime Institute publishes its awards on a list searchable by country and by company, showing the city, facility name, award type (for example TCDD, TCCF or TCOS) and tier. Search by the operator's name, not the hosting brand, because hosts usually rent space in someone else's building. If the facility only shows a TCDD, you know the design was certified but the finished building was not.
+
+## TIA-942 Rated levels: a different scheme
+
+TIA-942 is a separate data centre infrastructure standard from the Telecommunications Industry Association, with its own levels named Rated-1 to Rated-4. TIA describes Rated-3 as concurrently maintainable and Rated-4 as fault tolerant, so the ideas line up with Uptime's tiers, but the requirements, the auditors and the certificates are different.
+
+TIA-942 certification is carried out by TIA-accredited auditors. As of November 2026, EPI, one such body, states that a site certification is valid for three years, with surveillance audits at the end of years one and two, and a design certification for one year. A "Rated-3" claim and a "Tier III" claim are therefore not interchangeable; check which one you have been shown.
+
+## What a tier does not cover
+
+A tier rating covers the building's power, cooling and supporting infrastructure, and nothing above it. In particular it does not cover:
+
+- Your server. A failed disk, power supply or motherboard is a hardware issue, whatever the tier. RAID, spares and replacement times matter here.
+
+- Network carriers. The Tier Standard rates site infrastructure, not upstream transit, peering or a fibre cut outside the building.
+
+- Software and configuration. A crashed database, a bad deployment or an expired certificate takes a site down in any facility.
+
+- Location risks. Uptime Institute says its topology and operations standards leave out building codes, regional weather and similar site factors, which vary case by case.
+
+Because the network is outside the tier, measure it. From a Linux or macOS machine where your users are, run:
+
+ping -c 20 203.0.113.10
+mtr -rwc 100 203.0.113.10
+
+Use your server's IP in place of the example address. ping gives round-trip time and loss; mtr shows each hop, so you can see whether delay or loss starts inside your ISP, at a carrier, or near the data centre. If mtr is missing, install it with sudo apt install mtr-tiny on Ubuntu or Debian, or brew install mtr on macOS. On Windows, tracert 203.0.113.10 gives a simpler hop list.
+
+## Tier III data centre India: how this applies on Bigdomainhost
+
+Bigdomainhost's servers sit in two Tier III facilities in India, Mumbai (BOM-1) and Delhi NCR (DEL-1); Bigdomainhost does not own these buildings. As set out on the data centre locations page, each site has N+1 power with dual utility feeds, diesel generators and UPS, N+1 precision cooling, multi-homed transit with peering at NIXI, biometric access control and always-on DDoS scrubbing.
+
+For dedicated servers, KVM VPS and VDS you choose BOM-1 or DEL-1 at checkout; web & cPanel and WordPress hosting run in Mumbai. If a compliance file needs the facility's certification type, ask support before ordering.
+
+Because the tier covers only the building, what binds Bigdomainhost is the uptime SLA: 99.9% network and 99.9% power availability per month, with service credits if it is missed, and hardware replacement within 4 hours of diagnosis. To check network distance from your own location, run the browser latency test against the Mumbai server. To compare hardware, see best dedicated servers in India. For questions, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
+
+## Sources
+- Uptime Institute: Tier Classification System (https://uptimeinstitute.com/tiers)
+- Uptime Institute: Tier Certification overview: Tier I to IV, TCDD, TCCF and TCOS (https://uptimeinstitute.com/tier-certification)
+- Uptime Institute Journal: Explaining Uptime Institute's Tier Classification System (https://journal.uptimeinstitute.com/explaining-uptime-institutes-tier-classification-system/)
+- Uptime Institute: Uptime Institute awards list (certified facilities) (https://uptimeinstitute.com/uptime-institute-awards/list)
+- Uptime Institute: Tier Standard: Topology (https://uptimeinstitute.com/resources/asset/tier-standard-topology)
+- EPI (TIA-942 certification body): TIA-942 Design Certification and Rated-1 to Rated-4 levels (https://www.epi-ap.com/services/9/15/128)
+- EPI (TIA-942 certification body): TIA-942 Site/Facilities Certification: validity and surveillance audits (https://www.epi-ap.com/services/9/15/129)
+
+## Frequently asked questions
+
+What is a Tier 3 data center?
+It is a facility that meets Uptime Institute's Tier III standard for concurrent maintainability. Every power and cooling component, and every path delivering power and cooling, can be taken offline for planned maintenance without shutting down IT equipment. It still has exposure to unplanned failures and operator errors, which Tier IV is designed to withstand.
+
+What is the difference between a Tier 3 and Tier 4 data center?
+Tier III is concurrently maintainable, so planned work causes no outage. Tier IV adds fault tolerance: a single equipment failure or distribution path interruption does not affect the IT load, because independent, physically isolated systems back each other up. Tier IV also expects dual-powered IT equipment and costs considerably more to build and operate.
+
+What are the Uptime Institute tier levels?
+There are four. Tier I is Basic Capacity, Tier II is Redundant Capacity Components, Tier III is Concurrently Maintainable and Tier IV is Fault Tolerant. Each tier includes the requirements of the ones below it. Uptime Institute certifies them separately for design documents, constructed facility and operational sustainability.
+
+Is a Tier 3 data center guaranteed 99.982% uptime?
+No. The 99.982% figure is an older industry number. Uptime Institute removed expected downtime from its Tier Standard in 2009 and does not assign availability predictions to tiers. A tier describes infrastructure design, so the uptime you can rely on is whatever your hosting provider commits to in its SLA.
+
+What does concurrently maintainable mean?
+It means any capacity component, such as a generator, UPS module or cooling unit, and any power or cooling distribution path can be removed for scheduled maintenance or replacement while the IT equipment keeps running. It is usually achieved with N+1 components and a second distribution path, and it defines Uptime Institute's Tier III.
+
+---
 
 # Ubuntu VPS initial setup: secure a 24.04 server
 
@@ -347,6 +957,182 @@ Usually not. Most websites, including WordPress and WooCommerce, are bursty and 
 
 Can I move from a VPS to a VDS later?
 Yes, but a VDS is a separate plan ordered by enquiry, so it is a migration rather than a one-click resize. Tell us the server you have and we will plan the move with you.
+
+---
+
+# Cheap VPS India: True 3-Year Cost per GB RAM
+
+Source: https://bigdomainhost.in/guide-vps-india-3-year-cost.html
+
+Cheap VPS hosting in India: the true 3-year cost per GB of RAM
+
+The cheapest VPS price on a plan card is rarely what you pay. We added up 36 months for twelve 4 GB VPS plans in India, counting the upfront term and the renewal price, and worked out the cost per GB of RAM. Bigdomainhost wrote this and is one of the twelve.
+
+Short answer: Bigdomainhost's Starter KVM VPS is ₹674 per 30 days plus 18% GST for 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer in Mumbai or Delhi NCR, with no upfront term and the same price at renewal: about ₹24,601 over three years, or ₹170.84 per GB of RAM a month. That is less than Hostinger KVM 1 (₹26,364 over 36 months once it renews at ₹999) and under 40% of what the US-dollar clouds charge for 4 GB (₹63,360 to ₹76,032). BigRock, DomainRacer, Webyne, YouStable and Contabo cost less over three years if you pay one to three years upfront.
+
+## What ₹674 (US$7.66) per 30 days buys you in India
+
+Start with the money, not the plan names. Below is what one budget, the price of our Starter plan, gets you at Bigdomainhost, at Hostinger (a rupee-priced plan with an intro price) and at a global cloud with Indian regions (Vultr). Every competitor figure is from that provider's own page, as checked Nov 2026.
+
+Same budget, three providers (prices excluding GST, as checked Nov 2026)
+At about ₹674 (US$7.66) per 30 days | Bigdomainhost Starter (KVM VPS) | Hostinger KVM 1 | Vultr Cloud Compute (global cloud)
+
+Price | ₹674 (US$7.66) per 30 days | ₹599/mo intro price | US$5/mo (₹440) for 1 GB; the 4 GB plan is US$20/mo (₹1,760)
+
+vCPU / RAM | 2 vCPU / 4 GB | 1 vCPU / 4 GB | 1 vCPU / 1 GB
+
+Disk | 40 GB NVMe | 50 GB NVMe | 25 GB SSD
+
+Transfer included | 5 TB | 4 TB | 1 TB
+
+Term to get that price | 30 days, prepaid; no longer term | 24 months paid upfront (₹14,376) | No term; monthly
+
+Renewal price | Same price | ₹999/mo | List price; no intro offer
+
+Data location | Mumbai (BOM-1) or Delhi NCR (DEL-1) | India (city not stated) | Mumbai, Delhi NCR or Bangalore
+
+Support | WhatsApp any time, phone in IST hours | See provider | See provider
+
+DDoS | Free DDoS filtering | See provider | See provider
+
+Billing currency | ₹, UPI, cards, net banking | Listed in ₹ (payment methods: see provider) | Listed in US$, so your rupee cost moves with the exchange rate
+
+36-month total, excl. GST | ₹24,601 (US$279.56) | ₹26,364 | ₹15,840 for 1 GB; ₹63,360 for 4 GB
+
+Sources: Hostinger VPS pricing, Vultr public plan list and our VPS plans, all as checked 25 Nov 2026 for our Nov 2026 India VPS price index. US-dollar prices are converted at ₹88 to US$1. Our 36-month total is 36.5 periods of 30 days (three years of 365 days); Hostinger's assumes 24 months at ₹599 and then 12 months at the ₹999 renewal price.
+
+Where a global cloud wins
+Where a global cloud wins, it wins properly: more regions, deeper managed services, a bigger ecosystem. If you need servers on several continents under one account, or a managed database and object storage next to your VPS, buy that. This table is about price-for-hardware inside India.
+
+See VPS plans All prices
+
+## The 36-month cost of a 4 GB VPS in India, ranked
+
+A headline price tells you what the first month costs. What you actually pay over three years depends on two more things: how long a term the headline price needs, and what the plan renews at. So we took the twelve 4 GB RAM plans in our Nov 2026 price index and added up 36 months for each, excluding GST.
+
+4 GB RAM VPS plans in India: 36-month cost, excluding GST (as checked Nov 2026)
+Plan | vCPU, disk, transfer | Headline price and term | Renewal | Paid upfront for that price | 36-month total | Per GB RAM a month
+
+Bigdomainhost Starter (our plan; 5th lowest of 12) | 2 vCPU, 40 GB NVMe, 5 TB | ₹674 (US$7.66) per 30 days; no longer term | Same price | ₹674 (US$7.66) | ₹24,601 (US$279.56) | ₹170.84 (US$1.94)
+
+BigRock NVMe 4 | 2 vCPU, 100 GB NVMe, 2 TB | ₹429/mo on a 36-month term (₹849/mo on 1 to 6 months) | Not stated | ₹15,444 | ₹15,444 | ₹107.25
+
+DomainRacer IND-EX4 | 3 vCPU, 100 GB NVMe, transfer not stated (1 Gbps port) | ₹549/mo; the order link uses annual billing | "Renew at same discount price" | ₹6,588 if billed yearly, as the order link uses | ₹19,764 | ₹137.25
+
+Webyne Gold VPS Linux 1 | 2 vCPU, 50 GB SSD, transfer not stated (200 Mbps port) | ₹550/mo on a 1-year term, plus ₹150 setup (₹599/mo on a 1-month term) | Not stated | ₹6,750 | ₹19,950 if each year renews at ₹550 | ₹138.54
+
+YouStable vStart | 1 vCPU, 50 GB NVMe, 4 TB | ₹599/mo on 24 months (₹699/mo on 12 months) | "Renews at same" price | ₹14,376 | ₹21,564 | ₹149.75
+
+MilesWeb Cloud VPS SM-L1 | 1 vCPU, 50 GB NVMe, 4 TB | ₹569/mo; the plan card does not state the term | ₹949/mo | Not stated | ₹25,044 if ₹569 covers 24 months; ₹29,604 if it covers 12 | ₹173.92 to ₹205.58
+
+Hostinger KVM 1 | 1 vCPU, 50 GB NVMe, 4 TB | ₹599/mo on 24 months | ₹999/mo | ₹14,376 | ₹26,364 | ₹183.08
+
+Cantech Business Cloud | 2 vCPU, 50 GB SSD, 1 TB | ₹1,099/mo; term not stated (the buy link uses 2-year billing) | Not stated | Not stated | ₹39,564 if the price holds | ₹274.75
+
+Vultr Cloud Compute 4 GB | 2 vCPU, 80 GB SSD, 3 TB | US$20/mo (₹1,760); no term | List price | One month | ₹63,360 | ₹440
+
+AWS Lightsail $24 bundle | 2 vCPU, 80 GB SSD, 2 TB in Mumbai | US$24/mo (₹2,112); no term | List price | One month | ₹76,032 | ₹528
+
+Akamai (Linode) 4 GB | 2 vCPU, 80 GB, 4 TB | US$24/mo (₹2,112); no term | List price | One month | ₹76,032 | ₹528
+
+DigitalOcean Basic 4 GiB | 2 vCPU, 80 GiB SSD, 4,000 GiB | US$24/mo (₹2,112); per-second billing, capped at the monthly price | List price | Billed for use | ₹76,032 | ₹528
+
+Three things stand out:
+
+- Bigdomainhost beats the plans with a renewal jump. Hostinger's ₹599 becomes ₹999 after the first 24 months, so its three-year total is ₹1,763 more than ours, and you pay ₹14,376 on day one to get it. MilesWeb's ₹569 renews at ₹949; it only works out cheaper than us over three years if that ₹569 rate covers 26 months or more, and the plan card does not say how long it covers.
+
+- Bigdomainhost costs under 40% of what the US-dollar clouds charge for 4 GB. Vultr, AWS Lightsail, Akamai and DigitalOcean list 4 GB plans at US$20 to US$24 a month, ₹63,360 to ₹76,032 over three years, against our ₹24,601 (US$279.56). They do give you 80 GB disks.
+
+- Four of the twelve 4 GB plans, and Contabo's 8 GB plan, cost less over three years if you commit. BigRock (₹15,444 for 36 months paid upfront), DomainRacer (₹549/mo; the order link uses annual billing; 'Renew at same discount price'), Webyne (₹550/mo on a 1-year term), YouStable (₹599/mo, 24 months upfront, same price at renewal) and Contabo (below) all cost less over 36 months. That is real money, and if you are sure you will need the server for that long, they are worth a look.
+
+What our total buys that theirs does not: you pay one 30-day period at a time, ₹674 (US$7.66) plus 18% GST, with nothing paid upfront beyond that, and you can stop after any period, and the server sits in a named city, Mumbai or Delhi NCR, with 5 TB of transfer, the most of any 4 GB plan above where transfer is stated.
+
+Bigdomainhost tip: Our 4 vCPU / 8 GB Standard plan is ₹1,348 (US$15.32) per 30 days, exactly twice the Starter, so the price per GB of RAM does not change as you grow: about ₹49,202 (US$559.11) over three years. When you move up, the upgrade is charged pro rata.
+Order a KVM VPS
+
+## Price per GB of RAM
+
+RAM is usually the first thing a small server runs out of, which makes price per GB of RAM a fair single number for comparing VPS plans (our guide to how much RAM a VPS needs explains why). Divided over 36 months, a 4 GB plan in India cost from ₹107.25 per GB a month (BigRock, on a 36-month term) to ₹528 (the US$24 clouds). Ours is ₹170.84 (US$1.94).
+
+The lowest per-GB price in the whole index is not a 4 GB plan. Contabo's Cloud VPS 4 has 4 vCPU and 8 GB RAM for ₹423 a month (€4.40) on a 24-month term, which is about ₹52.88 per GB a month, and Contabo's India page says that price already includes VAT. It uses a 100 GB SSD and a 200 Mbit/s port, lists traffic as unlimited with conditions, and charges a setup fee on monthly contracts. If maximum RAM for the money is all you need and a 24-month euro-priced contract suits you, Contabo wins this measure clearly.
+
+## Renewal, upfront terms and billing currency
+
+Three billing details change the real cost more than the headline price does:
+
+- The upfront term. Hostinger's and YouStable's ₹599 prices need 24 months paid upfront (₹14,376), and BigRock's ₹429 needs 36 months. That is cash out of your business on day one, and the money is committed even if the project ends in month four. Bigdomainhost servers are prepaid one 30-day period at a time from a rupee wallet, as explained in how we bill cloud servers. You can renew ahead for up to 12 periods, but there is no discount for doing so.
+
+- The renewal price. A ₹599 plan that renews at ₹999 is a ₹999 plan from year three. Our price at renewal is the price you signed up at, and there is no setup fee. DomainRacer and YouStable also state that they renew at the same price; BigRock, Webyne and Cantech do not state a renewal price on the pages we checked.
+
+- The currency. Vultr, AWS Lightsail, Akamai and DigitalOcean list prices in US dollars and Contabo in euros. Your rupee cost then depends on the exchange rate on each charge, and your bank may add a foreign-transaction fee, so check your card's terms. Bigdomainhost bills in rupees and takes UPI, cards, net banking, wallets and bank transfer.
+
+GST: our prices exclude 18% GST, which takes the Starter to ₹795.32 (US$9.04) per 30 days. The other rupee prices in the tables also exclude GST where the provider says so, and we have assumed so where it does not; the ranking does not change when 18% is added to every plan.
+
+## Locations and latency to Indian users
+
+Every plan in the tables has an Indian location, but not every page says which city. Hostinger, MilesWeb, BigRock and Contabo say "India" without naming a city on the pages we checked. Bigdomainhost runs in Mumbai (BOM-1) and Delhi NCR (DEL-1), and you choose the region when you order. That matters when your users or your broker sit in one part of the country: a server in the same city answers sooner than one on the other side of India, and much sooner than one in Singapore or Europe. Measure it from your own connection with our latency test. For trading, see VPS for algo trading in India.
+
+## Support
+
+An unmanaged cheap VPS still breaks at awkward hours. Bigdomainhost support is on WhatsApp any time and by phone in IST hours, in Hindi or English, on +91 75994 50220, with email at support@bigdomainhost.com. We have not listed support hours for the other providers: check each provider's own page, because a support promise is only worth what the provider itself states.
+
+## Who should pick which
+
+- Pick Bigdomainhost if you are in India, want to pay in rupees by UPI, want a server in Mumbai or Delhi NCR with 5 TB of transfer and free DDoS filtering, and would rather not pay one to three years upfront. Starter is ₹674 (US$7.66) per 30 days; see the VPS plans or every price.
+
+- Pick BigRock, DomainRacer, Webyne or YouStable if the lowest three-year total is what matters most and you are happy to pay a year or more upfront.
+
+- Pick Contabo if you want the most RAM per rupee and can sign a 24-month contract priced in euros.
+
+- Pick a global cloud (Vultr, AWS Lightsail, Akamai, DigitalOcean) if you need several countries under one account, per-second or hourly billing, or managed services next to the server.
+
+### When another provider is the better pick
+
+Be straight with yourself about the job. If your users are in Europe or the US, buy a server there; India-only regions are our whole offer. If you need a managed database, Kubernetes or object storage from the same account, a global cloud does that and we do not sell those. And if you know the project will run for three years and want the lowest total, BigRock's 36-month price is about ₹9,000 less than ours over that time. For a broader comparison by use case, see best VPS hosting in India.
+
+See VPS plans and order Ask on WhatsApp
+
+## How we compared
+
+Method, and who wrote this
+Bigdomainhost wrote this guide and sells the KVM VPS plans in it, so read it knowing that. Bigdomainhost (bigdomainhost.in, formerly bigdomainhost.com) is not connected with the US company Big Domain Host LLC. Competitor plans and prices come from our Nov 2026 India VPS and server price index, where every row links to the provider's own pricing page, checked on 25 November 2026; we re-checked MilesWeb's plan card on 26 November 2026 and it still did not state a term. The 36-month total is the headline price for the term it needs, then the stated renewal price; where no renewal price is stated, we assume the headline price continues and say so. Our own total uses 36.5 thirty-day periods. US-dollar prices are converted at ₹88 to US$1. Intro coupons and sale codes were not applied. Prices change often, so confirm on each provider's site before you buy.
+
+Bigdomainhost wrote this guide and sells the VPS plans linked here. Our prices are as listed on 26 November 2026; competitor prices are as checked Nov 2026.
+
+## Sources
+- Bigdomainhost: India VPS and server price index, November 2026 (data checked 25 Nov 2026) (https://bigdomainhost.in/india-vps-server-price-index.html)
+- Hostinger: VPS hosting (India pricing) (https://www.hostinger.com/in/vps-hosting)
+- MilesWeb: VPS hosting (https://www.milesweb.in/hosting/vps-hosting/)
+- YouStable: VPS hosting India (https://www.youstable.com/vps-hosting/india/)
+- BigRock: Self-managed VPS hosting (https://www.bigrock.in/self-managed-vps-hosting)
+- DomainRacer: VPS hosting (https://www.domainracer.com/vps-hosting/)
+- Webyne: VPS server India (https://www.webyne.com/vps-server-india)
+- Cantech: VPS hosting (https://www.cantech.in/vps-hosting)
+- Contabo: India location page (https://contabo.com/en/locations/india/)
+- Vultr: Public plan list (Cloud Compute) (https://api.vultr.com/v2/plans?type=vc2)
+- Amazon Web Services: Amazon Lightsail pricing (https://aws.amazon.com/lightsail/pricing/)
+- Akamai: Cloud computing pricing (shared CPU) (https://www.akamai.com/cloud/pricing/cpu)
+- DigitalOcean: Droplet pricing (https://www.digitalocean.com/pricing/droplets)
+
+## Frequently asked questions
+
+What is the cheapest VPS hosting in India over three years?
+Of the twelve 4 GB RAM VPS plans we checked in November 2026, BigRock NVMe 4 had the lowest 36-month total at ₹15,444, but only on a 36-month term paid upfront. Contabo's Cloud VPS 4 gives 8 GB RAM for ₹423 a month on a 24-month term. With no upfront term, Bigdomainhost's Starter costs about ₹24,601 over three years at ₹674 per 30 days.
+
+How much does a 4 GB VPS cost in India per month?
+As checked in November 2026, rupee-priced 4 GB VPS plans in India were listed from ₹429 to ₹1,099 a month before GST, and US-dollar clouds from US$20 to US$24 (₹1,760 to ₹2,112). Bigdomainhost's Starter is ₹674 per 30 days plus 18% GST, with 2 vCPU, 40 GB NVMe and 5 TB of transfer.
+
+Why does the renewal price matter more than the intro price?
+Because you pay it for longer. Hostinger KVM 1 is ₹599 a month for 24 months paid upfront, then ₹999 a month, so 36 months cost ₹26,364. Bigdomainhost's Starter renews at the same ₹674 per 30 days, so three years cost about ₹24,601, even though its headline price is higher.
+
+Is Bigdomainhost the cheapest VPS in India?
+No. Over 36 months it ranked fifth of twelve 4 GB plans we checked in November 2026; BigRock, DomainRacer, Webyne and YouStable cost less if you pay one to three years upfront. It is cheaper than Hostinger after its renewal jump and than every US-dollar cloud we checked, and you pay only ₹674 plus GST per 30 days at a time.
+
+What is price per GB of RAM for a VPS?
+It is the monthly cost of a plan divided by its RAM in GB, averaged over the time you keep it. Over 36 months, 4 GB VPS plans in India cost from ₹107.25 to ₹528 per GB a month as checked in November 2026. Bigdomainhost's Starter and Standard plans both work out to ₹170.84 per GB a month.
+
+Can I pay for a VPS in India monthly without a long contract?
+Yes. Bigdomainhost bills KVM VPS servers in 30-day periods, prepaid from a rupee wallet you top up by UPI, card, net banking or bank transfer, with no setup fee and the same price at renewal. The unused part of a period is not refunded if you delete the server early.
 
 ---
 
@@ -1251,1134 +2037,3 @@ No. Host names may contain only letters, digits and hyphens, with dots separatin
 
 Does changing the hostname change my DNS?
 No. The hostname on the machine, the A record at your DNS provider and the reverse DNS (PTR) record for the IP are three separate settings. Change each one so they match, especially on a server that sends email.
-
----
-
-# What Is a Server? Client-Server Model and Server Types
-
-Source: https://bigdomainhost.in/guide-what-is-a-server.html
-
-What is a server? The client-server model and types of servers
-
-"Server" can mean a program, a machine in a data centre, or a plan you rent in 30-day periods. This guide explains all three: how clients and servers talk, the main types of servers and the ports they use, the difference between physical and virtual servers, and how to choose one.
-
-Short answer: A server is a program, or the computer running it, that waits for requests from other devices over a network and answers them. The device that asks, such as a browser, is the client. Servers are named by their job: web, database, mail, file, DNS, game or application, and run on physical (bare metal) or virtual machines (VPS, VDS, cloud).
-
-## What is a server?
-
-A server is a program, or the computer running it, that waits for requests from other devices over a network and answers them. Your browser, phone app or laptop is the client: it asks. The server listens, does the work (sends a web page, runs a database query, stores a file, looks up a domain name) and replies. Most servers are ordinary computers built to run all day without a screen or keyboard.
-
-The word names a role as much as a machine. The HTTP standard, RFC 9110, says the terms client and server "refer only to the roles that these programs perform" on a particular connection, and that the same program can be a client on one connection and a server on another. A web server that queries a database is a server to your browser and a client to the database.
-
-## What is a server in networking? The client-server model
-
-In the client-server model, one side starts every conversation and the other side waits to be asked. A server program opens a port, a numbered door on its IP address, and listens. A client connects to that IP address and port, sends a request in a protocol both sides understand, and receives a response. TCP, the transport most servers use, identifies each connection by a pair of sockets: the client's IP address and port at one end, the server's IP address and port at the other.
-
-PostgreSQL's documentation describes its own design this way: a server process manages the database files, accepts connections from client applications and performs database actions on their behalf. The client can be a command-line tool, a desktop program or a web server, and the two can sit on different machines, talking over a TCP/IP connection. Replace "database" with files, mail, names or game worlds and you have described nearly every server on the internet.
-
-### How a client connects to a server
-
-- Find the address. The client turns a name such as example.com into an IP address by asking a DNS server.
-
-- Open a connection. Over TCP this is the three-way handshake, which RFC 9293 calls the procedure used to establish a connection: the client sends SYN, the server replies SYN-ACK and the client answers ACK.
-
-- Secure it. Most services now add TLS on top, so the traffic is encrypted.
-
-- Request and response. The client sends a request in the service's protocol (HTTP, SQL, SMTP, SMB, RDP) and the server replies.
-
-One machine can run many server programs at once, each on its own port. On a Linux server, sudo ss -tlnp lists the TCP ports that are listening and the process behind each one.
-
-Client and server, side by side
- | Client | Server
-
-Who starts the conversation | The client, every time | Waits for a request
-
-Network role | Connects out to an address and port | Listens on a known port
-
-Examples | Chrome, a mobile banking app, Outlook, TallyPrime on an office PC, the Minecraft launcher | Nginx, MySQL, Postfix, a Windows file share, a DNS resolver, a Minecraft world
-
-Usually runs on | A phone, laptop or desktop | A machine that stays on all day, often in a data centre
-
-Serves | One person | Many clients at the same time
-
-## Types of servers
-
-Servers are named after the job they do, not the hardware. The table lists the common types, the protocol each speaks and its default port, taken from the protocol standards and vendor documentation listed in the sources. A single machine often runs several of them.
-
-Common types of servers, what they do, and their default ports
-Server type | What it does | Protocol and default port | Common software
-
-Web server | Sends web pages, images and API responses to browsers and apps | HTTP on TCP 80, HTTPS on TCP 443 | Nginx, Apache, LiteSpeed, IIS
-
-Database server | Stores data and answers queries from applications | Its own protocol; PostgreSQL listens on TCP 5432 by default | MySQL, MariaDB, PostgreSQL, Microsoft SQL Server
-
-Mail server | Accepts, relays and delivers email | SMTP relay on port 25, message submission on port 587 | Postfix, Exim, Microsoft Exchange
-
-File server | Shares folders so many users can read and write the same files | SMB (Windows shares), NFS, SFTP | Windows Server file shares, Samba, OpenSSH
-
-DNS server | Turns domain names into IP addresses | DNS on port 53, over UDP and TCP | BIND, Unbound, PowerDNS, public resolvers
-
-Game server | Runs the shared game world and keeps every player in sync | Game-specific | Minecraft Java and Bedrock servers, Paper
-
-Application server | Runs your code: business logic, APIs, ERP and accounting software | Usually HTTP behind a web server, or Remote Desktop (TCP 3389) for Windows desktop apps | Gunicorn, Node.js, Tomcat, TallyPrime on Windows Server
-
-### Web server
-
-The most familiar type: it answers HTTP and HTTPS requests from browsers. Static files go straight back; dynamic pages are handed to application code. How Nginx, Apache and LiteSpeed differ, and how a web request flows step by step, is covered in our guide what is a web server.
-
-### Database server
-
-Holds the data behind an app: orders, users, invoices, stock. Applications connect to it, send queries and get rows back. Keep a database server on a private network or bound to localhost, and do not expose its port to the whole internet.
-
-### Mail server
-
-Email moves between Mail Transfer Agents using SMTP. RFC 6409 says message relay between servers continues to use SMTP over port 25, while mail programs normally submit outgoing messages on port 587. A second protocol, IMAP or POP3, lets your mail app read the mailbox.
-
-### File server
-
-On Windows networks this means SMB. Microsoft's documentation describes the SMB server as the component that shares files, printers and named pipes and responds to requests from SMB clients; mapping a network drive to \\server\share makes your PC the SMB client. A Windows 11 PC can share a folder too, which shows again that "server" is a role.
-
-### DNS server
-
-RFC 1034 splits DNS into name servers, which hold information about parts of the domain tree, and resolvers, which fetch that information for client programs. DNS uses port 53 over both UDP and TCP. When a site moves to a new server, cached DNS answers are what make the old address linger for a while.
-
-### Game server
-
-In multiplayer games, every player's game is a client and one server holds the world: positions, blocks, inventories and rules. The server's CPU speed and its distance from players decide how smooth the game feels, which is why a server in India gives Indian players lower ping than one in Europe. See how to make a Minecraft server.
-
-### Application server
-
-Runs the code that a web server or desktop client calls: a Django or Node.js app behind Nginx, a Java app in Tomcat, or a Windows program such as TallyPrime that staff open over Remote Desktop. Microsoft's documentation gives 3389 as the default Remote Desktop port.
-
-## Physical vs virtual servers: bare metal, VPS, VDS and cloud
-
-Every server program needs a computer to run on, and today that computer is usually one of four kinds. Underneath all of them is a physical machine in a data centre; what changes is how much of it is yours.
-
-- Bare metal (dedicated) server: a whole physical machine for one customer. No other customer shares the CPU, RAM or disks. See what is a bare metal server.
-
-- VPS (virtual private server): a virtual machine on a shared host. A hypervisor such as KVM, which its project describes as a full virtualization solution for Linux, gives each virtual machine its own virtualized network card, disk and other hardware, and each runs its own operating system. Your vCPUs share physical cores with other customers' virtual machines. See what is a VPS.
-
-- VDS (virtual dedicated server): a virtual machine whose vCPUs are pinned to physical cores that no other customer uses, so CPU performance stays steady. See VDS vs VPS.
-
-- Cloud server: usually a virtual machine on a large pool of hosts, created and deleted on demand through an API and often billed by the hour. NIST's definition of cloud computing stresses on-demand network access to a shared pool of resources that can be provisioned and released quickly. In practice, most cloud servers are virtual machines like a VPS, with more automation and hourly billing around them.
-
-Four ways to get a server: physical or virtual
- | Bare metal | VPS | VDS | Cloud server
-
-What you get | The whole physical machine | A virtual machine with shared vCPU | A virtual machine with pinned physical cores | A virtual machine from a large pool
-
-CPU shared with others? | No | Yes, fair-share | No; cache, memory bandwidth, disk and network are still shared | Usually yes, unless you buy dedicated instances
-
-Typical use | Large databases, heavy steady load, licences tied to physical cores | Websites, APIs, WordPress, bots, staging | Builds, encoding, game servers, ERP | Short-lived or autoscaled workloads
-
-For a fuller comparison, including set-up time, resizing and when bare metal is worth the cost, see what is a bare metal server.
-
-What about shared hosting? On shared hosting you do not get a server at all: you get an account on a server that many websites share, managed for you through a panel such as cPanel. It is the cheapest way to run a website or WordPress, but you cannot install your own software or open your own ports.
-
-## Server vs desktop computer: what is the difference?
-
-Any computer can run server software; a laptop hosting a Minecraft world for friends is a server. Machines built as servers differ in what they are made for:
-
-- Uptime: they run 24 hours a day for years, often with redundant power supplies and fans, and are managed remotely over SSH or a remote console instead of a monitor.
-
-- Reliability: ECC memory that detects and corrects memory errors, and RAID or replicated storage so one failed disk does not lose data.
-
-- Network: a fixed public IP address and a fast, symmetric connection in a data centre, which a home broadband line rarely gives you.
-
-- Operating system: usually Linux (Ubuntu, Debian, AlmaLinux) or Windows Server, with no desktop running unless you need one.
-
-## How to choose a server
-
-Start from the job, not the hardware. Five questions settle most choices:
-
-- What will it run? A website or WordPress may only need shared hosting. Custom software, Docker, bots, databases and game servers need a VPS or bigger, with root access.
-
-- Linux or Windows? Linux costs less and runs most web software. Choose Windows Server for .NET, MSSQL, Remote Desktop users or Windows-only programs such as TallyPrime.
-
-- How steady is the CPU load? Bursty load suits a VPS. Long, CPU-heavy jobs suit a VDS. A whole machine, specific hardware or a GPU means a dedicated or GPU server.
-
-- How much RAM and storage? Running out of RAM is the commonest reason a small server slows down. Size for your peak, not your average.
-
-- Where are your users? Distance adds delay. For users in India, a server in Mumbai or Delhi NCR answers faster than one in Singapore or Europe, and you can measure it with our latency test.
-
-Which server fits which job, with Bigdomainhost starting prices (excluding 18% GST)
-If you need | Choose | Starting price
-
-A website, blog or WordPress, managed for you | cPanel hosting or WordPress hosting | From ₹49 (US$0.56)/mo
-
-Root access for apps, Docker, bots, APIs | KVM VPS (Linux) | From ₹674 (US$7.66) per 30 days
-
-Windows Server with Remote Desktop | Windows VPS | Ask for the size you need
-
-Steady CPU for builds, encoding, ERP | VDS, dedicated cores | VDS 4: ₹3,576 (US$40.64) per 30 days, by enquiry
-
-A whole physical machine | Dedicated server or Windows dedicated server | From ₹14,499 (US$164.76)/mo
-
-AI training, inference or rendering | GPU server | On enquiry
-
-TallyPrime for an office, from anywhere | Tally on Cloud | From ₹1,899 (US$21.58)/mo for 1 to 2 users
-
-A Minecraft world for Indian players | Minecraft server hosting | From ₹749 (US$8.51)/mo
-
-Bigdomainhost servers run in two regions, Mumbai (BOM-1) and Delhi NCR (DEL-1), and server plans are prepaid in 30-day periods. For prices across providers, see server cost in India.
-
-## How to connect to a server
-
-Once you rent a server you manage it remotely. On Linux you use SSH: ssh root@your-server-ip from Windows Terminal, macOS or Linux, covered step by step in how to SSH into a server. On Windows Server you use Remote Desktop (Remote Desktop Connection on Windows, the Windows App on a Mac). Then point your domain at the server's IP address with an A record so clients can find it by name.
-
-Bigdomainhost wrote this guide and sells the VPS, VDS, dedicated and other server plans linked here. Prices are our own, as listed on 27 November 2026.
-
-## Sources
-- IETF (RFC Editor): RFC 9110, HTTP Semantics (3.3 Connections, Clients, and Servers; 4.2 default ports 80 and 443) (https://www.rfc-editor.org/rfc/rfc9110.html)
-- IETF (RFC Editor): RFC 9293, Transmission Control Protocol (three-way handshake, sockets and ports) (https://www.rfc-editor.org/rfc/rfc9293.html)
-- PostgreSQL documentation: Architectural Fundamentals (client/server model) (https://www.postgresql.org/docs/current/tutorial-arch.html)
-- PostgreSQL documentation: Connections and Authentication: port (5432 by default) (https://www.postgresql.org/docs/current/runtime-config-connection.html)
-- IETF (RFC Editor): RFC 5321, Simple Mail Transfer Protocol (SMTP client, server and MTA) (https://www.rfc-editor.org/rfc/rfc5321.html)
-- IETF (RFC Editor): RFC 6409, Message Submission for Mail (ports 587 and 25) (https://www.rfc-editor.org/rfc/rfc6409.html)
-- IETF (RFC Editor): RFC 1034, Domain Names: Concepts and Facilities (name servers and resolvers) (https://www.rfc-editor.org/rfc/rfc1034.html)
-- IETF (RFC Editor): RFC 1035, Domain Names: Implementation and Specification (port 53) (https://www.rfc-editor.org/rfc/rfc1035.html)
-- Microsoft Learn: What is SMB file sharing for Windows and Windows Server (https://learn.microsoft.com/en-us/windows-server/storage/file-server/file-server-smb-overview)
-- Microsoft Learn: Change the Remote Desktop listening port (3389 by default) (https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remotepc/change-listening-port)
-- KVM project: Kernel-based Virtual Machine, main page (https://www.linux-kvm.org/page/Main_Page)
-- NIST: SP 800-145, The NIST Definition of Cloud Computing (https://csrc.nist.gov/pubs/sp/800/145/final)
-- man7.org: ss(8), Linux manual page (https://man7.org/linux/man-pages/man8/ss.8.html)
-
-## Frequently asked questions
-
-What is a server in simple words?
-A server is a computer, or a program on one, that waits for requests and answers them over a network. When you open a website, your browser asks a web server for the page and the server sends it back. The device that asks is called the client.
-
-What is the name of a machine connected to a server?
-It is called a client. A client is any device or program that connects to a server and sends it requests: a laptop, a phone, a browser, a mobile app, or even another server acting as a client on that connection.
-
-Which method establishes a connection between a client and a server?
-For most services it is the TCP three-way handshake: the client sends SYN, the server replies SYN-ACK and the client answers ACK. The client connects to the server's IP address and port, for example port 443 for HTTPS. Many services then add a TLS handshake for encryption.
-
-What are the main types of servers?
-The common types are web servers, database servers, mail servers, file servers, DNS servers, game servers and application servers. They are named by the job they do, not the hardware, and one machine can run several of them at once, each listening on its own port.
-
-Is a server just a powerful computer?
-Not necessarily. Any computer can act as a server; it is a role. Machines built as servers are made to run all day, with ECC memory, redundant power and disks, remote management and a data-centre network with a fixed public IP, rather than for raw speed.
-
-What is the difference between a physical and a virtual server?
-A physical (bare metal) server is a whole machine for one customer. A virtual server, such as a VPS, is a virtual machine on a shared physical host, with its own operating system and root access. A VDS is a virtual server whose CPU cores are reserved for you alone.
-
-How much does a server cost in India?
-At Bigdomainhost, a Linux KVM VPS starts at ₹674 per 30-day period, a VDS with 4 dedicated cores is ₹3,576 per 30 days (by enquiry), and a bare metal dedicated server starts at ₹14,499 a month, all before 18% GST. Shared cPanel hosting, which is an account on a server rather than a whole server, starts at ₹49 a month.
-
----
-
-# What Is a Bare Metal Server? vs VPS, VDS & Cloud
-
-Source: https://bigdomainhost.in/guide-what-is-bare-metal-server.html
-
-What is a bare metal server? Bare metal vs VPS, VDS and cloud
-
-Bare metal is the hosting term for a physical server that belongs to one customer. This guide explains what that means, how it differs from a VPS, a VDS and a cloud server, and when it is worth the extra cost.
-
-Short answer: A bare metal server is a physical server rented to a single customer, with no hypervisor or other tenants between your operating system and the hardware. In hosting it means the same as a dedicated server. Choose it for workloads that keep a whole machine busy; otherwise a VPS or VDS costs less.
-
-## What is a bare metal server?
-
-A bare metal server is a physical server rented to one customer, with no hypervisor or other tenants between your operating system and the hardware. You get every CPU core, all the RAM and all the disks to yourself. In hosting, "bare metal server" and "dedicated server" mean the same thing: single-tenant hardware in a data centre.
-
-The name comes from virtualisation. Red Hat describes a type 1 hypervisor as one that "runs directly on the host's hardware", which is why it is also called a bare metal hypervisor. A bare metal server is the machine before anything is layered on it: your operating system, or your own hypervisor if you choose to add one, runs straight on the hardware.
-
-## Bare metal vs VPS vs VDS vs cloud server
-
-All four run on the same kind of physical machine in a data centre. What differs is how many customers share it and what sits between your software and the hardware.
-
- | Bare metal (dedicated) | VDS | VPS | Cloud server
-
-Tenants on the hardware | One: you | Several | Many | Many
-
-Hypervisor | None, unless you install one | Yes | Yes | Yes
-
-CPU cores | All physical cores are yours | Physical cores pinned to you | Shared vCPUs | Usually shared vCPUs
-
-Noisy neighbours | None | Little CPU contention; disk and network shared | Possible | Possible
-
-Hardware access | IPMI, BIOS, RAID, your own ISO | Virtual console | Virtual console | Provider console and API
-
-Set-up time | Hours to days | Minutes to hours | Minutes | Minutes
-
-Typical use | Busy databases, licences tied to physical cores, compliance, very large RAM or disk | Steady CPU-heavy apps that do not need a whole machine | Websites, apps, dev and test | Elastic workloads that scale up and down
-
-A VPS (virtual private server) is a virtual machine that shares a physical host with other customers through a hypervisor such as KVM. A VDS (virtual dedicated server) is still a virtual machine, but with physical CPU cores reserved for it, so other tenants cannot take its CPU time. Our VPS guide covers virtual servers in more detail.
-
-## Bare metal vs a hypervisor host
-
-A bare metal server can become a hypervisor host. If you install KVM, Proxmox or Hyper-V on it, you run your own virtual machines on hardware nobody else shares. This is common for teams that want many small VMs, a private cloud or a lab, without paying for each VM separately. The difference from a VPS provider's host is who controls the hypervisor: on your own bare metal server, you do.
-
-On Windows, licensing decides how many VMs you may run: Microsoft's Windows Server pricing page lists Standard edition with two virtual machines per licence and Datacenter with unlimited virtual machines.
-
-## When to choose a bare metal server
-
-- The workload keeps the machine busy all day: a large database, a build farm, video encoding or analytics.
-
-- You need more than virtual plans offer: 64 cores, 128 GB RAM or tens of terabytes of disk.
-
-- A software licence is tied to physical cores or to a physical machine.
-
-- A client or auditor requires single-tenant hardware in India.
-
-- You want hardware control: a specific CPU, hardware RAID set up your way, or your own hypervisor.
-
-## When a VPS or VDS is enough
-
-Most websites, online stores, small business apps and Tally for a few users do not need a whole machine. A KVM VPS starts at ₹674 (US$7.66) per 30 days, and a VDS with pinned physical cores is ₹3,576 (US$40.64) per 30 days for 4 cores or ₹6,908 (US$78.50) for 8 cores and 32 GB RAM. Start there, and move to bare metal when you can show the server is the bottleneck rather than the code or the database design.
-
-Bigdomainhost tip: If you are not sure which one you need, call +91 75994 50220 in IST hours or WhatsApp the same number at any time, and describe the workload. We would rather sell you a VDS that fits than a bare metal server you do not use.
-
-## Bare metal server price in India
-
-Bare metal costs more than a VPS because you pay for the whole machine. At Bigdomainhost, bare metal starts at ₹14,499 (US$164.76)/mo plus 18% GST for 8 cores / 16 threads, 32 GB RAM and 2 × 960 GB NVMe with unmetered transfer. The full price list, with the compute and storage models, is on the dedicated server hosting in India page, and our server cost guide compares renting with buying.
-
-## Bare metal servers at Bigdomainhost
-
-Bigdomainhost rents single-tenant bare metal servers in its Mumbai (BOM-1) and Delhi NCR (DEL-1) regions, hosted in Tier III data centres, at the same price in both. Each one comes with IPMI out-of-band access, RAID set up before handover, unmetered transfer, free DDoS filtering and 4-hour hardware replacement. Choose Linux (see the Linux dedicated server guide) or a Windows dedicated server with the licence included for the first 180 days. For the city choice, see dedicated server in Mumbai. Dedicated servers are ordered by enquiry; stock configurations are handed over in 2–4 hours during working hours.
-
-This guide was written by the Bigdomainhost team with AI assistance; facts were checked against the linked sources on 25 November 2026.
-
-## Sources
-- Red Hat: What is a hypervisor? (https://www.redhat.com/en/topics/virtualization/what-is-a-hypervisor)
-- Red Hat: What is a virtual machine (VM)? (https://www.redhat.com/en/topics/virtualization/what-is-a-virtual-machine)
-- Microsoft: Windows Server licensing and pricing (https://www.microsoft.com/en-us/windows-server/pricing)
-
-## Frequently asked questions
-
-What is a bare metal server?
-A bare metal server is a physical server rented to one customer, with no hypervisor or other tenants between your operating system and the hardware. You get every CPU core, all the RAM and all the disks. In hosting it means the same as a dedicated server.
-
-Is a bare metal server the same as a dedicated server?
-In practice, yes. Both mean a whole physical machine used by one customer. Some providers say bare metal to stress that there is no virtualisation layer between your operating system and the hardware.
-
-What is the difference between bare metal and a VPS?
-A VPS is a virtual machine that shares a physical host with other customers through a hypervisor. A bare metal server is the whole physical machine for one customer, with no hypervisor unless you install one yourself.
-
-What is the difference between bare metal and a VDS?
-A VDS is still a virtual machine on a shared host, but with physical CPU cores pinned to it. Bare metal gives you the whole machine: all the RAM, disks and network port as well as the cores, plus IPMI and RAID control.
-
-Can I run virtual machines on a bare metal server?
-Yes. You can install a hypervisor such as KVM, Proxmox or Hyper-V and run your own virtual machines. On Windows Server, the edition you license decides how many VMs are covered.
-
-How much does a bare metal server cost in India?
-At Bigdomainhost, bare metal starts at ₹14,499 (US$164.76)/mo plus 18% GST for 8 cores / 16 threads, 32 GB RAM and 2 × 960 GB NVMe with unmetered transfer. The full price list is on the dedicated servers page.
-
-When should I choose a bare metal server over a VPS?
-When a workload keeps CPU, RAM or disk busy all day, needs more resources than virtual plans offer, needs a licence tied to physical cores, or must run on single-tenant hardware for compliance. Otherwise a VPS or VDS is cheaper and usually enough.
-
----
-
-# What is a CDN? How it works and whether you need one
-
-Source: https://bigdomainhost.in/guide-what-is-cdn.html
-
-What a CDN is and how it works: caching, Cloudflare and Indian sites
-
-A CDN keeps copies of your site's files in cities near your visitors so fewer requests travel to your server. This guide explains how that works, when it helps an Indian site, and how to set up Cloudflare's free plan safely.
-
-Short answer: A CDN (content delivery network) is a network of edge servers in many cities that cache copies of your site's files and serve them from the location nearest each visitor. Your hosting server stays the origin. A CDN speeds up images, CSS, JavaScript and cacheable pages, and filters attack traffic, but it cannot speed up uncached dynamic pages or slow database queries.
-
-## What is a CDN?
-
-A CDN, or content delivery network, is a set of servers spread across many cities that keep copies of your website's files and hand them to visitors from the nearest location instead of from your own server. So what is a CDN in practice? It is a caching layer that sits in front of your host: your server (the origin) still holds the real site, and the CDN's edge servers answer repeat requests for the same files without asking the origin each time.
-
-The gain comes from distance and load: nearby files arrive sooner, and every request the edge answers is one your server never processes.
-
-## Quick checklist before you add a CDN
-
-- Measure time to first byte and round-trip time from your visitors' cities.
-
-- Make sure the origin already has a valid, publicly trusted SSL certificate.
-
-- List what must never be cached: admin, cart, checkout and account pages.
-
-- Set sensible Cache-Control headers on static files at the origin.
-
-- Use SSL mode Full (strict), never Flexible.
-
-- Restore the real visitor IP at the origin so logs, firewalls and rate limits keep working.
-
-## How does a CDN work?
-
-A CDN works by answering requests at an edge server close to the visitor and only fetching from your origin when it does not already hold a fresh copy.
-
-Key terms:
-
-- PoP (point of presence): a CDN location in a city, with servers that store cached files. Visitors reach a nearby PoP through DNS or anycast routing.
-
-- Origin: your hosting server, which holds the authoritative copy of every page and file.
-
-- Cache hit and miss: a hit means the PoP served a stored copy; a miss means it had to fetch from the origin, then usually stored the result for next time.
-
-- Cache-hit ratio: the share of requests answered from cache. A ratio of 90% means only one request in ten reaches your server.
-
-- TTL (time to live): how long a cached copy counts as fresh before the edge must check with the origin again.
-
-The TTL is normally set by the Cache-Control response header. RFC 9111, the IETF standard for HTTP caching, defines max-age as the number of seconds a response stays fresh, s-maxage as an override that applies only to shared caches such as a CDN, and private and no-store as instructions that a shared cache must not keep the response. A typical header for a versioned stylesheet looks like this:
-
-Cache-Control: public, max-age=31536000, immutable
-
-On Cloudflare, the cf-cache-status header shows values such as HIT, MISS, EXPIRED, BYPASS or DYNAMIC, and the Age header shows roughly how many seconds have passed since the cached copy was fetched or revalidated from the origin:
-
-curl -sI https://example.com/wp-content/themes/site/style.css | grep -iE "^(cf-cache-status|age|cache-control):"
-
-## What a CDN speeds up, and what it does not
-
-A CDN speeds up what is identical for every visitor, not per-request work on your server.
-
-Content | Helped by a CDN? | Why
-
-Images, CSS, JavaScript, fonts | Yes, strongly | Same bytes for everyone; cached at the edge for long TTLs
-
-Video and downloadable files | Yes | Large files benefit most from a nearby copy
-
-Cacheable HTML (blog posts, landing pages) | Yes, if you add a cache rule | Cloudflare does not cache HTML by default
-
-Logged-in pages, carts, checkouts | No | Personalised per visitor, must reach the origin
-
-Slow database queries and PHP | No | The edge waits for the origin like any browser
-
-API calls and form submissions | Rarely | Usually POST requests or unique responses
-
-If an uncached page takes two seconds to build, a CDN still delivers it in two seconds or more. Fix origin speed first; the WordPress speed guide for India covers page caching, PHP versions and database clean-up.
-
-## Side benefits: DDoS filtering and a WAF
-
-A proxying CDN can filter attack traffic before it reaches your server. Cloudflare says that standard, unmetered DDoS protection for layers 3 to 7 is available on every plan, including Free, and that the Free plan includes the Cloudflare Free Managed Ruleset for its web application firewall. A proxied record also hides your server's IP address behind Cloudflare's, although DNS-only records such as mail or ftp that point at the same server still reveal it.
-
-## CDN vs hosting: a CDN does not replace your host
-
-A CDN is a cache and delivery layer, while hosting is where your site actually runs, so you need hosting with or without a CDN. The host runs PHP, the database, cron jobs and file storage; the CDN only copies and forwards HTTP responses. If the origin goes down, cached files may still be served for a while, but anything uncached returns an error such as the one explained in the 502 Bad Gateway guide.
-
-## Do I need a CDN for a site hosted in India?
-
-If your visitors and server are both in India, a CDN gains less on page HTML but still helps static files, mobile networks and visitors abroad. The reasoning is about round-trip time. Light in optical fibre covers roughly 200 km per millisecond, so every 1,000 km of cable adds about 10 ms to a round trip. From Indian metros to a Mumbai server, round trips are typically 20 to 45 ms; to a server on the US East Coast they are roughly 200 to 260 ms.
-
-Situation | Typical round trip without CDN | Likely gain from a CDN
-
-Indian visitor, server in Mumbai | 20 to 45 ms | Small for HTML, useful for assets
-
-Indian visitor on congested mobile data | Adds 5 to 40 ms or more | Moderate; fewer origin trips help
-
-Visitor in Europe or the US, server in Mumbai | 120 to 260 ms | Large for cached content
-
-Indian visitor, server in the US | 200 to 260 ms | Large, but moving the server helps more
-
-A page needs several sequential round trips, so 40 ms saved per trip adds up. Measure your own numbers with the browser latency test before deciding. As of November 2026, Cloudflare's network page lists more than 20 Indian cities, including Mumbai, New Delhi, Chennai, Bangalore, Hyderabad and Kolkata.
-
-## Cloudflare CDN India setup: the free plan
-
-The Cloudflare Free plan is the usual no-cost option, and setup means moving your DNS to Cloudflare and turning on the proxy for your website records. On Free and Pro plans, Cloudflare supports only the full setup, where you change your domain's nameservers at the registrar to the pair Cloudflare assigns.
-
-- Add the domain in Cloudflare and let it scan your existing records. Add anything missing, especially MX, SPF, DKIM and DMARC records.
-
-- Set the A or CNAME records for your website (root and www) to Proxied. Only A, AAAA and CNAME records can be proxied; MX and TXT stay DNS-only.
-
-- Change the nameservers at your registrar and wait for the switch to complete.
-
-- Under SSL/TLS, choose Full (strict). It requires an unexpired origin certificate from a public CA, such as Let's Encrypt, or from Cloudflare's Origin CA, matching the hostname.
-
-- Add cache rules only for what you know is safe, then check headers with curl -sI as shown above.
-
-### CDN for WordPress: what to cache and what to bypass
-
-For a CDN for WordPress, cache static files freely and cache HTML only with clear exclusions. Bypass /wp-admin/, /wp-login.php, cart, checkout and account pages, and any request that sets cookies. Cloudflare will not cache a response that carries a Set-Cookie header or Cache-Control: private, no-store, no-cache or max-age=0. Without any header, it caches eligible static files for 120 minutes by default.
-
-### Purge by URL, not purge everything
-
-After you edit a page or replace a file, purge just those URLs. Cloudflare warns that purging everything on a busy site can flood the origin with requests and slow it down while the cache refills.
-
-## Common problems after adding a CDN
-
-Most CDN problems come from SSL mode, stale cache or the origin seeing the CDN's address instead of the visitor's.
-
-- Redirect loops with Flexible SSL. Flexible mode connects to your origin over plain HTTP. If the origin redirects HTTP to HTTPS, every request bounces back and the browser shows a redirect error. Switch to Full (strict); the ERR_TOO_MANY_REDIRECTS guide walks through the checks.
-
-- Stale pages. Visitors still see an old version. Check cf-cache-status and Age, purge the specific URL, and lower the edge TTL for HTML that changes often.
-
-- Every visitor has a Cloudflare IP. Logs, security plugins and rate limits see Cloudflare's addresses. The real address arrives in the CF-Connecting-IP header. On Nginx, list Cloudflare's published ranges with set_real_ip_from and add real_ip_header CF-Connecting-IP;. On Apache, enable mod_remoteip with RemoteIPHeader CF-Connecting-IP and RemoteIPTrustedProxy lines for the same ranges. Keep the ranges current from cloudflare.com/ips; trusting the header from any other source lets visitors fake their IP.
-
-## Using a CDN with Bigdomainhost
-
-On Web & cPanel hosting and WordPress hosting, your site runs on LiteSpeed with LSCache on servers in Mumbai, so cached WordPress pages are already served quickly to Indian visitors from the origin. A free SSL certificate is issued for every domain, which means you can use Cloudflare's Full (strict) mode once the domain resolves to the server. If you move nameservers to Cloudflare, DNS is then managed there instead of on ns1.bigdomainhost.com and ns2.bigdomainhost.com, so copy every record first.
-
-On a KVM VPS or dedicated server in Mumbai or Delhi NCR, you configure the web server yourself, including the real-IP settings above. For help, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
-
-## Sources
-- IETF RFC Editor: RFC 9111: HTTP Caching (https://www.rfc-editor.org/rfc/rfc9111.html)
-- Cloudflare Docs: Default cache behavior (https://developers.cloudflare.com/cache/concepts/default-cache-behavior/)
-- Cloudflare Docs: Encryption modes: Flexible (https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/flexible/)
-- Cloudflare Docs: Purge everything (https://developers.cloudflare.com/cache/how-to/purge-cache/purge-everything/)
-- Cloudflare Docs: Restoring original visitor IPs (https://developers.cloudflare.com/support/troubleshooting/restoring-visitor-ips/restoring-original-visitor-ips/)
-- Cloudflare Docs: DDoS Protection (https://developers.cloudflare.com/ddos-protection/)
-
-## Frequently asked questions
-
-What is a CDN?
-A CDN, or content delivery network, is a group of servers in many cities that store copies of your website's files and serve them from the location closest to each visitor. Your hosting server remains the origin, and the CDN only fetches from it when it does not hold a fresh copy.
-
-How does a CDN work?
-Visitors are routed to a nearby point of presence. If that edge server has a fresh cached copy, it replies at once, which is a cache hit. If not, it fetches the file from your origin, returns it and usually stores it for the time set by the Cache-Control header or the CDN's own rules.
-
-Do I need a CDN if my server and visitors are in India?
-Not always. With a server in Mumbai, Indian visitors already see round trips of roughly 20 to 45 ms, so page HTML gains little. A CDN still helps with images and scripts, visitors on congested mobile networks, visitors abroad, and filtering attack traffic. Measure your latency first, then decide.
-
-CDN vs hosting: what is the difference?
-Hosting is where your site runs: PHP, the database, files and email routing. A CDN is a caching and delivery layer in front of that host that copies HTTP responses to edge locations. You always need hosting; a CDN is optional and cannot run your site on its own.
-
-Which Cloudflare SSL mode should I use?
-Use Full (strict). It encrypts the connection from Cloudflare to your server and checks that the origin certificate is valid, unexpired and issued by a public CA or Cloudflare's Origin CA. Avoid Flexible, which connects to your server over plain HTTP and causes redirect loops when the server forces HTTPS.
-
----
-
-# What Is cPanel? Meaning, Features & cPanel vs WHM
-
-Source: https://bigdomainhost.in/guide-what-is-cpanel.html
-
-Home  Guides  What is cPanel, and do you need it?
-
-Guide
-
-What is cPanel, and do you need it?
-
-cPanel is a web-based control panel for Linux hosting. It lets you run one hosting account from a browser: upload files, create databases and email accounts, add domains and subdomains, install SSL, schedule cron jobs and restore backups, all as forms rather than command-line tasks. Its companion, WHM, manages the server those accounts live on.
-
-Short answer: cPanel is a web control panel for one hosting account: it turns files, databases, email accounts, domains, SSL, cron jobs and backups into forms instead of command-line tasks. You need it if you manage more than one site, want email on your domain, are not comfortable in a terminal or host sites for other people; you can skip it if you run a single application deployed from a repository.
-
-28 September 2026 · Updated 15 November 2026 · 7 min read · Bigdomainhost
-
-## The short version
-
-cPanel is a web interface for managing a hosting account. Without it, everything it does would be a command-line task: creating a database means logging into MySQL, adding an email account means editing mail-server config, installing a certificate means running certbot and editing a virtual host.
-
-cPanel makes each of those a form. That is the whole of it.
-
-## The eight things you will actually use
-
-cPanel presents about sixty icons. In practice, almost everyone uses eight.
-
-1. File Manager
-
-Browse, upload, edit and set permissions on your site's files in the browser. Your site lives in public_html; anything above that is not web-accessible, which is where backups and configuration belong.
-
-2. phpMyAdmin
-
-The database. You will use it to export a backup before a risky change, and to fix the one row that a plugin corrupted. Export before you experiment, always.
-
-3. Email Accounts
-
-Create mailboxes on your domain, set quotas and passwords, and get the IMAP and SMTP settings for Outlook or a phone. Webmail is one click from here.
-
-4. Domains and Subdomains
-
-Add another domain to the same account, point a subdomain at a folder, or park a domain so it shows the same site. Addon domains are how one plan hosts several sites.
-
-5. SSL/TLS Status
-
-Where certificates live. On a well-configured host, Let's Encrypt is issued automatically for every domain and renews itself; this page is where you confirm that rather than discover in six weeks that it did not.
-
-6. Cron Jobs
-
-Scheduled commands. WordPress's own scheduler only runs when someone visits the site, so on a quiet site a real cron job calling wp-cron.php is the fix for backups and scheduled posts that never fire.
-
-7. Backups / JetBackup
-
-Download a full backup, or restore a single file, a database or the whole account from a restore point. Learn where this is before you need it.
-
-8. Softaculous
-
-One-click installers for WordPress, Joomla, Magento, Moodle and several hundred others, with updates managed from the same place.
-
-## cPanel vs WHM
-
-| cPanel | WHM |
-
-Manages | One hosting account | The whole server |
-
-Used by | Site owners | Hosts and resellers |
-
-Typical task | Upload a file, add a mailbox | Create an account, set a package, suspend |
-
-You get it with | Any Web & cPanel hosting plan | Reseller hosting, VPS, dedicated |
-
-If you sell hosting to clients, WHM is where you create their cPanel accounts, set quotas and brand the panel they log into.
-
-The simplest way to hold the difference in your head: WHM is the landlord's office, cPanel is the key to one flat. In WHM you define packages (disk, bandwidth, number of mailboxes and databases), create an account against a package, suspend it if a bill goes unpaid, and set default nameservers so every new account inherits them. Each of those accounts then gets its own cPanel login, and its owner cannot see or touch anyone else's files.
-
-Most site owners never see WHM and do not need to. You meet it when you start hosting sites for clients. Our reseller plans give you full WHM with 25 to 299 cPanel accounts, private nameservers at no charge, and WHMCS, Blesta or HostBill provisioning through the standard cPanel module. On a VPS you get WHM only if you add a cPanel licence. If you just want one site with email, a cPanel hosting plan is all you need.
-
-## How to create a subdomain in cPanel
-
-A subdomain such as blog.example.com or shop.example.com is a separate site under your main domain, with its own folder. It does not cost anything extra and does not need a new hosting plan.
-
-- Log in to cPanel and open Domains in the Domains section. On older cPanel versions the icon is called Subdomains; it asks for the same details.
-
-- Choose Create A New Domain and type the full subdomain, for example blog.example.com.
-
-- Untick Share document root so the subdomain gets its own folder, and accept or edit the suggested document root (for example blog.example.com or public_html/blog).
-
-- Click Submit. Upload the site to that folder with File Manager, or install WordPress into it with Softaculous.
-
-If your domain uses ns1.bigdomainhost.com and ns2.bigdomainhost.com, the DNS record is created for you. If your DNS is managed elsewhere, add an A record for the subdomain pointing at your hosting account's IP. Once it resolves, Let's Encrypt is issued for the subdomain automatically; check it under SSL/TLS Status. The PHP version can be set per domain, so a subdomain can run a different version from the main site.
-
-## cPanel vs Plesk vs nothing
-
-cPanel is the default on Linux hosting in India. Nearly every tutorial, migration tool and support article assumes it, which matters more than any feature comparison when something is broken at 11pm.
-
-Plesk runs on both Linux and Windows servers with the same interface and has a tidier UI. It is the better choice if you run Windows servers, or if you genuinely prefer it.
-
-No panel at all is a real option, and for some people the right one. If you run one application, deploy from Git, and are comfortable with Nginx and certbot, a panel is a licence fee and an attack surface you do not need. This is why unmanaged VPS plans are cheaper: no licence.
-
-## So do you need it?
-
-Yes, if you manage more than one site, you need email on your domain, you are not comfortable in a terminal, or you host sites for other people.
-
-No, if you run a single application, you deploy from a repository, and you would rather spend the licence fee on RAM.
-
-Most small businesses and agencies are firmly in the first group, which is why the licence is included in our plans: Web & cPanel hosting from ₹49/mo. On a VPS you choose: add cPanel at the vendor's licence cost, or take the bare OS.
-
-To compare cPanel hosts in India on price, renewal and server location, see Best web hosting in India. Not sure which you are? Call +91 75994 50220 and describe what you are running. We will tell you if you can skip it.
-
-## Sources (checked 13 November 2026)
-
-- cPanel & WHM Documentation: cPanel
-
-- cPanel & WHM Documentation: WHM
-
-- cPanel & WHM Documentation: Cron Jobs
-
-## Further reading
-
-- Best web hosting in India (2026): cPanel, WordPress and reseller compared
-
-- Cron jobs explained, and how to set one up
-
-- IMAP, POP3 and SMTP port numbers
-
-- Web & cPanel hosting in India
-
-Answers
-
-## Frequently asked questions
-
-Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
-
-**What is cPanel used for?**
-
-It is a web-based control panel for managing a hosting account: uploading files, creating databases and email accounts, adding domains, installing SSL, scheduling cron jobs and restoring backups — all without a command line.
-
-**What is the difference between cPanel and WHM?**
-
-cPanel manages one hosting account. WHM manages the server and creates cPanel accounts on it. If you buy shared hosting you get cPanel; if you buy reseller hosting, or add a cPanel licence to a VPS, you get WHM as well, and use it to create cPanel accounts for others.
-
-**How do I create a subdomain in cPanel?**
-
-Open Domains in cPanel (Subdomains on older versions), choose Create A New Domain, type the full subdomain such as blog.example.com, untick Share document root so it gets its own folder, and submit. If your DNS is hosted elsewhere, add an A record for the subdomain pointing at your hosting account's IP.
-
-**Is cPanel free?**
-
-No — it is licensed software and the licence is a real cost. On shared and WordPress hosting your host absorbs it in the plan price. On a VPS or dedicated server you pay it separately, which is why unmanaged VPS plans are cheaper.
-
-**cPanel or Plesk?**
-
-cPanel dominates Linux hosting in India and almost every tutorial and migration tool assumes it. Plesk runs on both Linux and Windows servers with the same interface and has a cleaner UI. If you are on Linux and have no strong preference, cPanel is the safer default.
-
-**Do I need cPanel at all?**
-
-If you run one site and deploy from Git, no — it is a licence fee for features you will not open. If you manage several sites, email accounts, or sites belonging to other people, it saves far more time than it costs.
-
-## Support that picks up the phone.
-
-In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
-
-## Want this done for you?
-
-Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainhost.com.
-
----
-
-# What is DNS? What a DNS Server Does, Records and TTL
-
-Source: https://bigdomainhost.in/guide-what-is-dns.html
-
-What is DNS, and what does a DNS server do?
-
-Every website visit starts with a question your device cannot answer by itself: which IP address does this name belong to? This guide explains how DNS answers it, the two kinds of DNS server involved, the record types you will meet, and how to check them yourself.
-
-Short answer: DNS (Domain Name System) is the internet's directory: it turns names such as example.com into the IP addresses computers connect to. A DNS server answers those lookups. A recursive resolver, run by your ISP or a public service such as 1.1.1.1, finds and caches answers for you; an authoritative server holds a domain's actual records.
-
-## What is DNS?
-
-DNS, the Domain Name System, is the internet's directory. It turns a name people can remember, such as example.com, into the IP address a computer needs to connect, such as 203.0.113.10. ICANN describes it as the system that lets a text-based domain name be used instead of an IP address. Every time you open a website, send an email or call an API, a DNS lookup usually happens first.
-
-DNS is not one big database. It is a tree of zones, and each zone is run by whoever controls that part of the name. The root zone sits at the top, top-level domains such as .com and .in sit below it, and your own domain is a zone below those. RFC 1034, the original DNS specification, splits the system into three parts: the domain name space with its resource records, the name servers that hold that data, and the resolvers that fetch it for programs that ask.
-
-## What is a DNS server?
-
-A DNS server is a computer that answers DNS queries, on port 53 over UDP and TCP. The term covers two very different jobs, and most confusion about DNS comes from mixing them up:
-
-- A recursive resolver answers on your behalf. It does not own any records. When your phone asks for example.com, the resolver goes and finds the answer, caches it, and hands it back. This is the "DNS server" you see in your Wi-Fi or network settings: your ISP's, or a public one such as 1.1.1.1 or 8.8.8.8.
-
-- An authoritative DNS server (also called a nameserver) holds the real records for a domain. RFC 9499, the current DNS terminology document, defines it as a server that knows the content of a zone from local knowledge. When you add an A record at your registrar or DNS provider, you are editing data on their authoritative servers.
-
-There is also a third, smaller piece: the stub resolver built into your operating system. RFC 9499 describes it as a resolver that cannot perform all resolution itself. It sends each question to the recursive resolver it was configured with and waits for the final answer.
-
-## Recursive resolver vs authoritative DNS server
-
-The two kinds of DNS server compared
- | Recursive resolver | Authoritative DNS server
-
-Job | Finds the answer for a client by asking other servers | Gives the final answer for the zones it hosts
-
-Who asks it | Your device, router or app | Recursive resolvers, on behalf of everyone
-
-Who runs it | Your ISP, your company, or a public service (Cloudflare, Google, Quad9) | Your registrar, DNS provider or hosting control panel
-
-Holds your records? | Only a cached copy, until the TTL runs out | Yes, it is the source
-
-Caches answers? | Yes, that is most of its value | No, it answers from its own zone data
-
-Where you set it | Network settings on your device or router | NS records for your domain, set at the registrar
-
-Why you would change it | Faster, filtered or more private lookups | To move a domain's DNS to another provider
-
-So "change your DNS server" in a troubleshooting guide means the resolver, and "point your domain to our nameservers" in a hosting guide means the authoritative servers. Choosing a resolver is a separate topic, covered in our comparison of the best DNS servers in India.
-
-## How DNS works: a lookup step by step
-
-Here is what happens when you type www.example.in into a browser and nothing is cached anywhere yet. In this walk-through, example.in stands in for your own .in domain; it is not a real site to visit.
-
-- Local caches. The browser checks its own DNS cache, then the operating system checks its cache and the hosts file. If either has an unexpired answer, the lookup ends here.
-
-- Stub resolver to recursive resolver. The operating system sends the question "what is the A record for www.example.in?" to its configured resolver, usually your router or ISP.
-
-- Resolver asks a root server. The root servers do not know the answer, but they know who runs .in. They reply with a referral: the NS records of the .in servers.
-
-- Resolver asks the TLD servers. The .in servers do not hold the site's records either. They reply with another referral: the nameservers set for example.in at its registrar.
-
-- Resolver asks the authoritative server. The domain's nameserver returns the A record, for example 203.0.113.10, with a TTL.
-
-- Resolver caches and answers. The resolver stores the answer for the length of the TTL and returns it to your device, which caches it too.
-
-- Browser connects. Only now does the browser open a connection to 203.0.113.10 and request the page.
-
-In practice, steps 3 and 4 are rare. A busy resolver already has the root and .in referrals cached, so most lookups go straight to step 5, or end at step 6 because someone else asked the same question a few seconds earlier. That is why DNS feels instant even though the full walk involves several servers.
-
-The root is smaller than people expect. IANA lists 13 named root server authorities, a.root-servers.net to m.root-servers.net. Root-servers.org says they are run by 12 independent organisations and, on 25 November 2026, reported 2,046 operational instances around the world. The "13 root servers" figure counts names and addresses, not machines.
-
-## DNS record types: A, AAAA, CNAME, MX, TXT, NS, CAA and SRV
-
-A zone is a list of resource records. Each record has a name, a type, a TTL and a value. These are the types you are most likely to meet when you set up a website or a server:
-
-Common DNS record types, what they hold and where they are defined
-Type | What it holds | Example value | Defined in
-
-A | An IPv4 address for the name | 203.0.113.10 | RFC 1035
-
-AAAA | An IPv6 address for the name (record type 28) | 2001:db8::10 | RFC 3596
-
-CNAME | An alias: "this name is really that other name" | www pointing to example.com. | RFC 1035
-
-MX | The mail server for the domain, with a preference number (lower is preferred) | 10 mail.example.com. | RFC 1035
-
-TXT | Free-form text strings, used for SPF, verification codes and similar | "v=spf1 mx -all" | RFC 1035
-
-NS | The authoritative nameservers for a zone | ns1.dnsprovider.example. | RFC 1035
-
-CAA | Which certificate authorities may issue SSL/TLS certificates for the domain | 0 issue "letsencrypt.org" | RFC 8659
-
-SRV | The host and port for a named service, with priority and weight | _sip._tcp 10 5 5060 sip.example.com. | RFC 2782
-
-A few rules behind the table save a lot of debugging:
-
-- A CNAME stands alone. RFC 1034 says that if a CNAME is present at a name, no other data should be present there. Your bare domain (example.com) always has NS and SOA records, so it cannot be a plain CNAME. Use an A record there, and a CNAME for www if you like.
-
-- MX points to a name, not an IP address. The mail server name then needs its own A or AAAA record. Your email provider gives you the exact MX values.
-
-- SPF lives in TXT. RFC 7208 requires SPF policies to be published as TXT records only, which is one reason a domain often has several TXT records.
-
-- CAA is checked before issuance. RFC 8659 requires a compliant certificate authority to look for CAA records before issuing. If your CAA names one CA and you request a certificate from another, the request fails. The issuewild tag sets a separate rule for wildcard certificates.
-
-- SRV records use a fixed name format: _service._proto.name. Lower priority numbers are tried first, and weight spreads load across targets that share a priority.
-
-Two more types appear often. SOA (start of authority) sits at the top of every zone and holds its serial number and timers. PTR records do the reverse job of an A record, mapping an IP address back to a name. This reverse DNS is set by whoever controls the IP address, usually the server provider, and matters mostly for mail servers.
-
-## What is TTL in DNS?
-
-TTL (time to live) is the number of seconds a resolver may cache a record before it must ask again. RFC 1035 defines it as a 32-bit value in seconds; a TTL of 0 means the answer is used for that one transaction and not cached. Here is what common values mean:
-
-What different TTL values mean in practice
-TTL (seconds) | Cache time | When it makes sense
-
-300 | 5 minutes | Just before and during a server move, or for records that change often
-
-3600 | 1 hour | A sensible default for most website records
-
-86400 | 1 day | Records that almost never change, such as NS
-
-The TTL is the real explanation of "DNS propagation". Nothing is pushed around the internet when you edit a record. Each resolver keeps its cached copy until the TTL runs out, then fetches the new one. If you change an A record that had a TTL of one day, some visitors may see the old IP for up to a day.
-
-"Name does not exist" answers are cached too. Under RFC 2308, an NXDOMAIN answer is cached for the lower of two values from the zone's SOA record: its MINIMUM field and the SOA record's own TTL. That is why a site you have just set up can keep failing with DNS_PROBE_FINISHED_NXDOMAIN for a while if someone looked it up before the record existed. Our guide to clearing the DNS cache covers the copies on your own devices.
-
-## How to check DNS records with dig and nslookup
-
-You do not need any special access to read a domain's public DNS. Two tools cover almost everything.
-
-### nslookup (Windows, macOS, Linux)
-
-Microsoft describes nslookup as a tool for diagnosing DNS infrastructure. The first argument is the name to look up; the optional second one is the DNS server to ask:
-
-nslookup example.com
-nslookup example.com 1.1.1.1
-nslookup -type=AAAA example.com
-nslookup -type=MX example.com
-nslookup -type=NS example.com
-
-"Non-authoritative answer" in the output is normal. It means the reply came from a resolver, not directly from the domain's own nameserver. To ask the authoritative server directly, find it with -type=NS and give its name as the second argument.
-
-### dig (Linux and macOS)
-
-The BIND manual describes dig as a flexible tool for interrogating DNS name servers. Without @server it uses the nameservers listed in /etc/resolv.conf.
-
-dig example.com A +noall +answer
-dig @8.8.8.8 example.com MX +short
-dig example.com NS +short
-dig example.com +trace
-
-With +noall +answer you get one line per record: the name, the TTL, the class, the type and the value. On a resolver, the TTL counts down between queries, which tells you how long the cached copy has left. An illustrative line looks like this:
-
-example.com.    2873    IN    A    203.0.113.10
-
-+trace follows the delegation path from the root servers down, the same steps as the walk-through above, and prints each referral. It is the quickest way to see which nameservers the TLD really has on file for a domain, which matters after you change nameservers at a registrar. In full dig output, the aa (authoritative answer) flag means the reply came from a server that holds the zone.
-
-Comparing answers from different servers settles most "why does it not work for me" questions. If @1.1.1.1 and @8.8.8.8 show the new IP and your default resolver shows the old one, your ISP is still caching it. If the authoritative server shows the old IP, the record was never changed, or it was changed at a DNS provider the domain does not use.
-
-## Public DNS resolvers: 1.1.1.1, 8.8.8.8 and 9.9.9.9
-
-A public resolver is a recursive resolver that anyone can use instead of the one their ISP provides. The three best known publish these addresses:
-
-Public DNS resolver addresses, from each provider's documentation
-Provider | IPv4 | IPv6 | Notes
-
-Cloudflare | 1.1.1.1, 1.0.0.1 | 2606:4700:4700::1111, 2606:4700:4700::1001 | General-purpose resolver
-
-Google Public DNS | 8.8.8.8, 8.8.4.4 | 2001:4860:4860::8888, 2001:4860:4860::8844 | General-purpose resolver
-
-Quad9 | 9.9.9.9, 149.112.112.112 | 2620:fe::fe, 2620:fe::9 | Blocks known malware domains
-
-Changing your resolver changes who sees your lookups and how fast answers come back. It does not change any domain's records, and it cannot fix a record that is wrong at the authoritative server. Which resolver is fastest from your connection is something to measure, and our best DNS for India guide shows how to test it and how to switch on Windows, Android, iPhone and routers.
-
-Classic DNS travels unencrypted, so your network operator can see every name you look up. DNS over HTTPS (RFC 8484) maps each query and response into an HTTPS exchange instead, so the lookup is encrypted on its way to the resolver.
-
-## Common DNS problems and where to look
-
-DNS symptoms and what to check first
-Symptom | Likely cause | Check
-
-DNS_PROBE_FINISHED_NXDOMAIN | The name has no record, the domain expired, or the nameservers are wrong | dig example.com +trace
-
-ERR_NAME_NOT_RESOLVED on one device only | A local resolver, VPN or cache problem | Compare nslookup example.com with nslookup example.com 1.1.1.1
-
-Old site still shows after a move | A cached record with a long TTL | Flush local caches, then wait out the TTL
-
-SSL certificate request fails | A CAA record names a different CA, or the A record points elsewhere | dig example.com CAA and dig example.com A
-
-Record edits have no effect at all | Records changed at a provider the domain does not use | dig example.com NS +short
-
-## DNS and your Bigdomainhost server
-
-Bigdomainhost does not register domains. Your domain stays with your registrar, and its authoritative DNS stays wherever you keep it: the registrar, a DNS provider such as Cloudflare, or the zone in your cPanel account if you host a site with us and point the domain at our nameservers. For a server, you add an A record (and an AAAA record for IPv6) pointing at its IP. Our guide to pointing a domain to a VPS walks through it step by step.
-
-Bigdomainhost tip: Every KVM VPS in Mumbai (BOM-1) or Delhi NCR (DEL-1) comes with a dedicated IPv4 address, an IPv6 /64 and reverse DNS you can set yourself, so your A, AAAA and PTR records can all match. Lower the TTL a day before you move a site, and the switch takes minutes rather than a day.
-
-If a domain still does not resolve to your server after a change, message us on WhatsApp at +91 75994 50220 at any time, or call during IST working hours, and we will help you read the dig output.
-
-This guide was written by the Bigdomainhost team with AI assistance; facts were checked against the linked RFCs and official documentation on 25 November 2026.
-
-## Sources
-- IETF (RFC Editor): RFC 1034: Domain Names - Concepts and Facilities (https://www.rfc-editor.org/rfc/rfc1034.html)
-- IETF (RFC Editor): RFC 1035: Domain Names - Implementation and Specification (https://www.rfc-editor.org/rfc/rfc1035.html)
-- IETF (RFC Editor): RFC 9499: DNS Terminology (https://www.rfc-editor.org/rfc/rfc9499.html)
-- IETF (RFC Editor): RFC 3596: DNS Extensions to Support IP Version 6 (AAAA) (https://www.rfc-editor.org/rfc/rfc3596.html)
-- IETF (RFC Editor): RFC 2782: A DNS RR for specifying the location of services (SRV) (https://www.rfc-editor.org/rfc/rfc2782.html)
-- IETF (RFC Editor): RFC 8659: DNS Certification Authority Authorization (CAA) (https://www.rfc-editor.org/rfc/rfc8659.html)
-- IETF (RFC Editor): RFC 7208: Sender Policy Framework (SPF), section 3.1 (https://www.rfc-editor.org/rfc/rfc7208.html)
-- IETF (RFC Editor): RFC 2308: Negative Caching of DNS Queries (https://www.rfc-editor.org/rfc/rfc2308.html)
-- IETF (RFC Editor): RFC 7766: DNS Transport over TCP (https://www.rfc-editor.org/rfc/rfc7766.html)
-- IETF (RFC Editor): RFC 8484: DNS Queries over HTTPS (DoH) (https://www.rfc-editor.org/rfc/rfc8484.html)
-- ICANN: The Domain Name System (https://www.icann.org/resources/pages/dns-2022-09-13-en)
-- IANA: Root Servers (https://www.iana.org/domains/root/servers)
-- Root Server Operators: root-servers.org (instance count on 25 November 2026) (https://root-servers.org/)
-- Microsoft Learn: nslookup command reference (https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/nslookup)
-- ISC BIND 9: dig manual page (https://bind9.readthedocs.io/en/latest/manpages.html)
-- Cloudflare: 1.1.1.1 IP addresses (https://developers.cloudflare.com/1.1.1.1/ip-addresses/)
-- Google Public DNS: Get started: IP addresses (https://developers.google.com/speed/public-dns/docs/using)
-- Quad9: Service addresses and features (https://www.quad9.net/service/service-addresses-and-features/)
-
-## Frequently asked questions
-
-What is a DNS server in simple words?
-A DNS server is a computer that turns website names into IP addresses. A recursive resolver, such as your ISP's or 1.1.1.1, looks up the answer for you and caches it. An authoritative DNS server holds a domain's real records and gives the final answer.
-
-What is the difference between a DNS resolver and a nameserver?
-A resolver (recursive DNS server) answers questions for clients by asking other servers, and caches the results. A nameserver (authoritative DNS server) stores a domain's records and answers for that domain only. You choose a resolver in your network settings, and a domain's nameservers at its registrar.
-
-Which DNS server address should I use?
-Your ISP's resolver is used by default. Well-known public alternatives are Cloudflare 1.1.1.1 and 1.0.0.1, Google 8.8.8.8 and 8.8.4.4, and Quad9 9.9.9.9 and 149.112.112.112, which also blocks known malware domains. Measure which is fastest from your own connection before switching.
-
-Does DNS use TCP or UDP?
-Both, on port 53. Most queries go over UDP because it is quick, and RFC 7766 requires DNS implementations to support TCP as well, which is used for larger responses and zone transfers. DNS over HTTPS (RFC 8484) carries queries inside HTTPS instead.
-
-How long does a DNS change take?
-Up to the TTL of the old record. Resolvers that cached it keep the old answer until the TTL expires, so a record with a TTL of 3600 can take up to an hour to change everywhere. Lowering the TTL a day before a planned change makes the switch fast.
-
-Can I put a CNAME on my root domain?
-Not as a standard CNAME. RFC 1034 says a name with a CNAME should hold no other data, and the root of a domain always has NS and SOA records. Use an A (and AAAA) record for the bare domain and a CNAME for www if you want one.
-
-How do I check what DNS records a domain has?
-Run nslookup -type=A example.com, or change the type to MX, TXT, NS or AAAA. On Linux and macOS, dig example.com MX +short is quicker, and dig example.com +trace shows every step from the root servers to the domain's nameserver.
-
----
-
-# What Is an MCP Server? Model Context Protocol Explained
-
-Source: https://bigdomainhost.in/guide-what-is-mcp-server.html
-
-What is an MCP server? The Model Context Protocol explained
-
-MCP servers are how AI apps such as Claude, ChatGPT and VS Code reach your files, databases and services. This guide explains what an MCP server is, how local and remote servers differ, how each app connects, what can go wrong, and how to run your own on a VPS with HTTPS and authentication.
-
-Short answer: An MCP server is a program that gives AI applications such as Claude, ChatGPT or VS Code access to tools, data and prompt templates through the Model Context Protocol, an open standard Anthropic released in November 2024. A local MCP server runs on your computer over stdio; a remote one runs as a web service over Streamable HTTP.
-
-## What is an MCP server?
-
-An MCP server is a program that exposes tools, data and prompt templates to AI applications through the Model Context Protocol (MCP). Anthropic released MCP as an open standard on 25 November 2024, and it is now supported by Claude, ChatGPT, Visual Studio Code and many other AI tools. Instead of every AI app writing its own plug-in for GitHub, a database or your company's API, the service is wrapped once as an MCP server and any MCP-compatible app can use it.
-
-The MCP documentation splits every setup into three roles:
-
-- MCP host: the AI application you use, such as Claude Desktop, ChatGPT or VS Code.
-
-- MCP client: a connection object the host creates for each server. One host can hold many clients, one per server.
-
-- MCP server: the program that provides the context, whether it runs on your laptop or on a server across the internet.
-
-An MCP server is not an AI model. It does not think or generate text. It lists what it can do, the AI model decides when to use it, and the host sends the request and returns the result to the model.
-
-### What an MCP server provides: tools, resources and prompts
-
-The three MCP server primitives, from the MCP architecture overview
-Primitive | What it is | Example | Main methods
-
-Tools | Functions the AI model can call to take an action | Run a database query, create a GitHub issue, fetch a weather report | tools/list, tools/call
-
-Resources | Data sources that give the model context (read by the client with resources/read) | A file's contents, a database schema, an API response | resources/list, resources/read
-
-Prompts | Reusable templates for a task | A "review this pull request" template with few-shot examples | prompts/list, prompts/get
-
-Messages between client and server use JSON-RPC 2.0. The client asks tools/list what tools exist, passes their names, descriptions and input schemas to the model, and calls tools/call when the model picks one.
-
-## What is an MCP server in AI?
-
-A large language model on its own only knows its training data and what you type. To read your files, query your sales figures or open a ticket, it needs tools. Before MCP, every AI product had its own plug-in format, so a company that wanted its service available in three AI apps had to build three integrations. MCP replaces that with one protocol: build the server once, and every host that speaks MCP can connect to it.
-
-The MCP documentation is explicit that MCP only covers the exchange of context. It does not decide which model you use or how the app uses what the server returns.
-
-## How does an MCP server work?
-
-In protocol version 2026-07-28, MCP is stateless: every request carries the protocol version and the client's capabilities in its _meta field, so the server can handle each request on its own. A typical exchange looks like this:
-
-- Discovery (optional). The client sends server/discover, which every server must implement, and gets back the protocol versions, capabilities and identity the server supports.
-
-- Listing. The client calls tools/list (and resources/list or prompts/list if the server offers them) and hands the tool names, descriptions and input schemas to the model.
-
-- Calling. When the model decides a tool is needed, the host sends tools/call with the arguments, usually after showing it to you for approval.
-
-- Result. The server runs the action, for example a database query or an API request, and returns text, images or structured JSON, which the host passes back to the model.
-
-If the server needs more input during a call, such as a confirmation from you, it returns an "input required" result and the client retries the call with the answer. Servers built for the older handshake-based versions (2025-11-25 and earlier) start with an initialize request instead; the specification describes how newer clients detect them and fall back.
-
-## MCP server vs API
-
- | Ordinary REST API | MCP server
-
-Written for | Developers writing code against documented endpoints | AI applications that discover tools at run time
-
-Discovery | Read the docs, then code each call | tools/list returns names, descriptions and JSON Schemas the model reads
-
-Message format | Any (usually JSON over HTTP verbs) | JSON-RPC 2.0 over stdio or Streamable HTTP
-
-Who decides the call | Your code | The AI model, usually with the user approving it
-
-Relationship | Many MCP servers are thin wrappers that call an existing API on the model's behalf
-
-## MCP transports: stdio vs Streamable HTTP
-
-The specification defines two standard transports. The messages are the same on both; only the way they are carried changes.
-
-MCP transports in protocol version 2026-07-28
- | stdio (local) | Streamable HTTP (remote)
-
-Where the server runs | On the same machine, launched by the client as a subprocess | As an independent web service, anywhere on a network
-
-How messages travel | Newline-delimited JSON-RPC on stdin and stdout | Each message is an HTTP POST to one MCP endpoint, such as https://example.com/mcp
-
-Responses | On stdout, one message per line | A single JSON object, or a Server-Sent Events (SSE) stream for that request
-
-Clients served | Typically one | Typically many
-
-Authentication | Credentials come from environment variables | HTTP authentication; the spec's authorization section is based on OAuth 2.1
-
-Logging | stderr only; anything else on stdout breaks the protocol | Normal server logs
-
-Good for | Desktop tools, file access, developer tools on your own machine | Shared team tools, SaaS integrations, servers that ChatGPT or Claude on the web must reach
-
-Two details trip people up. First, a stdio server must never print to stdout: the official build guide warns that a stray print() or console.log() corrupts the JSON-RPC stream. Log to stderr instead. Second, Streamable HTTP has changed between versions. It replaced the older HTTP+SSE transport in protocol version 2025-03-26, and version 2026-07-28 removed protocol-level sessions (the Mcp-Session-Id header) and the separate GET stream. Every request now carries its protocol version, and the client sends an MCP-Protocol-Version header with each POST. If a tutorial shows session IDs, it was written for an earlier revision; the specification describes how clients and servers fall back to talk to older versions.
-
-## How Claude, ChatGPT and VS Code connect to an MCP server
-
-Checked against each vendor's documentation on 25 November 2026
-Client | Local (stdio) servers | Remote servers | Remote authentication
-
-Claude Desktop | Yes, listed in claude_desktop_config.json under mcpServers with a command and args | Yes, as a custom connector | OAuth, no sign-in, or fixed request headers such as an API key or bearer token
-
-Claude on the web | No | Yes: Customize > Connectors, then + Add > Add custom connector (on Team and Enterprise, an owner adds it first) | As above
-
-ChatGPT (custom MCP servers, on the web) | No local command servers; a private or local server can be reached through a Secure MCP Tunnel linked to the ChatGPT workspace | Yes, by server URL; SSE and streaming HTTP | OAuth, no authentication, or mixed (OAuth or no authentication)
-
-VS Code | Yes, as a command (stdio) server | Yes, as an HTTP server (HTTP or SSE) | As the server publisher documents; review any trust request before accepting it
-
-The point that matters most for hosting: Claude's custom connectors reach your server from Anthropic's cloud, not from your laptop. Anthropic's help article says this applies even in Claude Desktop: the server must be reachable over the public internet from Anthropic's IP ranges, on the standard HTTPS port, and Claude cannot connect to a URL that names another port. A server that listens only on localhost cannot be used as a custom connector. A server behind a firewall can be, if you allowlist the outbound IP ranges Anthropic publishes for MCP tool calls (the "Outbound IP addresses" section of platform.claude.com/docs/en/api/ip-addresses). For a Claude custom connector you therefore need a public HTTPS endpoint, which is what the VPS section below sets up.
-
-ChatGPT works differently. Its custom MCP server setup takes either a server URL or a Secure MCP Tunnel: a tunnel-client inside your network long-polls OpenAI and forwards each request to the private server, so OpenAI's documentation says the server does not need a public listener or an open inbound firewall port. Creating a tunnel and selecting it need tunnel permissions in your OpenAI organisation, and the tunnel must be linked to the ChatGPT workspace you use. A public HTTPS endpoint on a VPS is still the simpler option when you want the server online all the time or shared with clients outside your workspace.
-
-On Claude Desktop, the config file is at %APPDATA%\Claude\claude_desktop_config.json on Windows, ~/Library/Application Support/Claude/claude_desktop_config.json on macOS and ~/.config/Claude/claude_desktop_config.json on Linux. Restart the app after editing it.
-
-## MCP server security: authentication, least privilege and prompt injection
-
-An MCP server lets an AI model act with real permissions, so it deserves the same care as any other public API, plus a few risks that are specific to AI.
-
-### Authentication
-
-- Authorization is optional in the specification, but any remote server holding private data needs it. For HTTP servers the spec builds on OAuth 2.1: the server publishes OAuth 2.0 Protected Resource Metadata (RFC 9728), and clients must use Resource Indicators (RFC 8707) so each token names the server it is for.
-
-- Servers must check that every token was issued for them and reject anything else. Passing a client's token straight through to another API ("token passthrough") is explicitly forbidden.
-
-- Tokens go in the Authorization: Bearer header on every request, never in the URL query string.
-
-- A static bearer token is simpler and works with Claude's request headers, but ChatGPT's documentation lists only OAuth or no authentication. Choose based on the clients you need.
-
-### Least privilege
-
-- Give the server its own API key or database user with only the rights its tools need: read-only where possible, one schema, one repository.
-
-- Expose few, narrow tools. A run_sql tool that accepts any query is far riskier than get_order_status(order_id).
-
-- If you use OAuth scopes, the security best-practices page recommends a small starting scope set and asking for more only when a privileged tool is first used. Wildcard or omnibus scopes such as *, all or full-access are listed as a common mistake.
-
-- Mark read-only tools with the readOnlyHint annotation. ChatGPT treats tools without it as write actions and asks the user to confirm them.
-
-### Prompt injection and untrusted servers
-
-Prompt injection is text that changes what the model does. The indirect kind arrives through content the model reads, such as a web page, an email or a file returned by a tool. Through MCP, a poisoned document can tell the model to call another tool and send data somewhere it should not go. The tools specification asks for a human in the loop who can deny tool calls, and says clients must treat tool annotations as untrusted unless they come from a trusted server. In practice:
-
-- Keep approval prompts on for any tool that writes, deletes, pays or sends.
-
-- Do not connect servers from unknown publishers. A local stdio server runs with your user account's permissions, and a malicious one can run any command you could.
-
-- Validate all tool inputs on the server, rate-limit tool calls and sanitise outputs. The specification lists all of these as server MUSTs.
-
-- Avoid connecting a tool that reads untrusted content and a tool that can send data out in the same session unless a person reviews each call.
-
-## How to self-host a remote MCP server on a VPS in India
-
-A remote MCP server is just a small web service. A Linux VPS with a public IP, a domain name and a TLS certificate gives Claude's custom connectors the public HTTPS endpoint they need, and lets ChatGPT connect by URL without a tunnel. Running it on a server in Mumbai or Delhi NCR keeps the MCP server and any database it uses in India, close to Indian users. Tool results are still sent to the AI provider you connect, and tools that call outside services such as GitHub handle data wherever those services run.
-
-- Set up the server. Start with a fresh Ubuntu VPS, create a non-root user, use SSH keys and turn on a firewall that allows only SSH, 80 and 443. Our Ubuntu VPS initial setup guide covers each step.
-
-- Point a subdomain at it. Create an A record such as mcp.example.in pointing to the VPS IP. See how to point a domain to a VPS.
-
-- Run your MCP server on localhost only. Build it with an official MCP SDK in its Streamable HTTP mode and bind it to 127.0.0.1 on a high port such as 8000, so only the reverse proxy can reach it. The specification recommends binding to localhost rather than all interfaces. Run it under systemd or in Docker (install Docker on Ubuntu) so it restarts after a reboot.
-
-- Put a reverse proxy with TLS in front. The proxy terminates HTTPS on port 443 and forwards to the server. Caddy is the shortest route because it gets and renews Let's Encrypt certificates on its own once DNS points to the server and ports 80 and 443 are open:
-
-mcp.example.in {
-    @noauth not header Authorization "Bearer {$MCP_TOKEN}"
-    respond @noauth 401
-    reverse_proxy 127.0.0.1:8000
-}
-
-Caddy replaces {$MCP_TOKEN} with the environment variable when it loads the config, and it flushes text/event-stream responses immediately, so SSE replies are not held back. The token check is a simple gate for clients that send a fixed header; for ChatGPT, or for many users, implement OAuth in the server itself.
-
-- Or use nginx. If nginx already serves your sites, add a location block and get a certificate with Certbot:
-
-location /mcp {
-    proxy_pass http://127.0.0.1:8000;
-    proxy_http_version 1.1;
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_buffering off;
-    proxy_read_timeout 3600s;
-}
-
-nginx buffers proxied responses by default, which delays SSE events. The spec asks servers to send X-Accel-Buffering: no, and proxy_buffering off covers servers that do not. The default proxy_read_timeout is 60 seconds between two reads, so a quiet subscriptions/listen stream can be cut unless you raise it or the server sends SSE keep-alive comments, which the spec encourages.
-
-- Check the server's own protections. It must validate the Origin header and return 403 for an invalid one, and it should authenticate every request.
-
-- Connect a client. In Claude, add a custom connector with https://mcp.example.in/mcp and the authentication you chose. In ChatGPT on the web, add it as a custom MCP server with the same URL. Test it first with the official MCP Inspector to see the tool list and try calls.
-
-### What size VPS does an MCP server need?
-
-Most MCP servers are small processes that wait for a request, call an API or database, and return the result, so their own CPU and memory use is usually low. What sets the size is what runs beside them: a database, a headless browser for a scraping tool, or an automation tool such as n8n. Measure the memory of your server under real use rather than guessing, and use our guide on how much RAM a VPS needs to size the rest. We have not benchmarked specific MCP servers, so we do not quote RAM figures for them here.
-
-Our KVM VPS starts at ₹674 (US$7.66) per 30 days plus 18% GST for 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer, with full root access, in Mumbai (BOM-1) or Delhi NCR (DEL-1). Each 30-day period is paid in advance, Linux servers are usually ready in under 60 seconds, and you can move up a plan later. See KVM VPS plans.
-
-This guide was written by the Bigdomainhost team with AI assistance; Bigdomainhost sells the VPS plans mentioned. Protocol details were checked against the MCP specification, version 2026-07-28, and client details against each vendor's documentation on 25 November 2026. MCP changes quickly, so check the linked pages before you build.
-
-## Sources
-- Model Context Protocol: Architecture overview (hosts, clients, servers, primitives) (https://modelcontextprotocol.io/docs/learn/architecture)
-- Model Context Protocol: Specification 2026-07-28: Transports (https://modelcontextprotocol.io/specification/2026-07-28/basic/transports)
-- Model Context Protocol: Specification 2026-07-28: stdio transport (https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio)
-- Model Context Protocol: Specification 2026-07-28: Streamable HTTP transport (https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
-- Model Context Protocol: Specification 2026-07-28: Authorization (https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-- Model Context Protocol: Specification 2026-07-28: Tools (security considerations) (https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
-- Model Context Protocol: Security best practices (https://modelcontextprotocol.io/specification/latest/basic/security_best_practices)
-- Model Context Protocol: Versioning (current version 2026-07-28) (https://modelcontextprotocol.io/specification/versioning)
-- Model Context Protocol: Connect to local MCP servers (Claude Desktop config) (https://modelcontextprotocol.io/docs/develop/connect-local-servers)
-- Model Context Protocol: Build an MCP server (stdout logging warning) (https://modelcontextprotocol.io/docs/develop/build-server)
-- Anthropic: Introducing the Model Context Protocol (25 November 2024) (https://www.anthropic.com/news/model-context-protocol)
-- Claude Help Center: Getting started with custom connectors using remote MCP (https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp)
-- Anthropic: IP addresses (outbound ranges used for MCP tool calls) (https://platform.claude.com/docs/en/api/ip-addresses)
-- OpenAI: Add custom MCP server (ChatGPT) (https://developers.openai.com/api/docs/guides/developer-mode)
-- OpenAI: Secure MCP Tunnel (private MCP servers) (https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
-- Visual Studio Code: Add and manage MCP servers in VS Code (https://code.visualstudio.com/docs/copilot/customization/mcp-servers)
-- OWASP GenAI Security Project: LLM01: Prompt Injection (https://genai.owasp.org/llmrisk/llm01-prompt-injection/)
-- Caddy: Automatic HTTPS (https://caddyserver.com/docs/automatic-https)
-- Caddy: reverse_proxy directive (flush_interval, text/event-stream) (https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
-- Caddy: Request matchers (https://caddyserver.com/docs/caddyfile/matchers)
-- Caddy: Caddyfile concepts: environment variables (https://caddyserver.com/docs/caddyfile/concepts)
-- nginx: ngx_http_proxy_module (proxy_buffering, proxy_read_timeout) (https://nginx.org/en/docs/http/ngx_http_proxy_module.html)
-
-## Frequently asked questions
-
-What is an MCP server in simple words?
-It is a small program that lets an AI app use something outside itself, such as your files, a database or a service like GitHub. The server lists its tools, the AI model picks one when it needs it, and the app runs the call and passes the result back, usually after you approve it.
-
-What is an MCP server in AI?
-In AI, an MCP server is the bridge between a language model and the outside world. The model cannot read your database or call an API by itself; the MCP server offers those actions as tools with names, descriptions and input schemas, the model picks one, and the host app runs it through the server and returns the result.
-
-Is MCP only for Claude?
-No. Anthropic open-sourced the Model Context Protocol as an open standard on 25 November 2024, and other hosts support it, including ChatGPT and Visual Studio Code. An MCP server built once can be used by any compatible client, though each client supports different transports and sign-in methods.
-
-What is the difference between a local and a remote MCP server?
-A local server runs on your own computer: the AI app launches it and talks to it over stdio, its standard input and output. A remote server runs as a web service and uses the Streamable HTTP transport, so many users and cloud apps such as ChatGPT or Claude on the web can reach it over HTTPS.
-
-Is an MCP server safe to use?
-It is as safe as the server and the permissions you give it. A local server runs with your user account's rights, so install only servers from publishers you trust. Keep approval prompts on for actions that write or send data, give each server the narrowest API key it needs, and watch for prompt injection from content the tools read.
-
-Can ChatGPT or Claude connect to an MCP server on localhost?
-Claude cannot. Its custom connectors connect from Anthropic's cloud, even in Claude Desktop, so the server must be reachable from the internet over HTTPS on the standard port 443; a server behind a firewall works only if you allowlist Anthropic's published outbound IP ranges, and one that listens only on localhost does not work. ChatGPT can reach a private or local server through OpenAI's Secure MCP Tunnel, which runs a tunnel client inside your network and needs tunnel permissions plus a tunnel linked to your ChatGPT workspace. Claude Desktop and VS Code can also run local stdio servers on your own machine.
-
-Do I need a VPS to run an MCP server?
-Not for a local one; it runs on your own computer. You need a server with a public IP when the MCP server must be online all the time, be shared by a team, or be reached by Claude custom connectors, which need a public HTTPS endpoint. A small Linux VPS with a domain, a reverse proxy and a TLS certificate is enough for most.
