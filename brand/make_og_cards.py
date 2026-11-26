@@ -2,7 +2,7 @@ from PIL import Image, ImageDraw, ImageFont
 import pathlib, json
 SCR = pathlib.Path(r'C:\Users\parth\AppData\Local\Temp\claude\1d51ac5ef84fe861\f1623d0b-7e61-4086-a739-b34c1c581c63\scratchpad')
 IMG = pathlib.Path('C:/Users/parth/Downloads/bigdomainhost-seo/bigdomainhost-website/public_html/assets/img')
-T = SCR / 'ttf'
+T = pathlib.Path('C:/Users/parth/Downloads/bigdomainhost-seo/brand/ttf')  # TTFs converted from public_html/assets/fonts/*.woff2
 
 # v2 name -> (eyebrow, topic). No prices, no Bangalore region, no uptime or other stats.
 TOPICS = {
@@ -173,6 +173,14 @@ TOPICS = {
     'guide-what-is-cloud-server': ('Guide', "What is a cloud server? vs a VPS"),
     'guide-windows-server-licensing-setup': ('Guide', "Windows Server licensing and RDP setup"),
     'guide-tally-on-cloud-for-mac': ('Guide', "Tally on Cloud on a Mac: setup guide"),
+    'guide-contabo-vps-alternative-india': ('Compare', "Contabo alternative in India"),
+    'guide-vultr-mumbai-alternative': ('Compare', "Vultr Mumbai alternative"),
+    'guide-hetzner-alternative-india': ('Compare', "Hetzner alternative with servers in India"),
+    'guide-e2e-networks-alternative': ('Compare', "E2E Networks alternative"),
+    'linux-vps-india': ('Servers', "Linux VPS hosting in India"),
+    'rdp-server-india': ('Servers', "RDP server in India: your own Windows Server"),
+    'cloud-server-india': ('Servers', "Cloud servers in Mumbai and Delhi NCR"),
+    'vps-for-agencies': ('Hosting', "Hosting for agencies and freelancers"),
     'vds-hosting': ('Servers', 'VDS hosting in India: dedicated CPU cores'),
     'vps-hosting': ('Servers', 'KVM VPS hosting in India'),
     'web-development': ('Services', 'Websites we build, host and keep running'),

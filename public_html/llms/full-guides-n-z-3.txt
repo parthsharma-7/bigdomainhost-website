@@ -8,6 +8,7 @@ Updated: 2026-11-23
 
 Pages in this file (10):
 
+- https://bigdomainhost.in/guide-what-is-a-host-hostname.html
 - https://bigdomainhost.in/guide-what-is-a-server.html
 - https://bigdomainhost.in/guide-what-is-bare-metal-server.html
 - https://bigdomainhost.in/guide-what-is-cdn.html
@@ -17,7 +18,244 @@ Pages in this file (10):
 - https://bigdomainhost.in/guide-what-is-mcp-server.html
 - https://bigdomainhost.in/guide-what-is-ntp-server.html
 - https://bigdomainhost.in/guide-what-is-php.html
-- https://bigdomainhost.in/guide-what-is-proxy-server.html
+
+# What Is a Host? Hostname, FQDN and How to Find Yours
+
+Source: https://bigdomainhost.in/guide-what-is-a-host-hostname.html
+
+What is a host, and what is a hostname?
+
+"Host" means slightly different things in networking, in web hosting and in virtualisation, and "hostname" adds a fourth. This guide pins down each meaning, shows the rules a valid hostname follows, and gives the exact steps to find or change the host name on a laptop, a Mac or a Linux server.
+
+Short answer: In networking, a host is any device with an IP address that sends or receives data: a laptop, phone, server or VPS. A hostname is the label that identifies that host, such as web1. Add the domain and you get the fully qualified domain name (FQDN), such as web1.example.com. On Windows, Mac or Linux, type hostname in a terminal to see it.
+
+## What is a host?
+
+A host is a computer or other device connected to a network that runs programs and exchanges data with other devices. RFC 1122, the internet standard on requirements for hosts, puts it simply: a host is "the ultimate consumer of communication services". Your laptop, your phone, a web server and a VPS are all hosts. Routers and switches mainly pass traffic along for others, so networking texts usually treat them separately, even though they also have addresses.
+
+Outside networking, the word has two other common meanings that cause most of the confusion around "what is host" searches:
+
+- A web host is a company that rents out server space so your website is reachable on the internet. Bigdomainhost is a web host in this sense.
+
+- A virtualisation host is the physical server that runs a hypervisor such as KVM. The virtual machines on it, including VPS plans, are called guests.
+
+## What is a host in networking?
+
+In a computer network, a host is an end point: something that has at least one IP address and either starts a conversation or answers one. The network carries packets between hosts. Each host is reachable by its IP address, and usually also by a name, the hostname, so people do not have to remember numbers.
+
+A host can be a client, a server or both. When your laptop opens a website, the laptop is the client host and the machine serving the page is the server host. The same VPS can be a server for visitors and a client when it downloads updates. Our guide to what a server is covers the client-server model in more depth.
+
+## Host, server, client and web host: four meanings compared
+
+What "host" means in different contexts
+Term | Meaning | Example
+
+Host (networking) | Any device with an IP address that sends or receives data | A laptop on Wi-Fi, a VPS in Mumbai
+
+Server | A host whose main job is answering requests from other hosts | A web server, a database server
+
+Client | A host that makes requests to a server | A browser on your phone
+
+Web host | A company that provides server space for websites and apps | A hosting provider selling cPanel hosting or a VPS
+
+Virtualisation host | The physical machine that runs virtual machines | A KVM node running many VPS guests
+
+Hostname | The name given to one host | web1, DESKTOP-4K2L9QA
+
+## What is a hostname?
+
+A hostname is the human-readable label assigned to a host on a network. It appears in your terminal prompt, in log files and in network tools, and it lets other machines refer to the host without its IP address. Windows calls it the device name or computer name; Linux and macOS call it the hostname.
+
+A hostname on its own, such as web1, is a single label. It only becomes globally unique when you add a domain to it. That longer form is the fully qualified domain name.
+
+## Hostname vs FQDN vs domain name
+
+How a hostname, a domain name and an FQDN relate
+Term | Example | What it identifies
+
+Hostname (short name) | web1 | One machine, unique only inside its own network
+
+Domain name | example.com | A zone in DNS that you register and control
+
+FQDN | web1.example.com | One host, unique on the whole internet
+
+Website address | www.example.com | Also an FQDN; www is just a conventional host label
+
+Setting a hostname on a machine does not create a DNS record. For web1.example.com to resolve on the internet, you add an A record (and AAAA for IPv6) for web1 in the DNS zone of example.com. Our DNS explainer covers record types and TTLs.
+
+## Hostname rules: characters and length
+
+Hostnames follow rules first written in RFC 952 and relaxed by RFC 1123, which allowed a name to start with a digit. Microsoft's naming documentation and the systemd hostnamectl manual add their own limits on top:
+
+Hostname rules and limits from the RFCs and vendor documentation
+Rule | Limit | Source
+
+Allowed characters | Letters a-z, digits 0-9 and the hyphen; dots only between labels | RFC 1123, Microsoft
+
+First and last character | Must be a letter or digit; may not end with a hyphen | RFC 1123, Microsoft
+
+One label | Up to 63 bytes | RFC 1035, Microsoft
+
+Full FQDN | Up to 255 bytes | RFC 1035, Microsoft
+
+Linux static hostname | Up to 64 characters | systemd hostnamectl manual
+
+Windows computer (NetBIOS) name | Up to 15 characters | Microsoft
+
+Case | Not case-sensitive in DNS: Web1 and web1 are the same name | Microsoft
+
+Underscore | Not allowed in host names (it is reserved for labels like _sip._tcp in SRV records) | Microsoft
+
+In practice: keep it short, lowercase, letters, digits and hyphens only, and make it say what the machine does, such as db-mumbai-1 or tally-del.
+
+## How to find the host name on a laptop or PC
+
+The quickest way on every desktop system is the same command. Open a terminal or Command Prompt and type:
+
+hostname
+
+Where to find the host name on each operating system
+System | Command | Settings path
+
+Windows 10 and 11 | hostname, ipconfig /all ("Host Name"), or $env:COMPUTERNAME in PowerShell | Settings, System, About: "Device name"
+
+macOS | scutil --get LocalHostName and scutil --get ComputerName | System Settings, General, Sharing: "Local hostname"
+
+Linux (systemd) | hostnamectl or hostname | Desktop settings, About (varies by desktop)
+
+Linux, full name | hostname -f prints the FQDN | -
+
+### Windows laptop
+
+- Press the Windows key, type cmd and open Command Prompt.
+
+- Type hostname and press Enter. The single line it prints is the computer name.
+
+- For more detail, run ipconfig /all. "Host Name" is near the top, and "Primary Dns Suffix" shows the domain part if the PC is in a company domain.
+
+### Mac
+
+A Mac has three names. ComputerName is the friendly name shown in Finder and AirDrop. LocalHostName is the Bonjour name used on the local network, shown in Sharing settings with .local on the end. HostName is the Unix hostname, often unset, in which case macOS falls back to the others. Check all three in Terminal:
+
+scutil --get ComputerName
+scutil --get LocalHostName
+scutil --get HostName
+
+### Linux desktop or server
+
+On any distribution with systemd, hostnamectl prints the static hostname along with the operating system and kernel. The systemd manual describes three names: the static hostname you set, a transient one received from the network that is used only when no valid static name is set, and a free-form pretty name for display.
+
+## How to change a hostname
+
+### Windows
+
+Go to Settings, System, About and choose Rename this PC, or run this in PowerShell opened as administrator:
+
+Rename-Computer -NewName "office-pc-02" -Restart
+
+Windows limits the name to 15 characters, and Microsoft notes that a domain member's name cannot be all digits.
+
+### macOS
+
+sudo scutil --set ComputerName "Studio Mac"
+sudo scutil --set LocalHostName studio-mac
+sudo scutil --set HostName studio-mac
+
+### Linux, including a VPS
+
+sudo hostnamectl set-hostname web1
+hostnamectl
+
+Then add the same name to /etc/hosts on the 127.0.1.1 line (Debian and Ubuntu use this convention) so tools like sudo can resolve it without DNS:
+
+127.0.1.1   web1.example.com web1
+
+On cloud images, cloud-init may reset the name at boot. Our Ubuntu VPS initial setup guide shows the preserve_hostname: true setting that stops this.
+
+## Hostnames on a server: /etc/hosts, DNS and reverse DNS
+
+A server's name lives in three separate places, and they do not update each other:
+
+The three places a server's name is set
+Where | What it does | Who sets it
+
+Hostname on the machine (hostnamectl) | Shown in the prompt and logs; used by the server to describe itself, for example in mail headers | You, as root
+
+Forward DNS (A / AAAA record) | Lets the world turn web1.example.com into the server's IP | You, at your DNS provider
+
+Reverse DNS (PTR record) | Turns the IP back into a name; checked by mail servers and some logs | Whoever controls the IP address, usually the server provider
+
+When all three agree (the hostname is mail.example.com, its A record points at the IP, and the PTR for that IP returns mail.example.com), the setup is called forward-confirmed reverse DNS. Receiving mail servers commonly check this, so it matters most for a server that sends email. Outbound port 25 is a separate question, covered in why port 25 is closed.
+
+To see the reverse DNS of any IP address:
+
+dig -x 203.0.113.10 +short
+nslookup 203.0.113.10
+
+## localhost and the hosts file
+
+localhost is the hostname every machine uses for itself. RFC 6761 reserves it, and the names under it, for the loopback address: 127.0.0.1 in IPv4 and ::1 in IPv6. Traffic to localhost never leaves the machine, which is why a database or admin panel bound to 127.0.0.1 cannot be reached from the internet.
+
+The hosts file is a small local table of names and addresses that the operating system checks before it asks DNS. It lives at /etc/hosts on Linux and macOS and at C:\Windows\System32\drivers\etc\hosts on Windows. A line such as 203.0.113.10 example.com www.example.com sends only your own computer to that IP, which is the safe way to preview a site on a new server before you change DNS. Our guide to migrating a website uses exactly this step.
+
+## What is the host in a URL?
+
+Web addresses have a host too. In https://www.example.com:8443/login, the host is www.example.com: the part between the scheme and the port or path. Your browser resolves that host through DNS, connects to the IP it gets back, and also sends the name in the HTTP Host header. That header is how one server with one IP address can serve many websites: the web server reads it and picks the matching site. It is also why a site opened by IP address alone often shows a default page instead of the site you expected.
+
+## Hostname errors you may see
+
+Common errors that involve a host name
+Message | What it means | Fix
+
+sudo: unable to resolve host web1 | The machine's hostname is not listed in /etc/hosts | Add it on the 127.0.1.1 line
+
+curl: (6) Could not resolve host | DNS returned no address for the name | Check spelling and DNS with dig name +short
+
+Browser shows ERR_NAME_NOT_RESOLVED | The same failure, seen in Chrome | Check the record, then the local resolver
+
+SSH warns the host key has changed | The name now points to a different server, or the server was rebuilt | Confirm the change is expected, then remove the old key with ssh-keygen -R name
+
+## Hostnames on your Bigdomainhost VPS
+
+Every KVM VPS in Mumbai (BOM-1) or Delhi NCR (DEL-1), from ₹674 per 30 days, comes with a dedicated IPv4 address, an IPv6 /64 and reverse DNS you can set yourself. That means you can make all three names match: set the hostname with hostnamectl, add the A and AAAA records at your DNS provider, and set the PTR to the same FQDN.
+
+Bigdomainhost tip: Name servers by role and region, such as app-bom1 or db-del1. When you run more than one VPS, the prompt and the logs tell you at a glance which machine you are on, which prevents the classic mistake of running a command on the wrong server.
+
+If a name does not resolve the way you expect, message us on WhatsApp at +91 75994 50220 at any time, or call during IST working hours, and we will help you read the dig output.
+
+This guide was written by the Bigdomainhost team with AI assistance; facts and commands were checked against the linked sources on 26 November 2026.
+
+## Sources
+- IETF (RFC Editor): RFC 1122: Requirements for Internet Hosts - Communication Layers (definition of host) (https://www.rfc-editor.org/rfc/rfc1122.html)
+- IETF (RFC Editor): RFC 1123: Requirements for Internet Hosts - Application and Support (host name syntax) (https://www.rfc-editor.org/rfc/rfc1123.html)
+- IETF (RFC Editor): RFC 1035: Domain Names - Implementation and Specification (label and name lengths) (https://www.rfc-editor.org/rfc/rfc1035.html)
+- IETF (RFC Editor): RFC 6761: Special-Use Domain Names (localhost) (https://www.rfc-editor.org/rfc/rfc6761.html)
+- Microsoft Learn: Naming conventions for computers, domains, sites and OUs (https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/naming-conventions-for-computer-domain-site-ou)
+- Microsoft Learn: Rename-Computer cmdlet (https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/rename-computer)
+- systemd: hostnamectl manual (https://www.freedesktop.org/software/systemd/man/latest/hostnamectl.html)
+- Apple Support: Change your Mac's name or local hostname (https://support.apple.com/guide/mac-help/change-computers-local-hostname-mac-mchlp2322/mac)
+
+## Frequently asked questions
+
+What is a host in simple words?
+A host is any device on a network that has an IP address and sends or receives data, such as a laptop, phone, server or VPS. In web hosting, a host also means the company that rents you server space, and in virtualisation it means the physical machine that runs virtual machines.
+
+What is the difference between a host and a server?
+Every server is a host, but not every host is a server. A host is any networked device with an IP address. A server is a host whose main job is answering requests from other hosts, such as serving web pages or a database.
+
+How do I find the host name of my laptop?
+Open Command Prompt on Windows or Terminal on a Mac or Linux and type hostname. On Windows you can also look under Settings, System, About for the device name, and ipconfig /all shows it as Host Name. On a Mac, scutil --get LocalHostName shows the local network name.
+
+What is the difference between a hostname and an FQDN?
+A hostname is the short label for one machine, such as web1. The fully qualified domain name adds the domain, such as web1.example.com, which makes it unique on the internet. On Linux, hostname -f prints the FQDN.
+
+Can a hostname contain an underscore or a space?
+No. Host names may contain only letters, digits and hyphens, with dots separating labels, and must start and end with a letter or digit. Microsoft's naming rules list the underscore and spaces among disallowed characters for DNS host names.
+
+Does changing the hostname change my DNS?
+No. The hostname on the machine, the A record at your DNS provider and the reverse DNS (PTR) record for the IP are three separate settings. Change each one so they match, especially on a server that sends email.
+
+---
 
 # What Is a Server? Client-Server Model and Server Types
 
@@ -661,13 +899,13 @@ This guide was written by the Bigdomainhost team with AI assistance; facts and p
 - AWS whitepaper: The Security Design of the AWS Nitro System (Nitro Hypervisor) (https://docs.aws.amazon.com/whitepapers/latest/security-design-of-aws-nitro-system/security-design-of-aws-nitro-system.html)
 - AWS documentation: What is Amazon EBS? (network-attached block storage) (https://docs.aws.amazon.com/ebs/latest/userguide/what-is-ebs.html)
 - KVM project: Kernel-based Virtual Machine, main page (https://www.linux-kvm.org/page/Main_Page)
-- cloud-init: cloud-init documentation (https://cloudinit.readthedocs.io/en/latest/)
+- cloud-init: cloud-init documentation (https://docs.cloud-init.io/en/latest/)
 - Bigdomainhost: India VPS and server price index, November 2026 (data checked 25 Nov 2026) (https://bigdomainhost.in/india-vps-server-price-index.html)
 - Vultr: Public plans API, vc2 plans (https://api.vultr.com/v2/plans?type=vc2)
 - AWS: Amazon Lightsail pricing (https://aws.amazon.com/lightsail/pricing/)
 - Akamai: Akamai Cloud compute pricing (https://www.akamai.com/cloud/pricing/cpu)
 - DigitalOcean: Droplet pricing (https://www.digitalocean.com/pricing/droplets)
-- Ubuntu Server documentation: Firewalls (ufw) (https://documentation.ubuntu.com/server/how-to/security/firewalls/)
+- Ubuntu Server documentation: Firewalls (ufw) (https://ubuntu.com/server/docs/how-to/security/firewalls/)
 
 ## Frequently asked questions
 
@@ -1073,7 +1311,7 @@ This guide was written by the Bigdomainhost team with AI assistance; facts were 
 - ISC BIND 9: dig manual page (https://bind9.readthedocs.io/en/latest/manpages.html)
 - Cloudflare: 1.1.1.1 IP addresses (https://developers.cloudflare.com/1.1.1.1/ip-addresses/)
 - Google Public DNS: Get started: IP addresses (https://developers.google.com/speed/public-dns/docs/using)
-- Quad9: Service addresses and features (https://www.quad9.net/service/service-addresses-and-features/)
+- Quad9: Service addresses and features (https://quad9.net/service/service-addresses-and-features/)
 
 ## Frequently asked questions
 
@@ -1295,22 +1533,22 @@ Our KVM VPS starts at ₹674 (US$7.66) per 30 days plus 18% GST for 2 vCPU, 4 GB
 This guide was written by the Bigdomainhost team with AI assistance; Bigdomainhost sells the VPS plans mentioned. Protocol details were checked against the MCP specification, version 2026-07-28, and client details against each vendor's documentation on 25 November 2026. MCP changes quickly, so check the linked pages before you build.
 
 ## Sources
-- Model Context Protocol: Architecture overview (hosts, clients, servers, primitives) (https://modelcontextprotocol.io/docs/learn/architecture)
+- Model Context Protocol: Architecture overview (hosts, clients, servers, primitives) (https://modelcontextprotocol.io/docs/2026-07-28/learn/architecture)
 - Model Context Protocol: Specification 2026-07-28: Transports (https://modelcontextprotocol.io/specification/2026-07-28/basic/transports)
 - Model Context Protocol: Specification 2026-07-28: stdio transport (https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio)
 - Model Context Protocol: Specification 2026-07-28: Streamable HTTP transport (https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
 - Model Context Protocol: Specification 2026-07-28: Authorization (https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 - Model Context Protocol: Specification 2026-07-28: Tools (security considerations) (https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
 - Model Context Protocol: Security best practices (https://modelcontextprotocol.io/specification/latest/basic/security_best_practices)
-- Model Context Protocol: Versioning (current version 2026-07-28) (https://modelcontextprotocol.io/specification/versioning)
-- Model Context Protocol: Connect to local MCP servers (Claude Desktop config) (https://modelcontextprotocol.io/docs/develop/connect-local-servers)
-- Model Context Protocol: Build an MCP server (stdout logging warning) (https://modelcontextprotocol.io/docs/develop/build-server)
+- Model Context Protocol: Versioning (current version 2026-07-28) (https://modelcontextprotocol.io/docs/2026-07-28/learn/versioning)
+- Model Context Protocol: Connect to local MCP servers (Claude Desktop config) (https://modelcontextprotocol.io/docs/2026-07-28/develop/connect-local-servers)
+- Model Context Protocol: Build an MCP server (stdout logging warning) (https://modelcontextprotocol.io/docs/2026-07-28/develop/build-server)
 - Anthropic: Introducing the Model Context Protocol (25 November 2024) (https://www.anthropic.com/news/model-context-protocol)
-- Claude Help Center: Getting started with custom connectors using remote MCP (https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp)
+- Claude Help Center: Getting started with custom connectors using remote MCP (https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
 - Anthropic: IP addresses (outbound ranges used for MCP tool calls) (https://platform.claude.com/docs/en/api/ip-addresses)
-- OpenAI: Add custom MCP server (ChatGPT) (https://developers.openai.com/api/docs/guides/developer-mode)
+- OpenAI: Add custom MCP server (ChatGPT) (https://developers.openai.com/api/docs/guides/custom-mcp-server)
 - OpenAI: Secure MCP Tunnel (private MCP servers) (https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
-- Visual Studio Code: Add and manage MCP servers in VS Code (https://code.visualstudio.com/docs/copilot/customization/mcp-servers)
+- Visual Studio Code: Add and manage MCP servers in VS Code (https://code.visualstudio.com/docs/agent-customization/mcp-servers)
 - OWASP GenAI Security Project: LLM01: Prompt Injection (https://genai.owasp.org/llmrisk/llm01-prompt-injection/)
 - Caddy: Automatic HTTPS (https://caddyserver.com/docs/automatic-https)
 - Caddy: reverse_proxy directive (flush_interval, text/event-stream) (https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
@@ -1528,7 +1766,7 @@ This guide was written by the Bigdomainhost team with AI assistance; facts and c
 - IETF (RFC Editor): RFC 5905: Network Time Protocol Version 4 (https://www.rfc-editor.org/rfc/rfc5905.html)
 - IETF (RFC Editor): RFC 8915: Network Time Security for NTP (https://www.rfc-editor.org/rfc/rfc8915.html)
 - IETF (RFC Editor): RFC 6238: TOTP: Time-Based One-Time Password Algorithm (https://www.rfc-editor.org/rfc/rfc6238.html)
-- CSIR-National Physical Laboratory: NTP time dissemination service (time.nplindia.org / time.nplindia.in) (https://www.nplindia.in/?p=43238)
+- CSIR-National Physical Laboratory: NTP time dissemination service (time.nplindia.org / time.nplindia.in) (https://www.nplindia.in/index.php/science-technology/indian-standard-time-metrology-division/time-and-frequency-metrology-section-2/)
 - CERT-In: Directions under section 70B(6) of the IT Act, 28 April 2022 (https://www.cert-in.org.in/PDF/CERT-In_Directions_70B_28.04.2022.pdf)
 - CERT-In: FAQs on Cyber Security Directions, May 2022 (Q40 to Q43, NIC and NPL NTP servers) (https://www.cert-in.org.in/PDF/FAQs_on_CyberSecurityDirections_May2022.pdf)
 - NTP Pool Project: India zone (in.pool.ntp.org) (https://www.ntppool.org/zone/in)
@@ -1753,219 +1991,3 @@ Use a version that still receives security fixes and that your application suppo
 
 How do I change the PHP version in cPanel?
 Open MultiPHP Manager in the Software section of cPanel, tick the domain, pick a version from the PHP Version menu and click Apply. If the version you want is missing, the hosting provider has not installed or enabled it. Take a backup and test the site after switching.
-
----
-
-# What Is a Proxy Server? Forward vs Reverse Proxy
-
-Source: https://bigdomainhost.in/guide-what-is-proxy-server.html
-
-What is a proxy server, and how does a reverse proxy differ?
-
-A proxy server sits between two computers and passes their traffic along. Which side it works for decides everything: a forward proxy acts for users, a reverse proxy acts for websites. This guide explains both, the common proxy types, how a proxy differs from a VPN, and how to set one up or remove one.
-
-Short answer: A proxy server is an intermediary that receives requests from a client and forwards them to another server, then returns the response. A forward proxy is chosen by the user or their organisation and acts on their behalf. A reverse proxy, such as Nginx in front of a web app, sits in front of servers and acts on the website's behalf.
-
-## What is a proxy server?
-
-A proxy server is a computer or program that stands between a client and the server it wants to reach. The client sends its request to the proxy; the proxy makes the request to the destination, receives the answer and passes it back. To the destination, the request appears to come from the proxy.
-
-The HTTP standard, RFC 9110, defines the two roles precisely. A proxy is "a message-forwarding agent that is chosen by the client, usually via local configuration rules". A gateway, which the RFC says is also known as a reverse proxy, "acts as an origin server for the outbound connection but translates received requests and forwards them inbound to another server or servers". In plain terms: a forward proxy works for the people browsing, a reverse proxy works for the website.
-
-A Hindi version of this explainer is available: proxy server kya hai.
-
-## How a proxy server works
-
-- Your browser or app is configured to use a proxy, or the network sends traffic through one automatically.
-
-- When you open a site, the request goes to the proxy instead of straight to the site.
-
-- The proxy checks its rules: is this user allowed, is this site blocked, is a cached copy available?
-
-- If allowed, the proxy connects to the site using its own IP address and fetches the response.
-
-- The proxy may log, filter, cache or modify the response, then sends it back to you.
-
-For HTTPS sites, a normal forward proxy cannot read the page. The browser asks the proxy to open a tunnel with the HTTP CONNECT method, and the encrypted traffic passes through untouched. RFC 9110 calls this blind relay a tunnel. Proxies that do read HTTPS traffic (common in corporate networks) need a certificate installed on every device, and that should only ever be done by your own organisation.
-
-## Forward proxy vs reverse proxy
-
-Forward proxy and reverse proxy compared
- | Forward proxy | Reverse proxy
-
-Works on behalf of | Clients (users, office PCs, apps) | Servers (a website or API)
-
-Who configures it | The user or their IT team | The site owner
-
-Who knows it is there | The client; the website usually does not | The website; visitors usually do not
-
-Hides | The client's IP address from websites | The application servers' addresses from visitors
-
-Typical jobs | Filtering, access control, caching, a fixed outbound IP | HTTPS termination, load balancing, caching, compression, DDoS absorption
-
-Typical software | Squid, corporate secure web gateways | Nginx, HAProxy, Caddy, Apache, a CDN
-
-Default port | Varies; Squid normally listens on 3128 | 80 and 443, the website's own ports
-
-Most people use reverse proxies every day without knowing it. When you open a large website, you are almost always talking to a reverse proxy or a CDN edge server, not to the application itself.
-
-## Types of proxy servers
-
-Common proxy types and what they are used for
-Type | What it does | Typical use
-
-HTTP / HTTPS proxy | Forwards web requests; tunnels HTTPS with CONNECT | Office and school networks, developer testing
-
-SOCKS5 proxy | Relays any TCP connection (and UDP) without understanding HTTP; RFC 1928, conventionally port 1080 | Apps that are not browsers; an SSH dynamic tunnel (ssh -D) creates one
-
-Transparent proxy | Intercepts traffic without any setting on the device | ISP or network caching, captive Wi-Fi login pages
-
-Anonymous proxy | Forwards without revealing the client IP in headers | Privacy; trust depends entirely on the operator
-
-Caching proxy | Stores copies of responses to serve repeat requests | Saving bandwidth on a shared connection
-
-Reverse proxy | Accepts traffic for a site and passes it to back-end servers | Nginx in front of Node.js, Python or PHP apps
-
-The SOCKS row matters to server users: ssh -D 1080 user@your-server turns any SSH server into a private SOCKS5 proxy for your own browser. Our SSH tunnel guide shows the full command set.
-
-## Proxy vs VPN: what is the difference?
-
-Proxy server and VPN compared
- | Proxy server | VPN
-
-What it covers | Only the apps or browser configured to use it | All traffic from the device, at the network level
-
-Encryption between you and it | Not by default (HTTPS sites stay encrypted end to end) | Yes, the whole tunnel is encrypted
-
-Changes the IP sites see | Yes, for proxied traffic | Yes, for all traffic
-
-Setup | An address and port in the browser or OS settings | A VPN app or OS VPN profile
-
-Who sees your traffic | The proxy operator | The VPN operator
-
-Neither one makes you anonymous to whoever runs it. A free proxy that you found on a list can read and alter any unencrypted traffic and log everything else, so use only proxies your organisation runs or ones you run yourself.
-
-## How to use a proxy server: set or remove it
-
-Most "how to use a proxy server" questions are really one of two things: an office asks you to enter a proxy, or something has set one and the internet stopped working. The settings are in the same places.
-
-### Windows 10 and 11
-
-- Open Settings, Network & internet, Proxy.
-
-- Under Automatic proxy setup, either turn on Automatically detect settings or enter the setup script address your IT team gave you.
-
-- Under Manual proxy setup, select Set up, turn on Use a proxy server, and enter the address and port.
-
-- To remove a proxy, turn Use a proxy server off. If a site still fails, check that no unknown setup script is listed.
-
-Chrome and Edge on Windows use these system settings. Firefox has its own under Settings, General, Network Settings, where "Use system proxy settings" makes it follow Windows.
-
-### Android
-
-Open Settings, Wi-Fi, tap the gear or long-press the connected network, choose Edit or Advanced options, and set Proxy to Manual with a hostname and port. This applies to that Wi-Fi network only, and some apps ignore it.
-
-### Linux servers and the command line
-
-export https_proxy=http://proxy.example.com:3128
-export http_proxy=http://proxy.example.com:3128
-export no_proxy=localhost,127.0.0.1
-
-Tools such as curl, wget and apt honour these variables. unset https_proxy http_proxy removes them for the session.
-
-If pages stop loading after a proxy change, the error usually reads ERR_CONNECTION_REFUSED or a proxy-specific message. Turning the proxy off is the first test.
-
-### Proxy auto-config (PAC) files
-
-Many offices do not ask you to type a proxy at all. Instead, the network or IT team gives a setup script address that ends in .pac. A PAC file is a small JavaScript function the browser runs for each URL to decide whether to go direct or through a proxy, so internal sites can skip the proxy while internet traffic uses it. "Automatically detect settings" in Windows uses WPAD to find such a script on the local network. If you are not on a managed network, there is no reason for a setup script to be listed.
-
-## Proxy server errors and what they mean
-
-Common proxy-related errors
-Error | Meaning | First thing to try
-
-ERR_PROXY_CONNECTION_FAILED (Chrome) | The browser is set to use a proxy that does not answer | Turn the proxy off in system settings, or correct the address and port
-
-ERR_TUNNEL_CONNECTION_FAILED | The proxy refused or failed to open a CONNECT tunnel for an HTTPS site | Check whether the proxy allows that site and port
-
-407 Proxy Authentication Required | The proxy needs a username and password (RFC 9110) | Enter proxy credentials, or ask IT
-
-502 Bad Gateway from your own site | Your reverse proxy could not get a valid answer from the app | Check the app is running on the port in proxy_pass
-
-504 Gateway Timeout | The app took longer than the proxy's timeout | Check slow queries, or raise proxy_read_timeout
-
-## What is a reverse proxy used for on a server?
-
-On a VPS, a reverse proxy is the standard way to put an application on the internet. Your Node.js or Python app listens only on 127.0.0.1:8000; Nginx listens on ports 80 and 443, holds the SSL certificate, and forwards requests to the app. This gives you:
-
-- One place for HTTPS. The certificate lives in Nginx, not in every app.
-
-- Several apps on one IP. Nginx routes by hostname, so app.example.com and api.example.com can reach different back ends.
-
-- Protection for the app. Slow or malformed requests hit Nginx first, and the app is not directly reachable.
-
-- Caching and compression without changing application code.
-
-A minimal Nginx reverse proxy, based on the example in the Nginx proxy module documentation:
-
-server {
-    listen 80;
-    server_name app.example.com;
-
-    location / {
-        proxy_pass http://127.0.0.1:8000;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
-
-Two details catch people out. By default Nginx sends the back end Host: 127.0.0.1:8000 (the $proxy_host value), so set Host $host if the app needs the real domain. And because every request now comes from Nginx, the app sees 127.0.0.1 as the visitor's address unless it reads X-Forwarded-For or the standard Forwarded header from RFC 7239, and only trust those headers from your own proxy. When the back end is down or slow, the proxy itself returns the error, which is where 502 Bad Gateway and 504 Gateway Timeout come from.
-
-## How to get a proxy server of your own
-
-If you need a forward proxy you control, for example a fixed outbound IP for API whitelisting or a private SOCKS proxy while travelling, a small Linux VPS is enough. The two simplest routes are an SSH SOCKS tunnel, which needs nothing installed beyond SSH, and Squid for an always-on HTTP proxy. Whatever you run, restrict it to your own IP addresses or require a password; an open proxy is quickly found and abused, and the abuse is traced to your server's IP. On our servers, our acceptable use policy requires our prior written approval before you run a public proxy, VPN exit node or Tor exit relay on a VPS or dedicated server; a private proxy restricted to your own IP addresses is not a public proxy.
-
-The SSH route takes one command on your own computer:
-
-ssh -D 1080 -N user@203.0.113.10
-
-The OpenSSH manual describes -D as dynamic application-level port forwarding: SSH opens a SOCKS proxy on port 1080 of your computer, and every connection sent to it leaves from the server. -N keeps the session open without running a remote command. Then set your browser's SOCKS host to 127.0.0.1, port 1080. Nothing listens on the server's public interface, so there is nothing for others to abuse, and the traffic between you and the server is encrypted by SSH.
-
-## Proxies and your Bigdomainhost server
-
-Bigdomainhost tip: Every KVM VPS in Mumbai (BOM-1) or Delhi NCR (DEL-1), from ₹674 per 30 days, has a dedicated IPv4 address and full root access, so you can run Nginx as a reverse proxy for your apps or a locked-down proxy for your own team. Bind the apps to 127.0.0.1 and open only ports 80, 443 and SSH in the firewall.
-
-Our guide to deploying a Node.js app on a VPS walks through a full Nginx reverse proxy with HTTPS. If you get stuck, message us on WhatsApp at +91 75994 50220 at any time, or call during IST working hours.
-
-This guide was written by the Bigdomainhost team with AI assistance; facts and configuration were checked against the linked sources on 26 November 2026.
-
-## Sources
-- IETF (RFC Editor): RFC 9110: HTTP Semantics, section 3.7 Intermediaries (https://www.rfc-editor.org/rfc/rfc9110.html#name-intermediaries)
-- IETF (RFC Editor): RFC 1928: SOCKS Protocol Version 5 (https://www.rfc-editor.org/rfc/rfc1928.html)
-- IETF (RFC Editor): RFC 7239: Forwarded HTTP Extension (https://www.rfc-editor.org/rfc/rfc7239.html)
-- nginx.org: Module ngx_http_proxy_module (proxy_pass, proxy_set_header, $proxy_add_x_forwarded_for) (https://nginx.org/en/docs/http/ngx_http_proxy_module.html)
-- Squid Cache: Squid configuration directive http_port (https://www.squid-cache.org/Doc/config/http_port/)
-- Microsoft Support: Use a proxy server in Windows (https://support.microsoft.com/en-us/windows/use-a-proxy-server-in-windows-03096c53-0554-4ffe-b6ab-8b1deee8dae1)
-- OpenBSD: ssh(1) manual: -D dynamic port forwarding (https://man.openbsd.org/ssh)
-
-## Frequently asked questions
-
-What is a proxy server in simple words?
-A proxy server is a middleman between your device and the internet. Your request goes to the proxy, the proxy fetches the page using its own IP address, and passes the result back. Companies use proxies to filter and log traffic; websites use reverse proxies to protect and speed up their servers.
-
-What is the difference between a forward proxy and a reverse proxy?
-A forward proxy is chosen by the user or their organisation and acts for clients, hiding their IP from websites. A reverse proxy is set up by the website owner and acts for servers, receiving visitor traffic and passing it to the application. RFC 9110 calls a reverse proxy a gateway.
-
-Is a proxy the same as a VPN?
-No. A proxy usually covers only the browser or app configured to use it and does not encrypt traffic by itself. A VPN tunnels all traffic from the device inside an encrypted connection. Both change the IP address websites see, and both operators can see your traffic.
-
-How do I turn off a proxy server on Windows?
-Open Settings, Network & internet, Proxy. Turn off Use a proxy server under Manual proxy setup, and remove any setup script you do not recognise under Automatic proxy setup. Then reload the page.
-
-Is Nginx a proxy server?
-Nginx is a web server that is very often used as a reverse proxy. With the proxy_pass directive it accepts requests on ports 80 and 443 and forwards them to an application running on the same or another server, while handling HTTPS, caching and compression.
-
-Are free proxy servers safe?
-Generally not. Whoever runs the proxy can log your activity and alter any unencrypted traffic, and free public proxies have no accountability. Use a proxy run by your organisation, or one you run yourself on a server you control and restrict to your own IP addresses.

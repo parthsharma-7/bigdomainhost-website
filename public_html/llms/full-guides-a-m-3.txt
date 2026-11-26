@@ -6,8 +6,10 @@
 
 Updated: 2026-11-23
 
-Pages in this file (12):
+Pages in this file (14):
 
+- https://bigdomainhost.in/guide-how-much-ram-does-a-vps-need.html
+- https://bigdomainhost.in/guide-how-to-host-a-website.html
 - https://bigdomainhost.in/guide-how-to-ssh-into-server.html
 - https://bigdomainhost.in/guide-html-vs-html5.html
 - https://bigdomainhost.in/guide-install-cpanel-on-vps.html
@@ -20,6 +22,371 @@ Pages in this file (12):
 - https://bigdomainhost.in/guide-migrate-website-to-new-host.html
 - https://bigdomainhost.in/guide-milesweb-vps-alternative.html
 - https://bigdomainhost.in/guide-minecraft-server-ram.html
+
+# How Much RAM Does a VPS Need? A Sizing Guide for India
+
+Source: https://bigdomainhost.in/guide-how-much-ram-does-a-vps-need.html
+
+Home  Guides  How much RAM does a VPS actually need?
+
+Guide
+
+How much RAM does a VPS actually need?
+
+Almost every VPS is bought one size too big or one size too small. Here are the numbers, by workload, with the headroom you should leave on top.
+
+Short answer: 2 GB for a static site, small API or dev box; 4 GB for one to three cached WordPress sites; 8 GB for production WordPress with MySQL, or Tally on Cloud for one or two users; 8–16 GB for a WooCommerce store; and 16 GB or more for 10–20 sites behind cPanel, modded Minecraft or build servers. Add up what your stack uses, then leave 25–30% headroom.
+
+28 September 2026 · Updated 13 November 2026 · 7 min read · Bigdomainhost
+
+## RAM by workload
+
+Workload | RAM | Plan |
+
+Static site, small API, dev box | 2 GB | Starter (4 GB, the smallest plan), ₹674/mo |
+
+1–3 WordPress sites, cached | 4 GB | ₹674/mo |
+
+Production WordPress + MySQL | 8 GB | ₹1,348/mo |
+
+WooCommerce store | 8–16 GB | ₹1,348–₹2,696/mo |
+
+10–20 sites behind cPanel | 16 GB | ₹2,696/mo |
+
+Redis or Elasticsearch node | 16 GB+ | ₹2,696/mo |
+
+Tally on Cloud, 1–2 users | 8 GB | ₹1,899/mo |
+
+Modded Minecraft, 20–40 players | 16 GB | ₹2,696/mo |
+
+CI runners, build servers | 16–32 GB | ₹2,696–₹5,017/mo |
+
+Prices exclude 18% GST. The rest of this explains where those numbers come from.
+
+## What actually uses the memory
+
+On a typical LAMP or LEMP box:
+
+- The OS — 200–400 MB for a minimal Ubuntu or AlmaLinux with no desktop.
+
+- MySQL / MariaDB — 500 MB to 2 GB. The InnoDB buffer pool is the big one, and it should ideally hold your whole working data set.
+
+- PHP-FPM — 40–120 MB per worker, and a WordPress site with a page builder sits at the top of that range. Ten workers at 100 MB is a gigabyte.
+
+- The web server — Nginx is 50–100 MB, Apache with mod_php considerably more, LiteSpeed in between.
+
+- Redis, if used — whatever you cap it at, typically 256 MB to 2 GB.
+
+- cPanel, if installed — 1 GB before you host anything. Budget for it.
+
+Add those up for your stack, then add 25–30% headroom. Memory that is full at idle has nothing left for your busiest hour.
+
+## Why running out is worse than being slow
+
+A CPU-starved server is slow. A memory-starved server fails. Linux swaps to disk first — orders of magnitude slower — and when that is exhausted the out-of-memory killer picks the largest process and kills it. That is almost always MySQL, and the visible symptom is "Error establishing a database connection" until something restarts it.
+
+This is why the honest advice is to size RAM generously and CPU tightly. CPU pressure degrades; RAM pressure breaks.
+
+## Rules of thumb that hold up
+
+- WordPress, cached: ~1 GB per busy site, including its share of MySQL.
+
+- WooCommerce: double it. Cart, checkout and account pages cannot be page-cached, so they hit PHP and MySQL on every request.
+
+- Minecraft: ~1 GB per ten vanilla players, plus whatever the modpack asks for, rounded up.
+
+- Tally on Cloud: Windows Server needs 4 GB before Tally starts; 8 GB covers one or two concurrent users comfortably.
+
+- Node and Python APIs: measure. They vary more than anything else on this list.
+
+## Check what you are using now
+
+# free memory, human readable
+free -h
+
+# the ten biggest processes by memory
+ps aux --sort=-%mem | head -11
+
+# is it swapping?
+vmstat 1 5
+
+In free -h, look at available, not free — Linux uses spare memory for disk cache and hands it back on demand, so a low "free" figure is normal and healthy. In vmstat, non-zero si/so columns mean active swapping, which means buy more memory.
+
+## Do not over-buy either
+
+A 32 GB server running a 3 GB workload is money spent on nothing. Our plans resize in place — vCPU, RAM and disk grow with a single reboot, and nothing is reinstalled — so the right strategy is to start one size down and move up when the numbers say to. If it is CPU rather than RAM that runs short, a VDS with dedicated cores is the next step, and dedicated servers beyond that.
+
+If you tell us the workload on +91 75994 50220, we will size it with you. We would rather sell you the ₹674 plan that fits than the ₹2,696 one that does not.
+
+The full ladder is on our KVM VPS hosting page, and Best VPS hosting in India compares it with other providers. Machine-learning training and inference that need a GPU are a different sizing exercise: see GPU server hosting in India.
+
+## Sources (checked 13 November 2026)
+
+- man7.org: free(1): Linux manual page
+
+- MariaDB Knowledge Base: InnoDB Buffer Pool
+
+- WordPress.org: Requirements
+
+## Further reading
+
+- VPS vs shared hosting: which one do you actually need?
+
+- Best VPS hosting in India (2026): an honest comparison
+
+- Disk resize without a reboot
+
+- KVM VPS hosting in India
+
+Answers
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+**How much RAM does a WordPress VPS need?**
+
+One well-cached WordPress site runs comfortably in 2 GB. Four GB is the sensible starting point for a production site with its database on the same box, and 8 GB once WooCommerce or a dozen client sites are involved.
+
+**Is 1 GB RAM enough for a VPS?**
+
+For a static site, a small API or a personal project, yes. For WordPress with MySQL on the same machine it is tight enough that a traffic spike will trigger the out-of-memory killer. Start at 2 GB if the site matters.
+
+**What happens if a VPS runs out of RAM?**
+
+Linux starts swapping to disk, which is orders of magnitude slower, and if that is not enough the kernel picks a process and kills it — usually MySQL, because it is the largest. The site returns a database connection error until something restarts it.
+
+**Should I add swap to a VPS?**
+
+Yes, 1–2 GB, as an emergency buffer that turns a hard crash into a slow patch. It is not a substitute for real RAM: if you are swapping routinely, buy more memory.
+
+**Is more RAM or more CPU more important?**
+
+RAM runs out first for almost every web workload, and running out of it is catastrophic rather than merely slow. CPU matters most for video encoding, heavy cron work and game servers, where single-core speed beats core count.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
+## Want this done for you?
+
+Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainhost.com.
+
+---
+
+# How to Host a Website in India: Step-by-Step (2026)
+
+Source: https://bigdomainhost.in/guide-how-to-host-a-website.html
+
+Home / Guides / How to host a website in India
+
+Guide
+
+How to host a website in India, step by step
+
+To host a website in India, you register a domain name, buy a hosting plan, point the domain at the host's server, and upload your site's files or install WordPress. Once the domain resolves to the server, you switch on a free SSL certificate and the site is live on HTTPS.
+
+Short answer: Shared cPanel hosting is enough for most business sites, blogs and portfolios; a VPS is only worth it when you need root access or run your own server software. The hands-on work fits in an afternoon, and most of the waiting is for DNS changes to spread, which usually takes a few hours.
+
+15 November 2026 · 10 min read · Bigdomainhost
+
+## How to host a website: what you need first
+
+Every website, from a one-page portfolio to an online shop, rests on the same three things:
+
+- A domain name, such as yourbusiness.in, which people type to find you.
+
+- Web hosting: space on a web server that is always connected to the internet and answers visitors' browsers.
+
+- The website itself: either a set of files you have built, or an application such as WordPress that builds pages for you.
+
+That last choice decides a lot. MDN describes two kinds of web server. A static one sends the files it holds to the browser exactly as they are, which suits hand-built HTML sites and the output of site builders. A dynamic one adds an application server and a database that generate each page as it is requested, which is what WordPress, Joomla and most shops need. Ordinary cPanel hosting handles both.
+
+## Step 1: Choose the right type of web hosting
+
+For a first website in India, the choice is usually between three kinds of plan:
+
+Type | What you get | Who manages the server | Suits
+
+Shared cPanel hosting | Space on a server shared with other accounts, with cPanel, PHP, MySQL or MariaDB and email | The host | Static sites, business sites, blogs, small WordPress sites
+
+WordPress hosting | Shared hosting set up and tuned for WordPress, often with it already installed | The host | Sites that will only ever run WordPress
+
+VPS | Your own virtual server with root access | You | Custom applications, Node.js or Python apps, sites that outgrow shared limits
+
+Most people should start with shared cPanel hosting. cPanel gives you a control panel for files, databases, email and SSL without touching a command line; our guide to what cPanel is walks through it. Move to a VPS when you need software a shared server will not run, or full control over the operating system. The trade-offs are covered in VPS vs shared hosting.
+
+Also look at where the servers are. If most of your visitors are in India, a server in India keeps the distance their requests travel short. You can measure it yourself with our latency test.
+
+## Step 2: Register a domain name
+
+Domains ending in .com, .net, .org and other generic extensions are sold through ICANN-accredited registrars, of which there are more than two thousand. Country-code domains are handled by each country's own operator. The .in extension is administered by the National Internet Exchange of India (NIXI) through the .IN Registry, which sells through accredited registrars and has issued them eKYC guidelines for verifying new registrants.
+
+Two practical points. Register the domain in your own name, with an email address you control, even if a developer is building the site; otherwise moving away from that developer later becomes difficult. And decide early between .com and .in, since your email addresses and printed material will carry it. Our .com vs .in guide sets out the differences.
+
+Bigdomainhost does not sell domains, so if you host with us you register the domain with a registrar of your choice and point it at your hosting, as described next.
+
+## Step 3: Point your domain to your hosting
+
+The link between a domain name and a server is the DNS, the hierarchical and decentralised naming system for everything on the internet. You connect your domain to your host in one of two ways:
+
+Method | What you change at the registrar | Where DNS is then managed | Best when
+
+Change nameservers | Replace the nameservers with the two your host gives you | At the host, often inside cPanel | You want the host to handle web, email and SSL records together
+
+Add an A record | Point the domain's A record (and the www record) at the server's IP address | At the registrar or your existing DNS provider | Your DNS already holds records for other services you want to keep
+
+In DNS terms, an NS record names the nameserver that holds the authoritative records for your domain, and an A record gives a host's address. Each record also has a TTL: the number of seconds it may be cached before it should be discarded. That is why changes are not instant. Resolvers around the internet keep the old answer until its TTL runs out, so a change usually takes a few hours to reach everyone. If you are moving a live site, lower the TTL to 300 seconds at least 24 hours before you switch, so the switch itself spreads quickly.
+
+For Bigdomainhost hosting, the nameservers are ns1.bigdomainhost.com and ns2.bigdomainhost.com, and DNS management is free for domains on them.
+
+## Step 4: Upload your website files
+
+Once you have a hosting account, your files have to go onto the web server. On cPanel hosting the folder that the public sees, the document root, is public_html. Your home page file (usually index.html or index.php) must sit directly inside it, not inside a subfolder, or the site will not appear at your domain's address.
+
+There are two common ways to upload:
+
+- cPanel File Manager, in the browser. It cannot upload a whole folder, so compress your site into a zip file, upload that, and extract it in place. It also cannot edit files larger than 1 MB, which rarely matters for HTML but can for large scripts.
+
+- FTP or SFTP, with a desktop FTP program. cPanel lets you create separate FTP accounts, for a developer for example, and its documentation recommends SFTP for secure transfers on the main account.
+
+If your site uses a database, create it and its user in cPanel before uploading, then put those details into the site's configuration file.
+
+## Step 5: Install WordPress or another CMS
+
+If you are building with WordPress rather than uploading finished files, check the server first. WordPress.org currently recommends PHP 8.3 or newer, MariaDB 10.11 or newer (or MySQL 8.4 or newer), and HTTPS support. On cPanel hosting you can usually choose the PHP version for each domain.
+
+WordPress notes that many hosts offer an automatic installer, and that a manual install usually takes less than five minutes. On cPanel this installer is often Softaculous, which also installs Joomla, Magento, PrestaShop, Moodle and hundreds of other applications. Plans sold as WordPress hosting frequently arrive with WordPress already installed, so you only log in and choose a theme.
+
+A manual install is still worth knowing: create a database and user in cPanel, upload the WordPress files to public_html, open your domain in a browser, and enter the database details when asked.
+
+## Step 6: Turn on HTTPS with a free SSL certificate
+
+Every site should load over HTTPS, and WordPress lists it among its recommendations. You do not need to pay for a basic certificate. Let's Encrypt charges nothing for its certificates, which are valid for 90 days by default, and cPanel's AutoSSL issues domain-validated certificates for the domains on your account. On many cPanel hosts these are issued and renewed automatically; on our cPanel plans a Let's Encrypt certificate is issued and renewed for every domain and subdomain without any action from you.
+
+The usual reason a certificate fails to appear is order. cPanel's own documentation gives a domain that does not resolve to an address on the internet as an example of an AutoSSL problem, so the certificate can only be issued once Step 3 has taken effect. If HTTPS is missing a few hours after you changed DNS, check that the domain points at the right IP, and that no CAA record on the domain blocks the certificate authority your host uses.
+
+## Step 7: Set up email records if you send mail from the domain
+
+If your site or your staff send email from addresses on the domain, set up authentication records in DNS at the same time. Gmail requires everyone who sends to Gmail accounts to use SPF or DKIM, and those sending more than 5,000 messages a day to Gmail must use both SPF and DKIM and also publish a DMARC record. Without them, contact-form replies and invoices sent to Gmail addresses may not arrive. Your host should give you the exact SPF and DKIM values to add; the ports your mail program needs are in our email port numbers guide.
+
+## How much does it cost to host a website in India?
+
+For a small site the main costs are the domain, which the registrar prices, and the hosting plan. The certificate is free. As one example, here is what our own plans cost; all prices exclude 18% GST, which is added at checkout (see GST on web hosting):
+
+Plan | Monthly billing | On a 3-year term | Includes
+
+Web & cPanel hosting (Arsenic) | ₹149/mo | ₹49/mo (₹1,764 every 36 months) | 1 domain, 5 GB storage, 3 databases, free SSL
+
+WordPress Starter | ₹299/mo | ₹149/mo (₹5,364 every 36 months) | 1 domain, 10 GB NVMe, WordPress pre-installed, LiteSpeed
+
+KVM VPS | From ₹674 per 30-day period, paid in advance from a rupee wallet | Full root access, NVMe storage
+
+Whichever host you use, compare the renewal price, not just the first-term price, and check what happens after the term ends. Our hosting plans renew at the price you signed up at. Our price list has every plan, and paying for hosting in India covers UPI, cards and bank transfers.
+
+## Common mistakes when hosting a website for the first time
+
+- Uploading the folder instead of its contents. If your files end up in public_html/mysite/, the home page is at yourdomain.in/mysite/. Move them up a level.
+
+- Asking for SSL before DNS has spread. The certificate cannot be issued until the domain resolves to your server. Wait, then check again.
+
+- Switching DNS before the new host is tested. When moving an existing site, test it on the new server first. Our guide to moving hosts without downtime gives the order.
+
+- Leaving the domain in someone else's name. The registrant controls the domain. Make sure it is you or your business.
+
+- Picking an outdated PHP version. Old versions may still be selectable for legacy sites, but new WordPress sites should use 8.3 or newer.
+
+- Forgetting email records. Add SPF and DKIM as soon as the domain sends mail.
+
+## Sources (checked 15 November 2026)
+
+- MDN Web Docs: What is a web server?
+
+- MDN Web Docs: DNS (glossary)
+
+- RFC Editor: RFC 1035: Domain names, implementation and specification
+
+- ICANN: Registering a domain name
+
+- Wikipedia: .in
+
+- cPanel & WHM Documentation: File Manager
+
+- cPanel & WHM Documentation: FTP Accounts
+
+- cPanel & WHM Documentation: SSL/TLS Status
+
+- Let's Encrypt: FAQ
+
+- WordPress.org: Requirements
+
+- WordPress Developer Resources: How to install WordPress
+
+- Gmail Help: Email sender guidelines
+
+## Further reading
+
+- What is cPanel? A plain guide to the hosting control panel
+
+- .com vs .in: which domain to choose
+
+- How to move your website to a new host without downtime
+
+- VPS vs shared hosting
+
+- Best web hosting in India (2026)
+
+- How to pay for web hosting in India
+
+- Web & cPanel hosting
+
+Answers
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+### How long does it take to host a website?
+
+The hands-on work takes an hour or two: buying the plan, adding DNS records and uploading files. A manual WordPress install takes under five minutes by WordPress's own estimate, and an automatic installer is quicker. The waiting is DNS: a new nameserver or A record reaches visitors as cached records expire, which usually takes a few hours.
+
+### Can I buy my domain and hosting from different companies?
+
+Yes, and many people do. You register the domain with any registrar, then either change its nameservers to the ones your host gives you or add an A record pointing at the server's IP address. The domain and the hosting stay separate accounts, so you can change host later without moving the domain.
+
+### Do I need a VPS to host a website?
+
+Not for most sites. Shared cPanel hosting runs static sites, WordPress and other PHP applications with the server managed for you. A VPS makes sense when you need root access, want to run software a shared server does not allow, or have outgrown the limits of a shared plan.
+
+### Is an SSL certificate free?
+
+A basic one is. Let's Encrypt charges no fee for its certificates, which are valid for 90 days by default, and many cPanel hosts issue and renew them automatically. The certificate can only be issued once your domain resolves to the server, so set up DNS first.
+
+### Does Bigdomainhost sell domain names?
+
+No. Bigdomainhost does not sell domains and plans do not include a free domain. You register the domain with a registrar and point it at your hosting, either with the nameservers ns1.bigdomainhost.com and ns2.bigdomainhost.com or with an A record.
+
+### Can I move an existing website to a new host without downtime?
+
+Yes, if you do it in order: copy the site to the new host, test it on a preview URL or through your hosts file, and switch DNS only once it works. Lower the TTL on your records to 300 seconds at least a day before the switch so the change reaches visitors quickly. Bigdomainhost moves sites for free when you buy hosting.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
++91 75994 50220
+support@bigdomainhost.com
+WhatsApp
+
+## Ready to put your website online?
+
+Web & cPanel hosting from Mumbai with free SSL, one-click WordPress and free migration. Not sure which plan fits your site? Call +91 75994 50220 or email support@bigdomainhost.com.
+
+See cPanel hosting plans
+Call +91 75994 50220
+support@bigdomainhost.com
+
+---
 
 # How to SSH into a server from Windows, Mac and Linux
 
@@ -2269,7 +2636,7 @@ This comparison was written by the Bigdomainhost team with AI assistance; facts 
 ## Sources
 - MilesWeb: VPS hosting (Cloud VPS SM-L1 price, renewal and FAQ) (https://www.milesweb.in/hosting/vps-hosting/)
 - YouStable: VPS hosting India (vStart plan, terms and support) (https://www.youstable.com/vps-hosting/india/)
-- Cantech: VPS hosting (Basic Cloud and Business Cloud plans) (https://www.cantech.in/vps-hosting)
+- Cantech: VPS hosting (Basic Cloud and Business Cloud plans) (https://www.cantech.in/vps-hosting/)
 - Bigdomainhost: India VPS and server price index, November 2026 (https://bigdomainhost.in/india-vps-server-price-index.html)
 - Bigdomainhost: KVM VPS plans and prices (https://bigdomainhost.in/vps-hosting.html)
 - Bigdomainhost: Data centre locations and latency (https://bigdomainhost.in/locations.html)
