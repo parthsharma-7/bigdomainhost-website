@@ -774,7 +774,9 @@ $edits = static function (string $file, string $s) use ($renderRows, $fromInr, $
             foreach ($rows as $r) {
                 if ($r['cpu'] === (int) $m[4] && $r['ram'] === (int) $m[6] && $r['disk'] === (int) $m[7]
                     && ($m[3] === '' || str_starts_with($m[3], $r['type']))) {
-                    $name = $m[2] === '' ? '' : ($r['type'] === 'KVM VPS' ? $r['name'] . ($r['badge'] ? ' Popular' : '') : $m[2]) . ' | ';
+                    // Keep " Popular" only where the row already carried it (product-page twins); a guide's own table never gets it added.
+                    $badged = str_ends_with($m[2], ' Popular') && $r['badge'];
+                    $name = $m[2] === '' ? '' : ($r['type'] === 'KVM VPS' ? $r['name'] . ($badged ? ' Popular' : '') : $m[2]) . ' | ';
                     return $m[1] . $name . $m[3] . $m[4] . $m[5] . ' | ' . $m[6] . ' GB | ' . $m[7] . ' GB' . $m[8] . ' | ' . $r['bw'] . ' | ' . $inr($r['inr']) . ' |' . $m[11];
                 }
             }
