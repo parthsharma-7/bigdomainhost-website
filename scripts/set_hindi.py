@@ -62,6 +62,7 @@ def alternates(t, hi, en):
     """hreflang en-in, hi-in and x-default (the English page) for both pages of a pair."""
     t = ALT_RE.sub('', t)
     links = (f'<link rel="alternate" hreflang="en-in" href="{SITE}{en}">\n'
+             f'<link rel="alternate" hreflang="en" href="{SITE}{en}">\n'   # English readers anywhere (set_hreflang_en.py)
              f'<link rel="alternate" hreflang="hi-in" href="{SITE}{hi}">\n'
              f'<link rel="alternate" hreflang="x-default" href="{SITE}{en}">\n')
     i = t.index('<link rel="alternate" type="application/rss+xml"')

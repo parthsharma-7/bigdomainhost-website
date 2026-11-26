@@ -34,6 +34,12 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 TAR="site-$STAMP.tgz"
 SSH=(ssh -i "$KEY" -p "$PORT" "$USER_@$HOST")
 
+# Guides and posts must also declare hreflang="en" so the .in domain doesn't hide them from readers outside India.
+if ! python -I "$ROOT/scripts/set_hreflang_en.py" --check; then
+  echo "run  python -I scripts/set_hreflang_en.py  and deploy again." >&2
+  exit 1
+fi
+
 # The AI-readable copies (llms/*.txt, llms-full.txt index, llms.txt section) must match the pages being uploaded.
 if ! python -I "$ROOT/scripts/make_llm_txt.py" --check; then
   echo "llms copies are out of date: run  python -I scripts/make_llm_txt.py  and deploy again." >&2
