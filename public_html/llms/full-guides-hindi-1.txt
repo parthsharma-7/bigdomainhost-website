@@ -1,4 +1,4 @@
-# Bigdomainhost — full site content: Hindi guides (part 1 of 2)
+# Bigdomainhost — full site content: Hindi guides (part 1 of 4)
 
 > Part of the plain-text copy of bigdomainhost.in, split by topic so that each file stays under 200 KB.
 > Index of all parts: https://bigdomainhost.in/llms-full.txt. Structured index: https://bigdomainhost.in/llms.txt.
@@ -6,14 +6,205 @@
 
 Updated: 2026-11-23
 
-Pages in this file (6):
+Pages in this file (4):
 
+- https://bigdomainhost.in/guide-cpanel-kya-hai.html
 - https://bigdomainhost.in/guide-database-kya-hai.html
-- https://bigdomainhost.in/guide-ecommerce-kya-hai.html
-- https://bigdomainhost.in/guide-operating-system-kya-hai.html
-- https://bigdomainhost.in/guide-protocol-kya-hai.html
-- https://bigdomainhost.in/guide-proxy-server-kya-hai.html
-- https://bigdomainhost.in/guide-ssl-certificate-kya-hai.html
+- https://bigdomainhost.in/guide-dedicated-server-kya-hai.html
+- https://bigdomainhost.in/guide-dns-kya-hai.html
+
+# cPanel Kya Hai? Matlab, WHM Se Antar Aur Licence Price
+
+Source: https://bigdomainhost.in/guide-cpanel-kya-hai.html
+
+cPanel क्या है? मतलब, ज़रूरी tools और WHM से अंतर
+
+Hosting लेते ही सबसे पहले जिस नाम से सामना होता है, वह है cPanel। इस गाइड में cPanel का मतलब, login का तरीका, रोज़ काम आने वाले 8 tools, WHM से फ़र्क़, subdomain बनाना और licence का खर्च आसान हिंदी में समझाया गया है।
+
+Short answer: cPanel kya hai: cPanel एक web-based control panel है, जिससे आप browser में अपना hosting account चलाते हैं। File upload, database, email accounts, domains, SSL, cron jobs और backups जैसे काम command line की जगह forms से हो जाते हैं। कई sites, domain पर email या clients की sites संभालनी हों, तो cPanel सबसे आसान रास्ता है।
+
+## cPanel kya hai: आसान मतलब
+
+cPanel एक web-based control panel है, जो Linux hosting के एक account को browser से चलाने देता है। आप इसमें login करते हैं और files upload करना, database बनाना, अपने domain पर email accounts बनाना, नया domain या subdomain जोड़ना, SSL certificate देखना, cron job लगाना और backup restore करना, सब कुछ buttons और forms से कर लेते हैं।
+
+अगर cPanel न हो, तो यही सब काम command line से करने पड़ते हैं। Database बनाने के लिए MySQL में login करना पड़ता है, email account जोड़ने के लिए mail server की config बदलनी पड़ती है, और certificate लगाने के लिए certbot चलाकर virtual host edit करना पड़ता है। cPanel इनमें से हर काम को एक form बना देता है। बस, cPanel का पूरा मतलब यही है।
+
+### मोबाइल की Settings वाला उदाहरण
+
+आपके फ़ोन के अंदर हज़ारों settings और files हैं, लेकिन आप उन्हें सीधे code से नहीं बदलते। आप Settings app खोलते हैं और toggle दबाते हैं। cPanel आपकी hosting के लिए वही Settings app है। अंदर server पर काम वही होता है, बस आपको terminal की commands याद नहीं रखनी पड़तीं।
+
+cPanel के साथ एक दूसरा panel भी आता है, जिसे WHM (WebHost Manager) कहते हैं। cPanel एक hosting account संभालता है, जबकि WHM उस पूरे server को संभालता है जिस पर ये accounts बने होते हैं। दोनों का फ़र्क़ नीचे table में है। अंग्रेज़ी में यही विषय What is cPanel? गाइड में है।
+
+Bigdomainhost सुझाव: Bigdomainhost के हर Web & cPanel hosting plan में पूरा cPanel शामिल है, अलग से licence ख़रीदने की ज़रूरत नहीं। साथ में Softaculous, 30 दिन तक रखे जाने वाले JetBackup restore points और मुंबई में LiteSpeed servers मिलते हैं।
+cPanel hosting प्लान देखें
+
+## cPanel में login कैसे करें
+
+Hosting लेने के बाद आपको cPanel का username और password मिलता है। Login के दो आसान तरीके हैं:
+
+- Browser में example.com/cpanel खोलें (example.com की जगह अपना domain लिखें)। यह आपको अपने-आप cPanel के secure port पर भेज देता है।
+
+- या सीधे https://example.com:2083 खोलें। 2083 cPanel का SSL वाला port है।
+
+अगर office या college के network पर 2083 port नहीं खुलता, तो उसकी वजह और बाकी ports की पूरी सूची cPanel port numbers गाइड में है।
+
+## cPanel के 8 tools जो आप सच में इस्तेमाल करेंगे
+
+cPanel खोलते ही लगभग साठ icons दिखते हैं, और नए user को यह डरावना लग सकता है। असल में ज़्यादातर लोग इनमें से सिर्फ़ आठ ही इस्तेमाल करते हैं।
+
+### 1. File Manager
+
+Browser में ही अपनी site की files देखें, upload करें, edit करें और permissions बदलें। आपकी website public_html folder में रहती है। इसके ऊपर वाले folders internet से नहीं खुलते, इसलिए backups और configuration files वहीं रखनी चाहिए।
+
+### 2. phpMyAdmin
+
+यहाँ से आप अपना database संभालते हैं। इसका इस्तेमाल दो कामों में सबसे ज़्यादा होता है: कोई जोखिम वाला बदलाव करने से पहले database का export (backup) लेना, और किसी plugin से ख़राब हुई एक row ठीक करना। नियम याद रखें: कुछ भी आज़माने से पहले export ज़रूर लें। Database की बुनियादी बातें डेटाबेस क्या है गाइड में हैं।
+
+### 3. Email Accounts
+
+अपने domain पर mailbox बनाएँ, जैसे info@example.com (example.com की जगह अपना domain), उसका quota और password तय करें, और Outlook या फ़ोन के लिए IMAP और SMTP settings लें। Webmail यहीं से एक click पर खुलता है। Ports की जानकारी IMAP, POP3 और SMTP port numbers में है।
+
+### 4. Domains और Subdomains
+
+उसी account में दूसरा domain जोड़ें, किसी subdomain को किसी folder से जोड़ें, या कोई domain park करें ताकि वह वही site दिखाए। Addon domains की मदद से ही एक plan पर कई sites चलती हैं।
+
+### 5. SSL/TLS Status
+
+Certificates यहीं दिखते हैं। अच्छी तरह set किए गए host पर हर domain के लिए Let's Encrypt certificate अपने-आप बनता है और ख़ुद renew होता है। यह page इसलिए है कि आप यहाँ इसकी पुष्टि कर लें, न कि छह हफ़्ते बाद पता चले कि certificate renew ही नहीं हुआ। SSL क्या होता है, यह SSL certificate kya hai गाइड में समझाया गया है।
+
+### 6. Cron Jobs
+
+Cron jobs तय समय पर अपने-आप चलने वाली commands हैं। WordPress का अपना scheduler तभी चलता है जब कोई visitor site खोले। इसलिए कम traffic वाली site पर scheduled posts या backups अक्सर समय पर नहीं चलते। इसका इलाज है एक असली cron job, जो wp-cron.php को call करे। पूरा तरीका Cron jobs गाइड में है।
+
+### 7. Backups / JetBackup
+
+पूरा backup download करें, या किसी restore point से एक file, एक database या पूरा account वापस लाएँ। ज़रूरत पड़ने से पहले ही देख लें कि यह option कहाँ है। Bigdomainhost की cPanel hosting पर JetBackup 30 दिन तक रोज़ के restore points रखता है, जिन्हें आप ख़ुद restore कर सकते हैं, एक-एक file या सब कुछ एक साथ।
+
+### 8. Softaculous
+
+WordPress, Joomla, Magento, Moodle और कई सौ दूसरे software के one-click installers, और उनके updates भी यहीं से। WordPress से website बनाने का पूरा तरीका वेबसाइट कैसे बनाएँ गाइड में है।
+
+## cPanel और WHM में अंतर
+
+बात | cPanel | WHM
+
+क्या संभालता है | एक hosting account | पूरा server
+
+कौन इस्तेमाल करता है | Website के मालिक | Hosting companies और resellers
+
+आम काम | File upload करना, mailbox जोड़ना | नया account बनाना, package तय करना, account suspend करना
+
+किसके साथ मिलता है | कोई भी Web & cPanel hosting plan | Reseller hosting, VPS, dedicated server
+
+फ़र्क़ याद रखने का सबसे आसान तरीका: WHM मकान-मालिक का दफ़्तर है और cPanel एक फ़्लैट की चाबी। WHM में packages बनते हैं (disk, bandwidth, कितने mailbox और databases), किसी package पर नया account बनता है, बिल न चुकाने पर account suspend होता है, और default nameservers set होते हैं ताकि हर नया account उन्हें अपने-आप ले ले। फिर हर account को अपना अलग cPanel login मिलता है, और उसका मालिक किसी दूसरे की files न देख सकता है, न छू सकता है।
+
+ज़्यादातर website मालिकों को WHM कभी दिखता ही नहीं, और उन्हें इसकी ज़रूरत भी नहीं। WHM तब काम आता है जब आप clients के लिए sites host करने लगते हैं। Bigdomainhost के reseller plans में पूरा WHM मिलता है, 25 से 299 cPanel accounts के साथ, private nameservers बिना किसी charge के, और standard cPanel module से WHMCS, Blesta या HostBill provisioning। VPS पर WHM तभी मिलता है जब आप cPanel licence जोड़ें। ज़्यादा जानकारी WHM full form गाइड में है।
+
+## cPanel में subdomain कैसे बनाएँ
+
+blog.example.com या shop.example.com जैसा subdomain आपके main domain के नीचे एक अलग site होता है, जिसका अपना folder होता है। इसके लिए न कोई extra खर्च है, न नया hosting plan चाहिए।
+
+- cPanel में login करें और Domains section में Domains खोलें। पुराने cPanel versions में इस icon का नाम Subdomains होता है; उसमें भी यही details भरनी होती हैं।
+
+- Create A New Domain चुनें और पूरा subdomain लिखें, जैसे blog.example.com।
+
+- Share document root का tick हटा दें, ताकि subdomain को अपना अलग folder मिले। सुझाया गया document root (जैसे blog.example.com या public_html/blog) रहने दें या बदल लें।
+
+- Submit दबाएँ। फिर File Manager से site उस folder में upload करें, या Softaculous से उसमें WordPress install करें।
+
+अगर आपका domain ns1.bigdomainhost.com और ns2.bigdomainhost.com nameservers पर है, तो DNS record अपने-आप बन जाता है। अगर DNS कहीं और manage होता है, तो वहाँ subdomain का एक A record जोड़ें जो आपके hosting account के IP पर point करे। DNS resolve होते ही subdomain के लिए Let's Encrypt certificate अपने-आप बन जाता है; इसे SSL/TLS Status में देख लें। PHP version हर domain के लिए अलग set हो सकता है, इसलिए subdomain पर main site से अलग PHP version भी चल सकता है।
+
+## cPanel, Plesk या कोई panel नहीं?
+
+विकल्प | किसके लिए ठीक | ध्यान देने की बात
+
+cPanel | Linux hosting, कई sites, email, clients की sites | भारत में Linux hosting का default; लगभग हर tutorial और migration tool इसी को मानकर चलता है
+
+Plesk | Windows server वाले, या जिन्हें इसका UI ज़्यादा पसंद है | Linux और Windows दोनों पर एक जैसा interface, UI थोड़ा साफ़-सुथरा
+
+कोई panel नहीं | एक ही app, Git से deploy, Nginx और certbot की समझ | न licence का खर्च, न panel से जुड़ा attack surface
+
+cPanel की सबसे बड़ी ताक़त उसके features से ज़्यादा यह है कि लगभग हर tutorial, migration tool और support article इसी को मानकर लिखा गया है। रात 11 बजे site बंद हो जाए, तो यह बात किसी भी feature से ज़्यादा काम आती है।
+
+बिना panel के चलना भी एक सही विकल्प है। अगर आप एक ही application चलाते हैं, Git से deploy करते हैं और Nginx व certbot से सहज हैं, तो panel आपके लिए बस एक licence fee और एक अतिरिक्त attack surface है। इसी वजह से unmanaged VPS सस्ते होते हैं: उनमें कोई licence नहीं होता।
+
+## cPanel licence की कीमत भारत में (2026)
+
+cPanel free नहीं है; यह licensed software है। cPanel के pricing page के अनुसार (25 November 2026 को जाँचा गया), एक server का licence $27.46 प्रति महीना (Solo, 1 account) से $69.99 प्रति महीना (Premier, 100 accounts) तक है, monthly billing पर और tax अलग। cPanel कीमत US dollars में और hosted accounts की गिनती के हिसाब से तय करता है, इसलिए भारत में रुपये में खर्च exchange rate के साथ बदलता रहता है। Licence सिर्फ़ उस VPS या dedicated server पर चाहिए जिसे आप ख़ुद चलाते हैं; shared hosting में यह plan में शामिल होता है।
+
+cPanel tier | कितने accounts | कीमत, monthly billing | कहाँ चलता है
+
+Solo | 1 | $27.46/महीना | सिर्फ़ Cloud या VPS
+
+Admin | 5 तक | $32.96/महीना | सिर्फ़ Cloud या VPS
+
+Pro | 30 तक | $49.46/महीना | सिर्फ़ Cloud या VPS
+
+Premier | 100 तक, फिर हर extra account $0.49 | $69.99/महीना | Cloud, VPS या dedicated
+
+Budget बनाने से पहले तीन बातें जान लें:
+
+- 16 December 2026 से कीमतें बदलेंगी। cPanel के pricing page के अनुसार उस तारीख़ से नए orders और सभी renewals पर licence pricing बदली जाएगी, इसलिए ख़रीदने या renew करने से पहले ताज़ा कीमत देख लें।
+
+- Offers आते-जाते रहते हैं। 25 November 2026 को page पर नए licences पर 7 December तक 50% छूट वाला Black Friday offer दिख रहा था, और Solo, Admin व Pro पर annual billing में प्रति महीना कम कीमत भी। ऊपर की table में बिना छूट वाली monthly कीमतें हैं।
+
+- Accounts पूरे server पर गिने जाते हैं। WHM में आप या आपके resellers जो भी accounts बनाते हैं, सब tier की गिनती में आते हैं।
+
+अगर आप licence का बिल नहीं चाहते, तो Web & cPanel hosting में cPanel पहले से शामिल है: 3 साल के term पर ₹49 प्रति महीना से (18% GST अलग से)। Bigdomainhost के KVM VPS पर आप cPanel को vendor की licence कीमत पर, बिना markup के, जोड़ सकते हैं। cPanel के trial licence और setup का तरीका VPS पर cPanel install करें गाइड में है।
+
+## क्या आपको cPanel चाहिए?
+
+हाँ, अगर आप एक से ज़्यादा sites संभालते हैं, आपको अपने domain पर email चाहिए, आप terminal से सहज नहीं हैं, या आप दूसरों की sites host करते हैं।
+
+नहीं, अगर आप एक ही application चलाते हैं, repository से deploy करते हैं, और licence fee की जगह वह पैसा RAM पर लगाना चाहेंगे।
+
+ज़्यादातर छोटे businesses, दुकानें, coaching institutes और agencies पहले group में आते हैं। इसीलिए Bigdomainhost के cPanel hosting plans में licence शामिल है। VPS पर फ़ैसला आपका है: vendor की licence कीमत पर cPanel जोड़ें, या सिर्फ़ खाली OS लें। अगर shared hosting और VPS में से चुनना हो, तो VPS server kya hai और web hosting kya hai गाइड पढ़ें।
+
+## Bigdomainhost पर cPanel
+
+Bigdomainhost सितंबर 2026 से काम कर रही एक भारतीय hosting कंपनी है।
+
+- हर Web & cPanel hosting plan में पूरा cPanel, अलग licence नहीं।
+
+- मुंबई में LiteSpeed servers, हर domain के लिए free SSL, Softaculous, और JetBackup के 30 दिन के restore points।
+
+- 3 साल के term पर ₹49 प्रति महीना से, या monthly ₹149 से (दोनों पर 18% GST अलग से)। Renewal पर भी वही कीमत। कीमतें 26 November 2026 की हैं; order से पहले pricing page देख लें।
+
+- दूसरे host से आ रहे हैं? हमारी team आपकी site free में migrate करती है।
+
+- WHM चाहिए तो reseller hosting; अपना server चाहिए तो KVM VPS पर cPanel licence जोड़ें।
+
+- सपोर्ट: WhatsApp पर +91 75994 50220 कभी भी, उसी नंबर पर फ़ोन IST working hours में, हिंदी या अंग्रेज़ी में। समझ न आए कि cPanel चाहिए या नहीं, तो बस बताइए कि आप क्या चलाते हैं; ज़रूरत न हो तो हम वह भी बता देंगे।
+
+यह गाइड AI की मदद से तैयार की गई है। इसके तथ्य नीचे दिए official sources से 25 November 2026 को जाँचे गए।
+
+## Sources
+- cPanel & WHM Documentation: cPanel (https://docs.cpanel.net/cpanel/)
+- cPanel & WHM Documentation: WHM (https://docs.cpanel.net/whm/)
+- cPanel & WHM Documentation: Cron Jobs (https://docs.cpanel.net/cpanel/advanced/cron-jobs/)
+- cPanel: cPanel pricing plans and licensing options (https://cpanel.net/pricing/)
+
+## Frequently asked questions
+
+cPanel kya hai?
+cPanel एक web-based control panel है, जिससे आप Linux hosting का एक account browser से चलाते हैं। File upload, database, email accounts, domains और subdomains, SSL, cron jobs और backup restore जैसे काम command line की जगह forms और buttons से हो जाते हैं।
+
+cPanel aur WHM mein kya antar hai?
+cPanel एक hosting account संभालता है, जबकि WHM पूरे server को संभालता है और उस पर cPanel accounts बनाता है। Shared hosting में आपको cPanel मिलता है; reseller hosting में, या VPS पर cPanel licence जोड़ने पर, WHM भी मिलता है, जिससे आप दूसरों के लिए cPanel accounts बनाते हैं।
+
+cPanel में subdomain कैसे बनाएँ?
+cPanel में Domains खोलें (पुराने versions में Subdomains), Create A New Domain चुनें, पूरा subdomain जैसे blog.example.com लिखें, Share document root का tick हटाएँ ताकि अलग folder बने, और Submit करें। DNS कहीं और है तो subdomain का A record अपने hosting account के IP पर point करें।
+
+Kya cPanel free hai?
+नहीं, cPanel licensed software है और इसके licence का खर्च लगता है। Shared और WordPress hosting में यह खर्च plan की कीमत में शामिल होता है। VPS या dedicated server पर licence अलग से लेना पड़ता है, इसीलिए unmanaged VPS सस्ते होते हैं।
+
+cPanel licence की कीमत भारत में कितनी है?
+25 November 2026 को cPanel के pricing page पर licence Solo (1 account) के लिए $27.46 प्रति महीना से Premier (100 accounts) के लिए $69.99 प्रति महीना तक था, monthly billing पर और tax अलग। कीमत US dollars में है, इसलिए रुपये में खर्च exchange rate पर निर्भर है, और cPanel के अनुसार 16 December 2026 से कीमतें बदलेंगी।
+
+cPanel लें या Plesk?
+भारत में Linux hosting पर cPanel सबसे आम है और लगभग हर tutorial और migration tool इसी को मानकर चलता है। Plesk Linux और Windows दोनों servers पर एक जैसे interface के साथ चलता है और उसका UI थोड़ा साफ़ है। Linux पर हैं और कोई ख़ास पसंद नहीं, तो cPanel सुरक्षित विकल्प है।
+
+---
 
 # Database Kya Hai? DBMS, Prakar aur SQL Hindi Mein
 
@@ -239,933 +430,389 @@ WordPress MySQL या MariaDB database इस्तेमाल करता �
 
 ---
 
-# Ecommerce Kya Hai? Prakar aur Business Kaise Kare, Hindi Mein
+# Dedicated Server Kya Hai? VPS aur Bare Metal Se Fark
 
-Source: https://bigdomainhost.in/guide-ecommerce-kya-hai.html
+Source: https://bigdomainhost.in/guide-dedicated-server-kya-hai.html
 
-ई-कॉमर्स क्या है? प्रकार, काम करने का तरीका और शुरुआत
+Dedicated सर्वर क्या है? Bare metal, VPS, VDS और cloud से फ़र्क़
 
-ऑनलाइन सामान बेचना अब बड़े ब्रांड तक सीमित नहीं है। यह गाइड बताती है कि ई-कॉमर्स क्या है, इसके कौन-से प्रकार हैं, एक ऑर्डर कैसे पूरा होता है और भारत में अपना ऑनलाइन स्टोर कैसे शुरू करें।
+जब VPS छोटा पड़ने लगे या किसी client को अलग hardware चाहिए, तब dedicated server की बात आती है। इस गाइड में dedicated server का मतलब, bare metal से उसका रिश्ता, VPS, VDS और cloud server से फ़र्क़, यह कब लेना चाहिए और India में इसका खर्च आसान हिंदी में समझाया गया है।
 
-Short answer: Ecommerce kya hai: ई-कॉमर्स (electronic commerce) का मतलब है इंटरनेट के ज़रिए सामान या सेवाएँ खरीदना और बेचना। ग्राहक वेबसाइट या ऐप पर प्रोडक्ट चुनता है, UPI, कार्ड या cash on delivery से भुगतान करता है और सामान कूरियर से घर पहुँचता है। इसे आप किसी marketplace पर या अपने खुद के ऑनलाइन स्टोर से कर सकते हैं।
+Short answer: Dedicated server एक पूरा physical server है जो किराए पर सिर्फ़ एक ग्राहक को मिलता है। इसके सारे CPU cores, RAM और disks आपके होते हैं, आपके OS और hardware के बीच न कोई hypervisor होता है, न कोई दूसरा ग्राहक। Hosting में bare metal server का मतलब भी यही है। पूरी machine व्यस्त रखने वाले काम के लिए लें, वरना VPS या VDS सस्ता है।
 
-## Ecommerce kya hai: छोटा जवाब
+## Dedicated server kya hai: आसान मतलब
 
-Ecommerce kya hai, इसका सीधा जवाब है: ई-कॉमर्स यानी electronic commerce, जिसमें सामान या सेवाओं की खरीद और बिक्री इंटरनेट के ज़रिए होती है। ग्राहक वेबसाइट या मोबाइल ऐप पर प्रोडक्ट देखता है, ऑर्डर देता है और ऑनलाइन या डिलीवरी पर भुगतान करता है। दुकान की जगह वेबसाइट लेती है और काउंटर की जगह payment gateway।
+Dedicated server एक पूरा physical server है जो किराए पर सिर्फ़ एक ग्राहक को दिया जाता है। उस machine के सारे CPU cores, पूरी RAM और सारी disks सिर्फ़ आपके काम आती हैं। आपके operating system और hardware के बीच न कोई hypervisor होता है, न कोई दूसरा ग्राहक। Server किसी data centre में लगा रहता है, लगातार इंटरनेट से जुड़ा रहता है, और आप उसे दूर बैठे SSH या Remote Desktop से चलाते हैं।
 
-मोबाइल रिचार्ज, ट्रेन का टिकट, ऑनलाइन कोर्स और किराने की होम डिलीवरी, ये सब ई-कॉमर्स के ही रूप हैं। भारत में सस्ते मोबाइल डेटा और UPI ने छोटे शहरों के दुकानदारों के लिए भी ऑनलाइन बेचना आसान कर दिया है।
+Hosting की भाषा में इसे single-tenant server भी कहते हैं: tenant यानी किरायेदार, और यहाँ किरायेदार सिर्फ़ एक है, आप। इसके उलट VPS या cloud server पर एक ही physical machine कई ग्राहकों में बँटी होती है।
 
-## Ecommerce ke prakar
+### फ़्लैट और बंगले वाला उदाहरण
 
-कौन बेच रहा है और कौन खरीद रहा है, इसी से ई-कॉमर्स के प्रकार तय होते हैं।
+VPS को एक housing society के फ़्लैट की तरह समझिए। Building एक है, हर फ़्लैट की अपनी चाबी और अपना मीटर है, लेकिन लिफ़्ट, पानी की टंकी और पार्किंग सबकी साझा है। ऊपर वाले फ़्लैट में कोई ज़्यादा पानी खींच ले, तो असर आप तक भी पहुँच सकता है।
 
-प्रकार | पूरा नाम | मतलब | भारतीय उदाहरण (सामान्य)
+Dedicated server पूरा अपना बंगला है। ज़मीन, दीवारें, टंकी और बिजली का कनेक्शन सब आपका। अंदर कमरे कैसे बाँटने हैं, यह भी आप तय करते हैं: चाहें तो बंगले को अंदर से कई अलग कमरों में बाँट लें (यानी अपनी virtual machines बना लें)। बस किराया भी सबसे ज़्यादा है, इसलिए बंगला तभी लें जब सच में पूरी जगह की ज़रूरत हो।
 
-B2C | Business to Consumer | कंपनी सीधे आम ग्राहक को बेचती है | बड़ा ऑनलाइन शॉपिंग ऐप, जहाँ से आप मोबाइल या कपड़े मँगाते हैं
+Server असल में होता क्या है, यह पहले समझना हो तो What is a server? गाइड पढ़ें। VPS की पूरी जानकारी हिंदी में VPS server kya hai गाइड में है।
 
-B2B | Business to Business | एक बिज़नेस दूसरे बिज़नेस को बेचता है | थोक पोर्टल, जहाँ दुकानदार फ़ैक्टरी से माल मँगाते हैं
+## Dedicated server और bare metal server: क्या दोनों एक ही हैं?
 
-C2C | Consumer to Consumer | एक आम व्यक्ति दूसरे को बेचता है | पुराना फ़र्नीचर या बाइक बेचने वाली classifieds ऐप
+Hosting में दोनों का मतलब एक ही है: एक पूरी physical machine, एक ग्राहक के लिए। कुछ कंपनियाँ "bare metal" शब्द इसलिए इस्तेमाल करती हैं ताकि साफ़ हो जाए कि आपके OS और hardware के बीच कोई virtualization layer नहीं है।
 
-D2C | Direct to Consumer | ब्रांड बिना बिचौलिए के अपनी वेबसाइट से बेचता है | किसी स्किनकेयर या नमकीन ब्रांड का अपना ऑनलाइन स्टोर
+यह नाम virtualization की दुनिया से आया है। Red Hat के अनुसार Type 1 hypervisor सीधे host के hardware पर चलता है, इसीलिए उसे bare metal hypervisor भी कहा जाता है। Bare metal server वह machine है जिस पर अभी कुछ भी परत की तरह नहीं चढ़ा: आपका operating system, या अगर आप चाहें तो आपका अपना hypervisor, सीधे hardware पर चलता है। अंग्रेज़ी में यही विषय What is a bare metal server? गाइड में है।
 
-C2B | Consumer to Business | व्यक्ति अपनी सेवा या काम कंपनी को बेचता है | फ़्रीलांसर का किसी कंपनी के लिए डिज़ाइन बनाना
+## Dedicated vs VDS vs VPS vs cloud server
 
-B2G | Business to Government | बिज़नेस सरकारी विभाग को बेचता है | सरकारी ख़रीद पोर्टल पर सामान की आपूर्ति
+चारों एक ही तरह की physical machine पर data centre में चलते हैं। फ़र्क़ इस बात का है कि उस machine को कितने ग्राहक साझा करते हैं और आपके software और hardware के बीच क्या है।
 
-बेची जाने वाली चीज़ के हिसाब से भी फ़र्क़ होता है: भौतिक सामान (कपड़े, किताबें), डिजिटल प्रोडक्ट (ई-बुक, सॉफ़्टवेयर), सेवाएँ (बुकिंग, परामर्श) और subscription (हर महीने का सामान या सदस्यता)।
+बात | Dedicated (bare metal) | VDS | VPS | Cloud server
 
-## ऑनलाइन ऑर्डर कैसे चलता है
+Hardware पर कितने ग्राहक | एक: सिर्फ़ आप | कुछ | कई | कई
 
-एक ऑनलाइन ऑर्डर catalogue से शुरू होकर डिलीवरी पर ख़त्म होता है। बीच के चरण ये हैं:
+Hypervisor | नहीं, जब तक आप ख़ुद install न करें | हाँ | हाँ | हाँ
 
-- Catalogue: स्टोर पर हर प्रोडक्ट का पेज होता है, जिसमें फ़ोटो, कीमत, विवरण और स्टॉक दिखता है।
+CPU cores | सारे physical cores आपके | Physical cores आपके लिए pinned | साझा vCPU | आम तौर पर साझा vCPU
 
-- Cart: ग्राहक पसंद की चीज़ें cart में डालता है और मात्रा तय करता है।
+Noisy neighbours (पड़ोसी का असर) | नहीं | CPU पर लगभग नहीं; disk और network साझा | हो सकता है | हो सकता है
 
-- Checkout: ग्राहक नाम, फ़ोन, पता और पिन कोड भरता है। यहीं शिपिंग शुल्क जुड़ता है।
+Hardware access | IPMI, BIOS, RAID, अपना ISO | Virtual console | Virtual console | Provider का console और API
 
-- Payment: ग्राहक UPI, कार्ड, net banking या cash on delivery चुनता है। ऑनलाइन भुगतान payment gateway के ज़रिए होता है।
+तैयार होने में समय | कुछ घंटों से कुछ दिन | मिनटों से कुछ घंटे | मिनट | मिनट
 
-- Order confirmation: भुगतान सफल होते ही ऑर्डर नंबर बनता है और ग्राहक और दुकानदार दोनों को सूचना जाती है।
+आम इस्तेमाल | भारी databases, physical cores से बँधे licence, compliance, बहुत ज़्यादा RAM या disk | लगातार CPU खाने वाले apps जिन्हें पूरी machine नहीं चाहिए | Websites, apps, dev और testing | ऐसे workloads जो घटते-बढ़ते रहते हैं
 
-- Packing और shipping: दुकानदार सामान पैक करता है और shipping partner उसे उठाकर ग्राहक तक पहुँचाता है। ग्राहक को tracking नंबर मिलता है।
+VPS (virtual private server) एक virtual machine है जो KVM जैसे hypervisor के ज़रिए दूसरे ग्राहकों के साथ एक physical host साझा करती है। VDS (virtual dedicated server) भी virtual machine ही है, लेकिन उसके लिए physical CPU cores reserved होते हैं, इसलिए दूसरे ग्राहक उसका CPU समय नहीं ले सकते। VDS और VPS का विस्तार से फ़र्क़ VDS vs VPS गाइड में है।
 
-- Delivery और return: सामान पहुँचता है। पसंद न आने या ख़राब निकलने पर स्टोर की return policy के हिसाब से वापसी या refund होता है।
+### IPMI और RAID का मतलब
 
-### Payment gateway और UPI
+- IPMI: एक अलग management connection, जिससे आप server को दूर से on/off कर सकते हैं, उसकी screen देख सकते हैं और अपना ISO लगाकर OS install कर सकते हैं, भले ही OS चालू न हो। VPS पर इसकी जगह virtual console मिलता है।
 
-Payment gateway वह सेवा है जो आपकी वेबसाइट को बैंकों और भुगतान नेटवर्क से जोड़ती है। भारत में ऐसी ज़्यादातर सेवाएँ payment aggregator के रूप में काम करती हैं, यानी आपको हर बैंक से अलग-अलग जुड़ना नहीं पड़ता, और ये RBI के दिशानिर्देशों के दायरे में आती हैं। ग्राहक का पैसा पहले aggregator के पास आता है और फिर तय समय में आपके बैंक खाते में पहुँचता है, जिसे settlement कहते हैं।
+- RAID: कई disks को जोड़ने का तरीका, ताकि एक disk ख़राब होने पर भी data बचा रहे या speed बढ़े। Dedicated server पर RAID आप अपनी ज़रूरत के हिसाब से तय कर सकते हैं। ध्यान रखें, RAID backup की जगह नहीं लेता।
 
-UPI में ग्राहक अपने फ़ोन के UPI ऐप से सीधे बैंक खाते से भुगतान करता है, QR कोड स्कैन करके या ऐप में आई request मंज़ूर करके। कार्ड का नंबर भरने की ज़रूरत नहीं पड़ती, इसलिए भारत में checkout पर UPI का विकल्प रखना लगभग ज़रूरी हो गया है।
+## Dedicated server पर अपनी virtual machines
 
-## Marketplace या अपना ऑनलाइन स्टोर
+Dedicated server को आप ख़ुद hypervisor host बना सकते हैं। उस पर KVM, Proxmox या Hyper-V install करें, और फिर ऐसे hardware पर अपनी virtual machines चलाएँ जिसे कोई और साझा नहीं करता। जिन teams को कई छोटी VMs, अपना private cloud या testing lab चाहिए, और हर VM का अलग किराया नहीं देना, उनके लिए यह आम तरीका है। VPS कंपनी के host से फ़र्क़ बस इतना है कि hypervisor किसके हाथ में है: अपने dedicated server पर वह आपके हाथ में है।
 
-बेचने के दो रास्ते हैं: किसी बड़े marketplace पर seller बनना, या अपने डोमेन पर अपना स्टोर चलाना। बहुत से बिज़नेस दोनों साथ चलाते हैं।
+Windows पर कितनी VMs चला सकते हैं, यह licence तय करता है। Microsoft के Windows Server pricing page के अनुसार Standard edition के एक licence में 2 virtual machines आती हैं, और Datacenter edition में unlimited virtual machines।
 
- | Marketplace पर बेचना | अपना ऑनलाइन स्टोर
+## Dedicated server कब लें
 
-ग्राहक | पहले से मौजूद भीड़ मिलती है | ट्रैफ़िक खुद लाना पड़ता है (SEO, सोशल मीडिया, विज्ञापन)
+- Workload पूरे दिन machine को व्यस्त रखता है: बड़ा database, build farm, video encoding या analytics।
 
-शुल्क | हर बिक्री पर commission और दूसरे शुल्क | होस्टिंग, डोमेन और gateway शुल्क
+- Virtual plans से ज़्यादा resources चाहिए: जैसे 64 cores, 128 GB RAM या दसियों terabytes की disk।
 
-ब्रांड | ग्राहक marketplace को याद रखता है | ग्राहक आपके ब्रांड और वेबसाइट को याद रखता है
+- Software का licence physical cores से बँधा है या किसी physical machine से।
 
-ग्राहक का डेटा | सीमित पहुँच | ईमेल और फ़ोन की सूची आपके पास
+- Client या auditor single-tenant hardware माँगता है, वह भी भारत के अंदर।
 
-नियम | marketplace के नियम, जो बदल सकते हैं | कीमत, ऑफ़र और policy आप तय करते हैं
+- Hardware पर पूरा कंट्रोल चाहिए: कोई ख़ास CPU, अपने हिसाब से hardware RAID, या अपना hypervisor।
 
-शुरुआत | जल्दी | थोड़ा सेटअप लगता है
+## कब VPS या VDS ही काफ़ी है
 
-## Ecommerce business kaise kare: भारत में शुरू करने के चरण
+ज़्यादातर websites, online stores, छोटे business apps और कुछ users वाली Tally को पूरी machine की ज़रूरत नहीं होती। एक KVM VPS ₹674 (US$7.66) प्रति 30 दिन से शुरू होता है। Pinned physical cores वाला VDS 4 cores के लिए ₹3,576 (US$40.64) प्रति 30 दिन, और 8 cores व 32 GB RAM के लिए ₹6,908 (US$78.50) प्रति 30 दिन का है। VPS और VDS 30 दिन के prepaid periods में चलते हैं और इन पर कोई free trial नहीं है।
 
-- प्रोडक्ट और ग्राहक तय करें। ऐसी चीज़ चुनें जिसकी माँग हो, जिसे कूरियर से भेजना आसान हो और जिसमें शिपिंग के बाद भी मुनाफ़ा बचे।
+शुरुआत वहीं से करें। Dedicated server पर तब जाएँ जब आप दिखा सकें कि रुकावट सच में server है, न कि code या database का design। कई बार धीमी website की वजह एक बिना index वाली query या ग़लत caching होती है, और उसे बड़ा server ठीक नहीं करता।
 
-- रजिस्ट्रेशन और टैक्स के नियम जाँचें। बिज़नेस के रजिस्ट्रेशन और टैक्स के नियम आपके प्रोडक्ट, राज्य और बिक्री के तरीके पर निर्भर करते हैं। शुरू करने से पहले किसी CA से पूछ लें।
+Bigdomainhost सुझाव: पक्का नहीं है कि आपको क्या चाहिए? +91 75994 50220 पर IST कामकाजी घंटों में फ़ोन करें या उसी नंबर पर कभी भी WhatsApp करें, और अपना workload बताएँ। हम चाहेंगे कि आप वही VDS लें जो आपके काम में फ़िट बैठे, न कि ऐसा dedicated server जिसका पूरा इस्तेमाल ही न हो।
+Dedicated server प्लान देखें
 
-- डोमेन लें। किसी भी रजिस्ट्रार से छोटा, याद रहने वाला नाम लें, जैसे example.in। डोमेन और होस्टिंग का फ़र्क़ domain vs hosting गाइड में है।
+## Managed या unmanaged dedicated server
 
-- होस्टिंग चुनें। WordPress और WooCommerce के लिए PHP और MySQL वाली होस्टिंग चाहिए। छोटे catalogue के लिए WordPress hosting काफ़ी है। ज़्यादा प्रोडक्ट और ट्रैफ़िक के लिए VPS बेहतर रहता है।
+Bigdomainhost पर dedicated server डिफ़ॉल्ट रूप से unmanaged है, जो सबसे सस्ता तरीका है। इसमें hardware, network और ख़राब hardware बदलने की ज़िम्मेदारी Bigdomainhost की है, और operating system से ऊपर का काम आपका है: updates, firewall, web server, database और backups। अगर आप Linux और SSH से सहज हैं, तो यह ठीक है।
 
-- स्टोर बनाएँ: WooCommerce या hosted builder। WooCommerce, WordPress के लिए एक ओपन सोर्स ई-कॉमर्स प्लगइन है। स्टोर आपकी होस्टिंग पर चलता है और पूरा डेटा आपके पास रहता है। Hosted builder में महीने का शुल्क देकर तैयार स्टोर मिलता है, पर आप उसी प्लेटफ़ॉर्म से बँधे रहते हैं। विस्तार के लिए what is WooCommerce पढ़ें।
+अगर server ख़ुद patch और harden नहीं करना, तो managed administration add-on के रूप में मिलता है: OS patching, control panel की देखभाल, monitoring और hardening। Server संभालने में असल में क्या-क्या आता है, यह dedicated server management गाइड में है। Linux distribution चुनने और पहले दिन के कामों के लिए Linux dedicated server गाइड देखें।
 
-- Payment gateway जोड़ें। किसी भारतीय payment aggregator के साथ खाता खोलें, दस्तावेज़ जमा करें और उसका प्लगइन स्टोर में लगाएँ। UPI, कार्ड और net banking चालू रखें और test mode में एक ऑर्डर करके देखें।
+## India में dedicated server की कीमत
 
-- Shipping partner चुनें। कूरियर कंपनी या shipping aggregator से जुड़ें। देखें कि वे आपके ग्राहकों के पिन कोड तक पहुँचते हैं या नहीं, और cash on delivery की सुविधा है या नहीं।
+Dedicated server VPS से महँगा होता है, क्योंकि आप पूरी machine का किराया देते हैं। Bigdomainhost पर bare metal (dedicated) server ₹14,499 (US$164.76)/माह से शुरू होता है, साथ में 18% GST अलग से। इस entry configuration में ये मिलता है:
 
-- Policy पेज लिखें। Shipping, return और refund, privacy policy और terms के पेज साफ़ भाषा में बनाएँ। Payment gateway भी मंज़ूरी से पहले अक्सर ये पेज देखते हैं।
+चीज़ | Entry configuration
 
-- परखें और लॉन्च करें। मोबाइल से एक पूरा ऑर्डर करके देखें, फिर Google Search Console में साइट जोड़ें और प्रचार शुरू करें।
+CPU | 8 cores / 16 threads
 
-वेबसाइट बनाने के बुनियादी चरण website kaise banaye गाइड में विस्तार से हैं।
+RAM | 32 GB
 
-### लॉन्च से पहले की चेकलिस्ट
+Storage | 2 × 960 GB NVMe
 
-- साइट https:// पर खुलती है और SSL सर्टिफ़िकेट सही है।
+Transfer | Unmetered
 
-- हर प्रोडक्ट में साफ़ फ़ोटो, कीमत, स्टॉक और डिलीवरी का अनुमानित समय है।
+कीमत | ₹14,499/माह + 18% GST
 
-- मोबाइल पर checkout बिना अटके पूरा होता है।
+कीमत में IPMI access, free DDoS filtering और 4 घंटे में hardware replacement शामिल हैं। अलग से लगने वाली चीज़ें: control panel licence (vendor की कीमत पर), अतिरिक्त IPv4 addresses, managed administration और off-site backup storage। Compute और storage वाले बड़े models के साथ पूरी price list dedicated server hosting in India पेज पर है। Server किराए पर लेना बेहतर है या ख़रीदना, इसकी तुलना server cost in India गाइड में है। Order से पहले pricing page पर ताज़ा कीमत देख लें।
 
-- ऑर्डर की सूचना ग्राहक और आपको, दोनों को मिलती है।
+## Bigdomainhost dedicated servers: मुंबई और दिल्ली NCR
 
-- संपर्क का फ़ोन या WhatsApp नंबर और policy पेज footer में हैं।
+Bigdomainhost सितंबर 2026 से काम कर रही एक भारतीय hosting कंपनी है। यह मुंबई (BOM-1) और दिल्ली NCR (DEL-1) regions में single-tenant bare metal servers किराए पर देती है। ये servers Tier III data centres में hosted हैं, और दोनों जगह कीमत एक ही है।
 
-- फ़ाइलों और database का बैकअप चालू है।
+- हर server के साथ IPMI out-of-band access, handover से पहले RAID setup, unmetered transfer, free DDoS filtering और 4 घंटे में hardware replacement।
 
-## ई-कॉमर्स के फ़ायदे और सीमाएँ
+- Linux चुनें, या Windows dedicated server लें, जिसमें पहले 180 दिन का licence शामिल है।
 
-### फ़ायदे
+- शहर चुनने में मदद के लिए dedicated server in Mumbai पेज देखें।
 
-- दुकान 24 घंटे खुली रहती है और ग्राहक पूरे भारत से आ सकते हैं।
+- Dedicated servers enquiry से order होते हैं। Stock configurations working hours में 2 से 4 घंटे में handover हो जाते हैं।
 
-- किराए की दुकान के मुक़ाबले शुरुआती खर्च कम होता है।
+- सपोर्ट: +91 75994 50220 पर IST कामकाजी घंटों में फ़ोन, उसी नंबर पर WhatsApp कभी भी, हिंदी या अंग्रेज़ी में।
 
-- कौन-सा प्रोडक्ट ज़्यादा बिक रहा है, यह आँकड़ों से साफ़ दिखता है।
-
-- छोटे स्तर से शुरू करके धीरे-धीरे catalogue बढ़ा सकते हैं।
-
-### सीमाएँ
-
-- ग्राहक सामान छूकर नहीं देख सकता, इसलिए return ज़्यादा होते हैं।
-
-- शिपिंग का खर्च और देरी मुनाफ़े और भरोसे, दोनों पर असर डालती है।
-
-- Cash on delivery में ऑर्डर लौटने का जोखिम रहता है।
-
-- मुक़ाबला बहुत है, और ट्रैफ़िक लाने में समय या विज्ञापन का पैसा लगता है।
-
-- साइट की सुरक्षा, अपडेट और ग्राहक के डेटा की ज़िम्मेदारी आपकी होती है।
-
-## खर्च के मुख्य मद
-
-ऑनलाइन स्टोर का खर्च आपके प्रोडक्ट और पैमाने पर निर्भर करता है, इसलिए यहाँ सिर्फ़ मद दिए हैं, पक्की कीमतें नहीं।
-
-मद | कब लगता है | ध्यान दें
-
-डोमेन | हर साल | रिन्यूअल की कीमत पहले देख लें
-
-होस्टिंग | हर महीने या साल | catalogue और ट्रैफ़िक बढ़ने पर प्लान बढ़ाना पड़ता है
-
-थीम और प्लगइन | एक बार या हर साल | WooCommerce का मूल प्लगइन मुफ़्त है; कई extension पेड हैं
-
-Payment gateway शुल्क | हर सफल भुगतान पर | आम तौर पर रक़म का एक छोटा प्रतिशत; दरें कंपनी और तरीके के हिसाब से बदलती हैं
-
-Shipping और packing | हर ऑर्डर पर | वज़न, दूरी और COD के हिसाब से
-
-Marketing | लगातार | विज्ञापन, फ़ोटोग्राफ़ी, ऑफ़र
-
-डेवलपर (वैकल्पिक) | एक बार, फिर रखरखाव | काम शुरू होने से पहले लिखित quote लें
-
-## Bigdomainhost पर ऑनलाइन स्टोर
-
-Bigdomainhost की WordPress hosting में WordPress पहले से इंस्टॉल मिलता है और यह LiteSpeed और LSCache के साथ मुंबई में होस्ट होती है, इसलिए WooCommerce प्लगइन जोड़कर छोटा स्टोर शुरू किया जा सकता है। बड़े catalogue या ज़्यादा ट्रैफ़िक के लिए KVM VPS है, जिसमें पूरा root एक्सेस और NVMe स्टोरेज मिलता है, मुंबई या Delhi NCR में। VPS पर server की देखभाल आपको करनी होती है।
-
-अगर स्टोर खुद नहीं बनाना, तो web development सेवा में WooCommerce स्टोर तय लिखित quote पर बनाए जाते हैं। पहले एक मुफ़्त scoping call होती है और 1 साल की होस्टिंग शामिल रहती है। डोमेन आपको किसी रजिस्ट्रार से लेना होगा, क्योंकि Bigdomainhost डोमेन नहीं बेचता। बात करने के लिए +91 75994 50220 पर IST कामकाजी घंटों में फ़ोन करें, उसी नंबर पर WhatsApp कभी भी करें, या support@bigdomainhost.com पर लिखें।
+यह गाइड AI की मदद से तैयार की गई है। इसके तथ्य नीचे दिए official sources से 26 November 2026 को जाँचे गए।
 
 ## Sources
-- WordPress.org Plugin Directory: WooCommerce (https://wordpress.org/plugins/woocommerce/)
-- WooCommerce Documentation: Start with WooCommerce in 5 steps (https://woocommerce.com/document/start-with-woocommerce-in-5-steps/)
-- WooCommerce Documentation: Setting up shipping zones (https://woocommerce.com/document/setting-up-shipping-zones/)
-- Reserve Bank of India: Guidelines on Regulation of Payment Aggregators and Payment Gateways (https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=11822)
-- Google Search Central: Best practices for ecommerce sites in Google Search (https://developers.google.com/search/docs/specialty/ecommerce)
+- Red Hat: What is a hypervisor? (https://www.redhat.com/en/topics/virtualization/what-is-a-hypervisor)
+- Red Hat: What is a virtual machine (VM)? (https://www.redhat.com/en/topics/virtualization/what-is-a-virtual-machine)
+- Microsoft: Windows Server licensing and pricing (https://www.microsoft.com/en-us/windows-server/pricing)
 
 ## Frequently asked questions
 
-Ecommerce kya hai?
-ई-कॉमर्स का मतलब है इंटरनेट के ज़रिए सामान या सेवाएँ खरीदना और बेचना। ग्राहक वेबसाइट या ऐप पर ऑर्डर देता है, UPI, कार्ड या cash on delivery से भुगतान करता है और सामान कूरियर से पहुँचता है। ऑनलाइन शॉपिंग, टिकट बुकिंग और ऑनलाइन कोर्स, सब इसके उदाहरण हैं।
+Dedicated server kya hai?
+Dedicated server एक पूरा physical server है जो किराए पर सिर्फ़ एक ग्राहक को दिया जाता है। इसके सारे CPU cores, पूरी RAM और सारी disks आपके होते हैं, और आपके OS और hardware के बीच कोई hypervisor या दूसरा ग्राहक नहीं होता।
 
-E commerce kya hai aur iske prakar kaun se hain?
-E-commerce यानी electronic commerce, जिसमें लेन-देन ऑनलाइन होता है। इसके मुख्य प्रकार B2C, B2B, C2C और D2C हैं, और इनके अलावा C2B और B2G भी गिने जाते हैं। प्रकार इस बात से तय होता है कि बेचने वाला और खरीदने वाला कौन है।
+Dedicated server aur bare metal server mein kya fark hai?
+Hosting में दोनों का मतलब एक ही है: एक पूरी physical machine, एक ग्राहक के लिए। कुछ कंपनियाँ bare metal शब्द यह बताने के लिए इस्तेमाल करती हैं कि OS और hardware के बीच कोई virtualization layer नहीं है।
 
-Ecommerce business kaise kare?
-पहले प्रोडक्ट और ग्राहक तय करें और रजिस्ट्रेशन व टैक्स के नियम किसी CA से जाँच लें। फिर डोमेन और होस्टिंग लें, WooCommerce या किसी hosted builder पर स्टोर बनाएँ, payment gateway और shipping partner जोड़ें और policy पेज लिखें। लॉन्च से पहले मोबाइल से एक पूरा test ऑर्डर ज़रूर करें।
+Dedicated server aur VPS mein kya antar hai?
+VPS एक virtual machine है जो hypervisor के ज़रिए दूसरे ग्राहकों के साथ एक physical host साझा करती है। Dedicated server पूरी physical machine है, सिर्फ़ आपके लिए, और उस पर कोई hypervisor नहीं होता जब तक आप ख़ुद install न करें।
 
-Marketplace par bechna behtar hai ya apni website se?
-Marketplace पर ग्राहक जल्दी मिलते हैं, पर हर बिक्री पर commission देना पड़ता है और नियम उनके होते हैं। अपनी वेबसाइट पर ब्रांड और ग्राहक की सूची आपकी रहती है, पर ट्रैफ़िक खुद लाना पड़ता है। बहुत से बिज़नेस दोनों साथ चलाते हैं।
+VDS और dedicated server में क्या फ़र्क़ है?
+VDS भी एक virtual machine है जो साझा host पर चलती है, बस उसके लिए physical CPU cores pinned होते हैं। Dedicated server में cores के साथ पूरी RAM, disks और network port भी आपके होते हैं, और IPMI व RAID पर कंट्रोल भी मिलता है।
 
-Kya bina coding ke online store ban sakta hai?
-हाँ। WordPress पर WooCommerce प्लगइन लगाकर या किसी hosted store builder से बिना कोडिंग के स्टोर बन जाता है। प्रोडक्ट जोड़ना, कीमत बदलना और ऑर्डर देखना एक dashboard से होता है। ख़ास डिज़ाइन या सुविधा चाहिए हो तो डेवलपर की मदद लें।
+क्या dedicated server पर अपनी virtual machines चला सकते हैं?
+हाँ। KVM, Proxmox या Hyper-V जैसा hypervisor install करके आप अपनी virtual machines चला सकते हैं। Windows Server पर कितनी VMs licence में आती हैं, यह edition तय करता है: Standard में 2, Datacenter में unlimited।
 
-Ecommerce website ke liye kaun si hosting chahiye?
-छोटे स्टोर के लिए PHP और MySQL वाली WordPress hosting काफ़ी है। प्रोडक्ट और ट्रैफ़िक बढ़ने पर VPS लेना बेहतर है, क्योंकि उसमें RAM और CPU आपके लिए तय रहते हैं। सर्वर भारत में हो तो भारतीय ग्राहकों के लिए पेज आम तौर पर जल्दी खुलते हैं।
+India में dedicated server kitne ka milta hai?
+Bigdomainhost पर dedicated (bare metal) server ₹14,499 (US$164.76)/माह से शुरू होता है, साथ में 18% GST, जिसमें 8 cores / 16 threads, 32 GB RAM, 2 × 960 GB NVMe और unmetered transfer है। यह enquiry से order होता है; पूरी price list dedicated servers पेज पर है।
 
 ---
 
-# Operating System Kya Hai? OS Ke Prakar aur Karya Hindi Mein
+# DNS Kya Hai? DNS Server Kaise Kaam Karta Hai
 
-Source: https://bigdomainhost.in/guide-operating-system-kya-hai.html
+Source: https://bigdomainhost.in/guide-dns-kya-hai.html
 
-ऑपरेटिंग सिस्टम क्या है? कार्य, प्रकार और उदाहरण
+DNS क्या है? DNS server कैसे काम करता है, records और TTL
 
-फ़ोन हो, लैपटॉप हो या वेबसाइट चलाने वाला server, हर मशीन एक ऑपरेटिंग सिस्टम पर चलती है। यह गाइड OS का मतलब, उसके काम, प्रकार और server पर Linux के इस्तेमाल को आसान हिंदी में समझाती है।
+हर website खोलने से पहले आपका फ़ोन या computer एक सवाल पूछता है: इस नाम का IP address क्या है? इस गाइड में DNS का मतलब, दो तरह के DNS server, lookup के कदम, ज़रूरी records और TTL, और ख़ुद जाँचने का तरीका आसान हिंदी में समझाया गया है।
 
-Short answer: Operating system kya hai: ऑपरेटिंग सिस्टम (OS) वह मुख्य सॉफ़्टवेयर है जो कंप्यूटर के हार्डवेयर और आपके ऐप के बीच काम करता है। यह प्रोसेसर, मेमोरी, फ़ाइलों और डिवाइस को संभालता है, सुरक्षा देता है और आपको स्क्रीन या कमांड से मशीन चलाने देता है। Windows, Linux, macOS, Android और iOS इसके आम उदाहरण हैं।
+Short answer: DNS kya hai: DNS यानी Domain Name System, इंटरनेट की directory, जो example.com जैसे नाम को IP address में बदलता है। DNS server इन सवालों का जवाब देता है। Recursive resolver (आपके ISP का या 1.1.1.1 जैसा public) आपके लिए जवाब ढूँढकर cache करता है, और authoritative server domain के असली records रखता है।
 
-## Operating system kya hai: छोटा जवाब
+## DNS kya hai: सीधा जवाब
 
-Operating system kya hai, इसका सीधा जवाब है: ऑपरेटिंग सिस्टम (OS) वह मुख्य सॉफ़्टवेयर है जो कंप्यूटर के हार्डवेयर और आपके ऐप के बीच पुल का काम करता है। यह प्रोसेसर, मेमोरी (RAM), स्टोरेज और जुड़े हुए डिवाइस को संभालता है और हर प्रोग्राम को उसका हिस्सा देता है। OS के बिना कंप्यूटर, फ़ोन या server चालू तो होगा, पर कोई काम नहीं कर पाएगा।
+DNS का full form है Domain Name System। यह इंटरनेट की directory है: यह example.com जैसे नाम को, जो लोगों को याद रहता है, उस IP address में बदलता है जिससे computer असल में जुड़ता है, जैसे 203.0.113.10। ICANN के शब्दों में, DNS की वजह से IP address की जगह text वाला domain name इस्तेमाल किया जा सकता है। Website खोलने, email भेजने या API call से पहले लगभग हर बार एक DNS lookup होता है।
 
-जब आप फ़ोन पर कोई ऐप खोलते हैं, तो ऐप सीधे प्रोसेसर या स्क्रीन से बात नहीं करता। वह OS से कहता है, और OS हार्डवेयर से काम करवाता है। इसी वजह से एक ही ऐप अलग-अलग कंपनियों के फ़ोन पर चल पाता है।
+### फ़ोन की contact list वाला उदाहरण
 
-## Operating system ke karya: OS क्या-क्या करता है
+फ़ोन में आप "राहुल ऑफ़िस" पर tap करते हैं, नंबर याद नहीं रखते; फ़ोन ख़ुद सही नंबर लगा देता है। DNS इंटरनेट के लिए यही करता है: नाम आप लिखते हैं, नंबर (IP address) DNS ढूँढता है। बस यह contact list एक फ़ोन में नहीं, दुनिया भर के servers में बँटी है।
 
-ऑपरेटिंग सिस्टम के छह मुख्य कार्य हैं। नीचे हर कार्य एक रोज़मर्रा के उदाहरण के साथ दिया है।
+DNS कोई एक बड़ा database नहीं, बल्कि zones का एक पेड़ (tree) है। सबसे ऊपर root zone है, उसके नीचे .com और .in जैसे top-level domains (TLD), और उनके नीचे आपका अपना domain। हर zone वही चलाता है जिसके पास नाम का वह हिस्सा है।
 
-कार्य | मतलब | उदाहरण
+अंग्रेज़ी में: What is DNS?
 
-Process management | कौन-सा प्रोग्राम प्रोसेसर पर कब और कितनी देर चलेगा | गाना चलते हुए browser में टाइप करना
+## DNS server kya hai: दो अलग काम, एक नाम
 
-Memory management | हर प्रोग्राम को RAM देना और काम ख़त्म होने पर वापस लेना | बहुत सारे टैब खोलने पर सिस्टम का धीमा होना
+DNS server वह computer है जो DNS सवालों (queries) का जवाब देता है, port 53 पर, UDP और TCP दोनों से। लेकिन "DNS server" शब्द दो बिल्कुल अलग कामों के लिए इस्तेमाल होता है, और DNS को लेकर ज़्यादातर उलझन इन्हीं दोनों को मिला देने से होती है:
 
-File management | फ़ाइल और फ़ोल्डर बनाना, सहेजना, खोजना और अनुमति तय करना | Downloads फ़ोल्डर में फ़ोटो सहेजना
+- Recursive resolver: यह आपकी तरफ़ से जवाब ढूँढता है। इसके पास अपना कोई record नहीं होता। जब आपका फ़ोन example.com पूछता है, तो resolver जाकर जवाब ढूँढता है, उसे cache में रखता है और आपको लौटा देता है। Wi-Fi या network settings में जो "DNS server" दिखता है, वह यही है: आपके ISP का, या 1.1.1.1 और 8.8.8.8 जैसा कोई public resolver।
 
-Device management | driver के ज़रिए कीबोर्ड, प्रिंटर, Wi-Fi कार्ड जैसे डिवाइस चलाना | पेन ड्राइव लगाते ही उसका दिखना
+- Authoritative DNS server (nameserver): इसके पास किसी domain के असली records होते हैं (RFC 9499 की शब्दावली में, इसे zone का content अपनी local जानकारी से पता होता है)। जब आप अपने registrar या DNS provider के panel में A record जोड़ते हैं, तो आप असल में उनके authoritative servers का data बदल रहे होते हैं।
 
-Security | यूज़र खाते, पासवर्ड और अनुमतियाँ लागू करना | लॉक स्क्रीन, एडमिन अनुमति माँगना
+तीसरा, छोटा हिस्सा है आपके operating system में बना stub resolver, जो पूरा lookup ख़ुद नहीं करता, बस हर सवाल अपने recursive resolver को भेज देता है।
 
-User interface | मशीन से बात करने का तरीका देना | आइकन वाली स्क्रीन (GUI) या कमांड लाइन (CLI)
+## Recursive resolver vs authoritative DNS server
 
-इनके अलावा OS नेटवर्क कनेक्शन संभालता है, गड़बड़ियों का रिकॉर्ड (log) रखता है और एक प्रोग्राम को दूसरे प्रोग्राम की मेमोरी में दख़ल देने से रोकता है।
+दोनों तरह के DNS server की तुलना
+बात | Recursive resolver | Authoritative DNS server
 
-## OS ke prakar: ऑपरेटिंग सिस्टम के प्रकार
+काम | दूसरे servers से पूछकर client के लिए जवाब ढूँढता है | अपने zones का final जवाब देता है
 
-काम करने के तरीके के हिसाब से ऑपरेटिंग सिस्टम के ये प्रकार पढ़ाए जाते हैं:
+इससे कौन पूछता है | आपका device, router या app | Recursive resolvers, सबकी तरफ़ से
 
-- Batch OS: एक जैसे काम इकट्ठा करके एक के बाद एक चलाए जाते हैं, और बीच में यूज़र से बातचीत नहीं होती। पुराने mainframe में यही तरीका था। आज भी रात में चलने वाले बिलिंग या रिपोर्ट के काम इसी सोच पर चलते हैं।
+इसे कौन चलाता है | आपका ISP, आपकी कंपनी, या public service (Cloudflare, Google, Quad9) | आपका registrar, DNS provider या hosting control panel
 
-- Time-sharing (multitasking) OS: प्रोसेसर का समय छोटे टुकड़ों में कई प्रोग्राम और यूज़र में बाँटा जाता है, जिससे सब एक साथ चलते हुए लगते हैं। आज के Windows, Linux और macOS इसी तरह काम करते हैं।
+आपके records रखता है? | सिर्फ़ cached copy, TTL ख़त्म होने तक | हाँ, यही असली source है
 
-- Distributed OS: कई अलग कंप्यूटर नेटवर्क से जुड़कर एक सिस्टम की तरह काम करते हैं और काम आपस में बाँट लेते हैं।
+जवाब cache करता है? | हाँ, इसकी सबसे बड़ी ख़ूबी यही है | नहीं, अपने zone data से जवाब देता है
 
-- Network OS: एक server पर चलता है और नेटवर्क के दूसरे कंप्यूटरों को फ़ाइल, प्रिंटर और यूज़र खाते जैसी सेवाएँ देता है।
+कहाँ set होता है | Device या router की network settings में | Domain के NS records में, registrar पर
 
-- Real-time OS (RTOS): हर काम को तय समय-सीमा के अंदर पूरा करने के लिए बना होता है। मशीनों के कंट्रोलर, मेडिकल उपकरण और गाड़ियों के सिस्टम में इसका इस्तेमाल होता है।
+इसलिए "अपना DNS server बदलिए" का मतलब resolver है, और "domain को हमारे nameservers पर point कीजिए" का मतलब authoritative servers। सही resolver चुनने के लिए best DNS servers in India देखें।
 
-- Mobile OS: फ़ोन और टैबलेट के लिए बना होता है, जहाँ टच स्क्रीन, बैटरी की बचत और मोबाइल नेटवर्क सबसे अहम हैं। Android और iOS इसके उदाहरण हैं।
+## DNS कैसे काम करता है: एक lookup, कदम-दर-कदम
 
-एक ही OS कई श्रेणियों में आ सकता है। उदाहरण के लिए Linux time-sharing भी है और server पर network OS की तरह भी काम करता है।
+मान लीजिए आपने browser में www.example.in लिखा और अभी कहीं भी कुछ cache में नहीं है। यहाँ example.in सिर्फ़ आपके अपने .in domain की जगह एक उदाहरण है, कोई असली site नहीं।
 
-## ऑपरेटिंग सिस्टम के उदाहरण
+- Local cache: Browser पहले अपना DNS cache देखता है, फिर operating system अपना cache और hosts file देखता है। किसी में भी valid जवाब मिला, तो lookup यहीं ख़त्म।
 
-OS | किसने बनाया | कहाँ ज़्यादा चलता है
+- Recursive resolver से सवाल: OS पूछता है, "www.example.in का A record क्या है?", आम तौर पर आपके router या ISP के resolver से।
 
-Windows | Microsoft | दफ़्तर और घर के PC, लैपटॉप
+- Resolver root server से पूछता है: Root servers को जवाब नहीं पता, लेकिन उन्हें पता है कि .in कौन चलाता है। वे एक referral देते हैं: .in servers के NS records।
 
-Linux (Ubuntu, Debian, Rocky Linux, AlmaLinux) | ओपन सोर्स समुदाय; kernel की शुरुआत Linus Torvalds ने की | web server, VPS, dedicated server, डेवलपर के कंप्यूटर
+- Resolver TLD servers से पूछता है: .in servers के पास भी site के records नहीं होते। वे फिर referral देते हैं: वे nameservers जो registrar पर example.in के लिए set हैं।
 
-macOS | Apple | Mac कंप्यूटर
+- Resolver authoritative server से पूछता है: Domain का nameserver A record लौटाता है, जैसे 203.0.113.10, साथ में एक TTL।
 
-Android | Google; Linux kernel पर आधारित | ज़्यादातर स्मार्टफ़ोन और टैबलेट
+- Resolver cache करके जवाब देता है: Resolver जवाब को TTL जितने समय के लिए रखता है और आपके device को लौटाता है, जो उसे अपने cache में भी रखता है।
 
-iOS | Apple | iPhone
+- Browser connect करता है: अब जाकर browser 203.0.113.10 से connection खोलता है और page माँगता है।
 
-kernel.org के अनुसार Linux, Unix ऑपरेटिंग सिस्टम का एक clone है, जिसे Linus Torvalds ने इंटरनेट पर जुड़े डेवलपरों की मदद से शुरू से लिखा। Linux के अलग-अलग पैकेज किए हुए रूप distribution कहलाते हैं, जैसे Ubuntu और Debian। Apple के दस्तावेज़ बताते हैं कि macOS की बुनियाद Darwin है, जो BSD और Mach पर आधारित है।
+असल में कदम 3 और 4 बहुत कम होते हैं, क्योंकि व्यस्त resolver के पास root और .in वाले referrals पहले से cache में होते हैं। इसी वजह से DNS तुरंत लगता है।
 
-## Kernel और shell में क्या अंतर है
+Root उतना बड़ा नहीं जितना लोग सोचते हैं। IANA 13 नाम वाले root server authorities की list देता है, a.root-servers.net से m.root-servers.net तक। Root-servers.org के अनुसार इन्हें 12 स्वतंत्र संगठन चलाते हैं, और 25 November 2026 को इनके 2,046 operational instances थे। यानी "13" नामों की गिनती है, machines की नहीं।
 
-Kernel ऑपरेटिंग सिस्टम का सबसे अंदर का हिस्सा है, जो सीधे हार्डवेयर से बात करता है। Shell वह प्रोग्राम है जो आपकी लिखी कमांड पढ़ता है और उसे चलवाता है।
+## DNS records के प्रकार: A, AAAA, CNAME, MX, TXT, NS, CAA और SRV
 
-इसे एक होटल की रसोई से समझें। Kernel रसोइया है, जो असली काम करता है। Shell वेटर है, जो आपका ऑर्डर लेकर रसोई तक पहुँचाता है और जवाब वापस लाता है। Linux पर सबसे आम shell Bash है, जिसे GNU प्रोजेक्ट ने बनाया है। जब आप terminal में यह कमांड लिखते हैं, तो Bash उसे पढ़ता है और kernel से जानकारी लेकर दिखाता है:
+हर zone resource records की एक list है। हर record में एक नाम, एक type, एक TTL और एक value होती है। Website या server set करते समय आपको आम तौर पर ये types मिलेंगे:
 
-uname -r
+आम DNS record types, उनमें क्या होता है और वे कहाँ परिभाषित हैं
+Type | इसमें क्या होता है | उदाहरण value | किस RFC में
 
-यह कमांड चल रहे kernel का version दिखाती है। Ubuntu का version देखने के तरीके check Ubuntu version गाइड में हैं।
+A | नाम का IPv4 address | 203.0.113.10 | RFC 1035
 
-## Desktop OS और server OS में फ़र्क़
+AAAA | नाम का IPv6 address (record type 28) | 2001:db8::10 | RFC 3596
 
-Desktop OS एक व्यक्ति के रोज़ के काम के लिए बना होता है, जबकि server OS बिना रुके कई यूज़र और सेवाओं को संभालने के लिए। दोनों का kernel एक जैसा हो सकता है, फ़र्क़ ऊपर लगे सॉफ़्टवेयर और सेटिंग में होता है।
+CNAME | एक alias: "यह नाम असल में वह दूसरा नाम है" | www से example.com. की ओर | RFC 1035
 
- | Desktop OS | Server OS
+MX | Domain का mail server, एक preference नंबर के साथ (कम नंबर को प्राथमिकता) | 10 mail.example.com. | RFC 1035
 
-मक़सद | browser, दफ़्तर के ऐप, गेम, वीडियो | वेबसाइट, database, ईमेल, फ़ाइल सेवा
+TXT | खुला text, SPF, verification codes वगैरह के लिए | "v=spf1 mx -all" | RFC 1035
 
-इंटरफ़ेस | ग्राफ़िकल स्क्रीन (GUI) | अक्सर सिर्फ़ कमांड लाइन, SSH से दूर से
+NS | Zone के authoritative nameservers | ns1.dnsprovider.example. | RFC 1035
 
-चलने का समय | ज़रूरत पर चालू और बंद | महीनों तक लगातार चालू
+CAA | कौन-सी certificate authorities domain के लिए SSL/TLS certificate जारी कर सकती हैं | 0 issue "letsencrypt.org" | RFC 8659
 
-यूज़र | आम तौर पर एक समय में एक | एक साथ बहुत सारे कनेक्शन
+SRV | किसी service का host और port, priority और weight के साथ | _sip._tcp 10 5 5060 sip.example.com. | RFC 2782
 
-उदाहरण | Windows 11, macOS, Ubuntu Desktop | Ubuntu Server, Debian, Rocky Linux, AlmaLinux, Windows Server
+इस table से जुड़े कुछ नियम debugging में बहुत समय बचाते हैं:
 
-## ज़्यादातर web server Linux पर क्यों चलते हैं
+- CNAME अकेला रहता है। RFC 1034 कहता है कि किसी नाम पर CNAME हो, तो वहाँ कोई और data नहीं होना चाहिए। आपके bare domain (example.com) पर हमेशा NS और SOA records होते हैं, इसलिए वहाँ सादा CNAME नहीं लग सकता। वहाँ A record लगाएँ, और चाहें तो www के लिए CNAME।
 
-वेबसाइट होस्ट करने वाले server पर Linux बहुत आम है, और इसके पीछे सीधे कारण हैं:
+- MX किसी नाम की ओर point करता है, IP की ओर नहीं। उस mail server नाम का अपना A या AAAA record होना चाहिए। सही MX values आपका email provider देता है।
 
-- लाइसेंस का खर्च नहीं: Ubuntu, Debian, Rocky Linux और AlmaLinux मुफ़्त में इंस्टॉल किए जा सकते हैं, जिससे होस्टिंग सस्ती रहती है।
+- SPF, TXT में रहता है। RFC 7208 के अनुसार SPF policy सिर्फ़ TXT record में publish होती है।
 
-- GUI के बिना चलता है: server पर ग्राफ़िकल स्क्रीन की ज़रूरत नहीं होती, इसलिए RAM और CPU वेबसाइट के काम आते हैं।
+- CAA certificate जारी होने से पहले जाँचा जाता है। RFC 8659 के अनुसार नियम मानने वाली certificate authority (CA) certificate देने से पहले CAA records देखती है। अगर आपके CAA में एक CA का नाम है और आप दूसरी से certificate माँगते हैं, तो request fail हो जाती है। SSL की बुनियादी बातें SSL certificate kya hai गाइड में हैं।
 
-- दूर से संभालना आसान: SSH से पूरा server कमांड लाइन पर संभाला जा सकता है।
+SOA (start of authority) record हर zone में सबसे ऊपर होता है और उसका serial number और timers रखता है। PTR record, A record का उल्टा काम करता है: IP address से नाम बताता है। यह reverse DNS आम तौर पर server provider के पास set होता है और ज़्यादातर mail servers के लिए मायने रखता है।
 
-- वेब का सॉफ़्टवेयर इसी पर बना है: Apache, Nginx, LiteSpeed, PHP, MySQL और cPanel जैसे टूल Linux पर चलते हैं।
+## DNS में TTL क्या है?
 
-- ओपन सोर्स: कोड खुला है, इसलिए गड़बड़ियाँ बहुत से लोग देखते और सुधारते हैं।
+TTL (time to live) सेकंड की वह संख्या है जितनी देर कोई resolver किसी record को cache में रख सकता है, फिर उसे दोबारा पूछना होता है। RFC 1035 इसे सेकंड में एक 32-bit value बताता है; TTL 0 का मतलब है कि जवाब सिर्फ़ उसी एक बार इस्तेमाल होगा, cache नहीं होगा।
 
-Windows Server की ज़रूरत तब पड़ती है जब ऐप ख़ास तौर पर Windows के लिए बना हो। web server क्या होता है, यह web server kya hai गाइड में पढ़ें।
+अलग-अलग TTL values का असल मतलब
+TTL (सेकंड) | Cache समय | कब सही है
 
-## 32-bit और 64-bit OS में अंतर
+300 | 5 मिनट | Server बदलने से ठीक पहले और उसके दौरान, या बार-बार बदलने वाले records
 
-32-bit और 64-bit बताते हैं कि प्रोसेसर और OS एक बार में कितने बड़े मेमोरी पते के साथ काम कर सकते हैं। 32-bit सिस्टम में पते 2 की घात 32 तक ही जा सकते हैं, यानी लगभग 4 GB। इसलिए 32-bit OS आम तौर पर 4 GB से ज़्यादा RAM का पूरा इस्तेमाल नहीं कर पाता। 64-bit OS इस सीमा से बहुत आगे जाता है।
+3600 | 1 घंटा | ज़्यादातर website records के लिए ठीक default
 
-आज के लगभग सभी नए कंप्यूटर और server 64-bit हैं। Ubuntu की release cycle सूची में Ubuntu 24.04 LTS के लिए amd64 और arm64 जैसे आर्किटेक्चर दिए हैं, और पुराना 32-bit PC आर्किटेक्चर (i386) उस सूची में नहीं है। 64-bit OS पर 32-bit प्रोग्राम अक्सर चल जाते हैं, पर 32-bit OS पर 64-bit प्रोग्राम नहीं चलते।
+86400 | 1 दिन | लगभग कभी न बदलने वाले records, जैसे NS
 
-## सही OS चुनने की चेकलिस्ट
+"DNS propagation" की असली वजह TTL ही है: record बदलने पर कुछ "फैलाया" नहीं जाता। हर resolver अपनी cached copy TTL ख़त्म होने तक रखता है, फिर नई copy लाता है। अगर आपने ऐसा A record बदला जिसका TTL एक दिन था, तो कुछ visitors को एक दिन तक पुराना IP दिख सकता है।
 
-- पहले देखें कि आपका ज़रूरी सॉफ़्टवेयर किस OS पर चलता है।
+"यह नाम मौजूद नहीं है" (NXDOMAIN) वाले जवाब भी cache होते हैं (RFC 2308)। इसीलिए अगर किसी ने record बनने से पहले नई site खोली थी, तो वह कुछ देर तक DNS_PROBE_FINISHED_NXDOMAIN error देती रह सकती है। अपने devices की cached copies हटाने के लिए DNS cache clear करने वाली गाइड देखें।
 
-- हार्डवेयर 64-bit है या नहीं और RAM कितनी है, यह जाँचें।
+## nslookup और dig से DNS records कैसे जाँचें
 
-- server के लिए LTS (long-term support) version चुनें, ताकि सुरक्षा अपडेट लंबे समय तक मिलें।
+### nslookup (Windows, macOS, Linux)
 
-- तय करें कि आपको GUI चाहिए या कमांड लाइन से काम चल जाएगा।
-
-- OS के अपडेट समय पर लगाते रहें; पुराना, बिना अपडेट का OS सबसे बड़ा जोखिम है।
-
-## Bigdomainhost पर कौन-सा OS मिलता है
-
-Bigdomainhost की Web & cPanel hosting Linux पर चलती है, LiteSpeed web server के साथ, और मुंबई (BOM-1) में होस्ट होती है। यहाँ OS की देखभाल आपको नहीं करनी पड़ती; आप cPanel से फ़ाइलें, database और SSL संभालते हैं।
-
-KVM VPS पर Ubuntu 24.04 image उपलब्ध है और पूरा root एक्सेस मिलता है। ऑर्डर के समय आप अपनी SSH key जोड़ सकते हैं, और control panel में out-of-band console मिलता है। VPS मुंबई या Delhi NCR में लिया जा सकता है। VPS की बुनियादी समझ के लिए what is a VPS पढ़ें।
-
-Dedicated servers पर handover से पहले Linux इंस्टॉल करके दिया जाता है: Ubuntu LTS, Debian, Rocky Linux या AlmaLinux, या IPMI से आपका अपना ISO। मदद के लिए +91 75994 50220 पर IST कामकाजी घंटों में फ़ोन करें, उसी नंबर पर WhatsApp कभी भी करें, या support@bigdomainhost.com पर लिखें।
-
-## Sources
-- The Linux Kernel documentation: Linux kernel release README: What is Linux? (https://www.kernel.org/doc/html/latest/admin-guide/README.html)
-- man7.org (Linux man-pages): bash(1): GNU Bourne-Again SHell manual page (https://man7.org/linux/man-pages/man1/bash.1.html)
-- Canonical: Ubuntu release cycle (https://ubuntu.com/about/release-cycle)
-- Android Open Source Project: Kernel overview (https://source.android.com/docs/core/architecture/kernel)
-- Apple Developer Documentation Archive: Kernel Programming Guide: Kernel Architecture Overview (https://developer.apple.com/library/archive/documentation/Darwin/Conceptual/KernelProgramming/Architecture/Architecture.html)
-- University of Wisconsin-Madison: Operating Systems: Three Easy Pieces (https://pages.cs.wisc.edu/~remzi/OSTEP/)
-
-## Frequently asked questions
-
-Operating system kya hai in Hindi?
-ऑपरेटिंग सिस्टम (OS) वह मुख्य सॉफ़्टवेयर है जो कंप्यूटर के हार्डवेयर और ऐप के बीच काम करता है। यह प्रोसेसर, RAM, फ़ाइलों और डिवाइस को संभालता है और आपको मशीन चलाने का इंटरफ़ेस देता है। Windows, Linux, macOS, Android और iOS इसके उदाहरण हैं।
-
-Operating system ke karya kya hain?
-OS के मुख्य कार्य हैं process management, memory management, file management, device management, security और user interface देना। यह तय करता है कि कौन-सा प्रोग्राम कब चलेगा और उसे कितनी मेमोरी मिलेगी। साथ ही यह यूज़र खातों और अनुमतियों से डेटा को सुरक्षित रखता है।
-
-OS ke prakar kitne hote hain?
-आम तौर पर छह प्रकार पढ़ाए जाते हैं: batch, time-sharing, distributed, network, real-time और mobile ऑपरेटिंग सिस्टम। एक ही OS कई श्रेणियों में आ सकता है। उदाहरण के लिए Linux time-sharing भी है और server पर network OS की तरह भी चलता है।
-
-Kernel aur shell mein kya antar hai?
-Kernel OS का अंदरूनी हिस्सा है जो सीधे हार्डवेयर से बात करता है और मेमोरी व प्रोसेसर बाँटता है। Shell वह प्रोग्राम है जो आपकी कमांड पढ़कर उसे चलवाता है। Linux पर सबसे आम shell Bash है।
-
-Web server ke liye kaun sa operating system achha hai?
-ज़्यादातर वेबसाइटों के लिए Linux का कोई LTS distribution, जैसे Ubuntu LTS, Debian, Rocky Linux या AlmaLinux, अच्छा विकल्प है। इसमें लाइसेंस का खर्च नहीं होता और PHP, MySQL, Nginx जैसे टूल इसी पर चलते हैं। Windows Server तभी चुनें जब आपका ऐप ख़ास तौर पर Windows के लिए बना हो।
-
-32-bit aur 64-bit operating system mein kya fark hai?
-32-bit OS लगभग 4 GB तक की मेमोरी के पते ही संभाल सकता है, जबकि 64-bit OS इससे बहुत ज़्यादा RAM इस्तेमाल कर सकता है। आज के लगभग सभी नए कंप्यूटर और server 64-bit हैं। 64-bit OS पर 32-bit प्रोग्राम अक्सर चल जाते हैं, पर इसका उलटा नहीं होता।
-
----
-
-# Protocol Kya Hai? Internet Protocol aur Prakar Hindi Mein
-
-Source: https://bigdomainhost.in/guide-protocol-kya-hai.html
-
-प्रोटोकॉल क्या है? TCP/IP, पोर्ट नंबर और प्रकार आसान भाषा में
-
-इंटरनेट पर हर संदेश कुछ तय नियमों के हिसाब से चलता है। यह गाइड बताती है कि protocol क्या होता है, कौन-से protocol रोज़ काम आते हैं और वे किस पोर्ट पर चलते हैं।
-
-Short answer: Protocol kya hai: protocol नियमों का वह तय समूह है, जिसके हिसाब से दो कंप्यूटर या device आपस में data भेजते और समझते हैं। इंटरनेट TCP/IP नाम के protocol परिवार पर चलता है। IP पता देता है, TCP और UDP data पहुँचाते हैं, और HTTP, HTTPS, DNS, SMTP और FTP जैसे protocol वेबसाइट, ईमेल और फ़ाइल भेजने जैसे काम करते हैं।
-
-## Protocol kya hai: सीधा जवाब
-
-Protocol kya hai, इसका सीधा जवाब है: protocol नियमों का वह तय समूह है, जिसके हिसाब से दो कंप्यूटर या device आपस में data भेजते, पाते और समझते हैं। संदेश किस क्रम में जाएगा, उसका ढाँचा क्या होगा और ग़लती होने पर क्या किया जाएगा, यह सब protocol तय करता है। इंटरनेट पर वेबसाइट खोलना, ईमेल भेजना और UPI से भुगतान करना, सब किसी न किसी protocol पर चलता है।
-
-यह गाइड छात्रों और नए वेबसाइट मालिकों के लिए है, जो जानना चाहते हैं कि protocol kya hota hai और HTTP, TCP या DNS जैसे नाम असल में क्या करते हैं।
-
-## रोज़मर्रा के उदाहरण से समझें
-
-डाक से चिट्ठी भेजने के कुछ नियम हैं। लिफ़ाफ़े पर पाने वाले का पता एक तय जगह लिखा जाता है, PIN code छह अंकों का होता है और टिकट लगाना पड़ता है। भेजने वाला और डाकघर, दोनों इन नियमों को जानते हैं, इसलिए चिट्ठी सही जगह पहुँचती है। पता ग़लत ढंग से लिखा हो, तो चिट्ठी लौट आती है।
-
-फ़ोन पर बात करना दूसरा उदाहरण है। पहले घंटी बजती है, सामने वाला उठाकर "हैलो" कहता है, फिर बात होती है और अंत में दोनों विदा लेकर फ़ोन रखते हैं। कंप्यूटर भी बिल्कुल इसी तरह पहले जुड़ाव बनाते हैं, फिर data भेजते हैं और फिर जुड़ाव बंद करते हैं। इन्हीं लिखित नियमों को network protocol कहते हैं।
-
-इंटरनेट के ज़्यादातर protocol RFC नाम के खुले दस्तावेज़ों में लिखे हैं। इसी वजह से अलग-अलग कंपनियों के फ़ोन, laptop और server एक-दूसरे से बात कर पाते हैं।
-
-## एक नज़र में: ज़रूरी बातें
-
-- Protocol बातचीत के तय नियम हैं, software या device नहीं।
-
-- इंटरनेट TCP/IP नाम के protocol परिवार पर चलता है।
-
-- IP हर device को पता देता है और data को रास्ता दिखाता है।
-
-- TCP भरोसेमंद है, UDP हल्का और तेज़ है।
-
-- हर सेवा का एक default port होता है, जैसे HTTPS का 443।
-
-- नाम के अंत में S वाले protocol (HTTPS, SFTP) data को encrypt करते हैं।
-
-## TCP/IP की परतें आसान भाषा में
-
-एक ही protocol सारा काम नहीं करता। काम को परतों (layers) में बाँटा गया है और हर परत अपने नीचे वाली परत की सेवा लेती है। इंटरनेट के मानक इसे चार परतों में बताते हैं:
-
-परत | काम | उदाहरण
-
-Application | वह काम, जो user को दिखता है: वेब पेज, ईमेल, फ़ाइल | HTTP, HTTPS, DNS, SMTP, FTP
-
-Transport | दो program के बीच data पहुँचाना, port number के सहारे | TCP, UDP
-
-Internet | पता देना और packet को एक network से दूसरे तक ले जाना | IPv4, IPv6
-
-Link | पास के device तक data पहुँचाना, तार या हवा से | Ethernet, Wi-Fi
-
-डाक वाले उदाहरण में चिट्ठी का मज़मून application परत है, लिफ़ाफ़ा और रसीद transport परत है, पता internet परत है और डाक की गाड़ी link परत है। स्कूल की किताबों में सात परतों वाला OSI model भी पढ़ाया जाता है। वह समझाने का एक ढाँचा है, जबकि असल इंटरनेट TCP/IP पर चलता है।
-
-## Protocol ke prakar: आम protocol और उनके port
-
-नीचे वे protocol हैं, जो वेबसाइट और ईमेल चलाने में रोज़ काम आते हैं। Port number IANA की आधिकारिक सूची के अनुसार हैं।
-
-Protocol | क्या करता है | Default port
-
-HTTP | वेब पेज मँगाना और भेजना, बिना encryption | 80
-
-HTTPS | वही HTTP, पर TLS से encrypt होकर | 443
-
-FTP | server पर फ़ाइल भेजना और लाना, बिना encryption | 21
-
-SSH और SFTP | server में सुरक्षित login और सुरक्षित फ़ाइल transfer | 22
-
-SMTP | ईमेल भेजना | 25 (server से server), 587 (ऐप से server)
-
-IMAP | ईमेल पढ़ना, mail server पर ही रहती है | 993 (TLS के साथ)
-
-POP3 | ईमेल device पर डाउनलोड करना | 995 (TLS के साथ)
-
-DNS | domain नाम को IP address में बदलना | 53
-
-DHCP | network से जुड़ते ही device को अपने-आप IP address देना | 67 (server), 68 (client)
-
-Port को इमारत के कमरे का नंबर समझें। IP address इमारत तक पहुँचाता है और port बताता है कि किस program का दरवाज़ा खटखटाना है। Port number 0 से 65535 तक होते हैं। ईमेल के सभी port का पूरा ब्योरा email port numbers गाइड में है, और फ़ाइल transfer के तीनों तरीक़ों की तुलना FTP vs SFTP vs FTPS में है।
-
-## TCP और UDP में फ़र्क़
-
-TCP और UDP दोनों transport परत के protocol हैं, पर दोनों का तरीक़ा अलग है। TCP रजिस्ट्री डाक जैसा है: पहले जुड़ाव बनता है, हर हिस्से की पावती आती है और खोया हुआ हिस्सा दोबारा भेजा जाता है। UDP साधारण पोस्टकार्ड जैसा है: भेज दिया, पहुँचा या नहीं, इसकी कोई पावती नहीं।
-
- | TCP | UDP
-
-जुड़ाव | पहले connection बनता है (three-way handshake) | बिना connection के सीधे भेजता है
-
-भरोसा | पहुँचने की पुष्टि, खोया data दोबारा | कोई गारंटी नहीं
-
-क्रम | data उसी क्रम में मिलता है, जिसमें भेजा गया | क्रम की गारंटी नहीं
-
-बोझ | ज़्यादा | कम
-
-इस्तेमाल | वेब पेज, ईमेल, फ़ाइल transfer, SSH | DNS के सवाल, live video, voice call, online game
-
-बैंक के लेन-देन या वेब पेज में एक भी byte खोना नहीं चाहिए, इसलिए वहाँ TCP चलता है। Video call में देर से पहुँचा टुकड़ा किसी काम का नहीं होता, इसलिए वहाँ UDP बेहतर है। HTTP का नया रूप HTTP/3 भी UDP पर चलने वाले QUIC protocol का इस्तेमाल करता है।
-
-## Internet protocol kya hai: IPv4 और IPv6
-
-Internet Protocol यानी IP वह protocol है, जो हर device को एक पता (IP address) देता है और data के packet को एक network से दूसरे network तक पहुँचाता है। घर के Wi-Fi या Jio और Airtel जैसे mobile network से जुड़ते ही आपके फ़ोन को एक IP address मिल जाता है।
-
-IP ख़ुद यह गारंटी नहीं देता कि packet पहुँचेगा ही। यह काम ऊपर की परत में TCP करता है। इसीलिए दोनों को साथ में TCP/IP कहा जाता है।
-
- | IPv4 | IPv6
-
-पते की लंबाई | 32 bit | 128 bit
-
-लिखने का ढंग | चार संख्याएँ, बिंदु से अलग: 203.0.113.10 | hexadecimal समूह, colon से अलग: 2001:db8::10
-
-कुल पते | लगभग 430 करोड़ | इतने कि व्यवहार में कभी कम नहीं पड़ेंगे
-
-दुनिया में device IPv4 के पतों से कहीं ज़्यादा हो गए हैं, इसलिए IPv6 बनाया गया। आज दोनों साथ-साथ चलते हैं, और ज़्यादातर वेबसाइट दोनों पर खुलती हैं।
-
-## वेबसाइट खोलने पर क्या-क्या होता है
-
-जब आप browser में https://example.com लिखकर Enter दबाते हैं, तो कुछ ही पल में कई protocol बारी-बारी से काम करते हैं:
-
-- DNS: browser पूछता है कि example.com का IP address क्या है। DNS जवाब में पता लौटाता है।
-
-- TCP: browser उस IP के port 443 पर TCP connection बनाता है। इसमें तीन संदेश जाते हैं: SYN, SYN-ACK और ACK।
-
-- TLS: server अपना certificate दिखाता है, browser उसे जाँचता है और दोनों encryption की चाबियाँ तय करते हैं। पूरा ब्योरा SSL/TLS handshake गाइड में है।
-
-- HTTP: अब browser encrypted रास्ते से GET / जैसी request भेजता है।
-
-- जवाब: server status code (जैसे 200), headers और पेज का HTML लौटाता है। browser फिर इसी तरह image, CSS और script मँगाता है।
-
-आप ये चरण अपने कंप्यूटर पर भी देख सकते हैं। पहली कमांड DNS का जवाब दिखाती है और दूसरी server के HTTP headers:
+Microsoft nslookup को DNS infrastructure की जाँच का tool बताता है। पहला argument ढूँढने वाला नाम है, दूसरा (optional) वह DNS server जिससे पूछना है। Windows में Command Prompt में चलाएँ:
 
 nslookup example.com
-curl -I https://example.com
+nslookup example.com 1.1.1.1
+nslookup -type=AAAA example.com
+nslookup -type=MX example.com
+nslookup -type=NS example.com
 
-Windows की PowerShell में curl की जगह curl.exe लिखें। URL के हर हिस्से का मतलब URL kya hota hai गाइड में समझाया गया है।
+Output में "Non-authoritative answer" दिखना सामान्य है: जवाब resolver से आया, domain के अपने nameserver से नहीं।
 
-## सुरक्षित protocol क्यों ज़रूरी हैं
+### dig (Linux और macOS)
 
-HTTP और FTP जैसे पुराने protocol data को सादे text में भेजते हैं। रास्ते में बैठा कोई भी व्यक्ति, जैसे public Wi-Fi पर, आपका password और संदेश पढ़ सकता है। सुरक्षित protocol data को encrypt करते हैं और यह भी जाँचते हैं कि सामने सही server ही है।
+BIND manual dig को DNS name servers से पूछताछ का लचीला tool बताता है। @server न दें, तो यह /etc/resolv.conf में लिखे nameservers इस्तेमाल करता है।
 
-- वेबसाइट के लिए HTTP की जगह HTTPS रखें।
+dig example.com A +noall +answer
+dig @8.8.8.8 example.com MX +short
+dig example.com NS +short
+dig example.com +trace
 
-- फ़ाइल भेजने के लिए FTP की जगह SFTP या FTPS चुनें।
++noall +answer से हर record की एक line मिलती है: नाम, TTL, class, type और value। Resolver पर TTL घटता जाता है, जिससे पता चलता है कि cached copy कितनी देर और चलेगी।
 
-- ईमेल ऐप में TLS वाले port रखें: भेजने के लिए 587, पढ़ने के लिए 993 या 995।
++trace root servers से नीचे तक ऊपर वाले कदम दोहराता है और हर referral print करता है। Registrar पर nameservers बदलने के बाद यह देखने का सबसे तेज़ तरीका है कि TLD के पास असल में कौन-से nameservers दर्ज हैं।
 
-- server में login के लिए SSH इस्तेमाल करें और हो सके तो password की जगह SSH key रखें।
+अगर @1.1.1.1 और @8.8.8.8 नया IP दिखाते हैं और आपका default resolver पुराना, तो आपका ISP अभी पुरानी copy cache किए हुए है। अगर authoritative server ही पुराना IP दिखा रहा है, तो record बदला ही नहीं गया, या ऐसे DNS provider पर बदला गया जिसे domain इस्तेमाल ही नहीं करता।
 
-## Bigdomainhost पर protocol
+## Public DNS resolvers: 1.1.1.1, 8.8.8.8 और 9.9.9.9
 
-Bigdomainhost की Web & cPanel hosting में हर साइट के लिए मुफ़्त Let's Encrypt SSL मिलता है, इसलिए साइट HTTPS पर चलती है। ये प्लान मुंबई में LiteSpeed पर चलते हैं और फ़ाइलें cPanel से संभाली जाती हैं।
+Public resolver को कोई भी अपने ISP वाले resolver की जगह इस्तेमाल कर सकता है। तीन जाने-माने resolvers के addresses:
 
-KVM VPS पर पूरा root access मिलता है और order करते समय ही अपनी SSH key जोड़ी जा सकती है। वहाँ कौन-से port खुले रहें और कौन-सी सेवाएँ चलें, यह आप ख़ुद तय करते हैं। VPS मुंबई (BOM-1) और दिल्ली NCR (DEL-1) में उपलब्ध है। मदद के लिए +91 75994 50220 पर IST कामकाजी घंटों में फ़ोन करें, उसी नंबर पर WhatsApp कभी भी करें, या support@bigdomainhost.com पर लिखें।
+Public DNS resolver addresses, हर provider के documentation से
+Provider | IPv4 | IPv6 | ख़ास बात
+
+Cloudflare | 1.1.1.1, 1.0.0.1 | 2606:4700:4700::1111, 2606:4700:4700::1001 | सामान्य resolver
+
+Google Public DNS | 8.8.8.8, 8.8.4.4 | 2001:4860:4860::8888, 2001:4860:4860::8844 | सामान्य resolver
+
+Quad9 | 9.9.9.9, 149.112.112.112 | 2620:fe::fe, 2620:fe::9 | जाने-माने malware domains को block करता है
+
+Resolver बदलने से किसी domain के records नहीं बदलते, और authoritative server पर ग़लत record इससे ठीक नहीं होता। कौन-सा resolver सबसे तेज़ है, यह नापकर ही पता चलता है; best DNS for India गाइड में test करने और बदलने का तरीका है। सामान्य DNS बिना encryption के चलता है, जबकि DNS over HTTPS (RFC 8484) query को HTTPS के अंदर encrypted भेजता है (देखें Private DNS गाइड)।
+
+## DNS की आम समस्याएँ और पहले कहाँ देखें
+
+DNS के लक्षण और पहली जाँच
+लक्षण | संभावित वजह | जाँच
+
+DNS_PROBE_FINISHED_NXDOMAIN | नाम का record नहीं है, domain expire हो गया, या nameservers ग़लत हैं | dig example.com +trace
+
+सिर्फ़ एक device पर ERR_NAME_NOT_RESOLVED | Local resolver, VPN या cache की दिक्कत | nslookup example.com और nslookup example.com 1.1.1.1 का जवाब मिलाएँ
+
+Server बदलने के बाद भी पुरानी site दिख रही है | लंबे TTL वाला cached record | Local cache flush करें, फिर TTL ख़त्म होने दें
+
+SSL certificate request fail हो रही है | CAA में किसी दूसरी CA का नाम है, या A record कहीं और point कर रहा है | dig example.com CAA और dig example.com A
+
+Record बदलने का कोई असर नहीं | Records ऐसे provider पर बदले गए जिसे domain इस्तेमाल नहीं करता | dig example.com NS +short
+
+## DNS और आपका Bigdomainhost server
+
+Bigdomainhost domains register नहीं करता। आपका domain आपके registrar के पास ही रहता है, और उसका authoritative DNS वहीं रहता है जहाँ आप रखें: registrar पर, Cloudflare जैसे DNS provider पर, या आपके cPanel account के zone में, अगर आप हमारे साथ site host करते हैं और domain को हमारे nameservers पर point करते हैं। Server के लिए आप उसके IP की ओर एक A record (और IPv6 के लिए AAAA record) जोड़ते हैं। पूरा तरीका domain को VPS पर point करने वाली गाइड में है, और hosting की बुनियादी बातें web hosting kya hai में।
+
+Bigdomainhost सुझाव: मुंबई (BOM-1) या दिल्ली NCR (DEL-1) के हर KVM VPS के साथ dedicated IPv4 address, एक IPv6 /64 और ऐसा reverse DNS मिलता है जिसे आप ख़ुद set कर सकते हैं, ताकि आपके A, AAAA और PTR records आपस में मेल खाएँ। Site move करने से एक दिन पहले TTL कम कर दें, तो switch एक दिन की जगह कुछ मिनटों में हो जाता है।
+VPS प्लान देखें
+
+बदलाव के बाद भी domain आपके server पर resolve न हो, तो +91 75994 50220 पर कभी भी WhatsApp message करें, या IST working hours में फ़ोन करें। हम dig output पढ़ने में मदद करेंगे।
+
+यह गाइड AI की मदद से तैयार की गई है। इसके तथ्य और commands नीचे दिए official sources से 25 November 2026 को जाँचे गए।
 
 ## Sources
-- RFC Editor: RFC 9110: HTTP Semantics (https://www.rfc-editor.org/rfc/rfc9110.html)
-- RFC Editor: RFC 9293: Transmission Control Protocol (TCP) (https://www.rfc-editor.org/rfc/rfc9293.html)
-- RFC Editor: RFC 768: User Datagram Protocol (https://www.rfc-editor.org/rfc/rfc768.html)
-- RFC Editor: RFC 8200: Internet Protocol, Version 6 (IPv6) Specification (https://www.rfc-editor.org/rfc/rfc8200.html)
-- IANA: Service Name and Transport Protocol Port Number Registry (https://www.iana.org/assignments/service-names-port-numbers)
-- MDN Web Docs: An overview of HTTP (https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview)
+- IETF (RFC Editor): RFC 1034: Domain Names - Concepts and Facilities (https://www.rfc-editor.org/rfc/rfc1034.html)
+- IETF (RFC Editor): RFC 1035: Domain Names - Implementation and Specification (https://www.rfc-editor.org/rfc/rfc1035.html)
+- IETF (RFC Editor): RFC 9499: DNS Terminology (https://www.rfc-editor.org/rfc/rfc9499.html)
+- IETF (RFC Editor): RFC 3596: DNS Extensions to Support IP Version 6 (AAAA) (https://www.rfc-editor.org/rfc/rfc3596.html)
+- IETF (RFC Editor): RFC 2782: A DNS RR for specifying the location of services (SRV) (https://www.rfc-editor.org/rfc/rfc2782.html)
+- IETF (RFC Editor): RFC 8659: DNS Certification Authority Authorization (CAA) (https://www.rfc-editor.org/rfc/rfc8659.html)
+- IETF (RFC Editor): RFC 7208: Sender Policy Framework (SPF), section 3.1 (https://www.rfc-editor.org/rfc/rfc7208.html)
+- IETF (RFC Editor): RFC 2308: Negative Caching of DNS Queries (https://www.rfc-editor.org/rfc/rfc2308.html)
+- IETF (RFC Editor): RFC 7766: DNS Transport over TCP (https://www.rfc-editor.org/rfc/rfc7766.html)
+- IETF (RFC Editor): RFC 8484: DNS Queries over HTTPS (DoH) (https://www.rfc-editor.org/rfc/rfc8484.html)
+- ICANN: The Domain Name System (https://www.icann.org/resources/pages/dns-2022-09-13-en)
+- IANA: Root Servers (https://www.iana.org/domains/root/servers)
+- Root Server Operators: root-servers.org (instance count on 25 November 2026) (https://root-servers.org/)
+- Microsoft Learn: nslookup command reference (https://web.archive.org/web/20261111182748/https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/nslookup)
+- ISC BIND 9: dig manual page (https://bind9.readthedocs.io/en/latest/manpages.html)
+- Cloudflare: 1.1.1.1 IP addresses (https://developers.cloudflare.com/1.1.1.1/ip-addresses/)
+- Google Public DNS: Get started: IP addresses (https://developers.google.com/speed/public-dns/docs/using)
+- Quad9: Service addresses and features (https://www.quad9.net/service/service-addresses-and-features/)
 
 ## Frequently asked questions
 
-Protocol kya hai?
-Protocol नियमों का तय समूह है, जिसके हिसाब से दो कंप्यूटर या device आपस में data भेजते और समझते हैं। यह तय करता है कि संदेश का ढाँचा क्या होगा और किस क्रम में जाएगा। HTTP, TCP, IP और DNS इसके जाने-माने उदाहरण हैं।
+DNS kya hai?
+DNS यानी Domain Name System इंटरनेट की directory है। यह example.com जैसे नाम को उस IP address में बदलता है जिससे computer जुड़ता है। Website खोलने, email भेजने या app चलाने पर लगभग हर बार पहले DNS lookup होता है।
 
-Internet protocol kya hai?
-Internet Protocol यानी IP वह protocol है, जो हर device को एक IP address देता है और data के packet को एक network से दूसरे तक पहुँचाता है। इसके दो रूप चलते हैं: 32 bit पते वाला IPv4 और 128 bit पते वाला IPv6। पहुँचने की गारंटी IP नहीं, उसके ऊपर चलने वाला TCP देता है।
+DNS server kya hai, आसान शब्दों में?
+DNS server वह computer है जो website के नाम को IP address में बदलता है। Recursive resolver (जैसे आपके ISP का या 1.1.1.1) आपके लिए जवाब ढूँढकर cache करता है। Authoritative DNS server किसी domain के असली records रखता है और final जवाब देता है।
 
-Protocol ke prakar kaun-kaun se hain?
-काम के हिसाब से protocol कई तरह के हैं। वेब के लिए HTTP और HTTPS, ईमेल के लिए SMTP, IMAP और POP3, फ़ाइल के लिए FTP और SFTP, नाम खोजने के लिए DNS और पता बाँटने के लिए DHCP है। इनके नीचे data पहुँचाने का काम TCP, UDP और IP करते हैं।
+Resolver और nameserver में क्या फ़र्क़ है?
+Resolver (recursive DNS server) clients के सवालों के जवाब दूसरे servers से पूछकर लाता है और उन्हें cache करता है। Nameserver (authoritative DNS server) किसी domain के records रखता है और सिर्फ़ उसी domain का जवाब देता है। Resolver आप network settings में चुनते हैं, nameservers domain के registrar पर set होते हैं।
 
-TCP और UDP में क्या फ़र्क़ है?
-TCP पहले connection बनाता है, हर हिस्से की पुष्टि लेता है और खोया data दोबारा भेजता है, इसलिए भरोसेमंद है। UDP बिना connection के सीधे data भेजता है और पहुँचने की गारंटी नहीं देता, पर हल्का है। वेब पेज और ईमेल TCP पर चलते हैं, जबकि live video और voice call में UDP आम है।
+कौन-सा DNS server address इस्तेमाल करें?
+Default रूप से आपके ISP का resolver इस्तेमाल होता है। जाने-माने public विकल्प हैं Cloudflare 1.1.1.1 और 1.0.0.1, Google 8.8.8.8 और 8.8.4.4, और Quad9 9.9.9.9 और 149.112.112.112, जो जाने-माने malware domains को block भी करता है। बदलने से पहले अपने connection से नापें कि कौन-सा सबसे तेज़ है।
 
-HTTP और HTTPS में क्या अंतर है?
-HTTP data को सादे text में भेजता है और default रूप से port 80 पर चलता है। HTTPS वही HTTP है, पर TLS से encrypt होकर port 443 पर चलता है, इसलिए रास्ते में कोई data पढ़ या बदल नहीं सकता। login, भुगतान या किसी भी फ़ॉर्म वाली साइट के लिए HTTPS ज़रूरी है।
+DNS change होने में कितना समय लगता है?
+ज़्यादा से ज़्यादा पुराने record के TTL जितना। जिन resolvers ने उसे cache किया है, वे TTL ख़त्म होने तक पुराना जवाब देते रहते हैं, इसलिए 3600 TTL वाले record को हर जगह बदलने में एक घंटे तक लग सकता है। Planned बदलाव से एक दिन पहले TTL कम कर दें, तो switch जल्दी होता है।
 
-Port number क्या होता है?
-Port number 0 से 65535 के बीच की एक संख्या है, जो बताती है कि server पर data किस program को देना है। IP address कंप्यूटर तक पहुँचाता है और port उस कंप्यूटर के अंदर सही सेवा तक। जैसे HTTPS का default port 443 और SSH का 22 है।
-
----
-
-# Proxy Server Kya Hai? Forward, Reverse aur VPN Fark Hindi Mein
-
-Source: https://bigdomainhost.in/guide-proxy-server-kya-hai.html
-
-प्रॉक्सी सर्वर क्या है? Forward, reverse proxy और VPN से फ़र्क़ आसान हिंदी में
-
-दफ़्तर का internet, public Wi-Fi का login पेज और बड़ी websites के आगे लगा Nginx, तीनों के पीछे proxy server होता है। यह गाइड बताती है कि proxy क्या है, इसके प्रकार कौन-से हैं और यह VPN से कैसे अलग है।
-
-Short answer: Proxy server kya hai: proxy server एक बीच वाला server है, जो आपकी request आपकी जगह website तक भेजता है और जवाब वापस लाता है, इसलिए website को आपका नहीं, proxy का IP दिखता है। Forward proxy users की तरफ़ से काम करता है, जैसे दफ़्तर का proxy, और reverse proxy website की तरफ़ से, जैसे app के आगे लगा Nginx या CDN। VPN पूरे device का traffic encrypted tunnel से भेजता है, proxy आम तौर पर एक browser या app का।
-
-## Proxy server kya hai: सीधा जवाब
-
-Proxy server kya hai, इसका सीधा जवाब है: proxy server एक बीच वाला computer या program है, जो आपकी request को आपकी जगह आगे भेजता है और जवाब वापस आप तक लाता है। Website को आपका सीधा connection नहीं, proxy का connection दिखता है। Proxy दो तरह के होते हैं: forward proxy, जो users की तरफ़ से काम करता है, और reverse proxy, जो website या server की तरफ़ से काम करता है।
-
-यह गाइड छात्रों, नए developer और उन वेबसाइट मालिकों के लिए है, जो समझना चाहते हैं कि proxy server kya hota hai, VPN से कैसे अलग है और hosting में Nginx जैसा reverse proxy क्या करता है।
-
-## रोज़मर्रा के उदाहरण से समझें
-
-मान लीजिए किसी दफ़्तर में हर कर्मचारी बाहर का सामान खुद नहीं मँगाता। सब अपनी पर्ची एक clerk को देते हैं, clerk दुकान से सामान लाता है और सबको बाँट देता है। दुकानदार को सिर्फ़ clerk दिखता है, अलग-अलग कर्मचारी नहीं। Forward proxy यही clerk है।
-
-अब उल्टा सोचिए। एक बड़े होटल में मेहमान सीधे रसोई में नहीं जाते। वे reception पर बात करते हैं, reception तय करता है कि ऑर्डर किस रसोइये के पास जाए, और खाना वापस मेहमान तक पहुँचाता है। मेहमान को पता भी नहीं चलता कि पीछे कितने रसोइये हैं। Reverse proxy यही reception है।
-
-## एक नज़र में: ज़रूरी बातें
-
-- Proxy client और server के बीच बैठकर request आगे भेजता है।
-
-- Forward proxy client चुनता है, जैसे दफ़्तर या स्कूल का proxy।
-
-- Reverse proxy website वाला लगाता है, जैसे app के आगे Nginx या CDN।
-
-- Transparent proxy बिना browser setting के network में ही traffic पकड़ लेता है।
-
-- Anonymous proxy आपका IP address website से छिपाने के लिए होता है।
-
-- Proxy आम तौर पर एक browser या app का traffic संभालता है, जबकि VPN पूरे device का traffic encrypted tunnel से भेजता है।
-
-- Free और अनजान proxy पर login या payment कभी न करें।
-
-## Proxy server काम कैसे करता है
-
-जब proxy नहीं होता, तो browser DNS से website का IP पता करता है और सीधे उस server से जुड़ता है। Proxy सेट होने पर browser website से नहीं, proxy से जुड़ता है और उसे बताता है कि उसे कौन-सा पेज चाहिए। Proxy अपनी तरफ़ से website से जुड़ता है, जवाब लेता है और browser को लौटा देता है।
-
-- आप browser में https://example.com खोलते हैं।
-
-- Browser request proxy को भेजता है, जैसे proxy.example.in:8080 को।
-
-- Proxy तय करता है कि request जाने दे या रोके। दफ़्तर के proxy यहीं कुछ websites block करते हैं।
-
-- Proxy website से जुड़ता है। Website को proxy का IP address दिखता है।
-
-- जवाब proxy से होकर browser तक आता है। Proxy चाहे तो उसकी copy cache में रख सकता है।
-
-HTTPS websites के लिए browser proxy को CONNECT request भेजता है। इससे proxy बस एक tunnel खोल देता है और आगे का encrypted data बिना पढ़े आगे-पीछे करता है। MDN के अनुसार हर proxy CONNECT को support नहीं करता, और कई proxy इसे सिर्फ़ port 443 तक सीमित रखते हैं।
-
-## Forward proxy और reverse proxy में फ़र्क़
-
-HTTP का मानक RFC 9110 proxy को ऐसा message-forwarding agent बताता है, जिसे client खुद चुनता है, आम तौर पर local configuration से। वही RFC gateway को "reverse proxy" भी कहता है: ऐसा बीच वाला server, जो बाहर की दुनिया के लिए असली server की तरह जवाब देता है, पर request अंदर के एक या ज़्यादा servers को भेजता है।
-
-बात | Forward proxy | Reverse proxy
-
-किसकी तरफ़ से | Users यानी clients की तरफ़ से | Website यानी servers की तरफ़ से
-
-कौन लगाता है | दफ़्तर, स्कूल, ISP या खुद user | Website या app चलाने वाला
-
-क्या छिपाता है | Client की पहचान और IP | पीछे के servers की पहचान
-
-आम काम | Filtering, caching, बाहर जाने का एक रास्ता | Load balancing, cache, compression, HTTPS संभालना
-
-उदाहरण | Corporate proxy, Squid, browser में सेट proxy | Nginx, Apache mod_proxy, CDN
-
-MDN इसे एक वाक्य में कहता है: forward proxy clients की पहचान छिपा सकते हैं, जबकि reverse proxy servers की पहचान छिपा सकते हैं।
-
-## Proxy के प्रकार: transparent, anonymous और दूसरे
-
-### Transparent proxy
-
-RFC 9110 interception proxy को ही आम बोलचाल में "transparent proxy" कहता है। इसे client नहीं चुनता। Network खुद port 80 जैसे traffic को पकड़कर proxy की तरफ़ मोड़ देता है। Hotel, airport या कैफ़े के public Wi-Fi पर पहले login पेज आना, या दफ़्तर के network में कुछ sites का न खुलना, अक्सर ऐसे ही proxy का काम होता है। आपको browser में कुछ सेट नहीं करना पड़ता, इसलिए इसे transparent कहते हैं।
-
-कुछ लोग transparent proxy का मतलब यह भी बताते हैं कि वह website को आपका असली IP बता देता है। ऐसा proxy आम तौर पर X-Forwarded-For या Forwarded header में client का IP जोड़ देता है।
-
-### Anonymous proxy
-
-MDN के अनुसार forward proxy anonymous भी हो सकते हैं, यानी website से आपका IP address छिपा सकते हैं। Website को proxy का IP दिखता है, आपका नहीं। कुछ services "high anonymity" या "elite" proxy का नाम भी इस्तेमाल करती हैं, जो यह भी नहीं बताते कि बीच में proxy है। ध्यान रखें कि IP छिपाना पूरी गुमनामी नहीं है। Login, cookies और browser की दूसरी जानकारी से आपकी पहचान फिर भी हो सकती है।
-
-### Caching proxy
-
-दफ़्तर या कॉलेज के network में एक ही फ़ाइल को सौ लोग खोलें, तो caching proxy उसे एक बार download करके copy रख लेता है और बाक़ी को वहीं से दे देता है। इससे bandwidth बचती है। आजकल ज़्यादातर websites HTTPS पर हैं, इसलिए forward proxy की caching पहले जितनी असरदार नहीं रही।
-
-## Proxy और VPN में क्या फ़र्क़ है
-
-लोग अक्सर proxy और VPN को एक ही चीज़ मान लेते हैं। दोनों आपके traffic को किसी दूसरे server से होकर भेजते हैं, पर काम करने का तरीक़ा अलग है। Microsoft का Windows support पेज भी कहता है कि VPN, proxy के मुक़ाबले ज़्यादा सुरक्षित connection देता है।
-
-बात | Proxy server | VPN
-
-दायरा | आम तौर पर एक browser या app | पूरे device का traffic
-
-Encryption | Proxy खुद encrypt नहीं करता; HTTPS sites पर TLS वाला encryption बना रहता है | Device से VPN server तक पूरा tunnel encrypted
-
-सेटिंग | Browser या OS की proxy setting | VPN app या OS की VPN setting
-
-आम इस्तेमाल | दफ़्तर का filtering, caching, किसी app का रास्ता बदलना | Public Wi-Fi पर सुरक्षा, दफ़्तर के network से दूर से जुड़ना
-
-सीधी बात: अगर आपको public Wi-Fi पर अपना traffic सुरक्षित रखना है, तो किसी भरोसेमंद VPN का इस्तेमाल करें। Proxy का असली काम network को संभालना और traffic का रास्ता तय करना है, सुरक्षा देना नहीं।
-
-## Hosting में reverse proxy: Nginx और CDN
-
-वेबसाइट चलाने वालों के लिए proxy का सबसे काम का रूप reverse proxy है। मान लीजिए आपका Node.js या Python app server पर port 3000 पर चल रहा है। आप इसे सीधे internet पर नहीं खोलते। आगे Nginx लगाते हैं, जो port 80 और 443 पर request लेता है, HTTPS certificate संभालता है, static फ़ाइलें खुद देता है और बाक़ी request अंदर app को भेज देता है। Web server के बारे में बुनियादी बातें web server kya hai गाइड में हैं।
-
-server {
-    listen 80;
-    server_name example.com;
-
-    location / {
-        proxy_pass http://127.0.0.1:3000;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
-
-proxy_pass बताता है कि request किस अंदर वाले address पर जाए। बाक़ी लाइनें app को असली visitor का host, IP और protocol बताती हैं, क्योंकि app को सीधे सिर्फ़ Nginx का connection दिखता है। Setting बदलने के बाद sudo nginx -t से जाँचें और फिर sudo systemctl reload nginx चलाएँ।
-
-Reverse proxy के पीछे वाला app बंद हो जाए या जवाब न दे, तो visitor को अक्सर 502 Bad Gateway error दिखता है। यह error इसी बात का संकेत है कि proxy तक request पहुँची, पर पीछे का server जवाब नहीं दे पाया।
-
-CDN भी reverse proxy की तरह काम करता है। आपका domain CDN की तरफ़ point होता है, visitor CDN के पास वाले server से जुड़ता है, और CDN cached फ़ाइलें खुद देता है या request आपके असली server (origin) तक भेजता है। विस्तार से CDN क्या है वाली गाइड पढ़ें।
-
-## Browser और computer में proxy कैसे सेट करें
-
-ज़्यादातर लोगों को proxy खुद सेट करने की ज़रूरत नहीं होती। दफ़्तर या कॉलेज आपको proxy का address और port दे, तभी इसे सेट करें।
-
-### Windows 10 और 11
-
-- Settings खोलें और Network & internet > Proxy पर जाएँ।
-
-- Network अपने-आप proxy बताता हो, तो Automatically detect settings चालू रखें।
-
-- Setup script का address मिला हो, तो Use setup script के आगे Set up चुनें और address डालें।
-
-- हाथ से सेट करना हो, तो Manual proxy setup में Use a proxy server के आगे Set up चुनें, proxy का IP या नाम और port डालें, फिर Save करें।
-
-Chrome और Edge आम तौर पर Windows की यही system proxy setting इस्तेमाल करते हैं। Firefox की अपनी Network Settings होती है, जहाँ "Use system proxy settings" या manual proxy चुना जा सकता है।
-
-### Linux terminal
-
-Linux पर curl जैसे कई command-line tools environment variables से proxy पढ़ते हैं:
-
-export http_proxy="http://proxy.example.in:8080"
-export https_proxy="http://proxy.example.in:8080"
-curl -I https://example.com
-
-सिर्फ़ एक command के लिए proxy चाहिए, तो curl -x http://proxy.example.in:8080 https://example.com भी चलता है। बड़े दफ़्तरों में PAC फ़ाइल भी मिलती है, जो एक JavaScript function है और तय करता है कि कौन-सी request proxy से जाए और कौन-सी सीधे।
-
-## Proxy इस्तेमाल करने से पहले ये जोखिम समझें
-
-- Free proxy: proxy चलाने वाला आपका सारा बिना-encrypted traffic देख सकता है। अनजान free proxy पर बैंकिंग, UPI या किसी account में login न करें।
-
-- Open proxy: अपने server पर proxy चलाएँ, तो उसे password या IP allowlist से बंद रखें। खुला proxy spam और हमलों के लिए दुरुपयोग होता है, और शिकायतें आपके IP पर आती हैं।
-
-- असली IP: Reverse proxy के पीछे app के logs में सिर्फ़ proxy का IP दिखे, तो X-Forwarded-For header पढ़ने की setting करें, पर इस header पर तभी भरोसा करें जब request आपके अपने proxy से आई हो।
-
-- नियम: दफ़्तर या कॉलेज के network में proxy से पाबंदी तोड़ना वहाँ के नियमों के ख़िलाफ़ हो सकता है।
-
-## Bigdomainhost पर proxy और reverse proxy
-
-Bigdomainhost की Web & cPanel hosting LiteSpeed web server पर चलती है, जिसे हम संभालते हैं, इसलिए PHP और WordPress sites के लिए आपको कोई reverse proxy सेट नहीं करना पड़ता।
-
-Node.js, Python या किसी और app के आगे Nginx या Caddy को reverse proxy की तरह लगाना है, तो KVM VPS पर पूरा root access मिलता है और server मुंबई (BOM-1) या दिल्ली NCR (DEL-1) में चुन सकते हैं। Server की setting और सुरक्षा आपकी ज़िम्मेदारी रहती है। सवाल हो तो +91 75994 50220 पर IST कामकाजी घंटों में फ़ोन करें या उसी नंबर पर कभी भी WhatsApp करें।
-
-## Sources
-- MDN Web Docs: Proxy servers and tunneling (https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Proxy_servers_and_tunneling)
-- RFC Editor: RFC 9110: HTTP Semantics (section 3.7, Intermediaries) (https://www.rfc-editor.org/rfc/rfc9110.html)
-- nginx.org: Module ngx_http_proxy_module (https://nginx.org/en/docs/http/ngx_http_proxy_module.html)
-- NGINX Documentation: NGINX Reverse Proxy (https://docs.nginx.com/nginx/admin-guide/web-server/reverse-proxy/)
-- MDN Web Docs: X-Forwarded-For header (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For)
-- Microsoft Support: Use a proxy server in Windows (https://support.microsoft.com/en-us/windows/use-a-proxy-server-in-windows-03096c53-0554-4ffe-b6ab-8b1deee8dae1)
-
-## Frequently asked questions
-
-Proxy server kya hai?
-Proxy server एक बीच वाला server है, जो आपकी request आपकी जगह website तक भेजता है और जवाब वापस लाता है। Website को आपका नहीं, proxy का IP address दिखता है। दफ़्तर और कॉलेज इसका इस्तेमाल filtering और caching के लिए करते हैं।
-
-Reverse proxy kya hai?
-Reverse proxy website की तरफ़ से काम करता है। वह visitors की request लेता है और उसे पीछे के एक या ज़्यादा servers तक भेजता है, जैसे Node.js app के आगे लगा Nginx। इससे load balancing, caching और HTTPS एक जगह संभाले जा सकते हैं।
-
-Proxy aur VPN mein kya fark hai?
-Proxy आम तौर पर एक browser या app का traffic आगे भेजता है और खुद encryption नहीं जोड़ता। VPN पूरे device का traffic एक encrypted tunnel से भेजता है। Public Wi-Fi पर सुरक्षा के लिए भरोसेमंद VPN बेहतर विकल्प है।
-
-Transparent proxy क्या होता है?
-Transparent proxy को user खुद नहीं चुनता। Network ही traffic को पकड़कर proxy से होकर भेज देता है, इसलिए browser में कोई setting नहीं करनी पड़ती। Public Wi-Fi का login पेज और दफ़्तर का filtering इसके आम उदाहरण हैं।
-
-Computer में proxy kaise set kare?
-Windows 10 और 11 में Settings खोलकर Network & internet और फिर Proxy पर जाएँ। वहाँ automatic detection, setup script या manual proxy में से चुनें और proxy का address और port डालें। यह जानकारी आम तौर पर दफ़्तर या कॉलेज का IT विभाग देता है।
-
-क्या free proxy इस्तेमाल करना सुरक्षित है?
-हमेशा नहीं। Proxy चलाने वाला आपका बिना-encrypted traffic देख और बदल सकता है। अनजान free proxy पर बैंकिंग, UPI या किसी account में login न करें।
-
----
-
-# SSL Certificate Kya Hai? HTTPS aur Free vs Paid SSL Hindi Mein
-
-Source: https://bigdomainhost.in/guide-ssl-certificate-kya-hai.html
-
-SSL सर्टिफ़िकेट क्या है? HTTPS, padlock और SSL लगाने का तरीका आसान हिंदी में
-
-Address bar का padlock (Chrome में अब "tune" icon), https:// और "Not secure" की चेतावनी, तीनों के पीछे SSL certificate है। यह गाइड बताती है कि SSL क्या है, यह कैसे काम करता है, free और paid में क्या फ़र्क़ है और इसे cPanel या VPS पर कैसे लगाएँ।
-
-Short answer: SSL certificate kya hai: SSL certificate एक digital फ़ाइल है, जो website के domain को encryption key से जोड़ती है और जिस पर किसी भरोसेमंद Certificate Authority की signature होती है। इससे browser और server के बीच connection encrypted होता है और site https:// पर खुलती है। SSL का full form Secure Sockets Layer है, लेकिन आज असल में TLS 1.2 या 1.3 चलता है। Padlock सिर्फ़ encryption दिखाता है, यह नहीं कि site भरोसेमंद है।
-
-## SSL certificate kya hai: full form और SSL बनाम TLS
-
-SSL certificate kya hai, इसका सीधा जवाब है: SSL certificate एक छोटी digital फ़ाइल है, जो किसी website के domain को एक encryption key से जोड़ती है और जिस पर किसी भरोसेमंद Certificate Authority (CA) की digital signature होती है। इसी certificate की वजह से browser और server के बीच का connection encrypted होता है, address bar में https:// दिखता है और browser "Not secure" की चेतावनी नहीं देता।
-
-SSL का full form है Secure Sockets Layer। यह 1990 के दशक का protocol था। उसके बाद आए protocol का नाम TLS (Transport Layer Security) रखा गया। आज हर सुरक्षित website असल में TLS 1.2 या TLS 1.3 इस्तेमाल करती है। SSL 2.0, SSL 3.0, TLS 1.0 और TLS 1.1 पुराने और असुरक्षित माने जाते हैं, और IETF ने RFC 8996 में TLS 1.0 और 1.1 को औपचारिक रूप से deprecate कर दिया है। TLS 1.3 का नया specification RFC 9846 है, जो July 2026 में प्रकाशित हुआ।
-
-फिर भी बोलचाल में लोग "SSL certificate" ही कहते हैं, और hosting कंपनियाँ, cPanel और browser भी यही नाम इस्तेमाल करते हैं। इसलिए इस गाइड में SSL और TLS को एक ही चीज़ के दो नाम समझिए। Certificate अपने आप में SSL या TLS का नहीं होता: वही certificate TLS 1.2 और TLS 1.3 दोनों के साथ काम करता है, और कौन-सा version चलेगा, यह server की setting तय करती है।
-
-## एक नज़र में: ज़रूरी बातें
-
-- SSL certificate domain को एक public key से जोड़ता है और CA उस पर अपनी signature लगाता है।
-
-- HTTPS का मतलब है HTTP, लेकिन TLS के encrypted connection के अंदर।
-
-- Padlock सिर्फ़ इतना बताता है कि connection encrypted है। यह नहीं बताता कि website भरोसेमंद है।
-
-- DV, OV, EV में फ़र्क़ जाँच का है, encryption का नहीं।
-
-- Let's Encrypt मुफ़्त DV certificate देता है, जो अभी default रूप से 90 दिन चलता है और सही setup में अपने-आप renew होता है।
-
-- 15 March 2026 से कोई भी public certificate ज़्यादा से ज़्यादा 200 दिन के लिए जारी हो सकता है, इसलिए automatic renewal अब ज़रूरी है।
-
-## HTTPS और padlock का मतलब, और वह क्या गारंटी नहीं देता
-
-HTTPS में "S" का मतलब secure है। जब आप https://example.in खोलते हैं, तो browser पहले server से TLS connection बनाता है और फिर उसी encrypted रास्ते से पेज, form और cookies भेजे जाते हैं। इसके तीन फ़ायदे हैं:
-
-- Encryption: बीच में बैठा कोई व्यक्ति, जैसे public Wi-Fi पर, आपका password, OTP या form का data पढ़ नहीं सकता।
-
-- Integrity: रास्ते में कोई पेज में विज्ञापन या script नहीं जोड़ सकता, क्योंकि बदलाव पकड़ा जाता है।
-
-- Authentication: Browser जाँचता है कि certificate उसी domain का है जो address bar में है, और किसी भरोसेमंद CA ने जारी किया है।
-
-अब ज़रूरी बात: padlock या HTTPS यह गारंटी नहीं देता कि website ईमानदार है। Phishing और नकली shopping sites भी आसानी से मुफ़्त DV certificate ले लेती हैं, क्योंकि DV में सिर्फ़ यह जाँचा जाता है कि domain किसके control में है, यह नहीं कि उसके पीछे कौन है। इसी कारण Google ने Chrome 117 (September 2023) में address bar से lock icon हटाकर एक "tune" icon लगा दिया, ताकि लोग lock को "safe site" का निशान न समझें। UPI या card details डालने से पहले domain का spelling ध्यान से पढ़िए, सिर्फ़ padlock देखकर भरोसा मत कीजिए।
-
-दूसरी तरफ़, बिना SSL वाली site पर browser address bar में "Not secure" लिखता है। Google ने October 2025 में घोषणा की कि Chrome 154 (October 2026) से public sites के लिए "Always Use Secure Connections" setting default रूप से चालू होगी: किसी HTTP-only public site पर पहली बार जाने से पहले Chrome user से अनुमति माँगता है, और user यह चेतावनी settings में बंद कर सकता है। इसलिए हर website, चाहे छोटा blog ही क्यों न हो, HTTPS पर होनी चाहिए।
-
-## SSL कैसे काम करता है: handshake आसान भाषा में
-
-मान लीजिए आप किसी बैंक की शाखा में जाते हैं। पहले आप कर्मचारी का ID card देखते हैं, जिस पर बैंक की मुहर है। भरोसा होने के बाद आप दोनों एक गुप्त कोड तय कर लेते हैं, ताकि आगे की बात कोई और न समझ सके। TLS handshake यही करता है, बस पलक झपकते:
-
-- Client Hello: Browser server को बताता है कि वह कौन-से TLS version और cipher suites समझता है, और किस domain से जुड़ना चाहता है (इसे SNI कहते हैं)।
-
-- Server Hello और certificate: Server एक version और cipher चुनता है और अपना certificate भेजता है। यही "ID card" है।
-
-- Certificate की जाँच: Browser देखता है कि certificate पर भरोसेमंद CA की signature है, वह expire नहीं हुआ है और उसमें यही domain लिखा है। कोई भी जाँच फ़ेल हो, तो browser warning दिखाता है।
-
-- Key exchange: दोनों तरफ़ एक साझा session key बनती है, जो network पर कभी सीधे नहीं भेजी जाती।
-
-- Encrypted data: इसके बाद पेज, images और forms उसी session key से encrypt होकर आते-जाते हैं।
-
-TLS 1.3 में यह बातचीत पहले से छोटी है: नए connection पर handshake एक round trip में पूरा हो जाता है, जबकि TLS 1.2 में आम तौर पर दो लगते हैं। हर कदम का technical विवरण हमारी गाइड SSL/TLS handshake कैसे काम करता है में है।
-
-## DV, OV, EV: कौन-सा certificate कब चाहिए
-
-Certificate तीन validation level में आते हैं। तीनों में encryption एक जैसा होता है। फ़र्क़ सिर्फ़ इस बात का है कि CA certificate जारी करने से पहले कितनी जाँच करता है।
-
-Level | CA क्या जाँचता है | आम तौर पर कितना समय | किसके लिए
-
-DV (Domain Validation) | सिर्फ़ यह कि domain आपके control में है | Seconds से minutes | Blog, business site, WordPress, ज़्यादातर online shops
-
-OV (Organisation Validation) | Domain के साथ यह कि कंपनी असली और registered है | कुछ घंटे से कुछ दिन | जब tender, बैंक या client लिखित में OV माँगे
-
-EV (Extended Validation) | कंपनी की क़ानूनी और operational जाँच, और ज़्यादा विस्तार से | कुछ दिन | जब कोई document ख़ास तौर पर EV माँगे
-
-पहले EV certificate वाली sites पर address bar में कंपनी का नाम दिखता था, लेकिन 2019 में Chrome और Firefox ने यह बंद कर दिया। आज visitor को address bar में DV, OV और EV में कोई फ़र्क़ नहीं दिखता; कंपनी का नाम सिर्फ़ certificate details में मिलता है। इसलिए ज़्यादातर Indian websites के लिए DV certificate ही सही चुनाव है।
-
-Coverage के हिसाब से भी certificate अलग होते हैं: single-domain, multi-domain (SAN) और wildcard। Wildcard certificate, जैसे *.example.in, shop.example.in और blog.example.in जैसे एक level के सभी subdomains को cover करता है, लेकिन ख़ुद example.in को नहीं, इसलिए वह नाम उसी certificate में अलग से जोड़ा जाता है।
-
-## Free SSL (Let's Encrypt) बनाम paid SSL: छोटा सार
-
-Let's Encrypt एक non-profit, publicly trusted CA है, जो मुफ़्त DV certificate देता है। इसका encryption किसी भी paid certificate जितना ही मज़बूत है। उसके FAQ के अनुसार उसकी OV या EV certificate जारी करने की कोई योजना नहीं है, और wildcard certificate वह सिर्फ़ DNS-01 challenge से देता है।
-
-November 2026 में Let's Encrypt के default certificate 90 दिन के होते हैं। चाहें तो 6 दिन वाले short-lived certificate या 13 May 2026 से उपलब्ध 45 दिन वाला profile चुना जा सकता है। Let's Encrypt ने घोषणा की है कि default certificate 10 February 2027 से 64 दिन और 16 February 2028 से 45 दिन के हो जाएँगे। Paid certificates की अवधि भी अब कम है, क्योंकि CA/Browser Forum के Baseline Requirements हर public TLS certificate की अधिकतम अवधि तय करते हैं:
-
-इस तारीख़ को या इसके बाद जारी certificate | अधिकतम validity
-
-15 March 2026 | 200 दिन
-
-15 March 2027 | 100 दिन
-
-15 March 2029 | 47 दिन
-
-इसका मतलब है कि "1 साल का" paid certificate भी अब 200 दिन के अंदर दोबारा जारी करके लगाना पड़ता है। Paid certificate में आप असल में OV या EV जाँच, CA की warranty और support ख़रीदते हैं, बेहतर encryption नहीं। पूरी तुलना, warranty की असलियत और India में OV या EV की ज़रूरत कब पड़ती है, यह सब free SSL vs paid SSL गाइड में विस्तार से है।
-
-## SSL कैसे लगाएँ: cPanel (AutoSSL) और VPS (Certbot)
-
-### Shared hosting पर: cPanel का AutoSSL
-
-ज़्यादातर cPanel hosting पर AutoSSL नाम का फ़ीचर हर domain के लिए certificate अपने-आप जारी और renew करता है। आपको आम तौर पर सिर्फ़ दो चीज़ें देखनी होती हैं:
-
-- DNS सही हो: Domain का A record hosting server के IP पर point करे। जब तक domain server पर resolve नहीं होता, CA यह जाँच नहीं कर सकता कि domain आपका है, इसलिए certificate जारी नहीं होता। अगर domain पर AAAA (IPv6) record है, तो वह भी इसी server पर point करे, वरना उसे हटा दीजिए; पुराना AAAA record होने पर validation fail हो जाता है।
-
-- CAA record रोक न रहा हो: CAA एक DNS record है, जो बताता है कि कौन-से CA आपके domain के लिए certificate जारी कर सकते हैं। अगर CAA record है और उसमें आपके host वाला CA नहीं है, तो issuance block हो जाता है। CAA record न हो, तो कोई भी CA जारी कर सकता है।
-
-Status देखने के लिए cPanel में Security सेक्शन में SSL/TLS Status खोलिए। वहाँ हर domain और subdomain के सामने certificate की स्थिति और AutoSSL की कोई error दिखती है। Certificate लगने के बाद WordPress में Settings, General में WordPress Address और Site Address दोनों को https:// से शुरू कीजिए।
-
-Bigdomainhost सुझाव: Bigdomainhost की Web & cPanel hosting और WordPress hosting में हर domain और subdomain पर मुफ़्त Let's Encrypt certificate अपने-आप जारी होता है और expiry से 30 दिन पहले renew हो जाता है। शर्त बस इतनी है कि domain server पर resolve करे और कोई CAA record issuance को न रोके।
-cPanel hosting देखें
-
-### VPS पर: Certbot से Let's Encrypt
-
-VPS पर certificate आपको ख़ुद लगाना होता है। Let's Encrypt के लिए सबसे आम ACME client Certbot है। Nginx वाले Linux server के लिए Certbot की official instructions snap से install करने को कहती हैं। शुरू करने से पहले domain का A record VPS के IP पर होना चाहिए और firewall में port 80 और 443 खुले होने चाहिए। अगर domain पर AAAA (IPv6) record है, तो वह भी इसी VPS पर point करे, वरना उसे हटा दीजिए; पुराना AAAA record होने पर validation fail हो जाता है।
-
-sudo snap install --classic certbot
-sudo ln -s /snap/bin/certbot /usr/local/bin/certbot
-sudo certbot --nginx
-
-आख़िरी command आपसे email और domain पूछता है, certificate लेता है और Nginx की configuration में उसे जोड़ देता है। Apache चला रहे हैं, तो sudo certbot --apache लिखिए। अगर पहले apt से Certbot install किया था, तो Certbot की instructions के अनुसार snap वाला version लगाने से पहले उसे हटा दीजिए। Certbot renewal के लिए अपना timer साथ लाता है। Renewal ठीक चलेगा या नहीं, यह इस command से जाँचिए:
-
-sudo certbot renew --dry-run
-
-किसी भी site का certificate terminal से देखना हो, तो यह command issuer और validity की तारीख़ें दिखाता है:
-
-openssl s_client -connect example.in:443 -servername example.in /dev/null | openssl x509 -noout -issuer -dates
-
-## "Not secure" warning कैसे हटाएँ: छोटी checklist
-
-- Certificate सच में लगा है? Browser में address bar के बाईं ओर वाले icon पर click करके certificate details देखिए।
-
-- Certificate में वही नाम है जो खोला जा रहा है? example.in और www.example.in दोनों cover होने चाहिए।
-
-- HTTP से HTTPS पर redirect लगा है? नहीं तो http:// वाला link अब भी "Not secure" दिखाएगा।
-
-- Mixed content तो नहीं? HTTPS पेज पर कोई image, script या CSS http:// से load हो, तो browser उसे block कर सकता है या warning दे सकता है। WordPress में पुराने posts और theme settings के http:// वाले URL बदलिए।
-
-- Renewal चल रहा है? Expiry की तारीख़ देखिए और automatic renewal की जाँच कीजिए।
-
-## Common SSL errors और उनकी गाइड
-
-SSL में गड़बड़ी होने पर browser एक error code दिखाता है। Code पढ़कर ही अंदाज़ा लग जाता है कि दिक़्क़त कहाँ है:
-
-Error | आम वजह | पूरी गाइड
-
-NET::ERR_CERT_DATE_INVALID | Certificate expire हो गया, या आपके device की तारीख़ ग़लत है | ERR_CERT_DATE_INVALID ठीक करें
-
-NET::ERR_CERT_AUTHORITY_INVALID | Self-signed certificate, या intermediate certificate (chain) नहीं लगा | ERR_CERT_AUTHORITY_INVALID ठीक करें
-
-ERR_SSL_PROTOCOL_ERROR | Port 443 पर TLS ठीक से configure नहीं, या बीच में कोई proxy या antivirus | ERR_SSL_PROTOCOL_ERROR ठीक करें
-
-ERR_SSL_VERSION_OR_CIPHER_MISMATCH | Server सिर्फ़ पुराने TLS version या कमज़ोर ciphers दे रहा है, या उस नाम के लिए certificate ही नहीं है | ERR_SSL_VERSION_OR_CIPHER_MISMATCH ठीक करें
-
-अगर error सिर्फ़ आपके device पर दिख रहा है और दूसरे mobile या network पर नहीं, तो पहले अपने computer की तारीख़ और समय, antivirus की HTTPS scanning और office proxy जाँचिए।
-
-## Bigdomainhost पर SSL
-
-Bigdomainhost की cPanel और WordPress hosting के servers मुंबई में हैं। अगर किसी tender या client को OV, EV या wildcard certificate चाहिए, तो paid certificate के बारे में पूछ सकते हैं। सवाल हो तो +91 75994 50220 पर IST कामकाजी घंटों में फ़ोन कीजिए, उसी नंबर पर कभी भी WhatsApp कीजिए, या support@bigdomainhost.com पर लिखिए।
-
-यह गाइड AI की मदद से तैयार की गई है। इसके तथ्य नीचे दिए official sources से 23 November 2026 को जाँचे गए।
-
-## Sources
-- Let's Encrypt: FAQ (https://letsencrypt.org/docs/faq/)
-- Let's Encrypt: Decreasing Certificate Lifetimes to 45 Days (https://letsencrypt.org/2025/12/02/from-90-to-45)
-- CA/Browser Forum: Baseline Requirements for TLS Server Certificates (https://cabforum.org/working-groups/server/baseline-requirements/requirements/)
-- RFC Editor: RFC 8996: Deprecating TLS 1.0 and TLS 1.1 (https://www.rfc-editor.org/rfc/rfc8996.html)
-- RFC Editor: RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3 (https://www.rfc-editor.org/rfc/rfc9846.html)
-- EFF Certbot: Certbot instructions (https://certbot.eff.org/instructions)
-- Google: HTTPS by default (Chrome security blog) (https://blog.google/security/https-by-defau/)
-
-## Frequently asked questions
-
-SSL certificate kya hai?
-SSL certificate एक digital फ़ाइल है, जो website के domain को एक encryption key से जोड़ती है और जिस पर किसी भरोसेमंद Certificate Authority की signature होती है। इसकी वजह से browser और server के बीच का data encrypted रहता है और site https:// पर खुलती है। इसके बिना browser "Not secure" दिखाता है।
-
-SSL ka full form kya hai?
-SSL का full form Secure Sockets Layer है। SSL के सभी versions अब पुराने और असुरक्षित हैं, और आज की websites असल में TLS (Transport Layer Security) 1.2 या 1.3 इस्तेमाल करती हैं। फिर भी बोलचाल में certificate को SSL certificate ही कहा जाता है।
-
-Free SSL certificate kaise milta hai?
-Let's Encrypt मुफ़्त DV certificate देता है। ज़्यादातर cPanel hosting पर AutoSSL इसे अपने-आप जारी और renew करता है, और VPS पर आप Certbot से इसे ले सकते हैं। शर्त यह है कि domain उसी server पर point करे और कोई CAA record issuance को न रोके।
-
-क्या padlock वाली website हमेशा सुरक्षित होती है?
-नहीं। Padlock सिर्फ़ यह बताता है कि आपके और website के बीच का connection encrypted है। (Chrome में अब padlock की जगह "tune" icon दिखता है, लेकिन मतलब वही है।) Phishing sites भी मुफ़्त certificate लेकर padlock दिखा सकती हैं, इसलिए payment से पहले domain का नाम ध्यान से जाँचिए।
-
-Free SSL और paid SSL में क्या फ़र्क़ है?
-Encryption दोनों में एक जैसा है। Paid certificate में आप OV या EV जाँच, CA की warranty और support के पैसे देते हैं। ज़्यादातर blogs, business sites और online shops के लिए free DV certificate काफ़ी है।
-
-SSL certificate kitne din valid rehta hai?
-November 2026 में Let's Encrypt के default certificate 90 दिन के होते हैं। 15 March 2026 से कोई भी public certificate अधिकतम 200 दिन के लिए जारी हो सकता है, और यह सीमा 2027 में 100 दिन और 2029 में 47 दिन हो जाएगी। इसलिए automatic renewal ज़रूरी है।
+किसी domain के DNS records कैसे देखें?
+Windows पर nslookup -type=A example.com चलाएँ, और type को MX, TXT, NS या AAAA में बदलें। Linux और macOS पर dig example.com MX +short ज़्यादा तेज़ है, और dig example.com +trace root servers से domain के nameserver तक हर कदम दिखाता है।

@@ -20,6 +20,11 @@ EN_PAIRS = {
     'guide-vps-server-kya-hai.html': 'guide-what-is-vps.html',
     'guide-web-server-kya-hai.html': 'guide-what-is-web-server.html',
     'guide-proxy-server-kya-hai.html': 'guide-what-is-proxy-server.html',
+    'guide-dns-kya-hai.html': 'guide-what-is-dns.html',
+    'guide-server-kya-hai.html': 'guide-what-is-a-server.html',
+    'guide-dedicated-server-kya-hai.html': 'guide-what-is-bare-metal-server.html',
+    'guide-cpanel-kya-hai.html': 'guide-what-is-cpanel.html',
+    'guide-ssh-kaise-kare.html': 'guide-how-to-ssh-into-server.html',
 }
 ARROW = '<span aria-hidden="true">→</span>'
 BAR_RE = re.compile(r'<div class="lang-bar">.*?</div>\n', re.S)

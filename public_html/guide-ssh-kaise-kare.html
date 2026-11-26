@@ -1,0 +1,814 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SSH Kya Hai? Server Me SSH Kaise Kare, Step by Step</title>
+<meta name="description" content="SSH kya hai और server me SSH kaise kare: Windows, Mac और Linux के commands, PuTTY, SSH key setup, host key जाँच और आम errors का हल आसान हिंदी में।">
+<meta name="keywords" content="ssh kya hai, server me ssh kaise kare, ssh kaise kare, ssh full form, ssh command in hindi, windows se ssh kaise kare, putty se server kaise connect kare, ssh key kaise banaye, एसएसएच क्या है, SSH क्या होता है">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.in/guide-ssh-kaise-kare.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.in/guide-how-to-ssh-into-server.html">
+<link rel="alternate" hreflang="en" href="https://bigdomainhost.in/guide-how-to-ssh-into-server.html">
+<link rel="alternate" hreflang="hi-in" href="https://bigdomainhost.in/guide-ssh-kaise-kare.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.in/guide-how-to-ssh-into-server.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.in/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-26">
+<meta property="article:modified_time" content="2026-11-26">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="hi_IN">
+<meta property="og:title" content="SSH Kya Hai? Server Me SSH Kaise Kare, Step by Step">
+<meta property="og:description" content="SSH kya hai और server me SSH kaise kare: Windows, Mac और Linux के commands, PuTTY, SSH key setup, host key जाँच और आम errors का हल आसान हिंदी में।">
+<meta property="og:url" content="https://bigdomainhost.in/guide-ssh-kaise-kare.html">
+<meta property="og:image" content="https://bigdomainhost.in/assets/img/og-guide-ssh-kaise-kare-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="SSH Kya Hai? Server Me SSH Kaise Kare, Step by Step">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="SSH Kya Hai? Server Me SSH Kaise Kare, Step by Step">
+<meta name="twitter:description" content="SSH kya hai और server me SSH kaise kare: Windows, Mac और Linux के commands, PuTTY, SSH key setup, host key जाँच और आम errors का हल आसान हिंदी में।">
+<meta name="twitter:image" content="https://bigdomainhost.in/assets/img/og-guide-ssh-kaise-kare-v3.png">
+<meta name="twitter:image:alt" content="SSH Kya Hai? Server Me SSH Kaise Kare, Step by Step">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the theme and currency before first paint, so neither flashes.
+     Currency: the visitor's own choice if they made one; otherwise a guess from
+     the device's time zone (India: rupees, Europe: euros, elsewhere: dollars).
+     Crawlers keep the rupee default, so search engines index INR prices. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+  (function () {
+    var d = document.documentElement, c = null, z = '';
+    try { c = localStorage.getItem('currency'); } catch (e) {}
+    if (c !== 'inr' && c !== 'usd' && c !== 'eur') {
+      c = 'inr';
+      if (!/bot|crawl|spider|slurp|google|inspectiontool|lighthouse|headless|preview/i.test(navigator.userAgent || '')) {
+        try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+        if (z && !/^Asia\/(Kolkata|Calcutta)$/.test(z)) {
+          c = /^(Europe\/|Atlantic\/(Azores|Madeira|Canary)$|Asia\/(Nicosia|Famagusta)$)/.test(z) &&
+            !/^Europe\/(London|Guernsey|Jersey|Isle_of_Man|Moscow|Kirov|Volgograd|Saratov|Ulyanovsk|Astrakhan|Samara|Simferopol|Kaliningrad|Minsk|Istanbul|Gibraltar)$/.test(z)
+            ? 'eur' : 'usd';
+        }
+      }
+    }
+    if (c !== 'inr') d.setAttribute('data-currency', c);
+    // Euro prices are written by main.js; if it never runs, show the dollar ones.
+    if (c === 'eur') setTimeout(function () { d.setAttribute('data-cur-ready', ''); }, 3000);
+  })();
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=056bba1e">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.in/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.in",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.in/",
+      "logo": "https://bigdomainhost.in/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026-09-28",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.in/#website",
+      "url": "https://bigdomainhost.in/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.in",
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.in/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.in/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "SSH कैसे करें?",
+          "item": "https://bigdomainhost.in/guide-ssh-kaise-kare.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "SSH kya hai aur iska full form kya hai?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "SSH का full form Secure Shell है। यह एक protocol है जिससे आप अपने computer से किसी दूर रखे server में login करके commands चला सकते हैं। Password और data रास्ते में encrypted रहते हैं। Server पर sshd service डिफ़ॉल्ट रूप से TCP port 22 पर सुनती है, और आपके computer पर ssh command या PuTTY client होता है।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Windows se server me SSH kaise kare?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Windows 11 और Windows 10 के version 1809 से OpenSSH client पहले से आता है। PowerShell या Windows Terminal खोलें और ssh user@server-ip चलाएँ। अगर ssh पहचाना नहीं जाता, तो Settings में Optional features से OpenSSH Client जोड़ें। चाहें तो PuTTY इस्तेमाल करें: Host Name में IP डालें, SSH चुनें और Open दबाएँ।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "SSH में password टाइप करते समय कुछ दिखता क्यों नहीं?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "यह सामान्य है। SSH clients सुरक्षा के लिए password टाइप करते समय screen पर न अक्षर दिखाते हैं, न तारे। Password पूरा लिखकर Enter दबाएँ। अगर login नहीं होता, तो username और Caps Lock जाँचें, या password की जगह SSH key से login सेट करें।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Port 22 ke alawa kisi port par SSH kaise kare?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "-p option के साथ port नंबर दें, जैसे ssh -p 2222 user@203.0.113.10। PuTTY में Port box में नंबर लिखें। बार-बार टाइप न करना पड़े, इसके लिए ~/.ssh/config में Host block के साथ Port line जोड़ें। ध्यान रखें कि नया port server के firewall और provider के firewall, दोनों में खुला हो।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Permission denied (publickey) error kaise thik kare?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "पहले देखें कि username सही है, फिर -i से सही private key दें। जाँचें कि आपकी public key उसी user की ~/.ssh/authorized_keys में है, और ~/.ssh की permission 700 और file की 600 है। ssh -v चलाने पर दिखता है कि कौन-सी keys भेजी गईं और server ने उन्हें क्यों नहीं माना।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "क्या host key वाले सवाल पर yes लिखना सुरक्षित है?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "तभी, जब आपने fingerprint असली fingerprint से मिला लिया हो। Server पर ऐसे console से, जो SSH पर निर्भर न हो, ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub चलाकर fingerprint पढ़ें। SHA256 strings एक जैसी हों तो yes लिखें, key known_hosts में सेव हो जाएगी। अलग हों तो connect न करें।"
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "SSH क्या है और server में SSH कैसे करें: शुरुआत से पूरी गाइड",
+      "description": "SSH kya hai और server me SSH kaise kare: Windows, Mac और Linux के commands, PuTTY, SSH key setup, host key जाँच और आम errors का हल आसान हिंदी में।",
+      "url": "https://bigdomainhost.in/guide-ssh-kaise-kare.html",
+      "datePublished": "2026-11-26",
+      "dateModified": "2026-11-26",
+      "inLanguage": "hi-IN",
+      "author": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.in/guide-ssh-kaise-kare.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "ssh(1): OpenSSH remote login client",
+          "url": "https://man.openbsd.org/ssh.1",
+          "publisher": {
+            "@type": "Organization",
+            "name": "OpenBSD manual pages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "ssh_config(5): OpenSSH client configuration",
+          "url": "https://man.openbsd.org/ssh_config.5",
+          "publisher": {
+            "@type": "Organization",
+            "name": "OpenBSD manual pages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "ssh-keygen(1): key generation and management",
+          "url": "https://man.openbsd.org/ssh-keygen.1",
+          "publisher": {
+            "@type": "Organization",
+            "name": "OpenBSD manual pages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Getting started with PuTTY",
+          "url": "https://the.earth.li/~sgtatham/putty/0.85/htmldoc/Chapter2.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "PuTTY documentation"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "PuTTY home page",
+          "url": "https://www.chiark.greenend.org.uk/~sgtatham/putty/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "PuTTY"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "tmux(1): terminal multiplexer",
+          "url": "https://man.openbsd.org/tmux.1",
+          "publisher": {
+            "@type": "Organization",
+            "name": "OpenBSD manual pages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "RFC 4253: The Secure Shell (SSH) Transport Layer Protocol",
+          "url": "https://www.rfc-editor.org/rfc/rfc4253.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "IETF"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.in/assets/img/og-guide-ssh-kaise-kare-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" aria-label="Search the site" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch currency: rupees, dollars or euros">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">SSH कैसे करें?</span></nav>
+<div class="lang-bar"><a class="lang-bar__btn" href="guide-how-to-ssh-into-server.html" hreflang="en" lang="en">Read in English <span aria-hidden="true">→</span></a><span class="lang-bar__hint" lang="hi">अंग्रेज़ी में पढ़ें</span></div>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>SSH क्या है और server में SSH कैसे करें: शुरुआत से पूरी गाइड</h1>
+    <p class="sec-lede">VPS ले लिया, IP और password भी आ गया, पर अब server में घुसें कैसे? इस गाइड में SSH का मतलब, Windows, Mac और Linux से connect करने के commands, SSH key सेट करना और आम errors का हल आसान हिंदी में समझाया गया है।</p>
+    <p class="short-answer"><strong>Short answer:</strong> SSH kya hai: SSH यानी Secure Shell, एक encrypted protocol जिससे आप दूर रखे server में login करके commands चलाते हैं। Server में SSH करने के लिए terminal में ssh user@server-ip चलाएँ, पहली बार host key fingerprint जाँचकर yes लिखें, फिर key या password से login करें। Windows 10/11, Mac और Linux में ssh command पहले से है।</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-26">26 November 2026</time> <span>·</span> 9 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>SSH kya hai: सीधा जवाब</h2>
+<p>SSH का full form है <strong>Secure Shell</strong>। यह एक protocol है जिससे आप अपने laptop या PC से किसी दूर रखे server, जैसे VPS या dedicated server, में login करके commands चला सकते हैं। आपके और server के बीच जो कुछ भी जाता है, password समेत, वह encrypted रहता है, इसलिए रास्ते में कोई उसे पढ़ नहीं सकता। इसी वजह से SSH ने Telnet जैसे पुराने tools की जगह ले ली।</p>
+<p>Server में SSH करने का सबसे छोटा तरीका: terminal खोलें और <code>ssh username@server-ip</code> चलाएँ, जैसे <code>ssh root@203.0.113.10</code>। पहली बार host key का fingerprint जाँचकर <code>yes</code> लिखें, फिर SSH key या password से login करें। Windows (Windows 10 version 1809 और उसके बाद, और Windows 11), macOS और Linux, तीनों में OpenSSH client पहले से आता है, इसलिए command हर जगह एक जैसी है।</p>
+<p>यह गाइड उन लोगों के लिए है जिन्होंने अभी-अभी पहला VPS लिया है, या जो college project, website या app के लिए पहली बार server पर काम कर रहे हैं। अंग्रेज़ी में यही विषय <a href="guide-how-to-ssh-into-server.html">How to SSH into a server</a> गाइड में है।</p>
+
+<h3>आसान उदाहरण से समझें</h3>
+<p>मान लीजिए आपका server मुंबई के किसी data centre में रखा है और आप घर पर हैं। SSH एक सुरक्षित फ़ोन लाइन जैसा है, जिस पर आप server को हुक्म देते हैं और वह जवाब देता है। लाइन encrypted है, इसलिए बीच में बैठा कोई व्यक्ति बातचीत नहीं सुन सकता। और हर बार बात शुरू करने से पहले आपका computer यह भी जाँचता है कि दूसरी तरफ़ सच में आपका ही server है, कोई नक़ली नहीं।</p>
+
+<h2>SSH काम कैसे करता है</h2>
+<p>SSH में दो हिस्से होते हैं। Server पर एक program चलता है जिसे SSH daemon या <code>sshd</code> कहते हैं। यह डिफ़ॉल्ट रूप से <strong>TCP port 22</strong> पर connection का इंतज़ार करता है। आपके computer पर SSH client चलता है, यानी <code>ssh</code> command या PuTTY जैसा program।</p>
+<p>हर server की एक <strong>host key</strong> होती है, जो उसकी पहचान जैसी है। पहली बार connect करने पर आपका client यह key <code>~/.ssh/known_hosts</code> file में याद रख लेता है। अगर बाद में यह key अचानक बदल जाए, तो client चुपचाप connect नहीं करता, बल्कि चेतावनी देता है। SSH protocol के transport हिस्से का मानक IETF का RFC 4253 है।</p>
+<div class="prose-table"><table>
+<thead><tr><th>शब्द</th><th>मतलब</th></tr></thead>
+<tbody>
+<tr><td>SSH client</td><td>आपके computer पर चलने वाला program: <code>ssh</code> command या PuTTY</td></tr>
+<tr><td>sshd</td><td>Server पर चलने वाली service, जो login स्वीकार करती है</td></tr>
+<tr><td>Port 22</td><td>SSH का डिफ़ॉल्ट port, जब तक किसी ने बदला न हो</td></tr>
+<tr><td>Host key</td><td>Server की पहचान, जो <code>known_hosts</code> में सेव होती है</td></tr>
+<tr><td>SSH key pair</td><td>Login के लिए दो files: private key (आपके पास) और public key (server पर)</td></tr>
+</tbody>
+</table></div>
+
+<h2>Connect करने से पहले ये चीज़ें तैयार रखें</h2>
+<ol>
+<li>Server का public <strong>IP address या hostname</strong>।</li>
+<li>Server पर एक <strong>username</strong>। नए VPS पर अक्सर यह <code>root</code> होता है।</li>
+<li>आपकी <strong>private key</strong> (अगर order के समय public key डाली थी) या account का password।</li>
+<li><strong>Port</strong>: 22, जब तक किसी ने बदला न हो।</li>
+<li>आपके और server के बीच हर firewall में port 22 (या आपका custom port) <strong>खुला</strong> हो।</li>
+<li>एक terminal: Windows पर PowerShell या Windows Terminal, Mac पर Terminal app, या Linux का कोई भी terminal।</li>
+</ol>
+<aside class="bdh-callout" aria-label="Bigdomainhost सुझाव"><p><strong>Bigdomainhost सुझाव:</strong> Bigdomainhost के <a href="vps-hosting.html">KVM VPS</a> पर order के समय अपनी SSH public key paste कर दें। Server मुंबई या दिल्ली NCR में आम तौर पर 60 सेकंड के अंदर तैयार हो जाता है, और panel में IP दिखते ही आप <code>ssh root@your-ip</code> से login कर सकते हैं।</p><p class="cta-row"><a href="vps-hosting.html" class="btn btn--accent">VPS प्लान देखें</a></p></aside>
+
+<h2>Windows से server में SSH कैसे करें</h2>
+<h3>PowerShell या Windows Terminal (बिना कुछ install किए)</h3>
+<p>Windows 11 और Windows 10 के version 1809 से OpenSSH client पहले से मौजूद है, इसलिए नए Windows पर कुछ install करने की ज़रूरत नहीं। Start menu से PowerShell या Windows Terminal खोलें और वही command लिखें जो Mac पर लिखते हैं:</p>
+<pre><code>ssh root@203.0.113.10</code></pre>
+<p>Windows पर आपकी keys और <code>known_hosts</code> file <code>C:\Users\&lt;आपका नाम&gt;\.ssh\</code> folder में रहती हैं। अगर PowerShell कहे कि <code>ssh</code> पहचाना नहीं गया, तो इसका मतलब है OpenSSH Client वाला optional feature install नहीं है। इसे Settings में Optional features से जोड़ें, या PuTTY इस्तेमाल करें।</p>
+<h3>PuTTY से connect करना</h3>
+<p>PuTTY Windows के लिए एक मुफ़्त SSH client है। इसे सिर्फ़ इसकी official website से download करें। Connect करने के steps:</p>
+<ol>
+<li><strong>Host Name</strong> में server का IP या hostname लिखें।</li>
+<li>Connection type में <strong>SSH</strong> चुनें; port अपने-आप 22 हो जाता है।</li>
+<li>Key से login के लिए <strong>Connection &gt; SSH &gt; Auth &gt; Credentials</strong> में अपनी private key चुनें। PuTTY अपना अलग <code>.ppk</code> format इस्तेमाल करता है; OpenSSH key को PuTTYgen से इस format में बदला जा सकता है।</li>
+<li><strong>Open</strong> दबाएँ, host key वाला prompt जाँचें और key सेव करने के लिए <strong>Accept</strong> चुनें।</li>
+<li><code>login as:</code> पर अपना username लिखें।</li>
+</ol>
+<p>एक बात जो नए users को अक्सर डराती है: password टाइप करते समय screen पर कुछ नहीं दिखता, न अक्षर, न तारे (*)। यह PuTTY और हर SSH client में सामान्य है। बस password लिखकर Enter दबाएँ।</p>
+
+<h2>Mac और Linux से SSH command</h2>
+<p>Mac पर Terminal app खोलें (Linux पर कोई भी terminal) और यह basic command चलाएँ:</p>
+<pre><code>ssh user@203.0.113.10</code></pre>
+<p>सबसे ज़्यादा काम आने वाले options (ये Windows के PowerShell में भी चलते हैं):</p>
+<div class="prose-table"><table>
+<thead><tr><th>Option</th><th>क्या करता है</th><th>उदाहरण</th></tr></thead>
+<tbody>
+<tr><td><code>-p</code></td><td>22 के अलावा किसी दूसरे port पर connect करें</td><td><code>ssh -p 2222 user@203.0.113.10</code></td></tr>
+<tr><td><code>-i</code></td><td>कोई ख़ास private key file इस्तेमाल करें</td><td><code>ssh -i ~/.ssh/work_ed25519 user@203.0.113.10</code></td></tr>
+<tr><td><code>-l</code></td><td>Username अलग से दें</td><td><code>ssh -l user 203.0.113.10</code></td></tr>
+<tr><td><code>-v</code></td><td>Debug जानकारी दिखाएँ (ज़्यादा जानकारी के लिए <code>-vvv</code> तक)</td><td><code>ssh -v user@203.0.113.10</code></td></tr>
+</tbody>
+</table></div>
+<p>अगर आप <code>-i</code> नहीं देते, तो client अपनी default keys आज़माता है, जैसे <code>~/.ssh/id_rsa</code>, <code>~/.ssh/id_ecdsa</code> और <code>~/.ssh/id_ed25519</code>, और <code>ssh-agent</code> में load की गई कोई भी key। Destination को URI की तरह भी लिखा जा सकता है: <code>ssh ssh://user@203.0.113.10:2222</code>।</p>
+
+<h2>SSH key से login कैसे सेट करें</h2>
+<p>SSH key password से ज़्यादा सुरक्षित है, और हर बार password टाइप करने का झंझट भी ख़त्म हो जाता है। इसे ताला-चाबी की तरह समझिए: public key ताला है जो server पर लगता है, और private key चाबी है जो सिर्फ़ आपके पास रहती है। अपने computer पर key pair बनाएँ:</p>
+<pre><code>ssh-keygen -t ed25519 -C "laptop"</code></pre>
+<p>Default path स्वीकार करें और एक passphrase रखें। आपको दो files मिलेंगी:</p>
+<div class="prose-table"><table>
+<thead><tr><th>File</th><th>क्या है</th><th>कहाँ रखें</th></tr></thead>
+<tbody>
+<tr><td><code>id_ed25519</code></td><td>Private key (चाबी)</td><td>सिर्फ़ अपने computer पर; किसी को न भेजें, WhatsApp या email पर भी नहीं</td></tr>
+<tr><td><code>id_ed25519.pub</code></td><td>Public key (ताला)</td><td>Server पर, उस user की <code>~/.ssh/authorized_keys</code> file में</td></tr>
+</tbody>
+</table></div>
+<p>Mac या Linux से, अगर password वाला login अभी चल रहा है, तो public key इस command से server पर copy करें:</p>
+<pre><code>ssh-copy-id user@203.0.113.10</code></pre>
+<p>नहीं तो <code>.pub</code> file का content ख़ुद उस file में paste करें, या order के समय provider के panel में डाल दें। Server पर <code>~/.ssh</code> folder की permission 700 और <code>authorized_keys</code> की 600 होनी चाहिए:</p>
+<pre><code>chmod 700 ~/.ssh &amp;&amp; chmod 600 ~/.ssh/authorized_keys</code></pre>
+<p>आपकी home directory या ये files दूसरे users के लिए writable न हों, वरना <code>sshd</code> आपकी key को नज़रअंदाज़ कर सकता है। Keys के बारे में और विस्तार <a href="guide-ssh-keys.html">What is an SSH key?</a> गाइड में है।</p>
+
+<h2>पहला connection: host key fingerprint क्यों जाँचें</h2>
+<p>पहली बार connect करने पर client को पता नहीं होता कि जो key उसे मिली है वह सच में आपके server की है, इसलिए वह पूछता है:</p>
+<pre><code>The authenticity of host '203.0.113.10 (203.0.113.10)' can't be established.
+ED25519 key fingerprint is SHA256:...
+This key is not known by any other names.
+Are you sure you want to continue connecting (yes/no/[fingerprint])?</code></pre>
+<p>ज़्यादातर लोग बिना सोचे <code>yes</code> लिख देते हैं, पर सही तरीका है पहले fingerprint मिलाना। Server पर किसी ऐसे console से, जो SSH पर निर्भर न हो (जैसे control panel का console), यह command चलाएँ:</p>
+<pre><code>ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code></pre>
+<p>अगर दोनों <code>SHA256:</code> strings एक जैसी हैं, तो <code>yes</code> लिखें या fingerprint paste करें। Key <code>known_hosts</code> में सेव हो जाती है और अगली बार यह सवाल नहीं आता। अगर strings मेल नहीं खातीं, तो connect न करें।</p>
+
+<h2>SSH की आम errors और उनका हल</h2>
+<div class="prose-table"><table>
+<thead><tr><th>Error</th><th>इसका मतलब</th><th>पहले क्या जाँचें</th></tr></thead>
+<tbody>
+<tr><td>Connection refused</td><td>Request machine तक पहुँची, पर उस port पर किसी ने स्वीकार नहीं की</td><td><code>sshd</code> चालू है या नहीं, सही port, firewall</td></tr>
+<tr><td>Connection timed out</td><td>कोई जवाब ही नहीं आया</td><td>IP सही है, server चालू है, port 22 firewall में खुला है</td></tr>
+<tr><td>Permission denied (publickey)</td><td>Server सिर्फ़ key लेता है और आपकी कोई key स्वीकार नहीं हुई</td><td>Username, <code>-i</code> से सही key, <code>authorized_keys</code></td></tr>
+<tr><td>REMOTE HOST IDENTIFICATION HAS CHANGED</td><td>Server की host key अब <code>known_hosts</code> वाली key से मेल नहीं खाती</td><td>Server rebuild हुआ या नहीं; नया fingerprint मिलाएँ</td></tr>
+</tbody>
+</table></div>
+<h3>Connection refused</h3>
+<p><code>sshd</code> बंद हो सकता है, किसी दूसरे port पर सुन रहा हो सकता है, या firewall packet को reject कर रहा है। हर कारण का हल अलग गाइड <a href="guide-ssh-connection-refused.html">SSH connection refused</a> में step by step दिया है।</p>
+<h3>Connection timed out</h3>
+<p>IP दोबारा जाँचें, देखें कि server चालू है, और port 22 server के firewall और provider के firewall, दोनों में allow है। कुछ दफ़्तर, college और public Wi-Fi networks बाहर जाने वाले port 22 को block करते हैं। यह पक्का करने के लिए किसी दूसरे network से, जैसे मोबाइल hotspot से, कोशिश करें।</p>
+<h3>Permission denied (publickey)</h3>
+<p>इन चीज़ों को इसी क्रम में जाँचें:</p>
+<ul>
+<li>Username सही है: image <code>root</code> माँग सकती है, या <code>ubuntu</code> जैसा कोई user।</li>
+<li>आप सही key दे रहे हैं: <code>-i path/to/key</code> जोड़ें।</li>
+<li>Public key उसी user की <code>~/.ssh/authorized_keys</code> में है, और permissions ऊपर बताई गई हैं।</li>
+<li><code>ssh -v</code> चलाएँ, ताकि दिखे कि client ने कौन-सी keys आज़माईं और server ने क्या जवाब दिया।</li>
+</ul>
+<h3>WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED</h3>
+<p>Server को rebuild या reinstall करने के बाद, या जब कोई IP नई machine पर चला जाए, तब यह चेतावनी आना सामान्य है। पर इसका मतलब यह भी हो सकता है कि कोई बीच में connection पकड़ रहा है, इसलिए पहले नया fingerprint ऊपर बताए तरीके से मिलाएँ। पक्का होने पर पुरानी entry हटाएँ और दोबारा connect करें:</p>
+<pre><code>ssh-keygen -R 203.0.113.10</code></pre>
+<p>अगर आप किसी non-standard port पर connect करते हैं, तो entry port के साथ सेव होती है, इसलिए उसे <code>ssh-keygen -R '[203.0.113.10]:2222'</code> से हटाएँ। इस चेतावनी से बचने के लिए <code>StrictHostKeyChecking</code> बंद न करें; इससे वही सुरक्षा ख़त्म हो जाती है जो यह जाँच देती है।</p>
+
+<h2>~/.ssh/config से समय बचाएँ</h2>
+<p>हर बार user, port और key टाइप करने के बजाय <code>~/.ssh/config</code> file में server को एक छोटा नाम दे दें:</p>
+<pre><code>Host web1
+    HostName 203.0.113.10
+    User deploy
+    Port 22
+    IdentityFile ~/.ssh/id_ed25519
+    ServerAliveInterval 30</code></pre>
+<p>अब सिर्फ़ <code>ssh web1</code> काफ़ी है, और <code>scp</code> व <code>sftp</code> भी यही नाम समझते हैं। <code>ServerAliveInterval</code> हर 30 सेकंड पर एक छोटा probe भेजता है, ताकि खाली पड़े connection को router के बीच में काट देने की संभावना कम रहे। ख़ास <code>Host</code> blocks को <code>Host *</code> वाले block के ऊपर रखें, क्योंकि ज़्यादातर settings में पहले पढ़ी गई value ही लागू होती है।</p>
+
+<h2>Connection टूटे तो काम न रुके: tmux और screen</h2>
+<p>Internet कटने पर SSH session बंद हो जाता है, और उस shell में चल रहा काम भी आम तौर पर रुक जाता है। Upgrade या बड़ी file copy जैसे लंबे काम से पहले <code>tmux</code> session शुरू करें:</p>
+<pre><code>tmux new -s work
+# अपना काम चलाएँ, फिर Ctrl+b दबाकर d से detach करें
+tmux attach -t work</code></pre>
+<p>आप disconnect रहें तब भी काम server पर चलता रहता है। <code>screen</code> भी यही करता है: <code>screen -S work</code>, Ctrl+a फिर d से detach, और <code>screen -r work</code> से वापस जुड़ें। अगर इनमें से कोई install नहीं है, तो package manager से install करें।</p>
+
+<h2>Logout कैसे करें</h2>
+<p><code>exit</code> या <code>logout</code> लिखें, या Ctrl+d दबाएँ। अगर session अटक गया है, तो Enter दबाएँ और फिर <code>~.</code> लिखें (यह escape सिर्फ़ नई line की शुरुआत में काम करता है), इससे OpenSSH client connection बंद कर देता है। PuTTY में window का close button दबाने के बजाय <code>exit</code> लिखें। Close button तभी इस्तेमाल करें जब server जवाब देना बंद कर दे।</p>
+
+<h2>Bigdomainhost server में SSH</h2>
+<p>Bigdomainhost सितंबर 2026 से काम कर रही एक भारतीय hosting कंपनी है। इसके <a href="vps-hosting.html">KVM VPS</a> पर SSH से full root access, एक dedicated IPv4 address और Ubuntu, Debian या AlmaLinux images मिलती हैं, मुंबई (BOM-1) या दिल्ली NCR (DEL-1) में।</p>
+<ul>
+<li><a href="docs.html#quickstart">VPS quickstart</a> के अनुसार order के समय SSH public key paste करना बेहतर है; इससे पहले boot से ही password login बंद रहता है। Provisioning पूरी होते ही panel में IP दिखता है और आप <code>ssh root@your-ip</code> से connect करते हैं।</li>
+<li>Panel का per-instance firewall port 22 पर SSH के अलावा बाहर से आने वाला traffic रोकता है। SSH को दूसरे port पर ले जाएँ, तो वह port server के साथ panel में भी खोलें; यह <a href="docs.html#networking">networking और firewall docs</a> में है।</li>
+<li>अगर firewall की गलती से आप बाहर हो जाएँ, तो control panel का out-of-band console आपको फिर भी अंदर ले जाता है। Host key fingerprint भी यहीं से पढ़ा जा सकता है।</li>
+<li>₹674 प्रति 30 दिन से (2 vCPU, 4 GB RAM, 40 GB NVMe), साथ में 18% GST, 30 दिन के prepaid periods में। कोई free trial नहीं। कीमतें 26 November 2026 की हैं; order से पहले <a href="pricing.html">pricing page</a> देख लें।</li>
+<li>सपोर्ट: WhatsApp पर +91 75994 50220 कभी भी, उसी नंबर पर फ़ोन IST working hours में, या support@bigdomainhost.com पर email।</li>
+</ul>
+<p>Login होने के बाद अगला कदम: एक sudo user बनाएँ और SSH को सिर्फ़ key वाला करें। इसके steps <a href="guide-ubuntu-vps-initial-setup.html">Ubuntu VPS initial setup</a> गाइड में हैं। VPS की बुनियादी बातें हिंदी में <a href="guide-vps-server-kya-hai.html">VPS server kya hai</a> गाइड में पढ़ें।</p>
+<p><em>यह गाइड AI की मदद से तैयार की गई है। इसके तथ्य और commands नीचे दिए official sources से 26 November 2026 को जाँचे गए।</em></p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-26">26 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>OpenBSD manual pages: <a href="https://man.openbsd.org/ssh.1" rel="noopener">ssh(1): OpenSSH remote login client</a></li>
+          <li>OpenBSD manual pages: <a href="https://man.openbsd.org/ssh_config.5" rel="noopener">ssh_config(5): OpenSSH client configuration</a></li>
+          <li>OpenBSD manual pages: <a href="https://man.openbsd.org/ssh-keygen.1" rel="noopener">ssh-keygen(1): key generation and management</a></li>
+          <li>PuTTY documentation: <a href="https://the.earth.li/~sgtatham/putty/0.85/htmldoc/Chapter2.html" rel="noopener">Getting started with PuTTY</a></li>
+          <li>PuTTY: <a href="https://www.chiark.greenend.org.uk/~sgtatham/putty/" rel="noopener">PuTTY home page</a></li>
+          <li>OpenBSD manual pages: <a href="https://man.openbsd.org/tmux.1" rel="noopener">tmux(1): terminal multiplexer</a></li>
+          <li>IETF: <a href="https://www.rfc-editor.org/rfc/rfc4253.html" rel="noopener">RFC 4253: The Secure Shell (SSH) Transport Layer Protocol</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-how-to-ssh-into-server.html">How to SSH into a server (English)</a></li>
+          <li><a href="guide-ssh-connection-refused.html">SSH connection refused: causes and fixes</a></li>
+          <li><a href="guide-ssh-keys.html">What is an SSH key?</a></li>
+          <li><a href="guide-ubuntu-vps-initial-setup.html">Ubuntu VPS initial setup</a></li>
+          <li><a href="guide-vps-server-kya-hai.html">VPS server kya hai (Hindi)</a></li>
+          <li><a href="guide-protocol-kya-hai.html">Protocol kya hai (Hindi)</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>SSH kya hai aur iska full form kya hai?</summary><p>SSH का full form Secure Shell है। यह एक protocol है जिससे आप अपने computer से किसी दूर रखे server में login करके commands चला सकते हैं। Password और data रास्ते में encrypted रहते हैं। Server पर sshd service डिफ़ॉल्ट रूप से TCP port 22 पर सुनती है, और आपके computer पर ssh command या PuTTY client होता है।</p></details>
+      <details><summary>Windows se server me SSH kaise kare?</summary><p>Windows 11 और Windows 10 के version 1809 से OpenSSH client पहले से आता है। PowerShell या Windows Terminal खोलें और ssh user@server-ip चलाएँ। अगर ssh पहचाना नहीं जाता, तो Settings में Optional features से OpenSSH Client जोड़ें। चाहें तो PuTTY इस्तेमाल करें: Host Name में IP डालें, SSH चुनें और Open दबाएँ।</p></details>
+      <details><summary>SSH में password टाइप करते समय कुछ दिखता क्यों नहीं?</summary><p>यह सामान्य है। SSH clients सुरक्षा के लिए password टाइप करते समय screen पर न अक्षर दिखाते हैं, न तारे। Password पूरा लिखकर Enter दबाएँ। अगर login नहीं होता, तो username और Caps Lock जाँचें, या password की जगह SSH key से login सेट करें।</p></details>
+      <details><summary>Port 22 ke alawa kisi port par SSH kaise kare?</summary><p>-p option के साथ port नंबर दें, जैसे ssh -p 2222 user@203.0.113.10। PuTTY में Port box में नंबर लिखें। बार-बार टाइप न करना पड़े, इसके लिए ~/.ssh/config में Host block के साथ Port line जोड़ें। ध्यान रखें कि नया port server के firewall और provider के firewall, दोनों में खुला हो।</p></details>
+      <details><summary>Permission denied (publickey) error kaise thik kare?</summary><p>पहले देखें कि username सही है, फिर -i से सही private key दें। जाँचें कि आपकी public key उसी user की ~/.ssh/authorized_keys में है, और ~/.ssh की permission 700 और file की 600 है। ssh -v चलाने पर दिखता है कि कौन-सी keys भेजी गईं और server ने उन्हें क्यों नहीं माना।</p></details>
+      <details><summary>क्या host key वाले सवाल पर yes लिखना सुरक्षित है?</summary><p>तभी, जब आपने fingerprint असली fingerprint से मिला लिया हो। Server पर ऐसे console से, जो SSH पर निर्भर न हो, ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub चलाकर fingerprint पढ़ें। SHA256 strings एक जैसी हों तो yes लिखें, key known_hosts में सेव हो जाएगी। अलग हों तो connect न करें।</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Message any time · phone in IST hours</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93zm-1.29 19.5h2.04L6.49 3.24H4.3z"/></svg></a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=4bc95c8f"></script>
+</body>
+</html>
