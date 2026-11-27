@@ -6,9 +6,8 @@
 
 Updated: 2026-11-23
 
-Pages in this file (11):
+Pages in this file (14):
 
-- https://bigdomainhost.in/guide-static-ip-algo-trading-india.html
 - https://bigdomainhost.in/guide-streak-shutdown-alternatives.html
 - https://bigdomainhost.in/guide-tier-3-data-centre.html
 - https://bigdomainhost.in/guide-ubuntu-vps-initial-setup.html
@@ -19,271 +18,10 @@ Pages in this file (11):
 - https://bigdomainhost.in/guide-web-hosting-vs-web-publishing.html
 - https://bigdomainhost.in/guide-website-cost-india.html
 - https://bigdomainhost.in/guide-what-does-99-9-uptime-mean.html
-
-# Static IP for Algo Trading in India: VPS Guide
-
-Source: https://bigdomainhost.in/guide-static-ip-algo-trading-india.html
-
-Static IP for algo trading in India: broker rules, ISP vs VPS, and setup steps
-
-Since 1 April 2026, Indian brokers accept API orders only from an IP address you have registered with them. This guide explains the rule, how a static IP from your internet provider compares with the dedicated IPv4 on a VPS, and how to whitelist it with Zerodha, Upstox, Dhan, Kotak Neo, Angel One, Fyers and ICICI Direct.
-
-Short answer: If you place orders through a broker API from your own code, NSE's retail algo rules require the orders to come from a static IP registered with your broker, with an optional secondary IP, changeable at most once a calendar week. Market data calls work from any IP. You can use a true static IP from your ISP or the dedicated IPv4 address of a VPS; a VPS also keeps the bot running when your home PC or internet is off.
-
-Not investment advice. This guide covers the IP address and server your own trading code runs from, not whether any strategy, broker or platform suits you.
-
-## Why Indian brokers ask for a static IP
-
-SEBI's circular of 4 February 2025, Safer participation of retail investors in Algorithmic trading, asked the exchanges to set standards for orders placed through broker APIs. NSE's circular NSE/INVG/67858 (5 May 2025) turned that into a rule brokers now enforce: a client who sends orders through an API must give the broker a static IP, may add a secondary IP for redundancy, and may change it no more than once a calendar week. An IP is mapped to one client at a time, or shared within a family as SEBI defines it, on a written request from the registered email or with 2FA. The framework took full effect on 1 April 2026, after SEBI's glide-path circular of 30 September 2025.
-
-In practice this means three things:
-
-- Only order calls are checked. Zerodha, Upstox, Fyers and Kotak Neo say market data, positions, holdings and similar read-only calls still work from any IP. Placing, modifying and cancelling orders from an unregistered IP is rejected.
-
-- It applies to your own code. NSE's retail algo FAQ says that when you trade through an empanelled algo provider's platform hosted at your broker, the broker's server IP is used and you do not need your own.
-
-- It is meant for people who write their own algos. NSE circular NSE/INSP/77559 (20 November 2026) says personal static IPs are only for "tech-savvy" retail investors who develop their own algos, and brokers must take an undertaking from each such client. Renting a server does not put you in that category; ask your broker whether you qualify.
-
-If you do write your own code, the question becomes practical: where will your bot run, and which address will the broker see? There are two realistic answers: a static IP from your home or office internet provider, or the dedicated IPv4 address that comes with a server in a data centre.
-
-## ISP static IP or a VPS dedicated IPv4?
-
-Both satisfy the broker, as long as the address never changes without you knowing. Fyers staff have said in the Fyers Community (checked 23 November 2026) that a home connection works only if your ISP gives you a static IP. Many home broadband plans give you an address that changes, or one shared with other customers behind carrier-grade NAT (the 100.64.0.0/10 shared address space that RFC 6598 sets aside for this purpose). So the first job is to find out which kind you have.
-
-Where your registered static IP can come from (prices as listed by each provider, checked 26 November 2026)
- | Bigdomainhost KVM VPS (dedicated IPv4) | Static IP from your home or office ISP | Cloud static or Elastic IP (AWS)
-
-Cost of the IP | Included: a dedicated IPv4 and an IPv6 /64 with every VPS, from ₹674 (US$7.66) per 30 days plus 18% GST | Depends on the ISP and plan; ask your ISP. Jio lists a public static IP on its Business Broadband Max plans but shows no price on that page | Lightsail: a static IP is included in all plans (Linux from $5 USD/mo). EC2: $0.005 USD per hour for each public IPv4, in use or idle
-
-Bot keeps running when your PC is off | Yes, the server runs in a data centre in Mumbai or Delhi NCR | Only if a PC at home stays on and online | Yes
-
-Power cut or broadband outage at home | Does not affect the server | Stops the bot until power and the line are back | Does not affect the server
-
-Risk of the address changing | Stays with the server; confirm with us before registering, and register a new one if you replace the server | Fixed only on a plan sold as a static IP; a normal plan can change on reconnect | Stays while the static or Elastic IP is kept on your account
-
-Billing | Rupees, prepaid in 30-day periods from a wallet (UPI, cards, net banking) | Rupees, with your broadband bill | Prices listed in US dollars; Indian accounts are invoiced in rupees by AWS India
-
-Help when something breaks | WhatsApp support any time, phone in IST hours | Your ISP's support | AWS support plans
-
-Bigdomainhost publishes this guide and sells the first column, so weigh that. A home static IP is perfectly valid if your PC is on all day and the line is reliable. A server is the better fit when you want the bot to keep running through power cuts, router restarts and Windows updates at home, and when you would rather not depend on one PC. For a wider comparison of providers with a static IP in India, including E2E Networks and Vultr, see our VPS for trading in India guide and the India VPS and server price index.
-
-### How to check whether your home IP is static
-
-- Open your router's status page and note the WAN IP (sometimes called Internet IP).
-
-- From a computer on the same connection, ask a public service which address it sees: curl -4 https://icanhazip.com (Windows 10 and 11 include curl.exe).
-
-- If the WAN IP is between 100.64.0.0 and 100.127.255.255, or differs from what the service shows, you are behind carrier-grade NAT and share the public address with other customers. You cannot register that address as your own.
-
-- If the two match, restart the router and check again over a few days. If the address changes, it is dynamic. Only a plan your ISP sells as a static IP stays fixed.
-
-## Find and verify your VPS's static IP
-
-On a Linux VPS, check the address on the network interface and the address the internet sees. They should be the same:
-
-# address on the server's interface
-ip -4 addr show scope global
-
-# address the outside world sees, over IPv4 and IPv6
-curl -4 https://icanhazip.com
-curl -6 https://icanhazip.com
-
-Register the IPv4 address from the first curl with your broker. On Windows Server, run curl.exe -4 https://icanhazip.com in PowerShell.
-
-### Watch out for IPv6 on a dual-stack server
-
-Our servers have both an IPv4 address and an IPv6 /64. By default, systems prefer IPv6: RFC 6724 says "The default policy table gives IPv6 addresses higher precedence than IPv4 addresses." If your broker's API hostname also has an IPv6 address, your bot's order may leave over IPv6, from an address you did not register, and be rejected. Check first:
-
-getent ahosts api.your-broker.example   # lists the host's IPv4 and IPv6 addresses
-
-You have three clean fixes:
-
-- Register both. Upstox and Dhan accept IPv4 or IPv6, so you can register your IPv4 as primary and one fixed IPv6 address from your /64 as secondary.
-
-- Prefer IPv4 for the whole server. RFC 6724, section 10.3, says an administrator can prefer IPv4 "by giving the ::ffff:0.0.0.0/96 prefix a higher precedence". On Linux with glibc, that is this line in /etc/gai.conf:
-
-precedence ::ffff:0:0/96  100
-
-- Force IPv4 in your code, for example by binding your HTTP client to the IPv4 address. This is the most explicit, but it has to be done in every script.
-
-Then confirm from the bot itself: log an icanhazip check over the same route at start-up, so you know which address your orders will come from before the market opens.
-
-## How to whitelist your static IP, broker by broker
-
-Each broker uses its own screens. These are the steps and limits each broker publishes, checked 26 November 2026 unless noted. Menus change, so follow the broker's page if it differs.
-
-Static IP rules for API orders by Indian broker (sources below)
-Broker | Where you register it | IPs | Change limit | Family sharing
-
-Zerodha (Kite Connect) | developers.kite.trade, Profile, IP Whitelist | Primary + optional secondary | Once per calendar week | Spouse, dependent children and dependent parents, through one developer account
-
-Upstox | My Apps in the developer portal, or the Update static IPs API | Primary + secondary, IPv4 or IPv6 | Once per calendar week; access tokens reset after a change | Linked family group of up to 5 (Upstox Community, Nov 2026)
-
-Dhan (DhanHQ) | DhanHQ static IP setup, or set_ip in the official Python SDK | Primary + secondary, IPv4 or IPv6 | Locked for 7 days after whitelisting | No: each person needs a unique IP
-
-Kotak Neo (Trade API) | Kotak Neo, More, Trade API, Create API Application, Add IP | Primary + optional secondary; IPv4 now | Once every 7 days, then start a new session | Up to 10 family members
-
-Angel One (SmartAPI) | Log in, Add App, enter your primary static IP | Primary + optional secondary | Not more than once a calendar week | Within a family as SEBI defines it, on written request with 2FA
-
-Fyers | Against your API app ("one app, one IP") | One per app | Not stated | Common family IP on request (Fyers Community)
-
-ICICI Direct (Breeze) | Given to ICICI Direct when you get your API key | Primary + secondary | Once per week | Not stated
-
-### Zerodha Kite Connect
-
-- Log in to the Kite Connect developer console at developers.kite.trade.
-
-- Open Profile at the top right.
-
-- Under IP Whitelist, enter your static IP, one per line (a primary and an optional secondary).
-
-- Select Update. Check the address carefully first: Zerodha notes that exchange rules allow one change per calendar week.
-
-For family members, Zerodha says to use one developer account, create separate apps, add each client ID, and confirm the declaration that the IPs are used only by you and your immediate family.
-
-### Upstox
-
-- Sign in to the Upstox developer portal and open My Apps (Manage API Apps).
-
-- Add a primary and, if you want, a secondary IP, in IPv4 or IPv6 notation.
-
-- Generate a new access token afterwards: Upstox says existing tokens are invalidated when the IPs change.
-
-Upstox also offers Get and Update static IP API endpoints, and checks the IP on place, modify and cancel order, multi-order, GTT and exit-all calls.
-
-### Dhan (DhanHQ)
-
-Set a primary and a secondary IP in the static IP setup described in the DhanHQ authentication docs, or from code with the official Python SDK, which exposes set_ip, modify_ip and get_ip:
-
-response = dhan_login.set_ip(access_token, "203.0.113.10", "PRIMARY")
-
-A whitelisted IP cannot be changed for 7 days, and Dhan requires a unique static IP per person (checked 21 November 2026).
-
-### Kotak Neo
-
-- Log in to Kotak Neo and go to More, then Trade API.
-
-- Select Create API Application if you have none.
-
-- Select Add IP and enter your primary static IP; add a secondary from the application details page if you want one.
-
-- Create the API session from the same IP that will send orders.
-
-### Angel One SmartAPI
-
-Angel One's instructions are to log in, select Add App, and enter your primary static IP, with an optional secondary for redundancy. API orders are accepted only from the registered IPs.
-
-### Fyers and ICICI Direct
-
-Fyers needs a static IP only for order placement. Its team describes the rule as "one app, one IP" in the Fyers Community (checked 23 November 2026). ICICI Direct's Breeze SDK says orders must come only from the static IP registered when you get your API key, and the primary or secondary can be updated once a week.
-
-## Run the bot on the server so it uses that IP
-
-Registering the IP is half the job; the order has to leave from it. On a Linux VPS, run the bot as a service so it starts on boot and restarts if it crashes. A minimal systemd unit:
-
-# /etc/systemd/system/tradebot.service
-[Unit]
-Description=Trading bot
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-User=trader
-WorkingDirectory=/home/trader/bot
-ExecStart=/home/trader/bot/.venv/bin/python main.py
-Restart=on-failure
-RestartSec=10
-
-[Install]
-WantedBy=multi-user.target
-
-sudo systemctl daemon-reload
-sudo systemctl enable --now tradebot
-journalctl -u tradebot -f    # follow the log
-
-Then lock the server down. The bot only makes outbound connections, so it needs no open inbound port of its own. Allow SSH only from your own address and use SSH keys; our Ubuntu VPS initial setup and SSH keys guides cover this step by step, and deploying a Python app on a VPS covers virtual environments. Keep your API secret in an environment file readable only by the bot's user, never in the code.
-
-If you run MetaTrader or another Windows program instead, use a Windows VPS, keep Network Level Authentication on and allow Remote Desktop only from your own IPs.
-
-## Running it on a Bigdomainhost VPS or dedicated server
-
-Bigdomainhost tip: Every KVM VPS comes with one dedicated IPv4 address, an IPv6 /64, reverse DNS you set yourself and free DDoS filtering, from ₹674 (US$7.66) per 30 days plus 18% GST. That IPv4 address is the one you register with your broker.
-
-For a single Python or Node.js bot, the Starter KVM VPS is enough to start: 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer for ₹674 (US$7.66) per 30 days plus GST. If you also store tick data or run several bots, the next size, with 4 vCPU, is ₹1,348 (US$15.32). Both are available in Mumbai (BOM-1) and Delhi NCR (DEL-1) at the same price, so choose by measured ping to your broker. Our latency test checks your own connection to each region.
-
-- A second address for the secondary slot. Most brokers let you register a secondary IP. An additional static IPv4 address is ₹319 (US$3.63) a month on our pricing page, or you can register the IPv6 address where your broker accepts IPv6.
-
-- Dedicated cores for heavy workloads. A VDS pins 4 dedicated cores, 16 GB RAM and 240 GB NVMe to your server from ₹3,576 (US$40.64) per 30 days plus GST, set up after an enquiry. A dedicated server, from ₹14,499 (US$164.76) a month plus GST, gives you the whole machine.
-
-- Billing you can plan around. Servers are prepaid in 30-day periods from a rupee wallet, paid by UPI, cards or net banking. There is no free trial, and an unpaid renewal suspends the server 2 days after the due date, which would stop your bot, so keep auto-renew on. How server billing works has the details.
-
-- Help in your hours. WhatsApp support any time, phone in IST hours, at +91 75994 50220.
-
-Before you register the address with your broker, message us to confirm it stays with your server. Moving a server to the other region is free, but a moved or replaced server may get a new IP, which you would then register again within your broker's weekly limit. The 99.9% uptime SLA pays service credits; it cannot undo a missed order, so make your bot handle a dropped connection safely.
-
-## Checklist before your first live order
-
-- Confirm with your broker that you are allowed your own static IP under NSE's rules.
-
-- Note the server's IPv4 from curl -4 https://icanhazip.com, and an IPv6 address if your broker takes it.
-
-- Register the IP in your broker's console and generate a fresh token or session afterwards.
-
-- Make sure orders cannot leave over an unregistered IPv6 address.
-
-- Run the bot as a service, with SSH limited to your IP and keys only.
-
-- Place a single small test order in market hours and check that it is accepted.
-
-- Write down the date you registered the IP, so you know when the weekly change window reopens.
-
-This guide was written by the Bigdomainhost team with AI assistance; broker rules and commands were checked against the linked sources on 26 November 2026, except where an earlier check date is given.
-
-## Sources
-- Securities and Exchange Board of India: Safer participation of retail investors in Algorithmic trading (4 Feb 2025) (https://www.sebi.gov.in/legal/circulars/feb-2025/safer-participation-of-retail-investors-in-algorithmic-trading_91614.html)
-- Securities and Exchange Board of India: Circular SEBI/HO/MIRSD/MIRSD-PoD/P/CIR/2025/132, glide path to 1 April 2026 (checked 23 Nov 2026) (https://www.sebi.gov.in/legal/circulars/sep-2025/extension-of-timeline-for-implementation-of-sebi-circular-dated-february-04-2025-on-safer-participation-of-retail-investors-in-algorithmic-trading-_96979.html)
-- National Stock Exchange of India: Circular NSE/INVG/67858 (5 May 2025), archived copy (checked 21 Nov 2026) (https://web.archive.org/web/20261014191203/https://nsearchives.nseindia.com/content/circulars/INVG67858.pdf)
-- National Stock Exchange of India: FAQ on Retail Algo (3 Nov 2025), archived copy (checked 23 Nov 2026) (https://web.archive.org/web/20260314230151/https://nsearchives.nseindia.com/web/sites/default/files/inline-files/FAQ_Retail%20Algo_03112025_NSE.pdf)
-- Zerodha Support: What is a static IP and how to add one to your developer account? (https://support.zerodha.com/category/trading-and-markets/general-kite/kite-api/articles/static-ip)
-- Upstox Developer API: Algo Registration & Static IP Requirement (https://upstox.com/developer/api-documentation/announcements/algo-trading-circular/)
-- Upstox Community: Can we use multiple accounts with single static IP, archived (checked 23 Nov 2026) (https://web.archive.org/web/20261126090036/https://community.upstox.com/t/can-we-use-multiple-accounts-with-single-static-ip/18482)
-- DhanHQ: API documentation: Authentication and static IP setup (checked 21 Nov 2026) (https://docs.dhanhq.co/api/v2/authentication/)
-- DhanHQ (GitHub): DhanHQ-py README: IP Management (set_ip, modify_ip, get_ip) (https://github.com/dhan-oss/DhanHQ-py)
-- Kotak Neo: Static IP Whitelisting for Retail Algo Trading (https://www.kotakneo.com/platform/kotak-neo-trade-api/static-ip-details/)
-- Angel One: What's Changing in Angel One's SmartAPI Access from April 1, 2026 (https://www.angelone.in/news/market-updates/what-s-changing-in-angel-one-s-smartapi-access-from-april-1-2026)
-- Fyers: FYERS Trading API (static IP FAQ) (https://fyers.in/products/api)
-- Fyers Community: Shared family IP, thread 22987, archived (checked 23 Nov 2026) (https://web.archive.org/web/20261126090438/https://fyers.in/community/t/shared-family-ip/22987)
-- Fyers Community: SEBI's new algo trading rules kick in on April 1, thread 12267, archived (checked 23 Nov 2026) (https://web.archive.org/web/20261126090204/https://fyers.in/community/t/sebis-new-algo-trading-rules-kick-in-on-april-1-here-is-what-changes-for-you/12267)
-- ICICI Direct (GitHub): Breeze Python SDK README, Regulatory Changes (https://github.com/Idirect-Tech/Breeze-Python-SDK)
-- IETF (RFC Editor): RFC 6598: IANA-Reserved IPv4 Prefix for Shared Address Space (100.64.0.0/10) (https://www.rfc-editor.org/rfc/rfc6598.html)
-- IETF (RFC Editor): RFC 6724: Default Address Selection for IPv6, section 10.3 (https://www.rfc-editor.org/rfc/rfc6724.html#section-10.3)
-- Linux man-pages: gai.conf(5): getaddrinfo configuration file (https://man7.org/linux/man-pages/man5/gai.conf.5.html)
-- Jio Business: Business Broadband Max (public static IP) (https://www.jio.com/business/services/connectivity/business-broadband-max/)
-- AWS: Amazon Lightsail pricing (static IP included in all plans) (https://aws.amazon.com/lightsail/pricing/)
-- AWS: Amazon VPC pricing, public IPv4 addresses (https://aws.amazon.com/vpc/pricing/)
-- AWS: Manage accounts in India (AWS India invoices in INR) (https://docs.aws.amazon.com/accounts/latest/reference/managing-accounts-india.html)
-
-## Frequently asked questions
-
-Do I need a static IP for algo trading in India?
-Only if you place orders through a broker API from code you wrote yourself. Since 1 April 2026, under SEBI's retail algo framework and NSE's standards, brokers accept API orders only from a registered static IP; market data and other read-only calls work from any IP. If you use an empanelled algo platform hosted at your broker, the broker's server IP is used and you need none.
-
-Can I use my home broadband IP for Zerodha or Upstox API orders?
-Only if your ISP sells you a true static IP. Many home plans give an address that changes, or one shared with other customers through carrier-grade NAT (100.64.0.0/10, RFC 6598), which you cannot register. Compare your router's WAN IP with what curl -4 https://icanhazip.com shows; if they differ, or the address changes after a router restart, it is not static.
-
-Does a VPS come with a static IP?
-Usually, but check the provider. Every Bigdomainhost KVM VPS includes one dedicated IPv4 address and an IPv6 /64, from Rs 674 per 30 days plus 18% GST in Mumbai or Delhi NCR; confirm with us that the address stays with your server before registering it. AWS Lightsail includes a static IP in all plans, and AWS EC2 charges $0.005 USD per hour for each public IPv4, as checked in November 2026.
-
-How often can I change my registered static IP?
-NSE's standard is no more than once a calendar week, and brokers apply it: Zerodha, Upstox and Angel One allow one change per calendar week, Kotak Neo once every 7 days, Dhan locks a whitelisted IP for 7 days, and ICICI Direct once a week. Upstox and Kotak Neo also require a new token or session after a change.
-
-Can family members share one static IP?
-It depends on the broker. Zerodha allows immediate family (spouse, dependent children, dependent parents) through one developer account; Upstox a linked family group of up to 5; Kotak Neo up to 10 family members; Angel One within a family as SEBI defines it, on written request with 2FA; Fyers a common family IP on request. Dhan requires a unique static IP per person.
-
-Why are my API orders rejected even though I registered my server's IP?
-The order is probably leaving from a different address. On a server with IPv6, the system prefers IPv6 by default (RFC 6724), so if the broker's API host has an IPv6 address your order may go out over an unregistered IPv6 address. Register the IPv6 address too where the broker allows it, or prefer IPv4 by adding 'precedence ::ffff:0:0/96 100' to /etc/gai.conf. Also generate a new token after any IP change.
-
----
+- https://bigdomainhost.in/guide-what-is-a-host-hostname.html
+- https://bigdomainhost.in/guide-what-is-a-server.html
+- https://bigdomainhost.in/guide-what-is-bare-metal-server.html
+- https://bigdomainhost.in/guide-what-is-cdn.html
 
 # Streak shutting down: alternatives before 10 Dec 2026
 
@@ -1936,3 +1674,720 @@ An uptime SLA is the part of a hosting contract that sets an availability target
 
 How do you calculate uptime?
 Divide the time the service was available by the total time in the period and multiply by 100. For example, 50 minutes of downtime in a 30-day month gives (43,200 minus 50) divided by 43,200, which is 99.884%. For chained services, multiply each one's availability to get the combined figure.
+
+---
+
+# What Is a Host? Hostname, FQDN and How to Find Yours
+
+Source: https://bigdomainhost.in/guide-what-is-a-host-hostname.html
+
+What is a host, and what is a hostname?
+
+"Host" means slightly different things in networking, in web hosting and in virtualisation, and "hostname" adds a fourth. This guide pins down each meaning, shows the rules a valid hostname follows, and gives the exact steps to find or change the host name on a laptop, a Mac or a Linux server.
+
+Short answer: In networking, a host is any device with an IP address that sends or receives data: a laptop, phone, server or VPS. A hostname is the label that identifies that host, such as web1. Add the domain and you get the fully qualified domain name (FQDN), such as web1.example.com. On Windows, Mac or Linux, type hostname in a terminal to see it.
+
+## What is a host?
+
+A host is a computer or other device connected to a network that runs programs and exchanges data with other devices. RFC 1122, the internet standard on requirements for hosts, puts it simply: a host is "the ultimate consumer of communication services". Your laptop, your phone, a web server and a VPS are all hosts. Routers and switches mainly pass traffic along for others, so networking texts usually treat them separately, even though they also have addresses.
+
+Outside networking, the word has two other common meanings that cause most of the confusion around "what is host" searches:
+
+- A web host is a company that rents out server space so your website is reachable on the internet. Bigdomainhost is a web host in this sense.
+
+- A virtualisation host is the physical server that runs a hypervisor such as KVM. The virtual machines on it, including VPS plans, are called guests.
+
+## What is a host in networking?
+
+In a computer network, a host is an end point: something that has at least one IP address and either starts a conversation or answers one. The network carries packets between hosts. Each host is reachable by its IP address, and usually also by a name, the hostname, so people do not have to remember numbers.
+
+A host can be a client, a server or both. When your laptop opens a website, the laptop is the client host and the machine serving the page is the server host. The same VPS can be a server for visitors and a client when it downloads updates. Our guide to what a server is covers the client-server model in more depth.
+
+## Host, server, client and web host: four meanings compared
+
+What "host" means in different contexts
+Term | Meaning | Example
+
+Host (networking) | Any device with an IP address that sends or receives data | A laptop on Wi-Fi, a VPS in Mumbai
+
+Server | A host whose main job is answering requests from other hosts | A web server, a database server
+
+Client | A host that makes requests to a server | A browser on your phone
+
+Web host | A company that provides server space for websites and apps | A hosting provider selling cPanel hosting or a VPS
+
+Virtualisation host | The physical machine that runs virtual machines | A KVM node running many VPS guests
+
+Hostname | The name given to one host | web1, DESKTOP-4K2L9QA
+
+## What is a hostname?
+
+A hostname is the human-readable label assigned to a host on a network. It appears in your terminal prompt, in log files and in network tools, and it lets other machines refer to the host without its IP address. Windows calls it the device name or computer name; Linux and macOS call it the hostname.
+
+A hostname on its own, such as web1, is a single label. It only becomes globally unique when you add a domain to it. That longer form is the fully qualified domain name.
+
+## Hostname vs FQDN vs domain name
+
+How a hostname, a domain name and an FQDN relate
+Term | Example | What it identifies
+
+Hostname (short name) | web1 | One machine, unique only inside its own network
+
+Domain name | example.com | A zone in DNS that you register and control
+
+FQDN | web1.example.com | One host, unique on the whole internet
+
+Website address | www.example.com | Also an FQDN; www is just a conventional host label
+
+Setting a hostname on a machine does not create a DNS record. For web1.example.com to resolve on the internet, you add an A record (and AAAA for IPv6) for web1 in the DNS zone of example.com. Our DNS explainer covers record types and TTLs.
+
+## Hostname rules: characters and length
+
+Hostnames follow rules first written in RFC 952 and relaxed by RFC 1123, which allowed a name to start with a digit. Microsoft's naming documentation and the systemd hostnamectl manual add their own limits on top:
+
+Hostname rules and limits from the RFCs and vendor documentation
+Rule | Limit | Source
+
+Allowed characters | Letters a-z, digits 0-9 and the hyphen; dots only between labels | RFC 1123, Microsoft
+
+First and last character | Must be a letter or digit; may not end with a hyphen | RFC 1123, Microsoft
+
+One label | Up to 63 bytes | RFC 1035, Microsoft
+
+Full FQDN | Up to 255 bytes | RFC 1035, Microsoft
+
+Linux static hostname | Up to 64 characters | systemd hostnamectl manual
+
+Windows computer (NetBIOS) name | Up to 15 characters | Microsoft
+
+Case | Not case-sensitive in DNS: Web1 and web1 are the same name | Microsoft
+
+Underscore | Not allowed in host names (it is reserved for labels like _sip._tcp in SRV records) | Microsoft
+
+In practice: keep it short, lowercase, letters, digits and hyphens only, and make it say what the machine does, such as db-mumbai-1 or tally-del.
+
+## How to find the host name on a laptop or PC
+
+The quickest way on every desktop system is the same command. Open a terminal or Command Prompt and type:
+
+hostname
+
+Where to find the host name on each operating system
+System | Command | Settings path
+
+Windows 10 and 11 | hostname, ipconfig /all ("Host Name"), or $env:COMPUTERNAME in PowerShell | Settings, System, About: "Device name"
+
+macOS | scutil --get LocalHostName and scutil --get ComputerName | System Settings, General, Sharing: "Local hostname"
+
+Linux (systemd) | hostnamectl or hostname | Desktop settings, About (varies by desktop)
+
+Linux, full name | hostname -f prints the FQDN | -
+
+### Windows laptop
+
+- Press the Windows key, type cmd and open Command Prompt.
+
+- Type hostname and press Enter. The single line it prints is the computer name.
+
+- For more detail, run ipconfig /all. "Host Name" is near the top, and "Primary Dns Suffix" shows the domain part if the PC is in a company domain.
+
+### Mac
+
+A Mac has three names. ComputerName is the friendly name shown in Finder and AirDrop. LocalHostName is the Bonjour name used on the local network, shown in Sharing settings with .local on the end. HostName is the Unix hostname, often unset, in which case macOS falls back to the others. Check all three in Terminal:
+
+scutil --get ComputerName
+scutil --get LocalHostName
+scutil --get HostName
+
+### Linux desktop or server
+
+On any distribution with systemd, hostnamectl prints the static hostname along with the operating system and kernel. The systemd manual describes three names: the static hostname you set, a transient one received from the network that is used only when no valid static name is set, and a free-form pretty name for display.
+
+## How to change a hostname
+
+### Windows
+
+Go to Settings, System, About and choose Rename this PC, or run this in PowerShell opened as administrator:
+
+Rename-Computer -NewName "office-pc-02" -Restart
+
+Windows limits the name to 15 characters, and Microsoft notes that a domain member's name cannot be all digits.
+
+### macOS
+
+sudo scutil --set ComputerName "Studio Mac"
+sudo scutil --set LocalHostName studio-mac
+sudo scutil --set HostName studio-mac
+
+### Linux, including a VPS
+
+sudo hostnamectl set-hostname web1
+hostnamectl
+
+Then add the same name to /etc/hosts on the 127.0.1.1 line (Debian and Ubuntu use this convention) so tools like sudo can resolve it without DNS:
+
+127.0.1.1   web1.example.com web1
+
+On cloud images, cloud-init may reset the name at boot. Our Ubuntu VPS initial setup guide shows the preserve_hostname: true setting that stops this.
+
+## Hostnames on a server: /etc/hosts, DNS and reverse DNS
+
+A server's name lives in three separate places, and they do not update each other:
+
+The three places a server's name is set
+Where | What it does | Who sets it
+
+Hostname on the machine (hostnamectl) | Shown in the prompt and logs; used by the server to describe itself, for example in mail headers | You, as root
+
+Forward DNS (A / AAAA record) | Lets the world turn web1.example.com into the server's IP | You, at your DNS provider
+
+Reverse DNS (PTR record) | Turns the IP back into a name; checked by mail servers and some logs | Whoever controls the IP address, usually the server provider
+
+When all three agree (the hostname is mail.example.com, its A record points at the IP, and the PTR for that IP returns mail.example.com), the setup is called forward-confirmed reverse DNS. Receiving mail servers commonly check this, so it matters most for a server that sends email. Outbound port 25 is a separate question, covered in why port 25 is closed.
+
+To see the reverse DNS of any IP address:
+
+dig -x 203.0.113.10 +short
+nslookup 203.0.113.10
+
+## localhost and the hosts file
+
+localhost is the hostname every machine uses for itself. RFC 6761 reserves it, and the names under it, for the loopback address: 127.0.0.1 in IPv4 and ::1 in IPv6. Traffic to localhost never leaves the machine, which is why a database or admin panel bound to 127.0.0.1 cannot be reached from the internet.
+
+The hosts file is a small local table of names and addresses that the operating system checks before it asks DNS. It lives at /etc/hosts on Linux and macOS and at C:\Windows\System32\drivers\etc\hosts on Windows. A line such as 203.0.113.10 example.com www.example.com sends only your own computer to that IP, which is the safe way to preview a site on a new server before you change DNS. Our guide to migrating a website uses exactly this step.
+
+## What is the host in a URL?
+
+Web addresses have a host too. In https://www.example.com:8443/login, the host is www.example.com: the part between the scheme and the port or path. Your browser resolves that host through DNS, connects to the IP it gets back, and also sends the name in the HTTP Host header. That header is how one server with one IP address can serve many websites: the web server reads it and picks the matching site. It is also why a site opened by IP address alone often shows a default page instead of the site you expected.
+
+## Hostname errors you may see
+
+Common errors that involve a host name
+Message | What it means | Fix
+
+sudo: unable to resolve host web1 | The machine's hostname is not listed in /etc/hosts | Add it on the 127.0.1.1 line
+
+curl: (6) Could not resolve host | DNS returned no address for the name | Check spelling and DNS with dig name +short
+
+Browser shows ERR_NAME_NOT_RESOLVED | The same failure, seen in Chrome | Check the record, then the local resolver
+
+SSH warns the host key has changed | The name now points to a different server, or the server was rebuilt | Confirm the change is expected, then remove the old key with ssh-keygen -R name
+
+## Hostnames on your Bigdomainhost VPS
+
+Every KVM VPS in Mumbai (BOM-1) or Delhi NCR (DEL-1), from ₹674 per 30 days, comes with a dedicated IPv4 address, an IPv6 /64 and reverse DNS you can set yourself. That means you can make all three names match: set the hostname with hostnamectl, add the A and AAAA records at your DNS provider, and set the PTR to the same FQDN.
+
+Bigdomainhost tip: Name servers by role and region, such as app-bom1 or db-del1. When you run more than one VPS, the prompt and the logs tell you at a glance which machine you are on, which prevents the classic mistake of running a command on the wrong server.
+
+If a name does not resolve the way you expect, message us on WhatsApp at +91 75994 50220 at any time, or call during IST working hours, and we will help you read the dig output.
+
+This guide was written by the Bigdomainhost team with AI assistance; facts and commands were checked against the linked sources on 26 November 2026.
+
+## Sources
+- IETF (RFC Editor): RFC 1122: Requirements for Internet Hosts - Communication Layers (definition of host) (https://www.rfc-editor.org/rfc/rfc1122.html)
+- IETF (RFC Editor): RFC 1123: Requirements for Internet Hosts - Application and Support (host name syntax) (https://www.rfc-editor.org/rfc/rfc1123.html)
+- IETF (RFC Editor): RFC 1035: Domain Names - Implementation and Specification (label and name lengths) (https://www.rfc-editor.org/rfc/rfc1035.html)
+- IETF (RFC Editor): RFC 6761: Special-Use Domain Names (localhost) (https://www.rfc-editor.org/rfc/rfc6761.html)
+- Microsoft Learn: Naming conventions for computers, domains, sites and OUs (https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/naming-conventions-for-computer-domain-site-ou)
+- Microsoft Learn: Rename-Computer cmdlet (https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/rename-computer)
+- systemd: hostnamectl manual (https://www.freedesktop.org/software/systemd/man/latest/hostnamectl.html)
+- Apple Support: Change your Mac's name or local hostname (https://support.apple.com/guide/mac-help/change-computers-local-hostname-mac-mchlp2322/mac)
+
+## Frequently asked questions
+
+What is a host in simple words?
+A host is any device on a network that has an IP address and sends or receives data, such as a laptop, phone, server or VPS. In web hosting, a host also means the company that rents you server space, and in virtualisation it means the physical machine that runs virtual machines.
+
+What is the difference between a host and a server?
+Every server is a host, but not every host is a server. A host is any networked device with an IP address. A server is a host whose main job is answering requests from other hosts, such as serving web pages or a database.
+
+How do I find the host name of my laptop?
+Open Command Prompt on Windows or Terminal on a Mac or Linux and type hostname. On Windows you can also look under Settings, System, About for the device name, and ipconfig /all shows it as Host Name. On a Mac, scutil --get LocalHostName shows the local network name.
+
+What is the difference between a hostname and an FQDN?
+A hostname is the short label for one machine, such as web1. The fully qualified domain name adds the domain, such as web1.example.com, which makes it unique on the internet. On Linux, hostname -f prints the FQDN.
+
+Can a hostname contain an underscore or a space?
+No. Host names may contain only letters, digits and hyphens, with dots separating labels, and must start and end with a letter or digit. Microsoft's naming rules list the underscore and spaces among disallowed characters for DNS host names.
+
+Does changing the hostname change my DNS?
+No. The hostname on the machine, the A record at your DNS provider and the reverse DNS (PTR) record for the IP are three separate settings. Change each one so they match, especially on a server that sends email.
+
+---
+
+# What Is a Server? Client-Server Model and Server Types
+
+Source: https://bigdomainhost.in/guide-what-is-a-server.html
+
+What is a server? The client-server model and types of servers
+
+"Server" can mean a program, a machine in a data centre, or a plan you rent in 30-day periods. This guide explains all three: how clients and servers talk, the main types of servers and the ports they use, the difference between physical and virtual servers, and how to choose one.
+
+Short answer: A server is a program, or the computer running it, that waits for requests from other devices over a network and answers them. The device that asks, such as a browser, is the client. Servers are named by their job: web, database, mail, file, DNS, game or application, and run on physical (bare metal) or virtual machines (VPS, VDS, cloud).
+
+## What is a server?
+
+A server is a program, or the computer running it, that waits for requests from other devices over a network and answers them. Your browser, phone app or laptop is the client: it asks. The server listens, does the work (sends a web page, runs a database query, stores a file, looks up a domain name) and replies. Most servers are ordinary computers built to run all day without a screen or keyboard.
+
+The word names a role as much as a machine. The HTTP standard, RFC 9110, says the terms client and server "refer only to the roles that these programs perform" on a particular connection, and that the same program can be a client on one connection and a server on another. A web server that queries a database is a server to your browser and a client to the database.
+
+## What is a server in networking? The client-server model
+
+In the client-server model, one side starts every conversation and the other side waits to be asked. A server program opens a port, a numbered door on its IP address, and listens. A client connects to that IP address and port, sends a request in a protocol both sides understand, and receives a response. TCP, the transport most servers use, identifies each connection by a pair of sockets: the client's IP address and port at one end, the server's IP address and port at the other.
+
+PostgreSQL's documentation describes its own design this way: a server process manages the database files, accepts connections from client applications and performs database actions on their behalf. The client can be a command-line tool, a desktop program or a web server, and the two can sit on different machines, talking over a TCP/IP connection. Replace "database" with files, mail, names or game worlds and you have described nearly every server on the internet.
+
+### How a client connects to a server
+
+- Find the address. The client turns a name such as example.com into an IP address by asking a DNS server.
+
+- Open a connection. Over TCP this is the three-way handshake, which RFC 9293 calls the procedure used to establish a connection: the client sends SYN, the server replies SYN-ACK and the client answers ACK.
+
+- Secure it. Most services now add TLS on top, so the traffic is encrypted.
+
+- Request and response. The client sends a request in the service's protocol (HTTP, SQL, SMTP, SMB, RDP) and the server replies.
+
+One machine can run many server programs at once, each on its own port. On a Linux server, sudo ss -tlnp lists the TCP ports that are listening and the process behind each one.
+
+Client and server, side by side
+ | Client | Server
+
+Who starts the conversation | The client, every time | Waits for a request
+
+Network role | Connects out to an address and port | Listens on a known port
+
+Examples | Chrome, a mobile banking app, Outlook, TallyPrime on an office PC, the Minecraft launcher | Nginx, MySQL, Postfix, a Windows file share, a DNS resolver, a Minecraft world
+
+Usually runs on | A phone, laptop or desktop | A machine that stays on all day, often in a data centre
+
+Serves | One person | Many clients at the same time
+
+## Types of servers
+
+Servers are named after the job they do, not the hardware. The table lists the common types, the protocol each speaks and its default port, taken from the protocol standards and vendor documentation listed in the sources. A single machine often runs several of them.
+
+Common types of servers, what they do, and their default ports
+Server type | What it does | Protocol and default port | Common software
+
+Web server | Sends web pages, images and API responses to browsers and apps | HTTP on TCP 80, HTTPS on TCP 443 | Nginx, Apache, LiteSpeed, IIS
+
+Database server | Stores data and answers queries from applications | Its own protocol; PostgreSQL listens on TCP 5432 by default | MySQL, MariaDB, PostgreSQL, Microsoft SQL Server
+
+Mail server | Accepts, relays and delivers email | SMTP relay on port 25, message submission on port 587 | Postfix, Exim, Microsoft Exchange
+
+File server | Shares folders so many users can read and write the same files | SMB (Windows shares), NFS, SFTP | Windows Server file shares, Samba, OpenSSH
+
+DNS server | Turns domain names into IP addresses | DNS on port 53, over UDP and TCP | BIND, Unbound, PowerDNS, public resolvers
+
+Game server | Runs the shared game world and keeps every player in sync | Game-specific | Minecraft Java and Bedrock servers, Paper
+
+Application server | Runs your code: business logic, APIs, ERP and accounting software | Usually HTTP behind a web server, or Remote Desktop (TCP 3389) for Windows desktop apps | Gunicorn, Node.js, Tomcat, TallyPrime on Windows Server
+
+### Web server
+
+The most familiar type: it answers HTTP and HTTPS requests from browsers. Static files go straight back; dynamic pages are handed to application code. How Nginx, Apache and LiteSpeed differ, and how a web request flows step by step, is covered in our guide what is a web server.
+
+### Database server
+
+Holds the data behind an app: orders, users, invoices, stock. Applications connect to it, send queries and get rows back. Keep a database server on a private network or bound to localhost, and do not expose its port to the whole internet.
+
+### Mail server
+
+Email moves between Mail Transfer Agents using SMTP. RFC 6409 says message relay between servers continues to use SMTP over port 25, while mail programs normally submit outgoing messages on port 587. A second protocol, IMAP or POP3, lets your mail app read the mailbox.
+
+### File server
+
+On Windows networks this means SMB. Microsoft's documentation describes the SMB server as the component that shares files, printers and named pipes and responds to requests from SMB clients; mapping a network drive to \\server\share makes your PC the SMB client. A Windows 11 PC can share a folder too, which shows again that "server" is a role.
+
+### DNS server
+
+RFC 1034 splits DNS into name servers, which hold information about parts of the domain tree, and resolvers, which fetch that information for client programs. DNS uses port 53 over both UDP and TCP. When a site moves to a new server, cached DNS answers are what make the old address linger for a while.
+
+### Game server
+
+In multiplayer games, every player's game is a client and one server holds the world: positions, blocks, inventories and rules. The server's CPU speed and its distance from players decide how smooth the game feels, which is why a server in India gives Indian players lower ping than one in Europe. See how to make a Minecraft server.
+
+### Application server
+
+Runs the code that a web server or desktop client calls: a Django or Node.js app behind Nginx, a Java app in Tomcat, or a Windows program such as TallyPrime that staff open over Remote Desktop. Microsoft's documentation gives 3389 as the default Remote Desktop port.
+
+## Physical vs virtual servers: bare metal, VPS, VDS and cloud
+
+Every server program needs a computer to run on, and today that computer is usually one of four kinds. Underneath all of them is a physical machine in a data centre; what changes is how much of it is yours.
+
+- Bare metal (dedicated) server: a whole physical machine for one customer. No other customer shares the CPU, RAM or disks. See what is a bare metal server.
+
+- VPS (virtual private server): a virtual machine on a shared host. A hypervisor such as KVM, which its project describes as a full virtualization solution for Linux, gives each virtual machine its own virtualized network card, disk and other hardware, and each runs its own operating system. Your vCPUs share physical cores with other customers' virtual machines. See what is a VPS.
+
+- VDS (virtual dedicated server): a virtual machine whose vCPUs are pinned to physical cores that no other customer uses, so CPU performance stays steady. See VDS vs VPS.
+
+- Cloud server: usually a virtual machine on a large pool of hosts, created and deleted on demand through an API and often billed by the hour. NIST's definition of cloud computing stresses on-demand network access to a shared pool of resources that can be provisioned and released quickly. In practice, most cloud servers are virtual machines like a VPS, with more automation and hourly billing around them.
+
+Four ways to get a server: physical or virtual
+ | Bare metal | VPS | VDS | Cloud server
+
+What you get | The whole physical machine | A virtual machine with shared vCPU | A virtual machine with pinned physical cores | A virtual machine from a large pool
+
+CPU shared with others? | No | Yes, fair-share | No; cache, memory bandwidth, disk and network are still shared | Usually yes, unless you buy dedicated instances
+
+Typical use | Large databases, heavy steady load, licences tied to physical cores | Websites, APIs, WordPress, bots, staging | Builds, encoding, game servers, ERP | Short-lived or autoscaled workloads
+
+For a fuller comparison, including set-up time, resizing and when bare metal is worth the cost, see what is a bare metal server.
+
+What about shared hosting? On shared hosting you do not get a server at all: you get an account on a server that many websites share, managed for you through a panel such as cPanel. It is the cheapest way to run a website or WordPress, but you cannot install your own software or open your own ports.
+
+## Server vs desktop computer: what is the difference?
+
+Any computer can run server software; a laptop hosting a Minecraft world for friends is a server. Machines built as servers differ in what they are made for:
+
+- Uptime: they run 24 hours a day for years, often with redundant power supplies and fans, and are managed remotely over SSH or a remote console instead of a monitor.
+
+- Reliability: ECC memory that detects and corrects memory errors, and RAID or replicated storage so one failed disk does not lose data.
+
+- Network: a fixed public IP address and a fast, symmetric connection in a data centre, which a home broadband line rarely gives you.
+
+- Operating system: usually Linux (Ubuntu, Debian, AlmaLinux) or Windows Server, with no desktop running unless you need one.
+
+## How to choose a server
+
+Start from the job, not the hardware. Five questions settle most choices:
+
+- What will it run? A website or WordPress may only need shared hosting. Custom software, Docker, bots, databases and game servers need a VPS or bigger, with root access.
+
+- Linux or Windows? Linux costs less and runs most web software. Choose Windows Server for .NET, MSSQL, Remote Desktop users or Windows-only programs such as TallyPrime.
+
+- How steady is the CPU load? Bursty load suits a VPS. Long, CPU-heavy jobs suit a VDS. A whole machine, specific hardware or a GPU means a dedicated or GPU server.
+
+- How much RAM and storage? Running out of RAM is the commonest reason a small server slows down. Size for your peak, not your average.
+
+- Where are your users? Distance adds delay. For users in India, a server in Mumbai or Delhi NCR answers faster than one in Singapore or Europe, and you can measure it with our latency test.
+
+Which server fits which job, with Bigdomainhost starting prices (excluding 18% GST)
+If you need | Choose | Starting price
+
+A website, blog or WordPress, managed for you | cPanel hosting or WordPress hosting | From ₹49 (US$0.56)/mo
+
+Root access for apps, Docker, bots, APIs | KVM VPS (Linux) | From ₹674 (US$7.66) per 30 days
+
+Windows Server with Remote Desktop | Windows VPS | Ask for the size you need
+
+Steady CPU for builds, encoding, ERP | VDS, dedicated cores | VDS 4: ₹3,576 (US$40.64) per 30 days, by enquiry
+
+A whole physical machine | Dedicated server or Windows dedicated server | From ₹14,499 (US$164.76)/mo
+
+AI training, inference or rendering | GPU server | On enquiry
+
+TallyPrime for an office, from anywhere | Tally on Cloud | From ₹1,899 (US$21.58)/mo for 1 to 2 users
+
+A Minecraft world for Indian players | Minecraft server hosting | From ₹749 (US$8.51)/mo
+
+Bigdomainhost servers run in two regions, Mumbai (BOM-1) and Delhi NCR (DEL-1), and server plans are prepaid in 30-day periods. For prices across providers, see server cost in India.
+
+## How to connect to a server
+
+Once you rent a server you manage it remotely. On Linux you use SSH: ssh root@your-server-ip from Windows Terminal, macOS or Linux, covered step by step in how to SSH into a server. On Windows Server you use Remote Desktop (Remote Desktop Connection on Windows, the Windows App on a Mac). Then point your domain at the server's IP address with an A record so clients can find it by name.
+
+Bigdomainhost wrote this guide and sells the VPS, VDS, dedicated and other server plans linked here. Prices are our own, as listed on 27 November 2026.
+
+## Sources
+- IETF (RFC Editor): RFC 9110, HTTP Semantics (3.3 Connections, Clients, and Servers; 4.2 default ports 80 and 443) (https://www.rfc-editor.org/rfc/rfc9110.html)
+- IETF (RFC Editor): RFC 9293, Transmission Control Protocol (three-way handshake, sockets and ports) (https://www.rfc-editor.org/rfc/rfc9293.html)
+- PostgreSQL documentation: Architectural Fundamentals (client/server model) (https://www.postgresql.org/docs/current/tutorial-arch.html)
+- PostgreSQL documentation: Connections and Authentication: port (5432 by default) (https://www.postgresql.org/docs/current/runtime-config-connection.html)
+- IETF (RFC Editor): RFC 5321, Simple Mail Transfer Protocol (SMTP client, server and MTA) (https://www.rfc-editor.org/rfc/rfc5321.html)
+- IETF (RFC Editor): RFC 6409, Message Submission for Mail (ports 587 and 25) (https://www.rfc-editor.org/rfc/rfc6409.html)
+- IETF (RFC Editor): RFC 1034, Domain Names: Concepts and Facilities (name servers and resolvers) (https://www.rfc-editor.org/rfc/rfc1034.html)
+- IETF (RFC Editor): RFC 1035, Domain Names: Implementation and Specification (port 53) (https://www.rfc-editor.org/rfc/rfc1035.html)
+- Microsoft Learn: What is SMB file sharing for Windows and Windows Server (https://learn.microsoft.com/en-us/windows-server/storage/file-server/file-server-smb-overview)
+- Microsoft Learn: Change the Remote Desktop listening port (3389 by default) (https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remotepc/change-listening-port)
+- KVM project: Kernel-based Virtual Machine, main page (https://www.linux-kvm.org/page/Main_Page)
+- NIST: SP 800-145, The NIST Definition of Cloud Computing (https://csrc.nist.gov/pubs/sp/800/145/final)
+- man7.org: ss(8), Linux manual page (https://man7.org/linux/man-pages/man8/ss.8.html)
+
+## Frequently asked questions
+
+What is a server in simple words?
+A server is a computer, or a program on one, that waits for requests and answers them over a network. When you open a website, your browser asks a web server for the page and the server sends it back. The device that asks is called the client.
+
+What is the name of a machine connected to a server?
+It is called a client. A client is any device or program that connects to a server and sends it requests: a laptop, a phone, a browser, a mobile app, or even another server acting as a client on that connection.
+
+Which method establishes a connection between a client and a server?
+For most services it is the TCP three-way handshake: the client sends SYN, the server replies SYN-ACK and the client answers ACK. The client connects to the server's IP address and port, for example port 443 for HTTPS. Many services then add a TLS handshake for encryption.
+
+What are the main types of servers?
+The common types are web servers, database servers, mail servers, file servers, DNS servers, game servers and application servers. They are named by the job they do, not the hardware, and one machine can run several of them at once, each listening on its own port.
+
+Is a server just a powerful computer?
+Not necessarily. Any computer can act as a server; it is a role. Machines built as servers are made to run all day, with ECC memory, redundant power and disks, remote management and a data-centre network with a fixed public IP, rather than for raw speed.
+
+What is the difference between a physical and a virtual server?
+A physical (bare metal) server is a whole machine for one customer. A virtual server, such as a VPS, is a virtual machine on a shared physical host, with its own operating system and root access. A VDS is a virtual server whose CPU cores are reserved for you alone.
+
+How much does a server cost in India?
+At Bigdomainhost, a Linux KVM VPS starts at ₹674 per 30-day period, a VDS with 4 dedicated cores is ₹3,576 per 30 days (by enquiry), and a bare metal dedicated server starts at ₹14,499 a month, all before 18% GST. Shared cPanel hosting, which is an account on a server rather than a whole server, starts at ₹49 a month.
+
+---
+
+# What Is a Bare Metal Server? vs VPS, VDS & Cloud
+
+Source: https://bigdomainhost.in/guide-what-is-bare-metal-server.html
+
+What is a bare metal server? Bare metal vs VPS, VDS and cloud
+
+Bare metal is the hosting term for a physical server that belongs to one customer. This guide explains what that means, how it differs from a VPS, a VDS and a cloud server, and when it is worth the extra cost.
+
+Short answer: A bare metal server is a physical server rented to a single customer, with no hypervisor or other tenants between your operating system and the hardware. In hosting it means the same as a dedicated server. Choose it for workloads that keep a whole machine busy; otherwise a VPS or VDS costs less.
+
+## What is a bare metal server?
+
+A bare metal server is a physical server rented to one customer, with no hypervisor or other tenants between your operating system and the hardware. You get every CPU core, all the RAM and all the disks to yourself. In hosting, "bare metal server" and "dedicated server" mean the same thing: single-tenant hardware in a data centre.
+
+The name comes from virtualisation. Red Hat describes a type 1 hypervisor as one that "runs directly on the host's hardware", which is why it is also called a bare metal hypervisor. A bare metal server is the machine before anything is layered on it: your operating system, or your own hypervisor if you choose to add one, runs straight on the hardware.
+
+## Bare metal vs VPS vs VDS vs cloud server
+
+All four run on the same kind of physical machine in a data centre. What differs is how many customers share it and what sits between your software and the hardware.
+
+ | Bare metal (dedicated) | VDS | VPS | Cloud server
+
+Tenants on the hardware | One: you | Several | Many | Many
+
+Hypervisor | None, unless you install one | Yes | Yes | Yes
+
+CPU cores | All physical cores are yours | Physical cores pinned to you | Shared vCPUs | Usually shared vCPUs
+
+Noisy neighbours | None | Little CPU contention; disk and network shared | Possible | Possible
+
+Hardware access | IPMI, BIOS, RAID, your own ISO | Virtual console | Virtual console | Provider console and API
+
+Set-up time | Hours to days | Minutes to hours | Minutes | Minutes
+
+Typical use | Busy databases, licences tied to physical cores, compliance, very large RAM or disk | Steady CPU-heavy apps that do not need a whole machine | Websites, apps, dev and test | Elastic workloads that scale up and down
+
+A VPS (virtual private server) is a virtual machine that shares a physical host with other customers through a hypervisor such as KVM. A VDS (virtual dedicated server) is still a virtual machine, but with physical CPU cores reserved for it, so other tenants cannot take its CPU time. Our VPS guide covers virtual servers in more detail.
+
+## Bare metal vs a hypervisor host
+
+A bare metal server can become a hypervisor host. If you install KVM, Proxmox or Hyper-V on it, you run your own virtual machines on hardware nobody else shares. This is common for teams that want many small VMs, a private cloud or a lab, without paying for each VM separately. The difference from a VPS provider's host is who controls the hypervisor: on your own bare metal server, you do.
+
+On Windows, licensing decides how many VMs you may run: Microsoft's Windows Server pricing page lists Standard edition with two virtual machines per licence and Datacenter with unlimited virtual machines.
+
+## When to choose a bare metal server
+
+- The workload keeps the machine busy all day: a large database, a build farm, video encoding or analytics.
+
+- You need more than virtual plans offer: 64 cores, 128 GB RAM or tens of terabytes of disk.
+
+- A software licence is tied to physical cores or to a physical machine.
+
+- A client or auditor requires single-tenant hardware in India.
+
+- You want hardware control: a specific CPU, hardware RAID set up your way, or your own hypervisor.
+
+## When a VPS or VDS is enough
+
+Most websites, online stores, small business apps and Tally for a few users do not need a whole machine. A KVM VPS starts at ₹674 (US$7.66) per 30 days, and a VDS with pinned physical cores is ₹3,576 (US$40.64) per 30 days for 4 cores or ₹6,908 (US$78.50) for 8 cores and 32 GB RAM. Start there, and move to bare metal when you can show the server is the bottleneck rather than the code or the database design.
+
+Bigdomainhost tip: If you are not sure which one you need, call +91 75994 50220 in IST hours or WhatsApp the same number at any time, and describe the workload. We would rather sell you a VDS that fits than a bare metal server you do not use.
+
+## Bare metal server price in India
+
+Bare metal costs more than a VPS because you pay for the whole machine. At Bigdomainhost, bare metal starts at ₹14,499 (US$164.76)/mo plus 18% GST for 8 cores / 16 threads, 32 GB RAM and 2 × 960 GB NVMe with unmetered transfer. The full price list, with the compute and storage models, is on the dedicated server hosting in India page, and our server cost guide compares renting with buying.
+
+## Bare metal servers at Bigdomainhost
+
+Bigdomainhost rents single-tenant bare metal servers in its Mumbai (BOM-1) and Delhi NCR (DEL-1) regions, hosted in Tier III data centres, at the same price in both. Each one comes with IPMI out-of-band access, RAID set up before handover, unmetered transfer, free DDoS filtering and 4-hour hardware replacement. Choose Linux (see the Linux dedicated server guide) or a Windows dedicated server with the licence included for the first 180 days. For the city choice, see dedicated server in Mumbai. Dedicated servers are ordered by enquiry; stock configurations are handed over in 2–4 hours during working hours.
+
+This guide was written by the Bigdomainhost team with AI assistance; facts were checked against the linked sources on 25 November 2026.
+
+## Sources
+- Red Hat: What is a hypervisor? (https://www.redhat.com/en/topics/virtualization/what-is-a-hypervisor)
+- Red Hat: What is a virtual machine (VM)? (https://www.redhat.com/en/topics/virtualization/what-is-a-virtual-machine)
+- Microsoft: Windows Server licensing and pricing (https://www.microsoft.com/en-us/windows-server/pricing)
+
+## Frequently asked questions
+
+What is a bare metal server?
+A bare metal server is a physical server rented to one customer, with no hypervisor or other tenants between your operating system and the hardware. You get every CPU core, all the RAM and all the disks. In hosting it means the same as a dedicated server.
+
+Is a bare metal server the same as a dedicated server?
+In practice, yes. Both mean a whole physical machine used by one customer. Some providers say bare metal to stress that there is no virtualisation layer between your operating system and the hardware.
+
+What is the difference between bare metal and a VPS?
+A VPS is a virtual machine that shares a physical host with other customers through a hypervisor. A bare metal server is the whole physical machine for one customer, with no hypervisor unless you install one yourself.
+
+What is the difference between bare metal and a VDS?
+A VDS is still a virtual machine on a shared host, but with physical CPU cores pinned to it. Bare metal gives you the whole machine: all the RAM, disks and network port as well as the cores, plus IPMI and RAID control.
+
+Can I run virtual machines on a bare metal server?
+Yes. You can install a hypervisor such as KVM, Proxmox or Hyper-V and run your own virtual machines. On Windows Server, the edition you license decides how many VMs are covered.
+
+How much does a bare metal server cost in India?
+At Bigdomainhost, bare metal starts at ₹14,499 (US$164.76)/mo plus 18% GST for 8 cores / 16 threads, 32 GB RAM and 2 × 960 GB NVMe with unmetered transfer. The full price list is on the dedicated servers page.
+
+When should I choose a bare metal server over a VPS?
+When a workload keeps CPU, RAM or disk busy all day, needs more resources than virtual plans offer, needs a licence tied to physical cores, or must run on single-tenant hardware for compliance. Otherwise a VPS or VDS is cheaper and usually enough.
+
+---
+
+# What is a CDN? How it works and whether you need one
+
+Source: https://bigdomainhost.in/guide-what-is-cdn.html
+
+What a CDN is and how it works: caching, Cloudflare and Indian sites
+
+A CDN keeps copies of your site's files in cities near your visitors so fewer requests travel to your server. This guide explains how that works, when it helps an Indian site, and how to set up Cloudflare's free plan safely.
+
+Short answer: A CDN (content delivery network) is a network of edge servers in many cities that cache copies of your site's files and serve them from the location nearest each visitor. Your hosting server stays the origin. A CDN speeds up images, CSS, JavaScript and cacheable pages, and filters attack traffic, but it cannot speed up uncached dynamic pages or slow database queries.
+
+## What is a CDN?
+
+A CDN, or content delivery network, is a set of servers spread across many cities that keep copies of your website's files and hand them to visitors from the nearest location instead of from your own server. So what is a CDN in practice? It is a caching layer that sits in front of your host: your server (the origin) still holds the real site, and the CDN's edge servers answer repeat requests for the same files without asking the origin each time.
+
+The gain comes from distance and load: nearby files arrive sooner, and every request the edge answers is one your server never processes.
+
+## Quick checklist before you add a CDN
+
+- Measure time to first byte and round-trip time from your visitors' cities.
+
+- Make sure the origin already has a valid, publicly trusted SSL certificate.
+
+- List what must never be cached: admin, cart, checkout and account pages.
+
+- Set sensible Cache-Control headers on static files at the origin.
+
+- Use SSL mode Full (strict), never Flexible.
+
+- Restore the real visitor IP at the origin so logs, firewalls and rate limits keep working.
+
+## How does a CDN work?
+
+A CDN works by answering requests at an edge server close to the visitor and only fetching from your origin when it does not already hold a fresh copy.
+
+Key terms:
+
+- PoP (point of presence): a CDN location in a city, with servers that store cached files. Visitors reach a nearby PoP through DNS or anycast routing.
+
+- Origin: your hosting server, which holds the authoritative copy of every page and file.
+
+- Cache hit and miss: a hit means the PoP served a stored copy; a miss means it had to fetch from the origin, then usually stored the result for next time.
+
+- Cache-hit ratio: the share of requests answered from cache. A ratio of 90% means only one request in ten reaches your server.
+
+- TTL (time to live): how long a cached copy counts as fresh before the edge must check with the origin again.
+
+The TTL is normally set by the Cache-Control response header. RFC 9111, the IETF standard for HTTP caching, defines max-age as the number of seconds a response stays fresh, s-maxage as an override that applies only to shared caches such as a CDN, and private and no-store as instructions that a shared cache must not keep the response. A typical header for a versioned stylesheet looks like this:
+
+Cache-Control: public, max-age=31536000, immutable
+
+On Cloudflare, the cf-cache-status header shows values such as HIT, MISS, EXPIRED, BYPASS or DYNAMIC, and the Age header shows roughly how many seconds have passed since the cached copy was fetched or revalidated from the origin:
+
+curl -sI https://example.com/wp-content/themes/site/style.css | grep -iE "^(cf-cache-status|age|cache-control):"
+
+## What a CDN speeds up, and what it does not
+
+A CDN speeds up what is identical for every visitor, not per-request work on your server.
+
+Content | Helped by a CDN? | Why
+
+Images, CSS, JavaScript, fonts | Yes, strongly | Same bytes for everyone; cached at the edge for long TTLs
+
+Video and downloadable files | Yes | Large files benefit most from a nearby copy
+
+Cacheable HTML (blog posts, landing pages) | Yes, if you add a cache rule | Cloudflare does not cache HTML by default
+
+Logged-in pages, carts, checkouts | No | Personalised per visitor, must reach the origin
+
+Slow database queries and PHP | No | The edge waits for the origin like any browser
+
+API calls and form submissions | Rarely | Usually POST requests or unique responses
+
+If an uncached page takes two seconds to build, a CDN still delivers it in two seconds or more. Fix origin speed first; the WordPress speed guide for India covers page caching, PHP versions and database clean-up.
+
+## Side benefits: DDoS filtering and a WAF
+
+A proxying CDN can filter attack traffic before it reaches your server. Cloudflare says that standard, unmetered DDoS protection for layers 3 to 7 is available on every plan, including Free, and that the Free plan includes the Cloudflare Free Managed Ruleset for its web application firewall. A proxied record also hides your server's IP address behind Cloudflare's, although DNS-only records such as mail or ftp that point at the same server still reveal it.
+
+## CDN vs hosting: a CDN does not replace your host
+
+A CDN is a cache and delivery layer, while hosting is where your site actually runs, so you need hosting with or without a CDN. The host runs PHP, the database, cron jobs and file storage; the CDN only copies and forwards HTTP responses. If the origin goes down, cached files may still be served for a while, but anything uncached returns an error such as the one explained in the 502 Bad Gateway guide.
+
+## Do I need a CDN for a site hosted in India?
+
+If your visitors and server are both in India, a CDN gains less on page HTML but still helps static files, mobile networks and visitors abroad. The reasoning is about round-trip time. Light in optical fibre covers roughly 200 km per millisecond, so every 1,000 km of cable adds about 10 ms to a round trip. From Indian metros to a Mumbai server, round trips are typically 20 to 45 ms; to a server on the US East Coast they are roughly 200 to 260 ms.
+
+Situation | Typical round trip without CDN | Likely gain from a CDN
+
+Indian visitor, server in Mumbai | 20 to 45 ms | Small for HTML, useful for assets
+
+Indian visitor on congested mobile data | Adds 5 to 40 ms or more | Moderate; fewer origin trips help
+
+Visitor in Europe or the US, server in Mumbai | 120 to 260 ms | Large for cached content
+
+Indian visitor, server in the US | 200 to 260 ms | Large, but moving the server helps more
+
+A page needs several sequential round trips, so 40 ms saved per trip adds up. Measure your own numbers with the browser latency test before deciding. As of November 2026, Cloudflare's network page lists more than 20 Indian cities, including Mumbai, New Delhi, Chennai, Bangalore, Hyderabad and Kolkata.
+
+## Cloudflare CDN India setup: the free plan
+
+The Cloudflare Free plan is the usual no-cost option, and setup means moving your DNS to Cloudflare and turning on the proxy for your website records. On Free and Pro plans, Cloudflare supports only the full setup, where you change your domain's nameservers at the registrar to the pair Cloudflare assigns.
+
+- Add the domain in Cloudflare and let it scan your existing records. Add anything missing, especially MX, SPF, DKIM and DMARC records.
+
+- Set the A or CNAME records for your website (root and www) to Proxied. Only A, AAAA and CNAME records can be proxied; MX and TXT stay DNS-only.
+
+- Change the nameservers at your registrar and wait for the switch to complete.
+
+- Under SSL/TLS, choose Full (strict). It requires an unexpired origin certificate from a public CA, such as Let's Encrypt, or from Cloudflare's Origin CA, matching the hostname.
+
+- Add cache rules only for what you know is safe, then check headers with curl -sI as shown above.
+
+### CDN for WordPress: what to cache and what to bypass
+
+For a CDN for WordPress, cache static files freely and cache HTML only with clear exclusions. Bypass /wp-admin/, /wp-login.php, cart, checkout and account pages, and any request that sets cookies. Cloudflare will not cache a response that carries a Set-Cookie header or Cache-Control: private, no-store, no-cache or max-age=0. Without any header, it caches eligible static files for 120 minutes by default.
+
+### Purge by URL, not purge everything
+
+After you edit a page or replace a file, purge just those URLs. Cloudflare warns that purging everything on a busy site can flood the origin with requests and slow it down while the cache refills.
+
+## Common problems after adding a CDN
+
+Most CDN problems come from SSL mode, stale cache or the origin seeing the CDN's address instead of the visitor's.
+
+- Redirect loops with Flexible SSL. Flexible mode connects to your origin over plain HTTP. If the origin redirects HTTP to HTTPS, every request bounces back and the browser shows a redirect error. Switch to Full (strict); the ERR_TOO_MANY_REDIRECTS guide walks through the checks.
+
+- Stale pages. Visitors still see an old version. Check cf-cache-status and Age, purge the specific URL, and lower the edge TTL for HTML that changes often.
+
+- Every visitor has a Cloudflare IP. Logs, security plugins and rate limits see Cloudflare's addresses. The real address arrives in the CF-Connecting-IP header. On Nginx, list Cloudflare's published ranges with set_real_ip_from and add real_ip_header CF-Connecting-IP;. On Apache, enable mod_remoteip with RemoteIPHeader CF-Connecting-IP and RemoteIPTrustedProxy lines for the same ranges. Keep the ranges current from cloudflare.com/ips; trusting the header from any other source lets visitors fake their IP.
+
+## Using a CDN with Bigdomainhost
+
+On Web & cPanel hosting and WordPress hosting, your site runs on LiteSpeed with LSCache on servers in Mumbai, so cached WordPress pages are already served quickly to Indian visitors from the origin. A free SSL certificate is issued for every domain, which means you can use Cloudflare's Full (strict) mode once the domain resolves to the server. If you move nameservers to Cloudflare, DNS is then managed there instead of on ns1.bigdomainhost.com and ns2.bigdomainhost.com, so copy every record first.
+
+On a KVM VPS or dedicated server in Mumbai or Delhi NCR, you configure the web server yourself, including the real-IP settings above. For help, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
+
+## Sources
+- IETF RFC Editor: RFC 9111: HTTP Caching (https://www.rfc-editor.org/rfc/rfc9111.html)
+- Cloudflare Docs: Default cache behavior (https://developers.cloudflare.com/cache/concepts/default-cache-behavior/)
+- Cloudflare Docs: Encryption modes: Flexible (https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/flexible/)
+- Cloudflare Docs: Purge everything (https://developers.cloudflare.com/cache/how-to/purge-cache/purge-everything/)
+- Cloudflare Docs: Restoring original visitor IPs (https://developers.cloudflare.com/support/troubleshooting/restoring-visitor-ips/restoring-original-visitor-ips/)
+- Cloudflare Docs: DDoS Protection (https://developers.cloudflare.com/ddos-protection/)
+
+## Frequently asked questions
+
+What is a CDN?
+A CDN, or content delivery network, is a group of servers in many cities that store copies of your website's files and serve them from the location closest to each visitor. Your hosting server remains the origin, and the CDN only fetches from it when it does not hold a fresh copy.
+
+How does a CDN work?
+Visitors are routed to a nearby point of presence. If that edge server has a fresh cached copy, it replies at once, which is a cache hit. If not, it fetches the file from your origin, returns it and usually stores it for the time set by the Cache-Control header or the CDN's own rules.
+
+Do I need a CDN if my server and visitors are in India?
+Not always. With a server in Mumbai, Indian visitors already see round trips of roughly 20 to 45 ms, so page HTML gains little. A CDN still helps with images and scripts, visitors on congested mobile networks, visitors abroad, and filtering attack traffic. Measure your latency first, then decide.
+
+CDN vs hosting: what is the difference?
+Hosting is where your site runs: PHP, the database, files and email routing. A CDN is a caching and delivery layer in front of that host that copies HTTP responses to edge locations. You always need hosting; a CDN is optional and cannot run your site on its own.
+
+Which Cloudflare SSL mode should I use?
+Use Full (strict). It encrypts the connection from Cloudflare to your server and checks that the origin certificate is valid, unexpired and issued by a public CA or Cloudflare's Origin CA. Avoid Flexible, which connects to your server over plain HTTP and causes redirect loops when the server forces HTTPS.

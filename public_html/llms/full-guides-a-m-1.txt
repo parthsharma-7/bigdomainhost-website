@@ -1,4 +1,4 @@
-# Bigdomainhost — full site content: Guides A to M (part 1 of 3)
+# Bigdomainhost — full site content: Guides A to M (part 1 of 4)
 
 > Part of the plain-text copy of bigdomainhost.in, split by topic so that each file stays under 200 KB.
 > Index of all parts: https://bigdomainhost.in/llms-full.txt. Structured index: https://bigdomainhost.in/llms.txt.
@@ -6,21 +6,17 @@
 
 Updated: 2026-11-23
 
-Pages in this file (13):
+Pages in this file (9):
 
 - https://bigdomainhost.in/guide-ai-server-india.html
 - https://bigdomainhost.in/guide-aws-lightsail-mumbai-alternative.html
+- https://bigdomainhost.in/guide-bastion-host-ssh-jump.html
 - https://bigdomainhost.in/guide-best-dedicated-server-india.html
 - https://bigdomainhost.in/guide-best-dns-india.html
 - https://bigdomainhost.in/guide-best-vps-hosting-india.html
 - https://bigdomainhost.in/guide-best-web-hosting-india.html
 - https://bigdomainhost.in/guide-check-sql-server-version.html
 - https://bigdomainhost.in/guide-check-ubuntu-version.html
-- https://bigdomainhost.in/guide-clear-dns-cache.html
-- https://bigdomainhost.in/guide-com-vs-in-domain.html
-- https://bigdomainhost.in/guide-contabo-vps-alternative-india.html
-- https://bigdomainhost.in/guide-cpanel-port-numbers.html
-- https://bigdomainhost.in/guide-cron-jobs.html
 
 # AI Server in India: Training vs Inference Hardware (2026)
 
@@ -444,6 +440,220 @@ Lightsail is the better choice if your application already uses other AWS servic
 
 Is a Mumbai VPS faster than Lightsail Mumbai for Indian users?
 Not by location alone: any server in Mumbai has similar latency to Indian users. Bigdomainhost publishes typical round trips of 6 to 12 ms within Mumbai and 28 to 40 ms from Bangalore to its Mumbai region, against 55 to 70 ms to Singapore. The real differences are price, included transfer and billing currency.
+
+---
+
+# What Is a Bastion Host? SSH Jump Server and ProxyJump
+
+Source: https://bigdomainhost.in/guide-bastion-host-ssh-jump.html
+
+What is a bastion host? SSH jump servers, ProxyJump and how to lock them down
+
+Once you run more than one or two servers, leaving SSH open to the internet on every one of them gets hard to watch. A bastion host gives you a single, hardened front door instead. This guide explains what a bastion is, how to connect through one with OpenSSH's ProxyJump, and the mistakes that undo the benefit.
+
+Short answer: A bastion host is a single hardened server that sits between the internet and your private servers and is the only machine that accepts administrative logins from outside. You SSH to the bastion first, then hop to internal servers over a private network. OpenSSH does the hop for you with ProxyJump (ssh -J), so your private keys never leave your laptop.
+
+## What is a bastion host?
+
+A bastion host is a server whose only job is to be the controlled entry point into a private network. NIST's glossary defines it as a special-purpose computer built and configured to withstand attacks. In day-to-day hosting the same machine is often called a jump server, jump host or jump box: you jump through it to reach the servers behind it.
+
+The layout is simple. Your database, application and cache servers have SSH reachable only on a private network. One small server, the bastion, has SSH reachable from the internet. To manage anything, you SSH into the bastion first and from there into the target. Nothing else on the network accepts a login from outside.
+
+A bastion is not a firewall and not a VPN, although it is often used alongside both. It is an ordinary Linux server with almost everything removed, so that the one service it does run, SSH, is easy to audit and hard to attack.
+
+Bigdomainhost tip: Before you close public SSH on your internal servers, test the full path through the bastion from a second terminal and keep your first session open. If a firewall rule still locks you out, the out-of-band console in the control panel lets you back in without SSH.
+
+## Why use a bastion host?
+
+- One door to guard instead of ten. Every server with port 22 open to the internet gets constant password-guessing and scanning. With a bastion, only one machine faces that traffic, and you can harden, patch and watch it closely.
+
+- One place to log and audit. Every administrative session passes through the bastion, so its logs show who connected, when, from which IP address and with which key.
+
+- Simpler firewall rules. Internal servers need one rule: accept SSH only from the bastion's private IP. Adding a new team member or a new office IP changes the bastion only.
+
+- Faster offboarding. When someone leaves, removing their key from the bastion cuts off access to everything behind it, even if a stray key remains on an internal server.
+
+- Smaller attack surface for data servers. A database server with no public SSH and no public database port has very little for an outsider to probe.
+
+The trade-off is that the bastion becomes a single point of failure for admin access, and a valuable target. Both are manageable: keep a second way in (a provider console or a second bastion), and treat the bastion as the most locked-down machine you own.
+
+## How SSH through a bastion works: ProxyJump
+
+The old way was to SSH into the bastion, then run ssh again from there. That needs your private key, or a forwarded agent, on the bastion, which is exactly what you want to avoid. OpenSSH 7.3, released in August 2016, added a cleaner method: the ProxyJump option and its -J flag.
+
+With ProxyJump, your laptop opens an SSH connection to the bastion and asks it to forward a TCP connection to the internal server. Your laptop then runs a second, end-to-end encrypted SSH session to the internal server through that tunnel. The bastion only passes bytes along. It never sees your private key, and it cannot read the inner session.
+
+One command does the whole hop:
+
+ssh -J deploy@bastion.example.in deploy@10.10.0.12
+
+Here bastion.example.in is the bastion's public name and 10.10.0.12 is the internal server's private IP address. You can chain several hops with commas, for example -J user@hop1,user@hop2, and a non-standard port with user@host:2222.
+
+The same works for file copies, because scp and sftp accept -J too. Our guide to SFTP and SCP covers the rest of their options.
+
+scp -J deploy@bastion.example.in backup.sql deploy@10.10.0.12:/home/deploy/
+
+## Setting up ~/.ssh/config for a jump host
+
+Typing -J every time gets old quickly. Put the bastion and your internal servers in ~/.ssh/config on your laptop instead:
+
+# The bastion: the only host reachable from the internet
+Host bastion
+    HostName bastion.example.in
+    User deploy
+    IdentityFile ~/.ssh/id_ed25519
+    ForwardAgent no
+
+# Internal servers: reached through the bastion over the private network
+Host app1
+    HostName 10.10.0.11
+    User deploy
+    ProxyJump bastion
+
+Host db1
+    HostName 10.10.0.12
+    User deploy
+    ProxyJump bastion
+
+# Or cover a whole private range at once
+Host 10.10.0.*
+    User deploy
+    ProxyJump bastion
+
+Now ssh db1 goes through the bastion automatically, and so do scp, rsync over SSH, Git and editors that use your SSH config. The ssh manual notes that options given on the command line usually apply to the destination, not the jump host, so settings for the bastion itself belong in this file.
+
+The same config also handles SSH tunnels through the bastion. To open a private database port on your laptop:
+
+ssh -L 5432:10.10.0.12:5432 bastion
+
+Your local database tool then connects to localhost:5432, and the database server never needs a public port.
+
+## Agent forwarding: why ProxyJump is safer
+
+Many older tutorials tell you to use ssh -A (agent forwarding) so that the bastion can use your keys to log in onward. The OpenSSH manual warns that this should be enabled with caution. Anyone who can bypass file permissions on the remote host, which means root on the bastion or an attacker who has become root, can use your forwarded agent socket. They cannot copy the key, but while you are connected they can authenticate as you to any server that trusts it.
+
+A bastion is the one machine most likely to be attacked, so it is the worst place to expose your agent. Practical rules:
+
+- Use ProxyJump rather than -A. It needs no agent on the bastion at all.
+
+- Set ForwardAgent no for the bastion in ~/.ssh/config, which is also the default.
+
+- If you must forward an agent somewhere, add keys with ssh-add -c so each use asks you for confirmation.
+
+- Never store private keys on the bastion itself.
+
+## Hardening the bastion
+
+Start from a minimal Linux install and follow the usual initial server setup, then go further. A sensible /etc/ssh/sshd_config for a bastion looks like this:
+
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+AllowUsers deploy alice
+AllowAgentForwarding no
+X11Forwarding no
+PermitTunnel no
+AllowTcpForwarding yes
+LogLevel VERBOSE
+
+Keep AllowTcpForwarding on, because ProxyJump depends on it, but switch off agent, X11 and tunnel-device forwarding. If you want to restrict where users can jump to, PermitOpen limits forwarding to listed destinations, for example PermitOpen 10.10.0.11:22 10.10.0.12:22 (list every destination users need, including any database port you tunnel to, such as 10.10.0.12:5432). For users who should only ever jump, never get a shell, a Match User block with ForceCommand /sbin/nologin still lets -J work while refusing interactive logins.
+
+Other basics: install nothing else on the bastion (no web server, no database, no build tools), apply security updates promptly, and restrict who can reach port 22 on it. If your team works from fixed office IPs, allow only those in the firewall.
+
+### Keys and multi-factor authentication
+
+Use SSH keys, not passwords. Ed25519 keys are short and fast; our guide to SSH keys shows how to create and install them. Give every person their own key so the logs can tell them apart, and never share one key across a team. NIST IR 7966 covers SSH key management in organisations, including the risk of keys that nobody tracks or removes.
+
+For a second factor, sshd can require more than one method with AuthenticationMethods. Two common options:
+
+- Hardware-backed keys. OpenSSH supports FIDO2 security keys through the ed25519-sk key type, so the private key cannot be used without the physical token.
+
+- Key plus one-time code. AuthenticationMethods publickey,keyboard-interactive asks for a key and then a code from a PAM module such as a TOTP authenticator. This needs KbdInteractiveAuthentication yes and a configured PAM module, so test it carefully before you rely on it.
+
+### Logging
+
+With LogLevel VERBOSE, sshd records the fingerprint of the key used for each login, which tells you which person connected, not only which account. Avoid DEBUG levels in production; the manual notes they violate users' privacy. Send the bastion's logs to another machine as well, because an attacker who gets in will try to clean the local copy. If you need full session recording for compliance, look at dedicated tools for that rather than shell history, which users can edit.
+
+## Locking SSH on internal servers to the bastion
+
+A bastion only helps if the internal servers refuse SSH from everywhere else. On each internal server, allow port 22 from the bastion's private IP and nothing more. With ufw:
+
+sudo ufw allow from 10.10.0.5 to any port 22 proto tcp
+sudo ufw delete allow OpenSSH
+sudo ufw status numbered
+sudo ufw enable
+
+The delete line matters if you followed our initial setup guide, which adds ufw allow OpenSSH: that earlier rule allows SSH from anywhere and ufw stops at the first matching rule, so a later deny would never be reached. Check ufw status numbered and remove any other rule that allows port 22 from anywhere; ufw already denies other incoming traffic by default.
+
+Here 10.10.0.5 is the bastion's private address. You can go further and bind sshd to the private interface only with ListenAddress 10.10.0.12 in sshd_config, so it does not even listen on the public IP. Do the same in any provider-level firewall, so the rule holds even if the host firewall is reset.
+
+Check from outside that it worked: from your laptop, ssh deploy@<public-ip-of-db1> should now time out, while ssh db1 through the bastion still works. If it does not, our SSH connection refused guide covers the usual causes.
+
+## Running a bastion on Bigdomainhost servers
+
+A bastion needs very little: one vCPU-class workload, a small disk, and a fast private link to the servers it guards. On a Bigdomainhost KVM VPS, every server gets one public IPv4 address and a private interface within its region, and private traffic between your own servers in the same region is free and stays on the internal network. The networking docs also note that the default firewall policy denies inbound traffic except SSH on port 22, and you can edit firewall rules per server from the control panel.
+
+The private network is per region, so put the bastion in the same region as the servers it serves: Mumbai (BOM-1) or Delhi NCR (DEL-1), both in Tier III facilities, as listed on our locations page. If you run servers in both regions, use one bastion in each. The smallest plan is usually enough for a bastion; servers are prepaid in 30-day periods from a rupee wallet.
+
+## Bastion host vs VPN vs session-manager tools
+
+A bastion is not the only way to keep SSH off the public internet. The main options compare like this:
+
+Ways to reach private servers compared
+ | SSH bastion | VPN (WireGuard, OpenVPN) | Cloud session manager / identity-aware proxy
+
+What you open to the internet | SSH on one server | One UDP or TCP port on the VPN server | No public inbound port; an agent connects out (AWS), or only Google's IAP range may connect in (Google Cloud)
+
+What users reach | SSH and SSH tunnels | The whole private network, any protocol | Shell sessions and forwarded ports, per policy
+
+Software needed | OpenSSH, already installed | VPN client on every laptop | The provider's agent and CLI
+
+Audit trail | sshd logs on the bastion | VPN connection logs; per-host logs for the rest | Central session logs, often with recording
+
+Works across providers | Yes | Yes | Usually tied to one cloud
+
+Best for | Small teams, Linux servers, SSH-only admin | Teams that need databases, dashboards and SSH together | Large fleets already inside one cloud
+
+WireGuard describes itself as a simple, fast, modern VPN. A common pattern is to run WireGuard on the bastion itself, so SSH is not exposed at all and staff connect to the VPN first. AWS Systems Manager Session Manager and Google Cloud IAP TCP forwarding keep SSH off the public internet by having an agent (AWS) or Google's proxy (IAP) broker the connection. AWS presents Session Manager as removing the need for open inbound ports and bastion hosts, and Google's IAP lets you reach VMs that have no external IP address. They work well inside those clouds but do not cover servers elsewhere.
+
+For a handful of Linux servers, a well-hardened bastion with ProxyJump is often the simplest option that gives you a real audit trail, and it uses nothing beyond OpenSSH. If you would rather someone else handled this kind of hardening, compare managed and unmanaged VPS options first.
+
+Questions about private networking between your servers? Message us on WhatsApp at +91 75994 50220 at any time, call during IST working hours, or email support@bigdomainhost.com.
+
+Bigdomainhost wrote this guide with AI assistance and sells the VPS servers it describes. OpenSSH options were checked against the OpenBSD manual pages on 27 November 2026; defaults can change between OpenSSH versions, so check man ssh_config and man sshd_config on your own system.
+
+## Sources
+- NIST CSRC: Glossary: bastion host (https://csrc.nist.gov/glossary/term/bastion_host)
+- OpenBSD manual pages: ssh_config(5): ProxyJump and ForwardAgent (https://man.openbsd.org/ssh_config)
+- OpenBSD manual pages: ssh(1): the -J and -A options (https://man.openbsd.org/ssh)
+- OpenBSD manual pages: sshd_config(5): AllowTcpForwarding, PermitOpen, AuthenticationMethods, LogLevel (https://man.openbsd.org/sshd_config)
+- OpenBSD manual pages: ssh-add(1): confirming key use with -c (https://man.openbsd.org/ssh-add)
+- OpenSSH: OpenSSH 7.3 release notes (ProxyJump and -J added) (https://www.openssh.org/txt/release-7.3)
+- NIST: NIST IR 7966: Security of Interactive and Automated Access Management Using Secure Shell (SSH) (https://nvlpubs.nist.gov/nistpubs/ir/2015/NIST.IR.7966.pdf)
+- WireGuard: WireGuard: fast, modern, secure VPN tunnel (https://www.wireguard.com/)
+- AWS Documentation: AWS Systems Manager Session Manager (https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html)
+- Google Cloud: Using IAP for TCP forwarding (https://docs.cloud.google.com/iap/docs/using-tcp-forwarding)
+
+## Frequently asked questions
+
+What is a bastion host in simple terms?
+A bastion host is the one server in your setup that accepts logins from the internet. Your other servers only accept SSH from the bastion over a private network. You log in to the bastion first and hop from there, so only one machine needs to face attackers, and it is hardened and logged closely.
+
+Is a bastion host the same as a jump server?
+In practice, yes. Bastion host, jump server, jump host and jump box all describe a hardened server you pass through to reach private machines. Some people use bastion for the hardened security role and jump server for the hop itself, but the setup is the same.
+
+What does ssh -J do?
+ssh -J connects to a jump host first, asks it to forward a TCP connection to the target, then runs a separate encrypted SSH session to the target through that connection. It is the command-line form of the ProxyJump option, added in OpenSSH 7.3. Your private key stays on your own computer.
+
+Is SSH agent forwarding safe on a bastion?
+It is best avoided. The OpenSSH manual warns that anyone who can bypass file permissions on the remote host can use a forwarded agent to authenticate as you while you are connected. Use ProxyJump instead, which needs no agent on the bastion, and keep ForwardAgent set to no.
+
+Do I still need a bastion if I use a VPN?
+Not always. A VPN such as WireGuard already keeps SSH off the public internet, and many teams run the VPN on the bastion itself. A bastion still helps if you want one place that logs every SSH session, or if some users should reach servers over SSH only, not the whole network.
+
+How big does a bastion server need to be?
+Small. A bastion only relays SSH sessions, so it needs little CPU, memory or disk. The smallest VPS plan is usually enough. What matters more is that it sits in the same region as the servers it guards, so it can reach them over the private network.
 
 ---
 
@@ -1701,949 +1911,3 @@ No. uname -r prints the running Linux kernel version, such as 6.8.0-xx-generic. 
 
 How do I check if my Ubuntu version is still supported?
 Run pro security-status. It says whether the machine is receiving security patches for the Main/Restricted repository and until which year, or that patches have stopped because the LTS period ended. Then compare your release with Canonical's release cycle page. Ubuntu 20.04 standard support ended in May 2025; 22.04 ends May 2027 and 24.04 May 2029.
-
----
-
-# ipconfig /flushdns: clear DNS cache on any device
-
-Source: https://bigdomainhost.in/guide-clear-dns-cache.html
-
-How to clear DNS cache on Windows, Mac, Linux, Chrome and Android
-
-A site moved to a new server, but your browser still shows the old one, or an error that should be gone. This guide gives the exact command to flush DNS on every common system, and explains when flushing will not help.
-
-Short answer: To clear DNS cache on Windows, run ipconfig /flushdns in Command Prompt. On a Mac run sudo killall -HUP mDNSResponder, on Ubuntu run sudo resolvectl flush-caches, and in Chrome open chrome://net-internals/#dns and click Clear host cache. On phones, toggle Airplane mode. Flushing only clears your own device: your ISP's resolver keeps its copy until the record's TTL expires.
-
-## How to clear DNS cache, in one table
-
-Each operating system and browser keeps its own DNS cache, so the command depends on where the stale answer sits. On Windows it is ipconfig /flushdns; macOS, Linux, the main browsers and phones each have their own command or page, listed below. Each one empties a single cache on your own device, so you may need two of them: one for the operating system and one for the browser.
-
-Where | Command or setting | Admin rights
-
-Windows 10 and 11 | ipconfig /flushdns or Clear-DnsClientCache | ipconfig /flushdns: usually no. Clear-DnsClientCache: yes (run PowerShell as administrator)
-
-macOS | sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder | Yes (sudo)
-
-Linux with systemd-resolved | sudo resolvectl flush-caches | Yes
-
-Linux with nscd | sudo nscd -i hosts | Yes
-
-Linux with dnsmasq | sudo killall -HUP dnsmasq | Yes
-
-Chrome, Edge, Brave | chrome://net-internals/#dns (Edge: edge://net-internals/#dns) | No
-
-Firefox | about:networking#dns, then Clear DNS Cache | No
-
-Android and iPhone | Airplane mode on and off, or restart | No
-
-## When flushing DNS helps, and when it does not
-
-Every DNS answer comes with a TTL (time to live), a number of seconds for which it may be cached. Your browser, your operating system, your Wi-Fi router and your ISP's resolver can each hold a copy until that TTL runs out. Flushing removes the copies held on your own device and nothing else.
-
-Flushing helps when:
-
-- A site's IP address changed and the record has already updated at the resolver you use, but your device still has the old answer.
-
-- You saw an error such as DNS_PROBE_FINISHED_NXDOMAIN while a domain was being set up. "Name does not exist" answers are cached too (negative caching), so the error can stay after the record is fixed.
-
-- You edited your hosts file, or switched VPN or DNS provider, and a few names still go to the old place.
-
-Flushing does not help when:
-
-- The ISP resolver (Jio, Airtel, BSNL or any other) still holds the old record. Your flush does not touch its cache, and it will keep serving the old answer until the TTL expires there.
-
-- The record itself is wrong. Flushing only makes you fetch the wrong answer again faster.
-
-- The problem is not DNS at all: the server is down, a firewall blocks you, or the SSL certificate is invalid. Our guide to "This site can't be reached" helps you tell these apart.
-
-Flushing also does not shorten a TTL. If a record was published with a TTL of 86,400 seconds (one day), resolvers that cached it may keep it for up to a day, whatever you do on your laptop. People call this waiting "DNS propagation". It is really caches expiring one by one.
-
-## Windows 10 and 11: ipconfig /flushdns
-
-Windows keeps its DNS answers in the DNS Client service's resolver cache. Microsoft's ipconfig reference describes /flushdns as flushing and resetting that cache, including negative ("name not found") entries.
-
-- Press the Windows key, type cmd, and open Command Prompt. Windows Terminal or PowerShell work too.
-
-- Run:
-
-ipconfig /flushdns
-
-- You should see "Successfully flushed the DNS Resolver Cache."
-
-On many Windows 10 and 11 machines this works from a normal window. If you get "The requested operation requires elevation" instead, right-click Command Prompt, choose Run as administrator, and run the command again. Work laptops with locked-down policies are the usual case.
-
-In PowerShell, the equivalent cmdlet is:
-
-Clear-DnsClientCache
-
-Microsoft's documentation states that it is equivalent to running ipconfig /flushdns. Unlike ipconfig, it needs elevation: run it from PowerShell opened with Run as administrator, or you get "Access is denied". To see what is cached before or after a flush, use either of these:
-
-ipconfig /displaydns
-Get-DnsClientCache
-
-The list includes entries loaded from your hosts file (C:\Windows\System32\drivers\etc\hosts). They come back after a flush, because Windows reloads the file. To stop a hosts entry from working, delete the line from the file.
-
-## macOS: dscacheutil and killall -HUP mDNSResponder
-
-On a Mac, DNS caching is handled by the mDNSResponder process. Apple's (now archived) support article on resetting the DNS cache gives sudo killall -HUP mDNSResponder for OS X Yosemite 10.10.4 and later; the same command still works on current macOS. Many admins also clear the directory services cache in the same line:
-
-sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
-
-Open Terminal (Applications, then Utilities), paste the line, and enter your Mac login password when asked. Nothing is printed when it succeeds. The -HUP signal tells mDNSResponder to drop its cache. It does not quit the process, so your network connection stays up.
-
-The sudo discoveryutil mdnsflushcache command that some old posts mention only applied to OS X 10.10 to 10.10.3 and does not exist on current macOS.
-
-## Linux: resolvectl flush-caches, nscd and dnsmasq
-
-Linux has no single DNS cache. Which command you need depends on what is running. Many minimal servers have no local cache at all, and each lookup goes straight to the resolver in /etc/resolv.conf.
-
-### systemd-resolved (Ubuntu, Fedora, many desktops)
-
-If /etc/resolv.conf points to 127.0.0.53, you are using systemd-resolved. Flush it with:
-
-sudo resolvectl flush-caches
-
-Older tutorials write systemd-resolve --flush-caches. That was the tool's name until systemd 239 (2018) renamed it to resolvectl. systemd keeps the old name for compatibility, but some distributions no longer install it, so use resolvectl. To confirm the flush worked, look at the cache size:
-
-resolvectl statistics
-
-"Current Cache Size" should drop to 0 or close to it. resolvectl query example.com then resolves the name again through the same service.
-
-### nscd
-
-Some older or enterprise systems run the name service cache daemon. Its manual gives nscd -i followed by a database name to invalidate that cache:
-
-sudo nscd -i hosts
-
-### dnsmasq
-
-dnsmasq is common on routers, Raspberry Pi setups and some desktops. Its manual says it clears its cache when it receives a SIGHUP:
-
-sudo killall -HUP dnsmasq
-
-A SIGHUP also reloads /etc/hosts, but not dnsmasq's main configuration file. Restart the service if you changed that file.
-
-## Browsers: Chrome, Edge and Firefox
-
-Browsers keep their own short-lived DNS cache, separate from the operating system's. If you use secure DNS (DNS over HTTPS) inside the browser, the browser does not use the system resolver at all. That is why a site can work in Firefox and fail in Chrome on the same laptop.
-
-### Chrome, Edge and Brave
-
-- Type chrome://net-internals/#dns in the address bar and press Enter. In Edge use edge://net-internals/#dns, and in Brave brave://net-internals/#dns.
-
-- Click Clear host cache.
-
-- Go to chrome://net-internals/#sockets and click Flush socket pools. Open connections can keep talking to the old IP address even after the cache is empty.
-
-- Reload the site. If it still loads the old version, close and reopen the browser.
-
-The same page works in Chrome on Android, which is the closest thing to a DNS flush button on a phone.
-
-### Firefox
-
-Open about:networking#dns and click Clear DNS Cache. The same page lists the names Firefox has cached and the addresses it holds for them.
-
-## Phones and routers: Android, iPhone and the Wi-Fi router
-
-Android and iOS have no command to flush DNS. These steps clear the cache in practice:
-
-- Android: turn Airplane mode on, wait a few seconds, and turn it off. A restart does the same. In Chrome on Android you can also use chrome://net-internals/#dns as above.
-
-- Android Private DNS: under Settings, Network & internet, Private DNS (the path varies by brand), you can set a provider hostname such as dns.google or one.one.one.one. Your phone then stops using the mobile network's resolver. This helps when the operator's resolver is the one holding a stale record. Switch back to Automatic when you are done if you prefer the default.
-
-- iPhone and iPad: toggle Airplane mode, or restart the device.
-
-- Wi-Fi router: many home routers run a DNS cache for every device on the network. Restarting the router clears it. If every device in the house gets the same old answer and your mobile data gets the new one, the router or the broadband ISP's resolver is holding it.
-
-## Check that the new record has reached you
-
-Before and after flushing, compare what your normal resolver says with what public resolvers say. On Windows, macOS and Linux:
-
-nslookup example.com
-nslookup example.com 8.8.8.8
-nslookup example.com 1.1.1.1
-
-The first line asks your default resolver (usually your router or ISP). The other two ask Google Public DNS and Cloudflare directly. On Linux and macOS, dig gives shorter output and shows the remaining TTL in the second column:
-
-dig example.com A +noall +answer
-dig @1.1.1.1 example.com A +noall +answer
-
-How to read the result:
-
-- Public resolvers show the new IP, your default shows the old one: your router or ISP resolver is still caching it. Wait for the TTL, restart the router, or change your DNS settings. Our list of the best DNS servers in India covers the options.
-
-- All resolvers show the new IP, the browser shows the old site: flush the operating system and browser caches as above, then check your hosts file.
-
-- No resolver shows the new IP: the record has not been changed, or it was changed at the wrong DNS provider. Check which nameservers the domain uses. Flushing on your side will not help.
-
-Google Public DNS (8.8.8.8) and Cloudflare (1.1.1.1) both offer public pages for purging a name from their resolver caches (see the sources below). Google's flush tool asks you to solve a reCAPTCHA and cannot flush domains that use EDNS Client Subnet, and its FAQ notes that cached TTLs are generally limited to six hours. Purging there helps you and everyone else using those resolvers. It has no effect on Jio, Airtel or any other ISP's resolver.
-
-## After moving to a new host or VPS
-
-A host move is when DNS caching causes the most confusion. Some visitors reach the new server, others the old one, and the order depends on whose cache expires first. A few habits keep this short:
-
-- Lower the TTL in advance. A day before the move, set the TTL of the A record to 300 seconds (5 minutes). Caches that pick up the record after that will expire it quickly.
-
-- Test the new server before switching. Add a line such as 203.0.113.10 example.com www.example.com to your hosts file, using the new server's IP. Only your computer goes to the new server. Remove the line when you are done.
-
-- Change the A record (and AAAA, if you use IPv6) at your DNS provider. Our guide to pointing a domain to a VPS shows the records.
-
-- Keep the old server running for at least the length of the old TTL, so visitors with a cached answer still see a working site.
-
-- Flush your own caches and check with nslookup against 8.8.8.8 and 1.1.1.1.
-
-- Raise the TTL again once everything points to the new server.
-
-Changing nameservers, rather than a single record, is slower. Delegation is cached under the NS TTL at the registry, which you cannot change, and on many resolvers also under the NS TTL in your old DNS zone. Lower that one too, and keep the old DNS provider serving the zone until both have expired. The full checklist is in our guide to migrating a website to a new host.
-
-Bigdomainhost tip: Every Bigdomainhost KVM VPS gets a dedicated IPv4 address, so you can put that IP in your hosts file and test the whole site before you change any DNS record. Lower the TTL a day ahead so cached copies of the old record expire quickly after you switch.
-
-## DNS and your Bigdomainhost server
-
-Bigdomainhost does not register domains. Your DNS stays with your registrar or DNS provider, and you point an A record at your server's IP. Each KVM VPS in Mumbai or Delhi NCR comes with a dedicated IPv4 address, an IPv6 /64 and reverse DNS you can set yourself. If a site still does not open after a move, message us on WhatsApp at +91 75994 50220 at any time, or call during IST working hours.
-
-This guide was written by the Bigdomainhost team with AI assistance; facts and commands were checked against the linked sources on 23 November 2026.
-
-## Sources
-- Microsoft Learn: ipconfig command reference (https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig)
-- Microsoft Learn: Clear-DnsClientCache cmdlet (https://learn.microsoft.com/en-us/powershell/module/dnsclient/clear-dnsclientcache)
-- Apple Support: Reset the DNS cache in OS X (archived) (https://web.archive.org/web/20260831014653/https://support.apple.com/en-us/101481)
-- systemd: resolvectl manual (https://www.freedesktop.org/software/systemd/man/latest/resolvectl.html)
-- systemd: NEWS: changes with systemd 239 (systemd-resolve renamed to resolvectl) (https://github.com/systemd/systemd/blob/main/NEWS)
-- man7.org: nscd(8) manual page (https://man7.org/linux/man-pages/man8/nscd.8.html)
-- dnsmasq: dnsmasq manual page (https://thekelleys.org.uk/dnsmasq/docs/dnsmasq-man.html)
-- Google Public DNS: Frequently asked questions: flushing the cache (https://developers.google.com/speed/public-dns/faq)
-- Cloudflare: 1.1.1.1 Purge Cache (https://one.one.one.one/purge-cache/)
-
-## Frequently asked questions
-
-What does ipconfig /flushdns do?
-It empties the Windows DNS resolver cache, the list of recent name lookups kept by the DNS Client service, including cached 'name not found' answers. The next time you open a site, Windows asks your DNS server again. Entries from your hosts file are reloaded straight away.
-
-Do I need to run ipconfig /flushdns as administrator?
-Usually not: on most Windows 10 and 11 machines it works from a normal Command Prompt. If you see 'The requested operation requires elevation', right-click Command Prompt, choose Run as administrator and run it again. The PowerShell equivalent, Clear-DnsClientCache, does need PowerShell opened with Run as administrator, or it fails with 'Access is denied'.
-
-How do I flush DNS on a Mac?
-Open Terminal and run sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder, then enter your login password. Apple's now-archived article lists sudo killall -HUP mDNSResponder for OS X Yosemite 10.10.4 and later, and the same command still works on current macOS. Nothing is printed when it works.
-
-How do I flush DNS on Ubuntu?
-Run sudo resolvectl flush-caches. Ubuntu uses systemd-resolved, and resolvectl statistics shows the cache size so you can confirm it dropped. The older systemd-resolve --flush-caches form was the tool's name before systemd 239, and some distributions no longer install it.
-
-How do I clear DNS cache on Android?
-Android has no flush command. Turn Airplane mode on and off, or restart the phone. In Chrome on Android you can also open chrome://net-internals/#dns and tap Clear host cache. Setting a Private DNS provider makes the phone stop using the mobile operator's resolver.
-
-Why does the old website still show after I flushed DNS?
-Your flush only clears your own device. Your router or ISP resolver may still hold the old record until its TTL expires, and the browser may have its own cache or open connections. Compare nslookup example.com with nslookup example.com 8.8.8.8 to see which cache is stale.
-
-Does flushing DNS speed up DNS propagation?
-No. Propagation is caches around the internet expiring one by one, according to the TTL on the record. Flushing makes your own device ask again, but it cannot shorten the TTL anywhere else. Lowering the TTL a day before a change is what makes a switch fast.
-
----
-
-# .com vs .in — Which Domain Should an Indian Business Buy?
-
-Source: https://bigdomainhost.in/guide-com-vs-in-domain.html
-
-Home  Guides  .com vs .in: which domain should an Indian business buy?
-
-Guide
-
-.com vs .in: which domain should an Indian business buy?
-
-The short answer is both. The useful answer is which one to put on the invoice — and that depends on where your customers are, not on which sounds more impressive.
-
-Short answer: Both, if you can. Put the site on .in if your customers are in India and on .com if you sell abroad or plausibly will, then 301-redirect the other to it. For an Indian audience, .in is as good as .com for SEO.
-
-28 September 2026 · Updated 13 November 2026 · 6 min read · Bigdomainhost
-
-## The comparison
-
-| .com | .in | .co.in |
-
-Recognition | Universal default | Clearly Indian | Clearly Indian, commercial |
-
-Price | Higher | Lowest | Low |
-
-Availability | Poor — picked over since 2005 | Good | Good |
-
-Geotargeting | Neutral, worldwide | India | India |
-
-Best for | Selling abroad, or ever likely to | Indian businesses | When the .in has gone |
-
-## What actually decides it
-
-Where your customers are
-
-If they are all in India, .in is a perfectly good primary and costs less. If you sell abroad, or plausibly will within a few years, make .com the primary — an international buyer typing your name will try .com first and may not try anything else.
-
-Whether the name is available
-
-This decides more cases than anything else. The .com you want has probably been registered since 2004 and is either parked or for sale at a price that is not worth it. The .in of the same name is frequently free. A good short name on .in beats a compromised hyphenated one on .com every time.
-
-What your customers will type
-
-Say the domain out loud as you would give it over the phone. If "dot in" produces a pause and "dot com" does not, that tells you something about your market. In much of India it now produces no pause at all.
-
-## The SEO question, answered honestly
-
-Google geotargets country-code TLDs. A .in is treated as targeting India: a small positive for Indian searches, a small negative for searches elsewhere. A .com is neutral: Google works out its audience from content, hreflang and links, since Search Console no longer offers manual country targeting.
-
-The effect is real and it is small. It is nowhere near large enough to justify taking a worse name, and it is dwarfed by content and links. Server location is only a weak ranking signal, though for Indian visitors where your server is still matters for speed. Do not agonise over it.
-
-## The renewal trap, which matters more than the extension
-
-Promotional first-year pricing is how domains are sold. Some extensions renew at many times the first-year price — .online, .store, .shop and .tech are the usual offenders, and a first year under a hundred rupees can renew at well over two thousand.
-
-That is registry pricing, not a registrar trick. The trick is showing you only the first number. Price the decade before you fall for a cheap first year: whoever you register with, ask for the renewal price alongside the promo.
-
-## What we would actually do
-
-- Register the .in, because it is cheap and probably available.
-
-- Register the .com too if it is free at list price — treat it as brand insurance, not a second website.
-
-- Put the site on whichever matches your market, and 301-redirect the other to it. One indexable address, always.
-
-- Add .co.in only if you are protecting a brand people will mistype.
-
-- Skip the novelty extensions unless the name genuinely only works there — and check the renewal first.
-
-Once the domain is registered, point it at your hosting: see Web & cPanel hosting.
-
-## Sources (checked 13 November 2026)
-
-- .IN Registry: .IN Registry
-
-- Verisign: Domain names powered by Verisign (.com and .net)
-
-- Google Search Central: Managing multi-regional and multilingual sites
-
-## Further reading
-
-- The fastest DNS resolvers for India
-
-- How to migrate a website to a new host without downtime
-
-- Best web hosting in India (2026): cPanel, WordPress and reseller compared
-
-- Web & cPanel hosting in India
-
-Answers
-
-## Frequently asked questions
-
-Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
-
-**Is .in as good as .com for SEO?**
-
-For an Indian audience, yes. Google treats .in as a country-code TLD geotargeted to India, which is a small positive signal for Indian searches and a small negative one for searches elsewhere. Neither effect is large enough to outweigh having the name you actually want.
-
-**Which is cheaper, .in or .com?**
-
-A .in is substantially cheaper, both to register and to renew. Check the renewal price rather than the first-year promo, because that is what you pay for the next decade.
-
-**Should I buy both .in and .com?**
-
-If the budget allows, yes. Register both, put your site on one, and 301-redirect the other. It costs very little and stops a competitor or a squatter taking the pair of your brand.
-
-**What is the difference between .in and .co.in?**
-
-Both are Indian. .in is open to anyone; .co.in was originally intended for commercial entities and is still widely used by Indian businesses. .in is shorter and generally preferred, but .co.in is often available when .in has gone.
-
-**Will a .in domain limit me to Indian customers?**
-
-Slightly, in search. If you genuinely sell abroad, use a .com as your primary. If you sell in India and might one day sell abroad, a .in is fine for now and you can migrate later — buy the .com early and hold it.
-
-## Support that picks up the phone.
-
-In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
-
-## Want this done for you?
-
-Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainhost.com.
-
----
-
-# Contabo Alternative India: Rupee VPS in Mumbai and Delhi
-
-Source: https://bigdomainhost.in/guide-contabo-vps-alternative-india.html
-
-Contabo alternative in India: why teams switch to Bigdomainhost
-
-Switching from Contabo? Bigdomainhost runs KVM servers in Mumbai and Delhi NCR, priced in rupees and paid by UPI, with no setup fee, no India surcharge and no 24-month prepayment to get the lowest price. Contabo does have an India location, but it bills in euros and charges €2.40 a month extra for it. Prices below were checked on 27 November 2026.
-
-Short answer: Bigdomainhost Starter is ₹674 per 30 days plus 18% GST for 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB in Mumbai or Delhi NCR, billed in rupees with no setup fee. Contabo does have an India location in Navi Mumbai, but its Cloud VPS 4 there costs €7.90 a month plus a €2.00 setup fee on a monthly term, billed in euros (checked 27 Nov 2026).
-
-## Why people switch to Bigdomainhost from Contabo
-
-- Priced in rupees, paid the Indian way. Contabo bills in euros, US dollars or pounds, and its India page asks Indian customers to enable international transactions on their card first. Bigdomainhost prices every plan in rupees and takes UPI, RuPay, Visa and Mastercard through Razorpay.
-
-- No setup fee and no India surcharge. Contabo's Cloud VPS 4 adds €2.40 a month for its India location and a €2.00 setup fee on a monthly term. Starter is ₹674 (US$7.66) per 30 days in either city, with no setup fee.
-
-- Short commitment without the penalty. Contabo's lowest rate needs 24 months prepaid; its monthly term costs more and carries the setup fee. Bigdomainhost servers are prepaid 30 days at a time at the same price every renewal.
-
-- Two Indian cities, not one. Deploy in Mumbai (BOM-1) or Delhi NCR (DEL-1), both Tier III facilities, at the same price. Contabo has one India location, in Navi Mumbai.
-
-- NVMe, IPv4, IPv6 and DDoS filtering included. Every plan has NVMe storage, a dedicated IPv4 address, an IPv6 /64 and free DDoS filtering. A Linux server is usually ready in under 60 seconds.
-
-- Engineers on WhatsApp, in Hindi or English. WhatsApp support any time, phone in IST hours and email. Contabo says its support is based in Germany and offered only in English and German.
-
-Ready to move? Order a Starter VPS (2 vCPU, 4 GB) at ₹674 (US$7.66) per 30 days, or see every plan and price.
-
-Bigdomainhost tip: Moving from Contabo? Keep the old server running, deploy the new one in Mumbai or Delhi NCR, copy your files and database, then lower your DNS TTL and switch. Our guide to migrating a website to a new host walks through it, and you can message us on WhatsApp at any time.
-Deploy a VPS All prices
-
-## Does Contabo have a server in India?
-
-Yes. Contabo's India location page describes a data centre in Navi Mumbai, and its Cloud VPS plans can be deployed there. The India location is not free: in Contabo's order form on 27 November 2026, choosing "Asia (India)" for a Cloud VPS 4 added €2.40 a month (about ₹244). Contabo's VPS page lists the plan at €4.40 a month, but that is the effective rate on a 24-month subscription without the India surcharge. With India selected, the same server is €7.90 a month on a monthly term plus a €2.00 setup fee, or €6.80 a month on 24 months, paid as €163.20 up front.
-
-Bigdomainhost has no location surcharge. Starter costs ₹674 (US$7.66) per 30 days in Mumbai (BOM-1) and the same in Delhi NCR (DEL-1).
-
-## What the same budget buys
-
-Entry Linux VPS with an India location, as listed (checked 27 Nov 2026; euro amounts converted at ₹101.46 per euro)
-Entry VPS in India | Bigdomainhost Starter | Contabo Cloud VPS 4, India, monthly | Contabo Cloud VPS 4, India, 24 months
-
-Listed price | ₹674 (US$7.66) per 30 days, plus 18% GST ✓ | €7.90/mo (€5.50 plan + €2.40 India location), about ₹802 | €6.80/mo (€4.40 + €2.40), about ₹690
-
-Setup fee | None ✓ | €2.00 (about ₹203) | None
-
-Paid on day one | ₹674 (US$7.66) plus GST ✓ | €9.90 (about ₹1,004) | €163.20 for 24 months (about ₹16,559)
-
-vCPU / RAM | 2 vCPU / 4 GB | 4 vCPU / 8 GB | 4 vCPU / 8 GB
-
-Disk | 40 GB NVMe | 100 GB SSD | 100 GB SSD
-
-Transfer | 5 TB, then ₹150 per TB; no throttling | Unlimited under a fair-usage policy; 200 Mbit/s port | Unlimited under a fair-usage policy; 200 Mbit/s port
-
-India location | Mumbai (BOM-1) or Delhi NCR (DEL-1), same price ✓ | Navi Mumbai, €2.40/mo extra | Navi Mumbai, €2.40/mo extra
-
-Currency and payment | Rupees; UPI, RuPay, Visa, Mastercard via Razorpay ✓ | EUR, USD or GBP; card or PayPal (more methods in EUR) | EUR, USD or GBP; card or PayPal (more methods in EUR)
-
-Commitment | 30 days, same price at renewal ✓ | 1 month | 24 months; the next term equals the first
-
-Support | WhatsApp any time, phone in IST hours, Hindi or English ✓ | Help centre and tickets; support based in Germany, in English and German | Same
-
-DDoS, IP addresses | Free DDoS filtering, dedicated IPv4, IPv6 /64 | DDoS protection, firewall, IPv4 and IPv6 included | Same
-
-Contabo figures are from its VPS page, India location page and Cloud VPS 4 order form, checked on 27 November 2026, before tax: Contabo's checkout lists 18% tax for private customers in India (0% for verified businesses). Euro amounts are converted at the ECB reference rate for 26 November 2026 (€1 = ₹101.46) and will move with the exchange rate. Bigdomainhost's price excludes 18% GST.
-
-Order Starter for ₹674 (US$7.66) See all prices
-
-## What two years cost, and what you pay up front
-
-Contabo's cheapest India price needs 24 months paid in advance in euros. Here is what each option costs over about two years at the listed prices.
-
-About two years of an entry VPS with an India location (as listed 27 Nov 2026; € at ₹101.46)
-Option | Paid up front | Two-year total
-
-Bigdomainhost Starter, 24 periods of 30 days | ₹674 (US$7.66) ✓ | ₹16,176 plus GST, paid 30 days at a time ✓
-
-Contabo Cloud VPS 4, India, 24-month term | €163.20 (about ₹16,559) | €163.20 (about ₹16,559), all on day one
-
-Contabo Cloud VPS 4, India, monthly term | €9.90 (about ₹1,004) | €191.60 (about ₹19,440): 24 × €7.90 plus the €2.00 setup fee
-
-Contabo's server has twice the vCPU and RAM, so this compares cash, not resources. What it shows is that Bigdomainhost asks for no large payment up front and no foreign-currency card: if your sites need 2 vCPU and 4 GB, you do not have to sign up for 24 months to get the lowest price. When you need more, resize in place to Standard: 4 vCPU, 8 GB RAM, 80 GB NVMe and 5 TB for ₹1,348 (US$15.32) per 30 days. How the wallet and periods work is explained in how we bill cloud servers.
-
-## Rupee billing versus a euro invoice
-
-Contabo accepts payment in euros, US dollars and pounds. In US dollars and pounds that means a credit card or PayPal; in euros it adds Skrill, bank transfer and, for qualifying customers, direct debit. Its India page tells Indian customers to enable international transactions on their card before paying. Each bill then passes through your bank's exchange rate and any foreign-transaction charges, so the rupee cost moves from month to month even when the euro price does not.
-
-- Bigdomainhost bills in rupees. Top up a prepaid wallet by UPI, RuPay, Visa or Mastercard through Razorpay; each server is charged in 30-day periods. See how to pay for hosting in India.
-
-- No setup fee, no lock-in. Cancel any time and the next renewal stops. Contabo's VPS page says the following contract term equals the first, so a 24-month order renews for another 24 months unless you cancel.
-
-- No trial, and money-back does not cover servers. Servers are prepaid, and the 7-day money-back covers Web & cPanel, WordPress and reseller hosting only, so what you commit to a server is one 30-day period.
-
-## Shared vCPU or dedicated cores: what each provider says
-
-Contabo's own VDS page describes its dedicated-core line as resources committed to one instance and "not pooled across tenants like a shared VPS", and its Core VPS FAQ says those plans run on several CPU generations, for workloads where CPU is rarely the bottleneck. In other words, Contabo's Cloud VPS vCPU is shared.
-
-Bigdomainhost is open about the same thing: a KVM VPS gets a fair-share vCPU, with physical CPU time shared fairly between tenants and headroom to burst, while RAM is reserved and never oversold. If your workload needs steady CPU all day, such as transcoding, heavy cron jobs or an ERP, a VDS pins whole physical cores to your server: VDS 4 has 4 dedicated cores, 16 GB RAM, 240 GB NVMe and 10 TB for ₹3,576 per 30 days, in Mumbai or Delhi NCR, ordered by enquiry. Contabo's Cloud VDS line is listed from €43.20 a month on a 24-month term (about ₹4,383, before any India surcharge), for 6 virtual cores on 3 physical cores. For the difference between the two, read VDS vs VPS.
-
-## Support you can reach on WhatsApp
-
-Contabo's support page says its team is based in Germany and supports customers only in English and German, and its help centre points you to a support ticket. Bigdomainhost offers WhatsApp support any time and phone support in IST hours on +91 75994 50220, in Hindi or English, plus email at support@bigdomainhost.com. Sales, migration questions and emergencies reach the same engineers, and our network and power commitment is a 99.9% uptime SLA with service credits.
-
-## Where Contabo still wins
-
-Per euro, Contabo gives more raw resources: 4 vCPU, 8 GB RAM and 100 GB SSD with unlimited traffic under a fair-usage policy, and it has locations outside India. If you need a server in Europe or the US, or the most RAM for the money and are happy to pay in euros, Contabo fits. For a server in India, billed in rupees with no setup fee, Bigdomainhost is built for you.
-
-## Which Bigdomainhost server fits you
-
-Bigdomainhost servers for people leaving Contabo
-If you | Pick | Why
-
-Run a few sites, an API or a bot on a Contabo Cloud VPS 4 | Starter VPS | 2 vCPU, 4 GB, 40 GB NVMe, 5 TB for ₹674 (US$7.66) per 30 days
-
-Use most of Contabo's 4 vCPU and 8 GB | Standard VPS | 4 vCPU, 8 GB, 80 GB NVMe, 5 TB for ₹1,348 (US$15.32) per 30 days
-
-Need steady, dedicated CPU | VDS | Physical cores pinned to you, VDS 4 at ₹3,576 per 30 days, by enquiry
-
-Not sure which city? Measure the round trip from your own connection with our latency test before you buy.
-
-## How we compared
-
-Method and disclosure
-Bigdomainhost wrote this page and sells the plans it recommends. Contabo prices, terms and specs are as shown on Contabo's own pages and order form on 27 November 2026 to a visitor from India, before coupons and before any tax Contabo may add. Euro amounts are converted at the ECB reference rate of 26 November 2026 (€1 = ₹101.46), and totals are our arithmetic. Bigdomainhost (bigdomainhost.in) is not connected with the US company Big Domain Host LLC. Prices change, so confirm before you buy.
-
-## Sources
-- Contabo: Cloud VPS (Core VPS): plans, 24-month effective prices, setup fee note, contract terms, traffic fair use and CPU FAQ (https://contabo.com/en/vps/)
-- Contabo: Cloud VPS 4 order form: term lengths, €2.00 monthly setup fee and Asia (India) location price (https://contabo.com/en/vps/cloud-vps-core-4/)
-- Contabo: Location India: Navi Mumbai data centre, India prices, payment note for Indian cards (https://contabo.com/en/locations/india/)
-- Contabo: Max Performance VPS (Cloud VDS): dedicated cores versus shared VPS, prices from €43.20 (https://contabo.com/en/vps-dedicated/)
-- Contabo: Support Experience: support based in Germany, English and German only (https://contabo.com/en/support-experience/)
-- Contabo Help Center: Which currencies are accepted by Contabo? (https://help.contabo.com/en/support/solutions/articles/103000269311-which-currencies-are-accepted-by-contabo-)
-- European Central Bank: Euro reference exchange rate: Indian rupee (INR) (https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-inr.en.html)
-
-## Frequently asked questions
-
-Does Contabo have a data centre in India?
-Yes. Contabo lists a data centre in Navi Mumbai. In its order form on 27 November 2026, choosing the India location for a Cloud VPS 4 added €2.40 a month, making it €7.90 a month on a monthly term plus a €2.00 setup fee, billed in euros. Bigdomainhost has no location surcharge: Starter is ₹674 per 30 days plus GST in Mumbai or Delhi NCR.
-
-What is a good Contabo alternative in India?
-Bigdomainhost Starter: 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer for ₹674 per 30 days plus 18% GST, in Mumbai (BOM-1) or Delhi NCR (DEL-1). It is billed in rupees and paid by UPI, RuPay, Visa or Mastercard, with no setup fee, no long term and the same price at every renewal.
-
-How much does Contabo VPS cost in India in rupees?
-Contabo prices in euros. On 27 November 2026 its Cloud VPS 4 (4 vCPU, 8 GB RAM, 100 GB SSD) in India was €7.90 a month on a monthly term, about ₹802, plus a €2.00 setup fee, or €6.80 a month on a 24-month term paid as €163.20 up front, about ₹16,559, at the ECB rate of ₹101.46 per euro.
-
-Can I pay Contabo with UPI or in rupees?
-Contabo's help centre lists euros, US dollars and pounds, with card and PayPal in all three and Skrill, bank transfer and direct debit in euros. It does not mention UPI or rupees, and its India page says Indian cards need international transactions enabled. Bigdomainhost bills in rupees and takes UPI, RuPay, Visa and Mastercard through Razorpay.
-
-Is Contabo cheaper than Bigdomainhost?
-Per euro, Contabo gives more resources: its India Cloud VPS 4 has 4 vCPU and 8 GB RAM. But you pay in euros, with a €2.00 setup fee on a monthly term or €163.20 up front for 24 months. Bigdomainhost Starter costs ₹674 per 30 days plus GST with nothing more up front, and Standard, with 4 vCPU and 8 GB, is ₹1,348 per 30 days.
-
-Are Contabo VPS cores dedicated?
-No. Contabo's own VDS page contrasts its dedicated-core line with resources pooled across tenants on a shared VPS. Bigdomainhost VPS plans also use a fair-share vCPU, with reserved RAM. If you need dedicated cores in India, Bigdomainhost VDS 4 gives 4 pinned cores, 16 GB RAM and 240 GB NVMe for ₹3,576 per 30 days, ordered by enquiry.
-
----
-
-# cPanel Port Numbers: 2083, 2087, 2096 & Full List
-
-Source: https://bigdomainhost.in/guide-cpanel-port-numbers.html
-
-Home / Guides / cPanel port numbers
-
-Guide
-
-cPanel port numbers: the full list, and which ones you need
-
-cPanel runs its interfaces on its own ports in the 2000s, separate from your website on 80 and 443. Here is what each port does, which ones to open in a firewall, and what to do when an office network blocks them.
-
-Short answer: cPanel uses port 2083 over SSL (2082 without), WHM uses 2087 (2086 without) and Webmail uses 2096 (2095 without). Use the SSL ports; if a network blocks them, the service subdomains cpanel., whm. and webmail. reach the same interfaces over the standard port 443.
-
-15 November 2026 · 6 min read · Bigdomainhost
-
-## cPanel, WHM and Webmail ports at a glance
-
-Every cPanel & WHM server answers on the same set of ports. Each interface has an SSL port and an older non-SSL one, and all of them take inbound TCP connections. These are the numbers in cPanel's own firewall documentation:
-
-Service | SSL port | Non-SSL port | Service subdomain
-
-cPanel (account owner) | 2083 | 2082 | cpanel.example.com
-
-WHM (server or reseller admin) | 2087 | 2086 | whm.example.com
-
-Webmail | 2096 | 2095 | webmail.example.com
-
-Web Disk (WebDAV) | 2078 | 2077 | webdisk.example.com
-
-Calendars and contacts (CalDAV/CardDAV) | 2080 | 2079 | cpcalendars.example.com, cpcontacts.example.com
-
-An easy way to remember them: each SSL port is the non-SSL port plus one, cPanel sits at 2082–2083, WHM at 2086–2087 and Webmail at 2095–2096. If you only remember one number, make it 2083.
-
-## What is port 2083?
-
-Port 2083 is the secure login port for cPanel, the control panel an account owner uses to manage files, databases, email accounts and SSL certificates for a website. When you visit https://example.com:2083, you reach cPanel's login page over an encrypted connection. Port 2082 is the same interface without encryption.
-
-cPanel's documentation lists one more job for both ports: they are also used for cPanel licensing, and appear on the docs' list of licence callback ports.
-
-You often do not need to type the number at all. A setting that cPanel used to call Always redirect to SSL/TLS is on by default, and it sends anyone who visits example.com/cpanel to example.com:2083. The same redirect sends /whm to the WHM port and /webmail to the Webmail port. It does not apply to subdomains such as cpanel.example.com, which work differently (more on those below).
-
-If you are new to the panel itself, our guide to what cPanel is and what it does covers the basics.
-
-## Port 2087 and 2086: the WHM ports
-
-WHM, short for WebHost Manager, is the administration layer above cPanel. Server owners use it to configure the whole machine, and resellers use it to create and manage cPanel accounts for their own customers. It listens on port 2087 over SSL and 2086 without. Like 2083, port 2087 is also used by cPanel licensing.
-
-Not every hosting account has WHM. On a shared plan you get cPanel only, so https://example.com:2087 will not let you in. WHM comes with reseller hosting, or with a VPS or dedicated server that has its own cPanel & WHM licence. Our guide to what WHM is and how it differs from cPanel explains the split.
-
-## Port 2096 and 2095: the Webmail ports
-
-Webmail on a cPanel server answers on port 2096 over SSL and 2095 without. This is the browser login for reading mail on a cPanel email account. You can also reach it at webmail.example.com or example.com/webmail.
-
-Webmail ports are not the same as mail ports. If you are setting up a phone or desktop mail app, you need the SMTP, IMAP and POP3 ports (such as 465, 587, 993 and 995) instead. Those are covered in our email port numbers guide.
-
-## Why use the SSL ports, not 2082, 2086 and 2095
-
-cPanel strongly recommends the SSL versions of every service, because the non-SSL ones can expose your login details. On a café, hotel or shared office connection, a password sent to port 2082 crosses the network unencrypted.
-
-There is little reason to use the non-SSL ports at all. On a server you control, an administrator can limit 2082, 2086 and 2095 to SSL-only logins in WHM under Server Configuration » Tweak Settings. On someone else's server, make a habit of typing the SSL port, or use the /cpanel shortcut and let the redirect choose it for you.
-
-## Can't reach port 2083? Use cpanel.yourdomain.com
-
-A common cPanel login problem is not a wrong password but a blocked port. Many office, college and public networks only let traffic out on standard web ports such as 80 and 443, so a request to :2083 simply times out. cPanel's documentation does not single out any type of network, but this is the usual reason cPanel opens at home and not at work.
-
-The fix is a service subdomain. cPanel creates these automatically (they used to be called proxy subdomains), and they serve the same interfaces over the standard HTTP and HTTPS ports, so they work behind a firewall that only allows 80 and 443:
-
-Subdomain | Reaches | Port behind it
-
-cpanel.example.com | cPanel | 2083 / 2082
-
-whm.example.com | WHM | 2087 / 2086
-
-webmail.example.com | Webmail | 2096 / 2095
-
-webdisk.example.com | Web Disk | 2078 / 2077
-
-cpcalendars.example.com, cpcontacts.example.com | Calendars and contacts | 2080 / 2079
-
-autodiscover.example.com, autoconfig.example.com | Mail client auto-configuration | 443
-
-Which should you use? cPanel's documentation says the port responds faster, while the subdomain is the one that works from behind a restrictive firewall. The Service subdomains setting in Tweak Settings is on by default, and the docs strongly recommend leaving it on. Server owners who want different names can create custom cPanel, Webmail, Web Disk and WHM subdomains with a separate Service subdomain override setting.
-
-If cpanel.example.com does not load either, check that the domain's DNS points at the hosting server; the subdomain can only work once the domain resolves there.
-
-## Other ports a cPanel server uses
-
-The panel ports are only part of the picture. cPanel's firewall documentation also lists the ports a cPanel & WHM server needs for everything else it does:
-
-Port | Service | Direction
-
-20, 21 | FTP (cPanel recommends SFTP over SSH instead) | Inbound and outbound
-
-22 | SSH and SFTP | Inbound
-
-53 | DNS, over TCP and UDP | Inbound and outbound
-
-80, 443 | HTTP and HTTPS for websites | Inbound and outbound
-
-3306 | MySQL, for remote database connections | Inbound
-
-25, 26, 465, 587, 110, 995, 143, 993 | Mail (see the email ports guide) | Varies by service
-
-2089 | cPanel licensing, to the WebPros licence servers | Outbound
-
-579, 783, 953 | cPHulk, SpamAssassin, PowerDNS | Localhost only
-
-1, 7, 37, 43, 113, 873, 2703, 6277, 11371, 24441 | CPAN, Razor (7 and 2703), rdate, whois, ident, rsync, DCC, apt, Pyzor | Outbound only
-
-Two of these catch people out. Port 3306 only needs to be open if something outside the server connects to MySQL directly; a website on the same server talks to its database locally. And port 2089 must be allowed outbound, or the server cannot reach the licence servers.
-
-## Which cPanel ports to open in a firewall
-
-On shared or reseller hosting, the provider runs the server firewall and you do not need to open anything. This list matters when you run your own cPanel & WHM server on a VPS or dedicated machine. A sensible starting point, based on cPanel's documentation:
-
-- Inbound: 22, 53, 80, 443, 2083, 2087 and 2096, plus 2078 and 2080 if your users need Web Disk or calendars, and the mail ports for the services you offer.
-
-- Non-SSL panel ports: the docs list 2082, 2086 and 2095 too, and 2082 and 2086 are also used for licensing. If you keep them open, use Tweak Settings to restrict them to SSL-only logins.
-
-- Outbound: 2089 for licensing, plus the outbound-only ports in the table above for the spam-filtering and system tools you use.
-
-- Usually closed: 3306, unless you have a specific reason to accept remote database connections, and 20/21 if everyone can use SFTP instead.
-
-Check your provider's network firewall as well as the one on the server itself. A port can be open in the server's own rules and still be blocked further upstream.
-
-## cPanel ports on Bigdomainhost
-
-On our Web & cPanel hosting and WordPress plans, cPanel is included, so you log in to cPanel and Webmail as described above. These plans include cPanel only, not WHM, and on Web & cPanel hosting SSH access is available on request. WHM comes with reseller hosting, which gives you white-label WHM to create cPanel accounts for your own customers.
-
-On a KVM VPS, cPanel & WHM can be pre-installed when you order or added later, with the licence billed at vendor price. Our server firewall denies all inbound traffic by default except SSH on port 22, and you set inbound rules per instance in the panel. So if you run cPanel on a VPS, expect to add rules for the ports you use, such as 80, 443, 2083, 2087 and 2096. Outbound traffic is not restricted apart from port 25, which is blocked by default and opened on request once the account has a payment history; our post on why port 25 is closed explains the reasons.
-
-## Sources (checked 15 November 2026)
-
-- cPanel & WHM Documentation: How to Configure Your Firewall for cPanel & WHM Services
-
-- cPanel & WHM Documentation: Service and Proxy Subdomains
-
-- cPanel & WHM Documentation: Tweak Settings – Domains
-
-- cPanel & WHM Documentation: Tweak Settings – Redirection
-
-## Further reading
-
-- SMTP, IMAP and POP3 port numbers
-
-- What is cPanel? Meaning, features and cPanel vs WHM
-
-- What is WHM (WebHost Manager)?
-
-- Why port 25 is blocked, and what to use instead
-
-- Documentation: panel, servers and networking
-
-Answers
-
-## Frequently asked questions
-
-Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
-
-### What is the cPanel port number?
-
-cPanel uses port 2083 for secure (SSL) logins and port 2082 for non-SSL logins. Use 2083, for example https://example.com:2083, or go to example.com/cpanel, which redirects to port 2083 by default.
-
-### What port does WHM use?
-
-WHM uses port 2087 over SSL and port 2086 without SSL. You only have WHM access with reseller hosting, or on a VPS or dedicated server with a cPanel & WHM licence; shared hosting includes cPanel only.
-
-### What is port 2096 used for?
-
-Port 2096 is the secure Webmail port on a cPanel server, and 2095 is its non-SSL version. It is for reading mail in a browser. Mail apps on a phone or computer use the SMTP, IMAP and POP3 ports instead.
-
-### Why can't I open cPanel on port 2083 from my office network?
-
-Many office and public networks only allow standard web ports such as 80 and 443, so a connection to 2083 times out. Use the service subdomain instead, such as cpanel.example.com, which serves cPanel over the standard ports.
-
-### Should I use port 2082 or 2083?
-
-Use 2083. cPanel strongly recommends the SSL ports because the non-SSL ports can expose login details, and server administrators can limit 2082, 2086 and 2095 to SSL-only logins in WHM's Tweak Settings.
-
-## Support that picks up the phone.
-
-In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
-
-+91 75994 50220
-support@bigdomainhost.com
-WhatsApp
-
-## Need cPanel or WHM with the ports already sorted?
-
-Web & cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel & WHM pre-installed. Call +91 75994 50220 or email support@bigdomainhost.com.
-
-See cPanel hosting
-Call +91 75994 50220
-support@bigdomainhost.com
-
----
-
-# Cron Job Examples: Every 5 Minutes, Hourly & Daily
-
-Source: https://bigdomainhost.in/guide-cron-jobs.html
-
-Home  Guides  Cron jobs explained, and how to set one up
-
-Guide
-
-Cron jobs explained, and how to set one up
-
-A cron job is a command your server runs on a schedule. The concept takes a minute; the five-field syntax is what trips everyone up. Here is both, plus the four reasons a cron that looks right does not run.
-
-Short answer: A cron job is a command scheduled to run automatically at fixed times or intervals. Backups at 2am, an invoice run on the first of the month, a feed imported every fifteen minutes — anything that should happen without someone remembering to do it.
-
-28 September 2026 · Updated 15 November 2026 · 7 min read · Bigdomainhost
-
-## What it is
-
-Cron is the scheduler that has been part of Unix since the 1970s. It reads a table of jobs — the crontab — and runs each command when its schedule comes round. That is the whole idea.
-
-What people use it for, in practice: nightly backups, clearing temp files, importing a supplier feed, sending invoice reminders on the first of the month, renewing certificates, and driving WordPress's scheduler properly.
-
-## The five fields
-
-┌───────────── minute        (0 - 59)
-│ ┌─────────── hour          (0 - 23)
-│ │ ┌───────── day of month  (1 - 31)
-│ │ │ ┌─────── month         (1 - 12)
-│ │ │ │ ┌───── day of week    (0 - 6, Sunday = 0)
-│ │ │ │ │
-* * * * *  /usr/bin/php /home/user/script.php
-
-Four operators, and that is the entire syntax:
-
-- * — every value. * * * * * is every minute.
-
-- , — a list. 0 9,17 * * * is 9am and 5pm.
-
-- - — a range. 0 9-17 * * * is hourly from 9am to 5pm.
-
-- / — a step. */15 * * * * is every fifteen minutes.
-
-## Common cron expressions
-
-Jump to: every 5 minutes · every 15 minutes · every hour · daily · weekly · monthly · list cron jobs · cron job not running
-
-Expression | Runs |
-
-* * * * * | Every minute — the shortest interval cron allows; use it for testing |
-
-*/5 * * * * | Every 5 minutes, at :00, :05, :10 and so on |
-
-*/10 * * * * | Every 10 minutes |
-
-*/15 * * * * | Every 15 minutes — the usual WP-Cron replacement |
-
-*/30 * * * * | Every 30 minutes, at :00 and :30 |
-
-0 * * * * | Every hour, on the hour |
-
-0 */6 * * * | Every 6 hours: midnight, 6am, noon and 6pm |
-
-30 2 * * * | 2:30am daily — the classic backup slot |
-
-0 0 * * * | Daily at midnight |
-
-0 9 * * 1-5 | 9am on weekdays only |
-
-0 3 * * 0 | 3am every Sunday |
-
-0 0 1 * * | Midnight on the first of every month |
-
-A step counts from the start of its range, not from when you saved the job: */5 in the minute field always fires at :00, :05, :10 and so on through :55. To run every 5 minutes but start at :02 instead, write 2-59/5 * * * *. Most crons also accept shortcuts such as @hourly, @daily, @weekly and @reboot, which save typing but are harder to read at a glance in a long crontab.
-
-Cron runs in the server's timezone. On our servers that is IST, so 30 2 * * * is 2:30am in India, not UTC. Check with date before you assume.
-
-## Setting one up in cPanel
-
-- cPanel → Cron Jobs.
-
-- Put an address in Cron Email. Cron mails you anything the command prints, which is how you find out it has been failing for three weeks.
-
-- Pick a Common Setting, or type the five fields yourself.
-
-- Enter the command with absolute paths:
-
-/usr/local/bin/php /home/username/public_html/cron.php
-
-- Add the job, then wait for the first run and check the mail.
-
-To silence a job that works and prints noise, append >/dev/null 2>&1 — but only once you have seen it succeed.
-
-## On a VPS
-
-# edit your own crontab
-crontab -e
-
-# list what is scheduled
-crontab -l
-
-# run as another user
-sudo crontab -u www-data -e
-
-System-wide jobs live in /etc/cron.d/ and take an extra field — the user to run as — between the schedule and the command. That difference catches people out constantly.
-
-## How to list cron jobs in Linux
-
-There is no single command that shows every scheduled job on a server, because cron reads from several places. To check cron jobs properly, look at each:
-
-# your own jobs
-crontab -l
-
-# another user's jobs (needs root)
-sudo crontab -u www-data -l
-
-# every user's crontab at once
-sudo ls /var/spool/cron/crontabs/   # Debian and Ubuntu
-sudo ls /var/spool/cron/            # AlmaLinux and Rocky
-
-# system-wide jobs
-cat /etc/crontab
-ls /etc/cron.d/ /etc/cron.hourly/ /etc/cron.daily/ /etc/cron.weekly/ /etc/cron.monthly/
-
-crontab -l answering "no crontab for user" does not mean nothing runs — the job may sit in /etc/cron.d/ or belong to another user. On a modern distribution, also run systemctl list-timers: some scheduled work is a systemd timer rather than a cron entry. In cPanel, the Cron Jobs page lists the account's jobs under Current Cron Jobs, where you can edit or delete each one.
-
-## Cron job not running? The four usual reasons
-
-First rule out the obvious: if no job on the server runs at all, the cron daemon itself may be stopped. Check it with systemctl status cron on Debian and Ubuntu, or systemctl status crond on AlmaLinux and Rocky. If the daemon is running and only your job is silent, it is almost always one of these four.
-
-1. Relative paths
-
-Cron runs your job from your home directory, not the folder you tested it in, and does not have your shell's PATH. php script.php fails; /usr/local/bin/php /home/user/script.php works. Find the binary with which php and use what it prints.
-
-2. A missing environment
-
-Your interactive shell loads .bashrc; cron does not. Anything that depends on an environment variable needs it set in the crontab itself:
-
-PATH=/usr/local/bin:/usr/bin:/bin
-30 2 * * * /home/user/backup.sh
-
-3. The script is not executable
-
-chmod +x /home/user/backup.sh, and make sure the first line is a shebang: #!/bin/bash.
-
-4. An unescaped percent sign
-
-The one nobody guesses. In a crontab, % means a newline. A command containing date +%Y-%m-%d is silently cut off at the first percent. Escape every one as \%.
-
-## WordPress: replace WP-Cron
-
-WordPress's scheduler is not cron. It fires when someone loads a page, so on a quiet site scheduled posts do not publish and backups do not run — and on a busy site it fires on every page load, which is its own problem.
-
-Fix both at once. In wp-config.php:
-
-define('DISABLE_WP_CRON', true);
-
-Then add a real cron job every fifteen minutes:
-
-*/15 * * * * /usr/local/bin/php /home/user/public_html/wp-cron.php >/dev/null 2>&1
-
-This is one of the highest-value five-minute changes on a WordPress site, and it is covered in more depth in our WordPress speed guide.
-
-## Debugging one that has gone quiet
-
-- Check the cron log — /var/log/syslog on Ubuntu, journalctl -u cron on Debian 12 and later, /var/log/cron on AlmaLinux and Rocky.
-
-- Redirect output to a file and read it: >> /home/user/cron.log 2>&1.
-
-- Run the exact command by hand first. If it fails interactively, cron was never the problem.
-
-- Test with * * * * * so you find out in a minute rather than tomorrow, then set the real schedule.
-
-Cron jobs are available on every plan we sell, from Web & cPanel hosting upwards. If one will not behave, call +91 75994 50220 and we will look at it with you.
-
-## Sources (checked 13 November 2026)
-
-- man7.org: crontab(5): Linux manual page
-
-- cPanel & WHM Documentation: Cron Jobs
-
-## Further reading
-
-- What is cPanel, and do you need it?
-
-- WordPress speed optimization for an Indian audience
-
-- How much RAM does a VPS actually need?
-
-- Web & cPanel hosting in India
-
-Answers
-
-## Frequently asked questions
-
-Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
-
-**What is a cron job?**
-
-A command scheduled to run automatically at fixed times or intervals. Backups at 2am, an invoice run on the first of the month, a feed imported every fifteen minutes — anything that should happen without someone remembering to do it.
-
-**How do I read cron syntax?**
-
-Five fields before the command: minute, hour, day of month, month, day of week. An asterisk means every value. So 30 2 * * * is 2:30am daily, and */15 * * * * is every fifteen minutes.
-
-**How do I set up a cron job in cPanel?**
-
-cPanel → Cron Jobs. Pick a common setting or type the five fields, put the full command in the box, and set an email address for the output. Always use absolute paths — cron does not have your shell PATH.
-
-**Why is my cron job not running?**
-
-Almost always one of four things: a relative path instead of an absolute one, a missing PATH environment variable, the script not being executable, or an unescaped percent sign — in crontab, % means a newline and silently truncates your command.
-
-**What is WP-Cron and should I replace it?**
-
-WordPress has its own scheduler that fires on page loads, so on a quiet site scheduled posts and backups never run. Disable it in wp-config.php and call wp-cron.php from a real cron job every fifteen minutes instead.
-
-**How do I list cron jobs in Linux?**
-
-Run crontab -l for your own jobs and sudo crontab -u username -l for another user's. System-wide jobs live in /etc/crontab and /etc/cron.d/, so check those too, and run systemctl list-timers for anything scheduled as a systemd timer instead.
-
-**What is the minimum cron interval?**
-
-One minute, on standard cron. Anything finer needs a long-running process or a loop with sleep. On shared hosting the practical minimum is often five or fifteen minutes to protect the server.
-
-## Support that picks up the phone.
-
-In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
-
-## Want this done for you?
-
-Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainhost.com.

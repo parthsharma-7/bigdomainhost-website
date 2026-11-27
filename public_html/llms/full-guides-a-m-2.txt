@@ -1,4 +1,4 @@
-# Bigdomainhost — full site content: Guides A to M (part 2 of 3)
+# Bigdomainhost — full site content: Guides A to M (part 2 of 4)
 
 > Part of the plain-text copy of bigdomainhost.in, split by topic so that each file stays under 200 KB.
 > Index of all parts: https://bigdomainhost.in/llms-full.txt. Structured index: https://bigdomainhost.in/llms.txt.
@@ -6,22 +6,965 @@
 
 Updated: 2026-11-23
 
-Pages in this file (14):
+Pages in this file (11):
 
+- https://bigdomainhost.in/guide-clear-dns-cache.html
+- https://bigdomainhost.in/guide-com-vs-in-domain.html
+- https://bigdomainhost.in/guide-contabo-vps-alternative-india.html
+- https://bigdomainhost.in/guide-cpanel-port-numbers.html
+- https://bigdomainhost.in/guide-cron-jobs.html
 - https://bigdomainhost.in/guide-dedicated-server-management.html
 - https://bigdomainhost.in/guide-deploy-nodejs-app-vps.html
 - https://bigdomainhost.in/guide-deploy-python-app-vps.html
 - https://bigdomainhost.in/guide-digitalocean-bangalore-alternative.html
 - https://bigdomainhost.in/guide-domain-vs-hosting.html
 - https://bigdomainhost.in/guide-dpdp-act-data-localisation-hosting.html
-- https://bigdomainhost.in/guide-e2e-networks-alternative.html
-- https://bigdomainhost.in/guide-email-port-numbers.html
-- https://bigdomainhost.in/guide-fix-slow-mysql-queries.html
-- https://bigdomainhost.in/guide-free-vs-paid-ssl.html
-- https://bigdomainhost.in/guide-ftp-vs-sftp-vs-ftps.html
-- https://bigdomainhost.in/guide-gst-on-web-hosting-india.html
-- https://bigdomainhost.in/guide-hetzner-alternative-india.html
-- https://bigdomainhost.in/guide-hostinger-vps-alternative-india.html
+
+# ipconfig /flushdns: clear DNS cache on any device
+
+Source: https://bigdomainhost.in/guide-clear-dns-cache.html
+
+How to clear DNS cache on Windows, Mac, Linux, Chrome and Android
+
+A site moved to a new server, but your browser still shows the old one, or an error that should be gone. This guide gives the exact command to flush DNS on every common system, and explains when flushing will not help.
+
+Short answer: To clear DNS cache on Windows, run ipconfig /flushdns in Command Prompt. On a Mac run sudo killall -HUP mDNSResponder, on Ubuntu run sudo resolvectl flush-caches, and in Chrome open chrome://net-internals/#dns and click Clear host cache. On phones, toggle Airplane mode. Flushing only clears your own device: your ISP's resolver keeps its copy until the record's TTL expires.
+
+## How to clear DNS cache, in one table
+
+Each operating system and browser keeps its own DNS cache, so the command depends on where the stale answer sits. On Windows it is ipconfig /flushdns; macOS, Linux, the main browsers and phones each have their own command or page, listed below. Each one empties a single cache on your own device, so you may need two of them: one for the operating system and one for the browser.
+
+Where | Command or setting | Admin rights
+
+Windows 10 and 11 | ipconfig /flushdns or Clear-DnsClientCache | ipconfig /flushdns: usually no. Clear-DnsClientCache: yes (run PowerShell as administrator)
+
+macOS | sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder | Yes (sudo)
+
+Linux with systemd-resolved | sudo resolvectl flush-caches | Yes
+
+Linux with nscd | sudo nscd -i hosts | Yes
+
+Linux with dnsmasq | sudo killall -HUP dnsmasq | Yes
+
+Chrome, Edge, Brave | chrome://net-internals/#dns (Edge: edge://net-internals/#dns) | No
+
+Firefox | about:networking#dns, then Clear DNS Cache | No
+
+Android and iPhone | Airplane mode on and off, or restart | No
+
+## When flushing DNS helps, and when it does not
+
+Every DNS answer comes with a TTL (time to live), a number of seconds for which it may be cached. Your browser, your operating system, your Wi-Fi router and your ISP's resolver can each hold a copy until that TTL runs out. Flushing removes the copies held on your own device and nothing else.
+
+Flushing helps when:
+
+- A site's IP address changed and the record has already updated at the resolver you use, but your device still has the old answer.
+
+- You saw an error such as DNS_PROBE_FINISHED_NXDOMAIN while a domain was being set up. "Name does not exist" answers are cached too (negative caching), so the error can stay after the record is fixed.
+
+- You edited your hosts file, or switched VPN or DNS provider, and a few names still go to the old place.
+
+Flushing does not help when:
+
+- The ISP resolver (Jio, Airtel, BSNL or any other) still holds the old record. Your flush does not touch its cache, and it will keep serving the old answer until the TTL expires there.
+
+- The record itself is wrong. Flushing only makes you fetch the wrong answer again faster.
+
+- The problem is not DNS at all: the server is down, a firewall blocks you, or the SSL certificate is invalid. Our guide to "This site can't be reached" helps you tell these apart.
+
+Flushing also does not shorten a TTL. If a record was published with a TTL of 86,400 seconds (one day), resolvers that cached it may keep it for up to a day, whatever you do on your laptop. People call this waiting "DNS propagation". It is really caches expiring one by one.
+
+## Windows 10 and 11: ipconfig /flushdns
+
+Windows keeps its DNS answers in the DNS Client service's resolver cache. Microsoft's ipconfig reference describes /flushdns as flushing and resetting that cache, including negative ("name not found") entries.
+
+- Press the Windows key, type cmd, and open Command Prompt. Windows Terminal or PowerShell work too.
+
+- Run:
+
+ipconfig /flushdns
+
+- You should see "Successfully flushed the DNS Resolver Cache."
+
+On many Windows 10 and 11 machines this works from a normal window. If you get "The requested operation requires elevation" instead, right-click Command Prompt, choose Run as administrator, and run the command again. Work laptops with locked-down policies are the usual case.
+
+In PowerShell, the equivalent cmdlet is:
+
+Clear-DnsClientCache
+
+Microsoft's documentation states that it is equivalent to running ipconfig /flushdns. Unlike ipconfig, it needs elevation: run it from PowerShell opened with Run as administrator, or you get "Access is denied". To see what is cached before or after a flush, use either of these:
+
+ipconfig /displaydns
+Get-DnsClientCache
+
+The list includes entries loaded from your hosts file (C:\Windows\System32\drivers\etc\hosts). They come back after a flush, because Windows reloads the file. To stop a hosts entry from working, delete the line from the file.
+
+## macOS: dscacheutil and killall -HUP mDNSResponder
+
+On a Mac, DNS caching is handled by the mDNSResponder process. Apple's (now archived) support article on resetting the DNS cache gives sudo killall -HUP mDNSResponder for OS X Yosemite 10.10.4 and later; the same command still works on current macOS. Many admins also clear the directory services cache in the same line:
+
+sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+
+Open Terminal (Applications, then Utilities), paste the line, and enter your Mac login password when asked. Nothing is printed when it succeeds. The -HUP signal tells mDNSResponder to drop its cache. It does not quit the process, so your network connection stays up.
+
+The sudo discoveryutil mdnsflushcache command that some old posts mention only applied to OS X 10.10 to 10.10.3 and does not exist on current macOS.
+
+## Linux: resolvectl flush-caches, nscd and dnsmasq
+
+Linux has no single DNS cache. Which command you need depends on what is running. Many minimal servers have no local cache at all, and each lookup goes straight to the resolver in /etc/resolv.conf.
+
+### systemd-resolved (Ubuntu, Fedora, many desktops)
+
+If /etc/resolv.conf points to 127.0.0.53, you are using systemd-resolved. Flush it with:
+
+sudo resolvectl flush-caches
+
+Older tutorials write systemd-resolve --flush-caches. That was the tool's name until systemd 239 (2018) renamed it to resolvectl. systemd keeps the old name for compatibility, but some distributions no longer install it, so use resolvectl. To confirm the flush worked, look at the cache size:
+
+resolvectl statistics
+
+"Current Cache Size" should drop to 0 or close to it. resolvectl query example.com then resolves the name again through the same service.
+
+### nscd
+
+Some older or enterprise systems run the name service cache daemon. Its manual gives nscd -i followed by a database name to invalidate that cache:
+
+sudo nscd -i hosts
+
+### dnsmasq
+
+dnsmasq is common on routers, Raspberry Pi setups and some desktops. Its manual says it clears its cache when it receives a SIGHUP:
+
+sudo killall -HUP dnsmasq
+
+A SIGHUP also reloads /etc/hosts, but not dnsmasq's main configuration file. Restart the service if you changed that file.
+
+## Browsers: Chrome, Edge and Firefox
+
+Browsers keep their own short-lived DNS cache, separate from the operating system's. If you use secure DNS (DNS over HTTPS) inside the browser, the browser does not use the system resolver at all. That is why a site can work in Firefox and fail in Chrome on the same laptop.
+
+### Chrome, Edge and Brave
+
+- Type chrome://net-internals/#dns in the address bar and press Enter. In Edge use edge://net-internals/#dns, and in Brave brave://net-internals/#dns.
+
+- Click Clear host cache.
+
+- Go to chrome://net-internals/#sockets and click Flush socket pools. Open connections can keep talking to the old IP address even after the cache is empty.
+
+- Reload the site. If it still loads the old version, close and reopen the browser.
+
+The same page works in Chrome on Android, which is the closest thing to a DNS flush button on a phone.
+
+### Firefox
+
+Open about:networking#dns and click Clear DNS Cache. The same page lists the names Firefox has cached and the addresses it holds for them.
+
+## Phones and routers: Android, iPhone and the Wi-Fi router
+
+Android and iOS have no command to flush DNS. These steps clear the cache in practice:
+
+- Android: turn Airplane mode on, wait a few seconds, and turn it off. A restart does the same. In Chrome on Android you can also use chrome://net-internals/#dns as above.
+
+- Android Private DNS: under Settings, Network & internet, Private DNS (the path varies by brand), you can set a provider hostname such as dns.google or one.one.one.one. Your phone then stops using the mobile network's resolver. This helps when the operator's resolver is the one holding a stale record. Switch back to Automatic when you are done if you prefer the default.
+
+- iPhone and iPad: toggle Airplane mode, or restart the device.
+
+- Wi-Fi router: many home routers run a DNS cache for every device on the network. Restarting the router clears it. If every device in the house gets the same old answer and your mobile data gets the new one, the router or the broadband ISP's resolver is holding it.
+
+## Check that the new record has reached you
+
+Before and after flushing, compare what your normal resolver says with what public resolvers say. On Windows, macOS and Linux:
+
+nslookup example.com
+nslookup example.com 8.8.8.8
+nslookup example.com 1.1.1.1
+
+The first line asks your default resolver (usually your router or ISP). The other two ask Google Public DNS and Cloudflare directly. On Linux and macOS, dig gives shorter output and shows the remaining TTL in the second column:
+
+dig example.com A +noall +answer
+dig @1.1.1.1 example.com A +noall +answer
+
+How to read the result:
+
+- Public resolvers show the new IP, your default shows the old one: your router or ISP resolver is still caching it. Wait for the TTL, restart the router, or change your DNS settings. Our list of the best DNS servers in India covers the options.
+
+- All resolvers show the new IP, the browser shows the old site: flush the operating system and browser caches as above, then check your hosts file.
+
+- No resolver shows the new IP: the record has not been changed, or it was changed at the wrong DNS provider. Check which nameservers the domain uses. Flushing on your side will not help.
+
+Google Public DNS (8.8.8.8) and Cloudflare (1.1.1.1) both offer public pages for purging a name from their resolver caches (see the sources below). Google's flush tool asks you to solve a reCAPTCHA and cannot flush domains that use EDNS Client Subnet, and its FAQ notes that cached TTLs are generally limited to six hours. Purging there helps you and everyone else using those resolvers. It has no effect on Jio, Airtel or any other ISP's resolver.
+
+## After moving to a new host or VPS
+
+A host move is when DNS caching causes the most confusion. Some visitors reach the new server, others the old one, and the order depends on whose cache expires first. A few habits keep this short:
+
+- Lower the TTL in advance. A day before the move, set the TTL of the A record to 300 seconds (5 minutes). Caches that pick up the record after that will expire it quickly.
+
+- Test the new server before switching. Add a line such as 203.0.113.10 example.com www.example.com to your hosts file, using the new server's IP. Only your computer goes to the new server. Remove the line when you are done.
+
+- Change the A record (and AAAA, if you use IPv6) at your DNS provider. Our guide to pointing a domain to a VPS shows the records.
+
+- Keep the old server running for at least the length of the old TTL, so visitors with a cached answer still see a working site.
+
+- Flush your own caches and check with nslookup against 8.8.8.8 and 1.1.1.1.
+
+- Raise the TTL again once everything points to the new server.
+
+Changing nameservers, rather than a single record, is slower. Delegation is cached under the NS TTL at the registry, which you cannot change, and on many resolvers also under the NS TTL in your old DNS zone. Lower that one too, and keep the old DNS provider serving the zone until both have expired. The full checklist is in our guide to migrating a website to a new host.
+
+Bigdomainhost tip: Every Bigdomainhost KVM VPS gets a dedicated IPv4 address, so you can put that IP in your hosts file and test the whole site before you change any DNS record. Lower the TTL a day ahead so cached copies of the old record expire quickly after you switch.
+
+## DNS and your Bigdomainhost server
+
+Bigdomainhost does not register domains. Your DNS stays with your registrar or DNS provider, and you point an A record at your server's IP. Each KVM VPS in Mumbai or Delhi NCR comes with a dedicated IPv4 address, an IPv6 /64 and reverse DNS you can set yourself. If a site still does not open after a move, message us on WhatsApp at +91 75994 50220 at any time, or call during IST working hours.
+
+This guide was written by the Bigdomainhost team with AI assistance; facts and commands were checked against the linked sources on 23 November 2026.
+
+## Sources
+- Microsoft Learn: ipconfig command reference (https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig)
+- Microsoft Learn: Clear-DnsClientCache cmdlet (https://learn.microsoft.com/en-us/powershell/module/dnsclient/clear-dnsclientcache)
+- Apple Support: Reset the DNS cache in OS X (archived) (https://web.archive.org/web/20260831014653/https://support.apple.com/en-us/101481)
+- systemd: resolvectl manual (https://www.freedesktop.org/software/systemd/man/latest/resolvectl.html)
+- systemd: NEWS: changes with systemd 239 (systemd-resolve renamed to resolvectl) (https://github.com/systemd/systemd/blob/main/NEWS)
+- man7.org: nscd(8) manual page (https://man7.org/linux/man-pages/man8/nscd.8.html)
+- dnsmasq: dnsmasq manual page (https://thekelleys.org.uk/dnsmasq/docs/dnsmasq-man.html)
+- Google Public DNS: Frequently asked questions: flushing the cache (https://developers.google.com/speed/public-dns/faq)
+- Cloudflare: 1.1.1.1 Purge Cache (https://one.one.one.one/purge-cache/)
+
+## Frequently asked questions
+
+What does ipconfig /flushdns do?
+It empties the Windows DNS resolver cache, the list of recent name lookups kept by the DNS Client service, including cached 'name not found' answers. The next time you open a site, Windows asks your DNS server again. Entries from your hosts file are reloaded straight away.
+
+Do I need to run ipconfig /flushdns as administrator?
+Usually not: on most Windows 10 and 11 machines it works from a normal Command Prompt. If you see 'The requested operation requires elevation', right-click Command Prompt, choose Run as administrator and run it again. The PowerShell equivalent, Clear-DnsClientCache, does need PowerShell opened with Run as administrator, or it fails with 'Access is denied'.
+
+How do I flush DNS on a Mac?
+Open Terminal and run sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder, then enter your login password. Apple's now-archived article lists sudo killall -HUP mDNSResponder for OS X Yosemite 10.10.4 and later, and the same command still works on current macOS. Nothing is printed when it works.
+
+How do I flush DNS on Ubuntu?
+Run sudo resolvectl flush-caches. Ubuntu uses systemd-resolved, and resolvectl statistics shows the cache size so you can confirm it dropped. The older systemd-resolve --flush-caches form was the tool's name before systemd 239, and some distributions no longer install it.
+
+How do I clear DNS cache on Android?
+Android has no flush command. Turn Airplane mode on and off, or restart the phone. In Chrome on Android you can also open chrome://net-internals/#dns and tap Clear host cache. Setting a Private DNS provider makes the phone stop using the mobile operator's resolver.
+
+Why does the old website still show after I flushed DNS?
+Your flush only clears your own device. Your router or ISP resolver may still hold the old record until its TTL expires, and the browser may have its own cache or open connections. Compare nslookup example.com with nslookup example.com 8.8.8.8 to see which cache is stale.
+
+Does flushing DNS speed up DNS propagation?
+No. Propagation is caches around the internet expiring one by one, according to the TTL on the record. Flushing makes your own device ask again, but it cannot shorten the TTL anywhere else. Lowering the TTL a day before a change is what makes a switch fast.
+
+---
+
+# .com vs .in — Which Domain Should an Indian Business Buy?
+
+Source: https://bigdomainhost.in/guide-com-vs-in-domain.html
+
+Home  Guides  .com vs .in: which domain should an Indian business buy?
+
+Guide
+
+.com vs .in: which domain should an Indian business buy?
+
+The short answer is both. The useful answer is which one to put on the invoice — and that depends on where your customers are, not on which sounds more impressive.
+
+Short answer: Both, if you can. Put the site on .in if your customers are in India and on .com if you sell abroad or plausibly will, then 301-redirect the other to it. For an Indian audience, .in is as good as .com for SEO.
+
+28 September 2026 · Updated 13 November 2026 · 6 min read · Bigdomainhost
+
+## The comparison
+
+| .com | .in | .co.in |
+
+Recognition | Universal default | Clearly Indian | Clearly Indian, commercial |
+
+Price | Higher | Lowest | Low |
+
+Availability | Poor — picked over since 2005 | Good | Good |
+
+Geotargeting | Neutral, worldwide | India | India |
+
+Best for | Selling abroad, or ever likely to | Indian businesses | When the .in has gone |
+
+## What actually decides it
+
+Where your customers are
+
+If they are all in India, .in is a perfectly good primary and costs less. If you sell abroad, or plausibly will within a few years, make .com the primary — an international buyer typing your name will try .com first and may not try anything else.
+
+Whether the name is available
+
+This decides more cases than anything else. The .com you want has probably been registered since 2004 and is either parked or for sale at a price that is not worth it. The .in of the same name is frequently free. A good short name on .in beats a compromised hyphenated one on .com every time.
+
+What your customers will type
+
+Say the domain out loud as you would give it over the phone. If "dot in" produces a pause and "dot com" does not, that tells you something about your market. In much of India it now produces no pause at all.
+
+## The SEO question, answered honestly
+
+Google geotargets country-code TLDs. A .in is treated as targeting India: a small positive for Indian searches, a small negative for searches elsewhere. A .com is neutral: Google works out its audience from content, hreflang and links, since Search Console no longer offers manual country targeting.
+
+The effect is real and it is small. It is nowhere near large enough to justify taking a worse name, and it is dwarfed by content and links. Server location is only a weak ranking signal, though for Indian visitors where your server is still matters for speed. Do not agonise over it.
+
+## The renewal trap, which matters more than the extension
+
+Promotional first-year pricing is how domains are sold. Some extensions renew at many times the first-year price — .online, .store, .shop and .tech are the usual offenders, and a first year under a hundred rupees can renew at well over two thousand.
+
+That is registry pricing, not a registrar trick. The trick is showing you only the first number. Price the decade before you fall for a cheap first year: whoever you register with, ask for the renewal price alongside the promo.
+
+## What we would actually do
+
+- Register the .in, because it is cheap and probably available.
+
+- Register the .com too if it is free at list price — treat it as brand insurance, not a second website.
+
+- Put the site on whichever matches your market, and 301-redirect the other to it. One indexable address, always.
+
+- Add .co.in only if you are protecting a brand people will mistype.
+
+- Skip the novelty extensions unless the name genuinely only works there — and check the renewal first.
+
+Once the domain is registered, point it at your hosting: see Web & cPanel hosting.
+
+## Sources (checked 13 November 2026)
+
+- .IN Registry: .IN Registry
+
+- Verisign: Domain names powered by Verisign (.com and .net)
+
+- Google Search Central: Managing multi-regional and multilingual sites
+
+## Further reading
+
+- The fastest DNS resolvers for India
+
+- How to migrate a website to a new host without downtime
+
+- Best web hosting in India (2026): cPanel, WordPress and reseller compared
+
+- Web & cPanel hosting in India
+
+Answers
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+**Is .in as good as .com for SEO?**
+
+For an Indian audience, yes. Google treats .in as a country-code TLD geotargeted to India, which is a small positive signal for Indian searches and a small negative one for searches elsewhere. Neither effect is large enough to outweigh having the name you actually want.
+
+**Which is cheaper, .in or .com?**
+
+A .in is substantially cheaper, both to register and to renew. Check the renewal price rather than the first-year promo, because that is what you pay for the next decade.
+
+**Should I buy both .in and .com?**
+
+If the budget allows, yes. Register both, put your site on one, and 301-redirect the other. It costs very little and stops a competitor or a squatter taking the pair of your brand.
+
+**What is the difference between .in and .co.in?**
+
+Both are Indian. .in is open to anyone; .co.in was originally intended for commercial entities and is still widely used by Indian businesses. .in is shorter and generally preferred, but .co.in is often available when .in has gone.
+
+**Will a .in domain limit me to Indian customers?**
+
+Slightly, in search. If you genuinely sell abroad, use a .com as your primary. If you sell in India and might one day sell abroad, a .in is fine for now and you can migrate later — buy the .com early and hold it.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
+## Want this done for you?
+
+Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainhost.com.
+
+---
+
+# Contabo Alternative India: Rupee VPS in Mumbai and Delhi
+
+Source: https://bigdomainhost.in/guide-contabo-vps-alternative-india.html
+
+Contabo alternative in India: why teams switch to Bigdomainhost
+
+Switching from Contabo? Bigdomainhost runs KVM servers in Mumbai and Delhi NCR, priced in rupees and paid by UPI, with no setup fee, no India surcharge and no 24-month prepayment to get the lowest price. Contabo does have an India location, but it bills in euros and charges €2.40 a month extra for it. Prices below were checked on 27 November 2026.
+
+Short answer: Bigdomainhost Starter is ₹674 per 30 days plus 18% GST for 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB in Mumbai or Delhi NCR, billed in rupees with no setup fee. Contabo does have an India location in Navi Mumbai, but its Cloud VPS 4 there costs €7.90 a month plus a €2.00 setup fee on a monthly term, billed in euros (checked 27 Nov 2026).
+
+## Why people switch to Bigdomainhost from Contabo
+
+- Priced in rupees, paid the Indian way. Contabo bills in euros, US dollars or pounds, and its India page asks Indian customers to enable international transactions on their card first. Bigdomainhost prices every plan in rupees and takes UPI, RuPay, Visa and Mastercard through Razorpay.
+
+- No setup fee and no India surcharge. Contabo's Cloud VPS 4 adds €2.40 a month for its India location and a €2.00 setup fee on a monthly term. Starter is ₹674 (US$7.66) per 30 days in either city, with no setup fee.
+
+- Short commitment without the penalty. Contabo's lowest rate needs 24 months prepaid; its monthly term costs more and carries the setup fee. Bigdomainhost servers are prepaid 30 days at a time at the same price every renewal.
+
+- Two Indian cities, not one. Deploy in Mumbai (BOM-1) or Delhi NCR (DEL-1), both Tier III facilities, at the same price. Contabo has one India location, in Navi Mumbai.
+
+- NVMe, IPv4, IPv6 and DDoS filtering included. Every plan has NVMe storage, a dedicated IPv4 address, an IPv6 /64 and free DDoS filtering. A Linux server is usually ready in under 60 seconds.
+
+- Engineers on WhatsApp, in Hindi or English. WhatsApp support any time, phone in IST hours and email. Contabo says its support is based in Germany and offered only in English and German.
+
+Ready to move? Order a Starter VPS (2 vCPU, 4 GB) at ₹674 (US$7.66) per 30 days, or see every plan and price.
+
+Bigdomainhost tip: Moving from Contabo? Keep the old server running, deploy the new one in Mumbai or Delhi NCR, copy your files and database, then lower your DNS TTL and switch. Our guide to migrating a website to a new host walks through it, and you can message us on WhatsApp at any time.
+Deploy a VPS All prices
+
+## Does Contabo have a server in India?
+
+Yes. Contabo's India location page describes a data centre in Navi Mumbai, and its Cloud VPS plans can be deployed there. The India location is not free: in Contabo's order form on 27 November 2026, choosing "Asia (India)" for a Cloud VPS 4 added €2.40 a month (about ₹244). Contabo's VPS page lists the plan at €4.40 a month, but that is the effective rate on a 24-month subscription without the India surcharge. With India selected, the same server is €7.90 a month on a monthly term plus a €2.00 setup fee, or €6.80 a month on 24 months, paid as €163.20 up front.
+
+Bigdomainhost has no location surcharge. Starter costs ₹674 (US$7.66) per 30 days in Mumbai (BOM-1) and the same in Delhi NCR (DEL-1).
+
+## What the same budget buys
+
+Entry Linux VPS with an India location, as listed (checked 27 Nov 2026; euro amounts converted at ₹101.46 per euro)
+Entry VPS in India | Bigdomainhost Starter | Contabo Cloud VPS 4, India, monthly | Contabo Cloud VPS 4, India, 24 months
+
+Listed price | ₹674 (US$7.66) per 30 days, plus 18% GST ✓ | €7.90/mo (€5.50 plan + €2.40 India location), about ₹802 | €6.80/mo (€4.40 + €2.40), about ₹690
+
+Setup fee | None ✓ | €2.00 (about ₹203) | None
+
+Paid on day one | ₹674 (US$7.66) plus GST ✓ | €9.90 (about ₹1,004) | €163.20 for 24 months (about ₹16,559)
+
+vCPU / RAM | 2 vCPU / 4 GB | 4 vCPU / 8 GB | 4 vCPU / 8 GB
+
+Disk | 40 GB NVMe | 100 GB SSD | 100 GB SSD
+
+Transfer | 5 TB, then ₹150 per TB; no throttling | Unlimited under a fair-usage policy; 200 Mbit/s port | Unlimited under a fair-usage policy; 200 Mbit/s port
+
+India location | Mumbai (BOM-1) or Delhi NCR (DEL-1), same price ✓ | Navi Mumbai, €2.40/mo extra | Navi Mumbai, €2.40/mo extra
+
+Currency and payment | Rupees; UPI, RuPay, Visa, Mastercard via Razorpay ✓ | EUR, USD or GBP; card or PayPal (more methods in EUR) | EUR, USD or GBP; card or PayPal (more methods in EUR)
+
+Commitment | 30 days, same price at renewal ✓ | 1 month | 24 months; the next term equals the first
+
+Support | WhatsApp any time, phone in IST hours, Hindi or English ✓ | Help centre and tickets; support based in Germany, in English and German | Same
+
+DDoS, IP addresses | Free DDoS filtering, dedicated IPv4, IPv6 /64 | DDoS protection, firewall, IPv4 and IPv6 included | Same
+
+Contabo figures are from its VPS page, India location page and Cloud VPS 4 order form, checked on 27 November 2026, before tax: Contabo's checkout lists 18% tax for private customers in India (0% for verified businesses). Euro amounts are converted at the ECB reference rate for 26 November 2026 (€1 = ₹101.46) and will move with the exchange rate. Bigdomainhost's price excludes 18% GST.
+
+Order Starter for ₹674 (US$7.66) See all prices
+
+## What two years cost, and what you pay up front
+
+Contabo's cheapest India price needs 24 months paid in advance in euros. Here is what each option costs over about two years at the listed prices.
+
+About two years of an entry VPS with an India location (as listed 27 Nov 2026; € at ₹101.46)
+Option | Paid up front | Two-year total
+
+Bigdomainhost Starter, 24 periods of 30 days | ₹674 (US$7.66) ✓ | ₹16,176 plus GST, paid 30 days at a time ✓
+
+Contabo Cloud VPS 4, India, 24-month term | €163.20 (about ₹16,559) | €163.20 (about ₹16,559), all on day one
+
+Contabo Cloud VPS 4, India, monthly term | €9.90 (about ₹1,004) | €191.60 (about ₹19,440): 24 × €7.90 plus the €2.00 setup fee
+
+Contabo's server has twice the vCPU and RAM, so this compares cash, not resources. What it shows is that Bigdomainhost asks for no large payment up front and no foreign-currency card: if your sites need 2 vCPU and 4 GB, you do not have to sign up for 24 months to get the lowest price. When you need more, resize in place to Standard: 4 vCPU, 8 GB RAM, 80 GB NVMe and 5 TB for ₹1,348 (US$15.32) per 30 days. How the wallet and periods work is explained in how we bill cloud servers.
+
+## Rupee billing versus a euro invoice
+
+Contabo accepts payment in euros, US dollars and pounds. In US dollars and pounds that means a credit card or PayPal; in euros it adds Skrill, bank transfer and, for qualifying customers, direct debit. Its India page tells Indian customers to enable international transactions on their card before paying. Each bill then passes through your bank's exchange rate and any foreign-transaction charges, so the rupee cost moves from month to month even when the euro price does not.
+
+- Bigdomainhost bills in rupees. Top up a prepaid wallet by UPI, RuPay, Visa or Mastercard through Razorpay; each server is charged in 30-day periods. See how to pay for hosting in India.
+
+- No setup fee, no lock-in. Cancel any time and the next renewal stops. Contabo's VPS page says the following contract term equals the first, so a 24-month order renews for another 24 months unless you cancel.
+
+- No trial, and money-back does not cover servers. Servers are prepaid, and the 7-day money-back covers Web & cPanel, WordPress and reseller hosting only, so what you commit to a server is one 30-day period.
+
+## Shared vCPU or dedicated cores: what each provider says
+
+Contabo's own VDS page describes its dedicated-core line as resources committed to one instance and "not pooled across tenants like a shared VPS", and its Core VPS FAQ says those plans run on several CPU generations, for workloads where CPU is rarely the bottleneck. In other words, Contabo's Cloud VPS vCPU is shared.
+
+Bigdomainhost is open about the same thing: a KVM VPS gets a fair-share vCPU, with physical CPU time shared fairly between tenants and headroom to burst, while RAM is reserved and never oversold. If your workload needs steady CPU all day, such as transcoding, heavy cron jobs or an ERP, a VDS pins whole physical cores to your server: VDS 4 has 4 dedicated cores, 16 GB RAM, 240 GB NVMe and 10 TB for ₹3,576 per 30 days, in Mumbai or Delhi NCR, ordered by enquiry. Contabo's Cloud VDS line is listed from €43.20 a month on a 24-month term (about ₹4,383, before any India surcharge), for 6 virtual cores on 3 physical cores. For the difference between the two, read VDS vs VPS.
+
+## Support you can reach on WhatsApp
+
+Contabo's support page says its team is based in Germany and supports customers only in English and German, and its help centre points you to a support ticket. Bigdomainhost offers WhatsApp support any time and phone support in IST hours on +91 75994 50220, in Hindi or English, plus email at support@bigdomainhost.com. Sales, migration questions and emergencies reach the same engineers, and our network and power commitment is a 99.9% uptime SLA with service credits.
+
+## Where Contabo still wins
+
+Per euro, Contabo gives more raw resources: 4 vCPU, 8 GB RAM and 100 GB SSD with unlimited traffic under a fair-usage policy, and it has locations outside India. If you need a server in Europe or the US, or the most RAM for the money and are happy to pay in euros, Contabo fits. For a server in India, billed in rupees with no setup fee, Bigdomainhost is built for you.
+
+## Which Bigdomainhost server fits you
+
+Bigdomainhost servers for people leaving Contabo
+If you | Pick | Why
+
+Run a few sites, an API or a bot on a Contabo Cloud VPS 4 | Starter VPS | 2 vCPU, 4 GB, 40 GB NVMe, 5 TB for ₹674 (US$7.66) per 30 days
+
+Use most of Contabo's 4 vCPU and 8 GB | Standard VPS | 4 vCPU, 8 GB, 80 GB NVMe, 5 TB for ₹1,348 (US$15.32) per 30 days
+
+Need steady, dedicated CPU | VDS | Physical cores pinned to you, VDS 4 at ₹3,576 per 30 days, by enquiry
+
+Not sure which city? Measure the round trip from your own connection with our latency test before you buy.
+
+## How we compared
+
+Method and disclosure
+Bigdomainhost wrote this page and sells the plans it recommends. Contabo prices, terms and specs are as shown on Contabo's own pages and order form on 27 November 2026 to a visitor from India, before coupons and before any tax Contabo may add. Euro amounts are converted at the ECB reference rate of 26 November 2026 (€1 = ₹101.46), and totals are our arithmetic. Bigdomainhost (bigdomainhost.in) is not connected with the US company Big Domain Host LLC. Prices change, so confirm before you buy.
+
+## Sources
+- Contabo: Cloud VPS (Core VPS): plans, 24-month effective prices, setup fee note, contract terms, traffic fair use and CPU FAQ (https://contabo.com/en/vps/)
+- Contabo: Cloud VPS 4 order form: term lengths, €2.00 monthly setup fee and Asia (India) location price (https://contabo.com/en/vps/cloud-vps-core-4/)
+- Contabo: Location India: Navi Mumbai data centre, India prices, payment note for Indian cards (https://contabo.com/en/locations/india/)
+- Contabo: Max Performance VPS (Cloud VDS): dedicated cores versus shared VPS, prices from €43.20 (https://contabo.com/en/vps-dedicated/)
+- Contabo: Support Experience: support based in Germany, English and German only (https://contabo.com/en/support-experience/)
+- Contabo Help Center: Which currencies are accepted by Contabo? (https://help.contabo.com/en/support/solutions/articles/103000269311-which-currencies-are-accepted-by-contabo-)
+- European Central Bank: Euro reference exchange rate: Indian rupee (INR) (https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-inr.en.html)
+
+## Frequently asked questions
+
+Does Contabo have a data centre in India?
+Yes. Contabo lists a data centre in Navi Mumbai. In its order form on 27 November 2026, choosing the India location for a Cloud VPS 4 added €2.40 a month, making it €7.90 a month on a monthly term plus a €2.00 setup fee, billed in euros. Bigdomainhost has no location surcharge: Starter is ₹674 per 30 days plus GST in Mumbai or Delhi NCR.
+
+What is a good Contabo alternative in India?
+Bigdomainhost Starter: 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer for ₹674 per 30 days plus 18% GST, in Mumbai (BOM-1) or Delhi NCR (DEL-1). It is billed in rupees and paid by UPI, RuPay, Visa or Mastercard, with no setup fee, no long term and the same price at every renewal.
+
+How much does Contabo VPS cost in India in rupees?
+Contabo prices in euros. On 27 November 2026 its Cloud VPS 4 (4 vCPU, 8 GB RAM, 100 GB SSD) in India was €7.90 a month on a monthly term, about ₹802, plus a €2.00 setup fee, or €6.80 a month on a 24-month term paid as €163.20 up front, about ₹16,559, at the ECB rate of ₹101.46 per euro.
+
+Can I pay Contabo with UPI or in rupees?
+Contabo's help centre lists euros, US dollars and pounds, with card and PayPal in all three and Skrill, bank transfer and direct debit in euros. It does not mention UPI or rupees, and its India page says Indian cards need international transactions enabled. Bigdomainhost bills in rupees and takes UPI, RuPay, Visa and Mastercard through Razorpay.
+
+Is Contabo cheaper than Bigdomainhost?
+Per euro, Contabo gives more resources: its India Cloud VPS 4 has 4 vCPU and 8 GB RAM. But you pay in euros, with a €2.00 setup fee on a monthly term or €163.20 up front for 24 months. Bigdomainhost Starter costs ₹674 per 30 days plus GST with nothing more up front, and Standard, with 4 vCPU and 8 GB, is ₹1,348 per 30 days.
+
+Are Contabo VPS cores dedicated?
+No. Contabo's own VDS page contrasts its dedicated-core line with resources pooled across tenants on a shared VPS. Bigdomainhost VPS plans also use a fair-share vCPU, with reserved RAM. If you need dedicated cores in India, Bigdomainhost VDS 4 gives 4 pinned cores, 16 GB RAM and 240 GB NVMe for ₹3,576 per 30 days, ordered by enquiry.
+
+---
+
+# cPanel Port Numbers: 2083, 2087, 2096 & Full List
+
+Source: https://bigdomainhost.in/guide-cpanel-port-numbers.html
+
+Home / Guides / cPanel port numbers
+
+Guide
+
+cPanel port numbers: the full list, and which ones you need
+
+cPanel runs its interfaces on its own ports in the 2000s, separate from your website on 80 and 443. Here is what each port does, which ones to open in a firewall, and what to do when an office network blocks them.
+
+Short answer: cPanel uses port 2083 over SSL (2082 without), WHM uses 2087 (2086 without) and Webmail uses 2096 (2095 without). Use the SSL ports; if a network blocks them, the service subdomains cpanel., whm. and webmail. reach the same interfaces over the standard port 443.
+
+15 November 2026 · 6 min read · Bigdomainhost
+
+## cPanel, WHM and Webmail ports at a glance
+
+Every cPanel & WHM server answers on the same set of ports. Each interface has an SSL port and an older non-SSL one, and all of them take inbound TCP connections. These are the numbers in cPanel's own firewall documentation:
+
+Service | SSL port | Non-SSL port | Service subdomain
+
+cPanel (account owner) | 2083 | 2082 | cpanel.example.com
+
+WHM (server or reseller admin) | 2087 | 2086 | whm.example.com
+
+Webmail | 2096 | 2095 | webmail.example.com
+
+Web Disk (WebDAV) | 2078 | 2077 | webdisk.example.com
+
+Calendars and contacts (CalDAV/CardDAV) | 2080 | 2079 | cpcalendars.example.com, cpcontacts.example.com
+
+An easy way to remember them: each SSL port is the non-SSL port plus one, cPanel sits at 2082–2083, WHM at 2086–2087 and Webmail at 2095–2096. If you only remember one number, make it 2083.
+
+## What is port 2083?
+
+Port 2083 is the secure login port for cPanel, the control panel an account owner uses to manage files, databases, email accounts and SSL certificates for a website. When you visit https://example.com:2083, you reach cPanel's login page over an encrypted connection. Port 2082 is the same interface without encryption.
+
+cPanel's documentation lists one more job for both ports: they are also used for cPanel licensing, and appear on the docs' list of licence callback ports.
+
+You often do not need to type the number at all. A setting that cPanel used to call Always redirect to SSL/TLS is on by default, and it sends anyone who visits example.com/cpanel to example.com:2083. The same redirect sends /whm to the WHM port and /webmail to the Webmail port. It does not apply to subdomains such as cpanel.example.com, which work differently (more on those below).
+
+If you are new to the panel itself, our guide to what cPanel is and what it does covers the basics.
+
+## Port 2087 and 2086: the WHM ports
+
+WHM, short for WebHost Manager, is the administration layer above cPanel. Server owners use it to configure the whole machine, and resellers use it to create and manage cPanel accounts for their own customers. It listens on port 2087 over SSL and 2086 without. Like 2083, port 2087 is also used by cPanel licensing.
+
+Not every hosting account has WHM. On a shared plan you get cPanel only, so https://example.com:2087 will not let you in. WHM comes with reseller hosting, or with a VPS or dedicated server that has its own cPanel & WHM licence. Our guide to what WHM is and how it differs from cPanel explains the split.
+
+## Port 2096 and 2095: the Webmail ports
+
+Webmail on a cPanel server answers on port 2096 over SSL and 2095 without. This is the browser login for reading mail on a cPanel email account. You can also reach it at webmail.example.com or example.com/webmail.
+
+Webmail ports are not the same as mail ports. If you are setting up a phone or desktop mail app, you need the SMTP, IMAP and POP3 ports (such as 465, 587, 993 and 995) instead. Those are covered in our email port numbers guide.
+
+## Why use the SSL ports, not 2082, 2086 and 2095
+
+cPanel strongly recommends the SSL versions of every service, because the non-SSL ones can expose your login details. On a café, hotel or shared office connection, a password sent to port 2082 crosses the network unencrypted.
+
+There is little reason to use the non-SSL ports at all. On a server you control, an administrator can limit 2082, 2086 and 2095 to SSL-only logins in WHM under Server Configuration » Tweak Settings. On someone else's server, make a habit of typing the SSL port, or use the /cpanel shortcut and let the redirect choose it for you.
+
+## Can't reach port 2083? Use cpanel.yourdomain.com
+
+A common cPanel login problem is not a wrong password but a blocked port. Many office, college and public networks only let traffic out on standard web ports such as 80 and 443, so a request to :2083 simply times out. cPanel's documentation does not single out any type of network, but this is the usual reason cPanel opens at home and not at work.
+
+The fix is a service subdomain. cPanel creates these automatically (they used to be called proxy subdomains), and they serve the same interfaces over the standard HTTP and HTTPS ports, so they work behind a firewall that only allows 80 and 443:
+
+Subdomain | Reaches | Port behind it
+
+cpanel.example.com | cPanel | 2083 / 2082
+
+whm.example.com | WHM | 2087 / 2086
+
+webmail.example.com | Webmail | 2096 / 2095
+
+webdisk.example.com | Web Disk | 2078 / 2077
+
+cpcalendars.example.com, cpcontacts.example.com | Calendars and contacts | 2080 / 2079
+
+autodiscover.example.com, autoconfig.example.com | Mail client auto-configuration | 443
+
+Which should you use? cPanel's documentation says the port responds faster, while the subdomain is the one that works from behind a restrictive firewall. The Service subdomains setting in Tweak Settings is on by default, and the docs strongly recommend leaving it on. Server owners who want different names can create custom cPanel, Webmail, Web Disk and WHM subdomains with a separate Service subdomain override setting.
+
+If cpanel.example.com does not load either, check that the domain's DNS points at the hosting server; the subdomain can only work once the domain resolves there.
+
+## Other ports a cPanel server uses
+
+The panel ports are only part of the picture. cPanel's firewall documentation also lists the ports a cPanel & WHM server needs for everything else it does:
+
+Port | Service | Direction
+
+20, 21 | FTP (cPanel recommends SFTP over SSH instead) | Inbound and outbound
+
+22 | SSH and SFTP | Inbound
+
+53 | DNS, over TCP and UDP | Inbound and outbound
+
+80, 443 | HTTP and HTTPS for websites | Inbound and outbound
+
+3306 | MySQL, for remote database connections | Inbound
+
+25, 26, 465, 587, 110, 995, 143, 993 | Mail (see the email ports guide) | Varies by service
+
+2089 | cPanel licensing, to the WebPros licence servers | Outbound
+
+579, 783, 953 | cPHulk, SpamAssassin, PowerDNS | Localhost only
+
+1, 7, 37, 43, 113, 873, 2703, 6277, 11371, 24441 | CPAN, Razor (7 and 2703), rdate, whois, ident, rsync, DCC, apt, Pyzor | Outbound only
+
+Two of these catch people out. Port 3306 only needs to be open if something outside the server connects to MySQL directly; a website on the same server talks to its database locally. And port 2089 must be allowed outbound, or the server cannot reach the licence servers.
+
+## Which cPanel ports to open in a firewall
+
+On shared or reseller hosting, the provider runs the server firewall and you do not need to open anything. This list matters when you run your own cPanel & WHM server on a VPS or dedicated machine. A sensible starting point, based on cPanel's documentation:
+
+- Inbound: 22, 53, 80, 443, 2083, 2087 and 2096, plus 2078 and 2080 if your users need Web Disk or calendars, and the mail ports for the services you offer.
+
+- Non-SSL panel ports: the docs list 2082, 2086 and 2095 too, and 2082 and 2086 are also used for licensing. If you keep them open, use Tweak Settings to restrict them to SSL-only logins.
+
+- Outbound: 2089 for licensing, plus the outbound-only ports in the table above for the spam-filtering and system tools you use.
+
+- Usually closed: 3306, unless you have a specific reason to accept remote database connections, and 20/21 if everyone can use SFTP instead.
+
+Check your provider's network firewall as well as the one on the server itself. A port can be open in the server's own rules and still be blocked further upstream.
+
+## cPanel ports on Bigdomainhost
+
+On our Web & cPanel hosting and WordPress plans, cPanel is included, so you log in to cPanel and Webmail as described above. These plans include cPanel only, not WHM, and on Web & cPanel hosting SSH access is available on request. WHM comes with reseller hosting, which gives you white-label WHM to create cPanel accounts for your own customers.
+
+On a KVM VPS, cPanel & WHM can be pre-installed when you order or added later, with the licence billed at vendor price. Our server firewall denies all inbound traffic by default except SSH on port 22, and you set inbound rules per instance in the panel. So if you run cPanel on a VPS, expect to add rules for the ports you use, such as 80, 443, 2083, 2087 and 2096. Outbound traffic is not restricted apart from port 25, which is blocked by default and opened on request once the account has a payment history; our post on why port 25 is closed explains the reasons.
+
+## Sources (checked 15 November 2026)
+
+- cPanel & WHM Documentation: How to Configure Your Firewall for cPanel & WHM Services
+
+- cPanel & WHM Documentation: Service and Proxy Subdomains
+
+- cPanel & WHM Documentation: Tweak Settings – Domains
+
+- cPanel & WHM Documentation: Tweak Settings – Redirection
+
+## Further reading
+
+- SMTP, IMAP and POP3 port numbers
+
+- What is cPanel? Meaning, features and cPanel vs WHM
+
+- What is WHM (WebHost Manager)?
+
+- Why port 25 is blocked, and what to use instead
+
+- Documentation: panel, servers and networking
+
+Answers
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+### What is the cPanel port number?
+
+cPanel uses port 2083 for secure (SSL) logins and port 2082 for non-SSL logins. Use 2083, for example https://example.com:2083, or go to example.com/cpanel, which redirects to port 2083 by default.
+
+### What port does WHM use?
+
+WHM uses port 2087 over SSL and port 2086 without SSL. You only have WHM access with reseller hosting, or on a VPS or dedicated server with a cPanel & WHM licence; shared hosting includes cPanel only.
+
+### What is port 2096 used for?
+
+Port 2096 is the secure Webmail port on a cPanel server, and 2095 is its non-SSL version. It is for reading mail in a browser. Mail apps on a phone or computer use the SMTP, IMAP and POP3 ports instead.
+
+### Why can't I open cPanel on port 2083 from my office network?
+
+Many office and public networks only allow standard web ports such as 80 and 443, so a connection to 2083 times out. Use the service subdomain instead, such as cpanel.example.com, which serves cPanel over the standard ports.
+
+### Should I use port 2082 or 2083?
+
+Use 2083. cPanel strongly recommends the SSL ports because the non-SSL ports can expose login details, and server administrators can limit 2082, 2086 and 2095 to SSL-only logins in WHM's Tweak Settings.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
++91 75994 50220
+support@bigdomainhost.com
+WhatsApp
+
+## Need cPanel or WHM with the ports already sorted?
+
+Web & cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel & WHM pre-installed. Call +91 75994 50220 or email support@bigdomainhost.com.
+
+See cPanel hosting
+Call +91 75994 50220
+support@bigdomainhost.com
+
+---
+
+# Cron Job Examples: Every 5 Minutes, Hourly & Daily
+
+Source: https://bigdomainhost.in/guide-cron-jobs.html
+
+Home  Guides  Cron jobs explained, and how to set one up
+
+Guide
+
+Cron jobs explained, and how to set one up
+
+A cron job is a command your server runs on a schedule. The concept takes a minute; the five-field syntax is what trips everyone up. Here is both, plus the four reasons a cron that looks right does not run.
+
+Short answer: A cron job is a command scheduled to run automatically at fixed times or intervals. Backups at 2am, an invoice run on the first of the month, a feed imported every fifteen minutes — anything that should happen without someone remembering to do it.
+
+28 September 2026 · Updated 15 November 2026 · 7 min read · Bigdomainhost
+
+## What it is
+
+Cron is the scheduler that has been part of Unix since the 1970s. It reads a table of jobs — the crontab — and runs each command when its schedule comes round. That is the whole idea.
+
+What people use it for, in practice: nightly backups, clearing temp files, importing a supplier feed, sending invoice reminders on the first of the month, renewing certificates, and driving WordPress's scheduler properly.
+
+## The five fields
+
+┌───────────── minute        (0 - 59)
+│ ┌─────────── hour          (0 - 23)
+│ │ ┌───────── day of month  (1 - 31)
+│ │ │ ┌─────── month         (1 - 12)
+│ │ │ │ ┌───── day of week    (0 - 6, Sunday = 0)
+│ │ │ │ │
+* * * * *  /usr/bin/php /home/user/script.php
+
+Four operators, and that is the entire syntax:
+
+- * — every value. * * * * * is every minute.
+
+- , — a list. 0 9,17 * * * is 9am and 5pm.
+
+- - — a range. 0 9-17 * * * is hourly from 9am to 5pm.
+
+- / — a step. */15 * * * * is every fifteen minutes.
+
+## Common cron expressions
+
+Jump to: every 5 minutes · every 15 minutes · every hour · daily · weekly · monthly · list cron jobs · cron job not running
+
+Expression | Runs |
+
+* * * * * | Every minute — the shortest interval cron allows; use it for testing |
+
+*/5 * * * * | Every 5 minutes, at :00, :05, :10 and so on |
+
+*/10 * * * * | Every 10 minutes |
+
+*/15 * * * * | Every 15 minutes — the usual WP-Cron replacement |
+
+*/30 * * * * | Every 30 minutes, at :00 and :30 |
+
+0 * * * * | Every hour, on the hour |
+
+0 */6 * * * | Every 6 hours: midnight, 6am, noon and 6pm |
+
+30 2 * * * | 2:30am daily — the classic backup slot |
+
+0 0 * * * | Daily at midnight |
+
+0 9 * * 1-5 | 9am on weekdays only |
+
+0 3 * * 0 | 3am every Sunday |
+
+0 0 1 * * | Midnight on the first of every month |
+
+A step counts from the start of its range, not from when you saved the job: */5 in the minute field always fires at :00, :05, :10 and so on through :55. To run every 5 minutes but start at :02 instead, write 2-59/5 * * * *. Most crons also accept shortcuts such as @hourly, @daily, @weekly and @reboot, which save typing but are harder to read at a glance in a long crontab.
+
+Cron runs in the server's timezone. On our servers that is IST, so 30 2 * * * is 2:30am in India, not UTC. Check with date before you assume.
+
+## Setting one up in cPanel
+
+- cPanel → Cron Jobs.
+
+- Put an address in Cron Email. Cron mails you anything the command prints, which is how you find out it has been failing for three weeks.
+
+- Pick a Common Setting, or type the five fields yourself.
+
+- Enter the command with absolute paths:
+
+/usr/local/bin/php /home/username/public_html/cron.php
+
+- Add the job, then wait for the first run and check the mail.
+
+To silence a job that works and prints noise, append >/dev/null 2>&1 — but only once you have seen it succeed.
+
+## On a VPS
+
+# edit your own crontab
+crontab -e
+
+# list what is scheduled
+crontab -l
+
+# run as another user
+sudo crontab -u www-data -e
+
+System-wide jobs live in /etc/cron.d/ and take an extra field — the user to run as — between the schedule and the command. That difference catches people out constantly.
+
+## How to list cron jobs in Linux
+
+There is no single command that shows every scheduled job on a server, because cron reads from several places. To check cron jobs properly, look at each:
+
+# your own jobs
+crontab -l
+
+# another user's jobs (needs root)
+sudo crontab -u www-data -l
+
+# every user's crontab at once
+sudo ls /var/spool/cron/crontabs/   # Debian and Ubuntu
+sudo ls /var/spool/cron/            # AlmaLinux and Rocky
+
+# system-wide jobs
+cat /etc/crontab
+ls /etc/cron.d/ /etc/cron.hourly/ /etc/cron.daily/ /etc/cron.weekly/ /etc/cron.monthly/
+
+crontab -l answering "no crontab for user" does not mean nothing runs — the job may sit in /etc/cron.d/ or belong to another user. On a modern distribution, also run systemctl list-timers: some scheduled work is a systemd timer rather than a cron entry. In cPanel, the Cron Jobs page lists the account's jobs under Current Cron Jobs, where you can edit or delete each one.
+
+## Cron job not running? The four usual reasons
+
+First rule out the obvious: if no job on the server runs at all, the cron daemon itself may be stopped. Check it with systemctl status cron on Debian and Ubuntu, or systemctl status crond on AlmaLinux and Rocky. If the daemon is running and only your job is silent, it is almost always one of these four.
+
+1. Relative paths
+
+Cron runs your job from your home directory, not the folder you tested it in, and does not have your shell's PATH. php script.php fails; /usr/local/bin/php /home/user/script.php works. Find the binary with which php and use what it prints.
+
+2. A missing environment
+
+Your interactive shell loads .bashrc; cron does not. Anything that depends on an environment variable needs it set in the crontab itself:
+
+PATH=/usr/local/bin:/usr/bin:/bin
+30 2 * * * /home/user/backup.sh
+
+3. The script is not executable
+
+chmod +x /home/user/backup.sh, and make sure the first line is a shebang: #!/bin/bash.
+
+4. An unescaped percent sign
+
+The one nobody guesses. In a crontab, % means a newline. A command containing date +%Y-%m-%d is silently cut off at the first percent. Escape every one as \%.
+
+## WordPress: replace WP-Cron
+
+WordPress's scheduler is not cron. It fires when someone loads a page, so on a quiet site scheduled posts do not publish and backups do not run — and on a busy site it fires on every page load, which is its own problem.
+
+Fix both at once. In wp-config.php:
+
+define('DISABLE_WP_CRON', true);
+
+Then add a real cron job every fifteen minutes:
+
+*/15 * * * * /usr/local/bin/php /home/user/public_html/wp-cron.php >/dev/null 2>&1
+
+This is one of the highest-value five-minute changes on a WordPress site, and it is covered in more depth in our WordPress speed guide.
+
+## Debugging one that has gone quiet
+
+- Check the cron log — /var/log/syslog on Ubuntu, journalctl -u cron on Debian 12 and later, /var/log/cron on AlmaLinux and Rocky.
+
+- Redirect output to a file and read it: >> /home/user/cron.log 2>&1.
+
+- Run the exact command by hand first. If it fails interactively, cron was never the problem.
+
+- Test with * * * * * so you find out in a minute rather than tomorrow, then set the real schedule.
+
+Cron jobs are available on every plan we sell, from Web & cPanel hosting upwards. If one will not behave, call +91 75994 50220 and we will look at it with you.
+
+## Sources (checked 13 November 2026)
+
+- man7.org: crontab(5): Linux manual page
+
+- cPanel & WHM Documentation: Cron Jobs
+
+## Further reading
+
+- What is cPanel, and do you need it?
+
+- WordPress speed optimization for an Indian audience
+
+- How much RAM does a VPS actually need?
+
+- Web & cPanel hosting in India
+
+Answers
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+**What is a cron job?**
+
+A command scheduled to run automatically at fixed times or intervals. Backups at 2am, an invoice run on the first of the month, a feed imported every fifteen minutes — anything that should happen without someone remembering to do it.
+
+**How do I read cron syntax?**
+
+Five fields before the command: minute, hour, day of month, month, day of week. An asterisk means every value. So 30 2 * * * is 2:30am daily, and */15 * * * * is every fifteen minutes.
+
+**How do I set up a cron job in cPanel?**
+
+cPanel → Cron Jobs. Pick a common setting or type the five fields, put the full command in the box, and set an email address for the output. Always use absolute paths — cron does not have your shell PATH.
+
+**Why is my cron job not running?**
+
+Almost always one of four things: a relative path instead of an absolute one, a missing PATH environment variable, the script not being executable, or an unescaped percent sign — in crontab, % means a newline and silently truncates your command.
+
+**What is WP-Cron and should I replace it?**
+
+WordPress has its own scheduler that fires on page loads, so on a quiet site scheduled posts and backups never run. Disable it in wp-config.php and call wp-cron.php from a real cron job every fifteen minutes instead.
+
+**How do I list cron jobs in Linux?**
+
+Run crontab -l for your own jobs and sudo crontab -u username -l for another user's. System-wide jobs live in /etc/crontab and /etc/cron.d/, so check those too, and run systemctl list-timers for anything scheduled as a systemd timer instead.
+
+**What is the minimum cron interval?**
+
+One minute, on standard cron. Anything finer needs a long-running process or a loop with sleep. On shared hosting the practical minimum is often five or fifteen minutes to protect the server.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
+## Want this done for you?
+
+Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainhost.com.
+
+---
 
 # Dedicated Server Management: Managed vs Unmanaged
 
@@ -1346,1322 +2289,3 @@ It is the RBI circular of 6 April 2018 requiring payment system providers to sto
 
 How fast must a data breach be reported under the DPDP Rules?
 Under Rule 7, you must inform affected people and the Data Protection Board without delay, then send the Board a detailed report within 72 hours, or longer if it allows on written request. Separately, CERT-In's 2022 Directions require listed cyber incidents to be reported to CERT-In within 6 hours.
-
----
-
-# E2E Networks Alternative: Flat-Priced Cloud Servers in India
-
-Source: https://bigdomainhost.in/guide-e2e-networks-alternative.html
-
-E2E Networks alternative: why teams switch to Bigdomainhost
-
-Looking for an E2E Networks alternative? Both are Indian providers with servers in India. Bigdomainhost sells the whole server for one flat price per 30 days, with NVMe, a dedicated IPv4 address and 5 TB of transfer included, and engineers on WhatsApp. E2E meters compute by the hour and, on its entry nodes, sets up disk and public IP separately. Prices below were checked on 27 November 2026.
-
-Short answer: Bigdomainhost's Starter cloud server gives 2 vCPU, 4 GB RAM, 40 GB NVMe, a dedicated IPv4 address and 5 TB of transfer in Mumbai or Delhi NCR for ₹674 per 30 days plus 18% GST, one flat price. E2E Networks' entry E1LC-2.6GB node is ₹4.48 an hour for 2 vCPU and 6 GB, with root storage priced on its own and no public IPv4 by default (checked 27 November 2026).
-
-E2E Networks is a listed Indian cloud company, and on either provider your data stays in India. The difference is how you pay and who you talk to. E2E bills compute by the hour and, on its entry E1 nodes, sets up the disk and the public IP address as separate pieces. Bigdomainhost sells the whole server for one flat price per 30 days, with NVMe storage, a dedicated IPv4 address and 5 TB of transfer included, and engineers on WhatsApp. If you want a server for a website, an app or an API and a bill you can predict, here is why it is worth switching.
-
-Bigdomainhost tip: Moving from E2E? Keep the E2E node running, deploy the new server (a Linux server is usually ready in under 60 seconds), copy your files and database, then lower your DNS TTL and switch. Our guide to migrating a website to a new host walks through it, and you can message us on WhatsApp at any time.
-Deploy a VPS All prices
-
-## Why people switch to Bigdomainhost from E2E Networks
-
-- One price for the whole server. Starter is ₹674 (US$7.66) per 30 days for 2 vCPU, 4 GB RAM, 40 GB NVMe, a dedicated IPv4 address, an IPv6 /64 and 5 TB of transfer. On an E2E E1 node, root storage is configured and priced on its own, and there is no public IPv4 until you attach a reserved IP.
-
-- A bill you can predict. You prepay 30 days at a time from a rupee wallet, with no setup fee, and the plan renews at the same price. No meter running by the hour.
-
-- A person on WhatsApp. WhatsApp support any time and phone in IST hours on +91 75994 50220, in Hindi or English, answered by the engineers who run the servers. E2E asks you to raise a ticket first and keeps its phone line for urgent follow-up.
-
-- More server for the money at the dedicated-core level. Our VDS 4 gives 4 dedicated cores, 16 GB RAM and 240 GB NVMe for ₹3,576 (US$40.64) per 30 days, against 8 GB and 100 GB on E2E's C3.8GB at ₹3,422 a month.
-
-- Mumbai or Delhi NCR, same price. Both are Tier III facilities, with free DDoS filtering on every plan and a 99.9% uptime SLA.
-
-- Pay the Indian way. Top up by UPI, RuPay, Visa or Mastercard through Razorpay.
-
-Ready to move? Deploy a Starter server for ₹674 (US$7.66) per 30 days in Mumbai or Delhi NCR, or see every plan and price.
-
-## E2E Networks vs Bigdomainhost: the entry server
-
-E2E's smallest Linux CPU node on its pricing page is the E1LC-2.6GB. Our smallest server is Starter. Here they are side by side, as listed on 27 November 2026, before 18% GST.
-
-Entry Linux server, Bigdomainhost Starter vs E2E E1LC-2.6GB (checked 27 November 2026, prices before GST)
- | Bigdomainhost Starter | E2E Networks E1LC-2.6GB
-
-Price as listed | ₹674 (US$7.66) per 30 days, for the whole server ✓ | ₹4.48 an hour, and ₹894.02 in the rate card's "Price / month" column (730 hours at the hourly rate would be ₹3,270, so check the portal for the figure you will be billed); root storage and a reserved IP are extra
-
-vCPU / RAM | 2 vCPU / 4 GB | 2 vCPU / 6 GB
-
-Disk | 40 GB NVMe included ✓ | Root storage configured and priced on its own, from 75 GB (150 GB default)
-
-Public IP | Dedicated IPv4 and an IPv6 /64 included ✓ | No public IPv4 by default; the node starts with a private IP and you attach a reserved IP
-
-Data transfer | 5 TB per 30-day period | E2E's policy FAQ says it does not currently charge for data transfer
-
-Billing | Prepaid 30-day periods, same price at renewal ✓ | Hourly, no minimum commitment; 1, 3, 6 and 12-month terms
-
-Support | WhatsApp any time, phone in IST hours ✓ | Tickets in MyAccount; phone for urgent follow-up on an open ticket
-
-DDoS | Free DDoS filtering | Not stated on the pricing page
-
-Regions | Mumbai (BOM-1) or Delhi NCR (DEL-1) | Delhi NCR and Chennai
-
-E1 gives you more RAM on paper. What it does not give you is a single number: the hourly rate covers CPU and memory, and the disk and the public address are set up on top. Our Starter price already includes the disk, the IPv4 address and the transfer, so the figure on the pricing page is what you pay each period, plus GST.
-
-Order Starter for ₹674 (US$7.66) See all VPS plans
-
-## Dedicated cores: E2E C3 vs Bigdomainhost VDS
-
-E2E describes its C3 series as dedicated vCPU plans for web servers, APIs and build farms, with NVMe storage in the price. The fair comparison on our side is a VDS, where whole physical cores are pinned to your server and never shared.
-
-4-core dedicated CPU server, as listed 27 November 2026 (prices before GST)
- | Bigdomainhost VDS 4 | E2E Networks C3.8GB
-
-Listed price | ₹3,576 (US$40.64) per 30 days | ₹3,422 a month (₹4.70 an hour); ₹32,848 for 12 months
-
-CPU | 4 dedicated physical cores | 4 vCPU, dedicated
-
-RAM | 16 GB ✓ | 8 GB
-
-NVMe disk | 240 GB ✓ | 100 GB
-
-Transfer | 10 TB per 30-day period | No data-transfer charge, per E2E's policy FAQ
-
-How to order | By enquiry | Online
-
-For ₹154 more, VDS 4 has twice the RAM and 2.4 times the disk. If your load is bursty rather than flat out, you may not need dedicated cores at all: our Standard plan gives 4 vCPU, 8 GB RAM and 80 GB NVMe for ₹1,348 (US$15.32) per 30 days, on fair-share vCPU. Our VDS vs VPS guide explains how to tell which you need, and you can enquire about VDS 4 or order Standard online.
-
-## Hourly metering vs a flat 30-day price
-
-E2E bills compute by the hour with no minimum commitment, and offers 1, 3, 6 and 12-month terms at lower rates. That suits short tests and machines you switch on and off.
-
-Most websites and apps run all month, and for those a flat price is simpler. Bigdomainhost servers are prepaid in 30-day periods from a rupee wallet. There is no setup fee, no upfront term, and the plan renews at the same price. Cancel any time: cancelling stops the next renewal and the server runs to the end of the paid 30 days. If you go over the included transfer, traffic keeps flowing and overage is billed at ₹150 per TB on the next invoice. There is no free trial, and servers are not covered by the 7-day money-back guarantee, so the most you commit to is one period. Read how we bill cloud servers for the detail.
-
-## Where your data sits
-
-Both providers keep your server in India. E2E's pricing page lists Delhi NCR and Chennai. Bigdomainhost runs in Mumbai (BOM-1) and Delhi NCR (DEL-1), both Tier III facilities, at the same price in both. If your users are in the west, Mumbai is the shorter hop; for the north, Delhi NCR. Measure from your own connection with our latency test, and see both locations.
-
-## Support you can message
-
-E2E's documentation says the quickest way to get help is a ticket in MyAccount, with its phone line meant for urgent follow-up on an open ticket, and its policy FAQ describes basic platform support. At Bigdomainhost you can message the engineers who run the servers on WhatsApp at any time, call +91 75994 50220 in IST hours, in Hindi or English, or email support@bigdomainhost.com. Our 99.9% uptime SLA sets out what we commit to.
-
-## Where E2E still wins
-
-E2E is the better fit if you need GPUs, hourly billing for short-lived machines, very large nodes, a Chennai region or its storage and Kubernetes services. For a steady website, app or API in India with one flat price and a human on WhatsApp, Bigdomainhost is built for you.
-
-## Which Bigdomainhost server fits you
-
-Bigdomainhost servers for different needs
-If you need | Pick | Why
-
-A small server for a website, app or API | Starter | 2 vCPU, 4 GB RAM, 40 GB NVMe, IPv4 and 5 TB for ₹674 (US$7.66) per 30 days
-
-More CPU and memory for a busier app or database | Standard | 4 vCPU, 8 GB RAM, 80 GB NVMe and 5 TB for ₹1,348 (US$15.32) per 30 days; resize in place from Starter
-
-Steady CPU that is never shared, like a C3 node | VDS 4 | 4 dedicated cores, 16 GB RAM, 240 GB NVMe and 10 TB for ₹3,576 (US$40.64) per 30 days; ordered by enquiry
-
-Windows Server over Remote Desktop | Windows VPS | Windows Server with the licence included, in Mumbai or Delhi NCR; ordered by enquiry
-
-Deploy Starter for ₹674 (US$7.66) Ask about VDS
-
-## How we compared
-
-Method and disclosure
-Bigdomainhost wrote this page and sells the plans it recommends. E2E Networks figures are on-demand Linux list prices in rupees, before GST, from E2E's pricing page and rate card, its node-family and support documentation and its policy FAQ, checked on 27 November 2026; the 730-hour figure and the differences are our arithmetic. E2E lists its prices in rupees, so no currency conversion was needed. Bigdomainhost (bigdomainhost.in) is not connected with the US company Big Domain Host LLC. Prices change, so confirm on each provider's site before you buy.
-
-## Sources
-- E2E Networks: Cloud pricing: E1 and C3 CPU plans, billing and regions (https://www.e2enetworks.com/pricing)
-- E2E Networks: Full rate card in Markdown (billing notes, CPU series, regions) (https://www.e2enetworks.com/pricing.md)
-- E2E Networks: Machine-readable pricing feed (hourly, monthly and 12-month CPU prices) (https://www.e2enetworks.com/pricing.json)
-- E2E Networks: Node families: E1 root storage and public IP, C3 bundled disk (https://docs.e2enetworks.com/myaccount/node/concepts/node-families/)
-- E2E Networks: Policy FAQ: data transfer and platform support (https://www.e2enetworks.com/policies/policy-faq)
-- E2E Networks: How to raise a support ticket (tickets, phone and email) (https://docs.e2enetworks.com/myaccount/account/how-to/raise-a-support-ticket/)
-
-## Frequently asked questions
-
-What is a good E2E Networks alternative in India?
-Bigdomainhost is an Indian alternative with servers in Mumbai and Delhi NCR. Its Starter cloud server gives 2 vCPU, 4 GB RAM, 40 GB NVMe, a dedicated IPv4 address and 5 TB of transfer for ₹674 per 30 days plus 18% GST, one flat price that renews unchanged, with WhatsApp support any time and phone support in IST hours.
-
-How much does an E2E Networks cloud node cost?
-As checked on 27 November 2026, E2E's entry E1LC-2.6GB node (2 vCPU, 6 GB RAM) is ₹4.48 an hour before GST, and its C3.8GB (4 dedicated vCPU, 8 GB, 100 GB NVMe) is ₹3,422 a month. On E1 nodes, root storage is configured and priced on its own and there is no public IPv4 by default.
-
-Does E2E Networks charge for data transfer?
-E2E's policy FAQ says it does not currently charge for data transfer to and from machine instances. Bigdomainhost includes 5 TB per 30-day period on VPS plans and 10 TB on VDS plans; above that, traffic keeps flowing and overage is billed at ₹150 per TB on the next invoice.
-
-Is Bigdomainhost billed by the hour like E2E Cloud?
-No. Bigdomainhost servers are prepaid in 30-day periods from a rupee wallet, with no setup fee and the same price at renewal. Cancelling stops the next renewal. There is no free trial and servers are not covered by the 7-day money-back guarantee, so the most you commit to is one 30-day period.
-
-Which is better for dedicated CPU, E2E C3 or a Bigdomainhost VDS?
-At about the same monthly price, Bigdomainhost's VDS 4 gives 4 dedicated physical cores, 16 GB RAM, 240 GB NVMe and 10 TB of transfer for ₹3,576 per 30 days, while E2E's C3.8GB gives 4 dedicated vCPU, 8 GB RAM and 100 GB NVMe for ₹3,422 a month. VDS is ordered by enquiry.
-
-Where are E2E Networks and Bigdomainhost servers located?
-Both keep servers in India. E2E's pricing page lists Delhi NCR and Chennai. Bigdomainhost runs in Tier III facilities in Mumbai (BOM-1) and Delhi NCR (DEL-1), at the same price in both, and you choose the region when you order.
-
-How do I get support at Bigdomainhost compared with E2E?
-E2E's documentation asks customers to raise a ticket in MyAccount first, with its phone line for urgent follow-up on an open ticket. Bigdomainhost answers on WhatsApp at any time and by phone on +91 75994 50220 in IST hours, in Hindi or English, plus email at support@bigdomainhost.com.
-
----
-
-# SMTP, IMAP & POP3 Port Numbers: 587, 465, 993, 995
-
-Source: https://bigdomainhost.in/guide-email-port-numbers.html
-
-Home  Guides  SMTP port numbers, plus IMAP and POP3
-
-Guide
-
-SMTP port numbers, plus IMAP and POP3
-
-The SMTP port number first, because that is what most people are looking for, then the IMAP and POP3 ports for incoming mail. Here is what each port does, which to put in your mail client, and why port 25 is closed on virtually every hosting provider in the world.
-
-Short answer: Outgoing: SMTP submission on port 587 with STARTTLS or port 465 with implicit TLS, with authentication on. Incoming: IMAP on 993 with SSL/TLS, or POP3 on 995 if you must use POP3. Do not use 110 or unencrypted 143, and never point a mail client at port 25, which is blocked nearly everywhere.
-
-28 September 2026 · Updated 15 November 2026 · 5 min read · Bigdomainhost
-
-## SMTP port number: the four you will see
-
-SMTP port | What it is for | Encryption | Use it in a mail client? |
-
-587 | Submission: your client or app sending mail | STARTTLS | Yes — the default choice |
-
-465 | Submission, encrypted from the first byte | Implicit TLS | Yes — equally fine |
-
-25 | Relay: mail servers delivering to each other | Opportunistic | No — blocked nearly everywhere |
-
-2525 | Unofficial fallback some mail providers offer | Usually STARTTLS | Only if your provider tells you to |
-
-If you only need the SMTP port number for an email client, a contact form or a WordPress SMTP plugin, use 587 with STARTTLS and authentication. Port 465 does the same job with the connection encrypted from the start, and RFC 8314 now prefers it, so if 587 is blocked on the network you are on, switch to 465 before trying anything else.
-
-Port 25 is the original SMTP port, but today it is only for server-to-server delivery. Outbound port 25 is blocked by default on our servers, as it is on almost every host and on many home broadband and mobile networks; inbound 25 stays open so other servers can deliver to you. On a VPS or dedicated server it can be opened once we have talked about what you are running. The reasoning is in why port 25 is closed by default.
-
-Port 2525 is not a standard port at all. A few mail-sending services listen on it as a workaround for networks that block the usual ones. Use it only when your provider's own settings list it.
-
-## Every email port number: SMTP, IMAP and POP3
-
-Protocol | Port | Encryption | Use it? |
-
-IMAP | 993 | SSL/TLS | Yes — this is the one |
-
-IMAP | 143 | None, or STARTTLS | Only with STARTTLS enforced |
-
-POP3 | 995 | SSL/TLS | Yes, if you must use POP3 |
-
-POP3 | 110 | None | No |
-
-SMTP submission | 587 | STARTTLS | Yes |
-
-SMTP submission | 465 | Implicit TLS | Yes, equally fine |
-
-SMTP relay | 25 | Opportunistic | No — blocked nearly everywhere |
-
-## Incoming: IMAP or POP3
-
-IMAP keeps mail on the server and synchronises. Read something on your phone and it is read on your laptop; make a folder in one place and it exists in both. This is what you want, and it is the only sane choice once more than one device is involved.
-
-POP3 downloads mail to one machine and, by default, deletes the server copy. It made sense when storage was expensive and connections were metered. Today its main effect is losing your mail archive along with the laptop it was on.
-
-Use IMAP on 993 unless you have a specific reason not to.
-
-## Outgoing: 587 or 465
-
-Both are for submission — your mail client handing a message to your provider's server. The difference is only how encryption starts:
-
-- 587 / STARTTLS. Connect in plain text, then upgrade to TLS. Long the default, and supported everywhere.
-
-- 465 / implicit TLS. The connection is encrypted from the first byte. Deprecated in 1998, brought back in 2018, and supported everywhere.
-
-Either is fine. Pick 587 unless something tells you otherwise; if one is being blocked on the network you are on, try the other.
-
-## Why port 25 is closed
-
-Port 25 is how mail servers talk to each other. It is also how essentially all spam has been sent since the 1990s, because a compromised machine with an open port 25 is a free relay.
-
-So it is blocked — by us, by every serious host, and by most home and mobile ISPs in India. That is not a limitation to work around; it is the thing keeping your domain's reputation intact.
-
-Your mail client should never need it. If a client or an application is configured for port 25, change it to 587 and give it authentication. If something genuinely needs to relay on 25, talk to us on +91 75994 50220 and we will find the right answer, which is usually a dedicated IP and an authenticated relay rather than an open port.
-
-## Settings that work
-
-# Incoming
-Server:    mail.yourdomain.com
-Port:      993
-Security:  SSL/TLS
-Username:  you@yourdomain.com     # the FULL address
-
-# Outgoing
-Server:    mail.yourdomain.com
-Port:      587
-Security:  STARTTLS
-Auth:      Yes, same username and password
-
-Two things account for most failed setups: using just you instead of you@yourdomain.com as the username, and leaving "outgoing server requires authentication" unticked. Both produce errors that do not say what is actually wrong.
-
-## Still not connecting
-
-- Test from a mobile hotspot. If it works there, your office network or ISP is blocking the port — that is the single most common cause.
-
-- Check the certificate hostname. If mail.yourdomain.com throws a certificate warning, the certificate is issued for the server's own hostname. Use the hostname we give you instead.
-
-- Try the other submission port. 465 if 587 fails, and vice versa.
-
-- Confirm the password. Mail clients cache old passwords and fail quietly for days after a change.
-
-Mailboxes on your own domain are included on every Web & cPanel hosting plan. Call +91 75994 50220 and we will set the first device up with you.
-
-## Sources (checked 13 November 2026)
-
-- IETF / RFC Editor: RFC 8314: Cleartext Considered Obsolete: Use of Transport Layer Security (TLS) for Email Submission and Access (January 2018)
-
-- IETF / RFC Editor: RFC 6409: Message Submission for Mail (November 2011)
-
-## Further reading
-
-- Why port 25 is closed by default
-
-- What is cPanel, and do you need it?
-
-- How to migrate a website to a new host without downtime
-
-- Web & cPanel hosting in India
-
-Answers
-
-## Frequently asked questions
-
-Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
-
-**What is the SMTP port number?**
-
-587 with STARTTLS, or 465 with implicit TLS, for sending mail from a client or application, always with authentication. Port 25 is for server-to-server relay and is blocked outbound on almost every host. Port 2525 is an unofficial fallback that only some mail providers offer.
-
-**What is the IMAP port number?**
-
-993 with SSL/TLS. Port 143 starts unencrypted and should only be used with STARTTLS enforced. Otherwise anything sent over it, including your password, can cross the network in plain text.
-
-**What is the POP3 port number?**
-
-995 with SSL/TLS. Port 110 is the unencrypted version and should be avoided for the same reason.
-
-**Should I use SMTP port 587 or 465?**
-
-Either works. Both are standard for mail submission: RFC 8314 (2018) prefers 465 with implicit TLS, and 587 with STARTTLS is just as widely supported. Use whichever your client or host recommends.
-
-**Why is port 25 blocked?**
-
-Because it is the port spam is sent on. Almost every hosting provider and home ISP blocks outbound port 25 to stop a compromised machine turning into a spam relay. Use 587 to send mail; 25 is for server-to-server delivery, not for your mail client.
-
-**IMAP or POP3?**
-
-IMAP, in almost every case. It keeps mail on the server so every device sees the same inbox and folders. POP3 downloads and usually deletes, which loses you the mail the moment a laptop does.
-
-**My mail client will not connect — what do I check?**
-
-In order: the port and encryption pair, whether the username is the full email address rather than just the part before the @, whether the outgoing server needs authentication (it does), and whether your ISP is blocking the port. Test from a mobile hotspot to rule the last one out.
-
-## Support that picks up the phone.
-
-In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
-
-## Want this done for you?
-
-Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainhost.com.
-
----
-
-# How to fix slow MySQL queries: slow log, EXPLAIN, indexes
-
-Source: https://bigdomainhost.in/guide-fix-slow-mysql-queries.html
-
-Find and fix slow MySQL queries, step by step
-
-Slow pages are often slow queries. This guide shows how to find the queries that cost the most time, read their plans and fix them with indexes, rewrites and the right server settings.
-
-Short answer: To fix slow MySQL queries, enable the slow query log with long_query_time set to one second, summarise it with mysqldumpslow, and run EXPLAIN or EXPLAIN ANALYZE on the worst queries. Add composite or covering indexes, avoid functions on indexed columns and leading-wildcard LIKE, run ANALYZE TABLE, then check the InnoDB buffer pool size.
-
-## How to fix slow MySQL queries
-
-To fix slow MySQL queries, find out which queries are slow before you change anything. Switch on the slow query log, let it collect real traffic, summarise it with mysqldumpslow, then run EXPLAIN on the worst statements. Most fixes turn out to be a missing index, a WHERE clause that stops an index being used, or an application sending hundreds of small queries. Server settings such as the InnoDB buffer pool come after that, once the queries themselves are sound.
-
-The commands follow the MySQL 8.4 manual and also work on 8.0; MariaDB differences are noted.
-
-## Quick checklist
-
-- Enable the slow query log with a threshold of one second or less.
-
-- Summarise the log with mysqldumpslow or pt-query-digest and pick the queries with the highest total time.
-
-- Run EXPLAIN and EXPLAIN ANALYZE on each one.
-
-- Add or reorder indexes, and rewrite conditions that cannot use an index.
-
-- Run ANALYZE TABLE after large data changes.
-
-- Check the InnoDB buffer pool size and disk I/O.
-
-## Step 1: turn on the MySQL slow query log
-
-The slow query log is off by default, and long_query_time defaults to 10 seconds, which is far too high for a website. You can switch it on without a restart:
-
-SET GLOBAL slow_query_log = 'ON';
-SET GLOBAL long_query_time = 1;
-SET GLOBAL log_queries_not_using_indexes = 'ON';
-SHOW VARIABLES LIKE 'slow_query_log_file';
-
-The threshold accepts fractions such as 0.5. slow_query_log takes effect at once, but a new global long_query_time applies only to connections opened after the change. log_queries_not_using_indexes also records fast queries that scan without an index, which can be noisy.
-
-To keep the settings after a restart, add them to the server configuration. On Ubuntu the MySQL package reads /etc/mysql/mysql.conf.d/mysqld.cnf; the MariaDB package uses /etc/mysql/mariadb.conf.d/50-server.cnf:
-
-[mysqld]
-slow_query_log = 1
-slow_query_log_file = /var/log/mysql/mysql-slow.log
-long_query_time = 1
-
-## Step 2: summarise the log with mysqldumpslow or pt-query-digest
-
-mysqldumpslow ships with MySQL and groups similar statements by replacing numbers with N and strings with 'S':
-
-sudo mysqldumpslow -s t -t 10 /var/log/mysql/mysql-slow.log
-
--s t sorts by total query time and -t 10 shows the top ten. Total time matters more than the average: a query run 50,000 times a day costs more than a rare slow report. For a fuller report, pt-query-digest from Percona Toolkit ranks query fingerprints by total response time:
-
-pt-query-digest /var/log/mysql/mysql-slow.log > digest.txt
-
-## Step 3: read the plan with MySQL EXPLAIN
-
-Put EXPLAIN in front of a slow SELECT to see how the optimiser plans to run it, without running it:
-
-EXPLAIN SELECT id, total, created_at FROM orders
-WHERE customer_id = 42 AND status = 'paid'
-ORDER BY created_at DESC LIMIT 20;
-
-Column | What to look for
-
-type | ALL means a full table scan; ref, range or const mean an index is used.
-
-key | The index chosen. NULL means none.
-
-rows | Estimated rows examined. Compare it with the rows you actually need.
-
-Extra | Using filesort or Using temporary point to extra sorting work; Using index means the index alone answered the query.
-
-### EXPLAIN ANALYZE in MySQL 8.0.18 and later
-
-EXPLAIN ANALYZE actually runs the statement and prints a tree with estimated cost and rows next to the real time, rows and loops for each step. A large gap between estimated and actual rows usually means stale statistics or a poor index. Because it executes the statement, keep it away from UPDATE and DELETE on live data. On MariaDB, the equivalent is the ANALYZE statement, for example ANALYZE FORMAT=JSON SELECT ..., which adds real row counts and timings to the plan.
-
-## Step 4: add the right indexes
-
-For the query above, one composite index serves both the filter and the sort:
-
-CREATE INDEX idx_cust_status_created
-  ON orders (customer_id, status, created_at);
-
-Column order matters. MySQL can use any leftmost prefix of a composite index, so this index also helps WHERE customer_id = 42 on its own, but not WHERE status = 'paid' on its own. Put columns tested with = first and the range or ORDER BY column last.
-
-A covering index holds every column the query reads, so MySQL never touches the table rows and EXPLAIN shows Using index. InnoDB secondary indexes already carry the primary key, so if id is the primary key, only total is missing here; adding it to the end of the index would make the query covered. Do not index every column: each index slows inserts and updates.
-
-## Step 5: optimize MySQL queries that cannot use an index
-
-- Avoid SELECT *. Name the columns you need. It moves less data and makes covering indexes possible.
-
-- No functions on indexed columns. WHERE DATE(created_at) = '2026-11-01' forces a scan. Use a range instead: WHERE created_at >= '2026-11-01' AND created_at < '2026-11-02'. The same applies to LOWER(), YEAR() and comparing a string column with a number.
-
-- No leading wildcard. LIKE 'shoe%' can use an index; LIKE '%shoe' cannot. For word searches, use a FULLTEXT index with MATCH ... AGAINST.
-
-- Remove N+1 queries. Code that loads 50 posts and then runs one query per post for its author sends 51 queries. Each is fast, so none reaches the slow log, but together they are slow. Fetch the related rows with a JOIN or one WHERE id IN (...) query.
-
-## Step 6: refresh statistics with ANALYZE TABLE
-
-The optimiser chooses a plan from index statistics. InnoDB recalculates them after about 10% of a table changes, but after a bulk import or large delete, refresh them by hand:
-
-ANALYZE TABLE orders;
-
-## Step 7: size the InnoDB buffer pool and check disk I/O
-
-InnoDB keeps table and index pages in the buffer pool, which defaults to only 128 MB. When the working data does not fit, every query waits on disk. Check the size and how often reads miss memory:
-
-SELECT @@innodb_buffer_pool_size / 1024 / 1024 AS pool_mb;
-SHOW GLOBAL STATUS LIKE 'Innodb_buffer_pool_read%';
-
-Innodb_buffer_pool_reads counts reads that had to go to disk; Innodb_buffer_pool_read_requests counts all reads. If disk reads are more than a small fraction of requests, the pool is too small. On a server that runs only the database, 50–70% of RAM is a safe starting point; the manual allows up to 80%, and InnoDB uses about 10% more than the figure you set. If the same VPS also runs the web server and PHP, set it lower so the server never swaps. How much RAM a VPS needs covers the sizing. The pool can be resized online:
-
-SET GLOBAL innodb_buffer_pool_size = 4294967296;
-
-That example is 4 GB. MySQL rounds it to a multiple of innodb_buffer_pool_chunk_size × innodb_buffer_pool_instances; add the same value to the config file so it survives a restart. To check disk I/O, run iostat -x 1 (package sysstat) during the slow period and watch %util, r_await and w_await.
-
-## Why is import into MySQL taking so long?
-
-With autocommit on, each INSERT is its own transaction and forces a log flush to disk; single-row inserts add a round trip per row; and unique and foreign key checks run on every row. When you create the dump, keep mysqldump's default --opt group, which writes multi-row INSERT statements, and add --single-transaction for a consistent InnoDB dump without locking tables:
-
-mysqldump -u root -p --single-transaction --routines shop > shop.sql
-
-Import from the command line rather than phpMyAdmin, which can time out on large files, and turn off autocommit so rows are committed in large batches instead of one at a time:
-
-mysql -u root -p shop
-SET autocommit = 0;
-SET unique_checks = 0;
-SET foreign_key_checks = 0;
-SOURCE /root/shop.sql;
-COMMIT;
-SET unique_checks = 1;
-SET foreign_key_checks = 1;
-
-Files made by mysqldump already switch off unique and foreign key checks in their header, so those two lines matter most for hand-made or third-party SQL files. Switch the checks off only for data you trust, because duplicate keys and broken references are not caught while they are off.
-
-## Slow MySQL on WordPress: autoloaded options and Query Monitor
-
-On WordPress, install the free Query Monitor plugin. It lists every query on a page with its time, the plugin or theme that ran it, and duplicates, which exposes N+1 patterns quickly. Then check the autoloaded options, which WordPress loads on every request:
-
-SELECT option_name, LENGTH(option_value) AS bytes
-FROM wp_options
-WHERE autoload IN ('yes', 'on', 'auto-on', 'auto')
-ORDER BY bytes DESC LIMIT 20;
-
-Change wp_ if your table prefix differs. Large entries often belong to removed plugins; back up before deleting any. If slow queries pile up until the server refuses new connections, WordPress shows Error establishing a database connection; that guide covers the connection side. Caching, covered in WordPress speed optimisation, cuts how many queries run at all.
-
-## Fixing slow MySQL queries on Bigdomainhost
-
-On Web & cPanel and WordPress hosting, databases are MySQL or MariaDB managed in phpMyAdmin, where you can run EXPLAIN, ANALYZE TABLE and CREATE INDEX from the SQL tab. Server-wide settings such as the slow log cannot be changed on shared hosting, so use Query Monitor and EXPLAIN instead.
-
-On a KVM VPS you have full root access and reserved NVMe storage, so every step in this guide applies. Take a snapshot before a large index change or a config edit; the out-of-band console in the control panel gets you in if a change stops the server responding. For help reading a plan, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
-
-## Sources
-- MySQL 8.4 Reference Manual: The slow query log (https://dev.mysql.com/doc/refman/8.4/en/slow-query-log.html)
-- MySQL 8.4 Reference Manual: mysqldumpslow: summarise slow query log files (https://dev.mysql.com/doc/refman/8.4/en/mysqldumpslow.html)
-- MySQL 8.4 Reference Manual: EXPLAIN statement (https://dev.mysql.com/doc/refman/8.4/en/explain.html)
-- MySQL 8.4 Reference Manual: Multiple-column indexes (https://dev.mysql.com/doc/refman/8.4/en/multiple-column-indexes.html)
-- MySQL 8.4 Reference Manual: Bulk data loading for InnoDB tables (https://dev.mysql.com/doc/refman/8.4/en/optimizing-innodb-bulk-data-loading.html)
-- MySQL 8.4 Reference Manual: Configuring InnoDB buffer pool size (https://dev.mysql.com/doc/refman/8.4/en/innodb-buffer-pool-resize.html)
-
-## Frequently asked questions
-
-Why is import into MySQL taking so long?
-Usually because every row is committed separately. With autocommit on, each INSERT forces a log flush, and single-row inserts add a round trip per row. Dump with mysqldump's default multi-row inserts, import from the command line, and wrap the load in SET autocommit = 0 and COMMIT. Switching off unique and foreign key checks during a trusted import also helps.
-
-How do I enable the MySQL slow query log?
-Run SET GLOBAL slow_query_log = 'ON' and SET GLOBAL long_query_time = 1 as an admin user, then SHOW VARIABLES LIKE 'slow_query_log_file' to find the file. The new threshold applies to new connections. Add slow_query_log and long_query_time under [mysqld] in the server config so the settings survive a restart.
-
-What does MySQL EXPLAIN show?
-EXPLAIN shows the plan the optimiser chose without running the query: the access type for each table, the index used, the estimated rows examined and extra work such as filesorts or temporary tables. A type of ALL with key NULL means a full table scan. EXPLAIN ANALYZE, from MySQL 8.0.18, runs the query and adds real timings.
-
-How do I optimize MySQL queries without changing server settings?
-Select only the columns you need, add composite indexes that match your WHERE and ORDER BY clauses, and keep indexed columns free of functions. Replace leading-wildcard LIKE searches with a FULLTEXT index, and replace loops of small queries with one JOIN or IN query. Then confirm each change with EXPLAIN and the slow log.
-
-How much RAM should the InnoDB buffer pool use?
-On a server that runs only MySQL, 50 to 70 percent of RAM is a safe start, and the manual allows up to 80 percent. InnoDB uses about 10 percent more than the value you set. If the web server and PHP share the machine, set it lower so the server never starts swapping.
-
----
-
-# Free SSL vs paid SSL: DV, OV, EV and what you pay for
-
-Source: https://bigdomainhost.in/guide-free-vs-paid-ssl.html
-
-Free or paid SSL certificate: which one does your site need?
-
-A free certificate encrypts traffic exactly as well as a paid one. This guide explains what paid certificates add, the new lifetime limits, and when an Indian business genuinely needs OV or EV.
-
-Short answer: Free SSL vs paid SSL comes down to validation and extras, not encryption. A free Let's Encrypt certificate gives the same TLS protection as a paid one, but only domain validation (DV). Paid certificates add organisation (OV) or extended (EV) validation, a CA warranty and vendor support. Most sites need only free DV; buy OV or EV when a tender or bank asks.
-
-## Free SSL vs paid SSL: what is the real difference?
-
-In the free SSL vs paid SSL debate, the encryption is not the difference. A free Let's Encrypt certificate and a paid certificate from a commercial certificate authority (CA) use the same TLS protocol, the same key types and the same cipher suites, so a visitor's data is protected equally well. What you pay for is the validation level (how much the CA checks about you), plus extras such as a warranty, vendor support, wildcard or multi-domain coverage, and manual issuance where automation is not possible.
-
-For most websites, blogs, shops and business sites in India, a free domain-validated certificate is the right choice. Paid certificates make sense when a third party, such as a bank, a government tender or a large customer's procurement team, specifically asks for organisation or extended validation.
-
-## Quick checklist: do I need a paid SSL certificate?
-
-- Do you only need the padlock and HTTPS? A free DV certificate is enough.
-
-- Has a tender document, bank or client contract asked for an OV or EV certificate in writing? Then buy that level.
-
-- Do you need one certificate for many subdomains on a server where you cannot use DNS validation? A paid wildcard may be simpler.
-
-- Is the certificate going on a device or appliance that cannot run automatic renewal? A paid certificate with manual support may suit you, but its lifetime is now capped too.
-
-- Do you want a financial warranty from the CA? Only paid certificates offer one.
-
-- Can your host renew certificates automatically? If yes, free certificates need no ongoing work.
-
-## DV, OV and EV SSL: the difference in validation
-
-The difference between DV, OV and EV SSL is how much the CA verifies before issuing, not how strongly the connection is encrypted.
-
-- Domain Validation (DV) proves only that the applicant controls the domain, usually by placing a file on the website or adding a DNS record. Issuance takes seconds and can be fully automated.
-
-- Organisation Validation (OV) adds a check that the organisation is real and registered, and puts its name in the certificate's subject. Expect paperwork and a delay of hours to days.
-
-- Extended Validation (EV) follows the stricter checks in the CA/Browser Forum's EV Guidelines, including legal existence, physical address and the authority of the person requesting the certificate.
-
- | DV (free or paid) | OV (paid) | EV (paid)
-
-What is checked | Control of the domain | Domain plus registered organisation | Domain plus detailed legal and operational checks
-
-Typical issuance time | Seconds to minutes | Hours to a few days | Days
-
-Encryption strength | Same (TLS version and ciphers are set by the server) | Same | Same
-
-Organisation name in certificate | No | Yes | Yes
-
-Shown in Chrome or Firefox address bar | Padlock or neutral icon | Padlock or neutral icon | Padlock or neutral icon (name only in certificate details)
-
-Available from Let's Encrypt | Yes | No | No
-
-Browsers stopped rewarding EV visually years ago. Chromium's documentation records that from Chrome 77, released in September 2019, the EV company name moved out of the address bar into the Page Info panel behind the lock icon, and Firefox 70 made a similar change in October 2019. Visitors now see the same icon for DV, OV and EV.
-
-## Is Let's Encrypt safe?
-
-Yes, Let's Encrypt is safe: it is a publicly trusted CA, and its certificates provide the same encryption as any paid certificate. It is run by the non-profit Internet Security Research Group and issues DV certificates only. Its FAQ states that it has no plans to issue OV or EV certificates.
-
-Let's Encrypt works through ACME, the automated protocol defined in RFC 8555. A client such as Certbot, or cPanel's AutoSSL, proves domain control with an HTTP-01 or DNS-01 challenge, then installs and renews the certificate on its own. As of November 2026, Let's Encrypt's default certificates last 90 days, and subscribers can opt in to six-day certificates or, since 13 May 2026, to a 45-day profile. It has announced that the default will move to 64-day certificates on 10 February 2027 and 45-day certificates on 16 February 2028.
-
-The one real risk with free certificates is a failed renewal, which shows visitors an expiry warning. If that happens, see how to fix NET::ERR_CERT_DATE_INVALID.
-
-## Certificate validity: the 2026 to 2029 schedule
-
-On validity, free SSL vs paid SSL is now close to a tie: paid certificates no longer last much longer than free ones, because the CA/Browser Forum Baseline Requirements cap every publicly trusted TLS certificate. Until 15 March 2026 the maximum was 398 days. The schedule now reads:
-
-Certificates issued on or after | Maximum validity | Domain validation reuse
-
-15 March 2026 | 200 days | 200 days
-
-15 March 2027 | 100 days | 100 days
-
-15 March 2029 | 47 days | 10 days
-
-So a "one-year" paid certificate bought today still has to be reissued and reinstalled within 200 days, even if the subscription runs longer. The practical conclusion is the same for both kinds: automate renewal.
-
-## Wildcard SSL certificate and multi-domain options
-
-A wildcard SSL certificate covers every first-level subdomain of a domain: *.example.in covers shop.example.in and blog.example.in, but not a.b.example.in, and not the bare example.in itself, so that name is normally added to the same certificate as a second entry. Let's Encrypt issues wildcards for free, but only through the DNS-01 challenge, so to renew automatically your DNS provider needs an API your ACME client can use, or you delegate the _acme-challenge record with a CNAME to a DNS service that has one. Paid wildcard certificates use the same format and may suit you if you cannot automate DNS. Multi-domain (SAN) certificates list several different names in one certificate; Let's Encrypt supports these as well.
-
-## Warranty and support: what the extra money buys
-
-A paid certificate's warranty is an insurance-style promise from the CA, payable only if the CA itself mis-issues a certificate and a relying party loses money as a result. It does not cover your website being hacked. Support means a CA helpdesk for issuance, reissue and paperwork, which helps with OV and EV vetting but adds little for DV.
-
-## SSL certificate in India: when a business needs OV or EV
-
-For an Indian business, the free SSL vs paid SSL choice is usually settled by paperwork: you rarely need OV or EV unless a document asks for it. Typical cases are some government or PSU e-tenders, banks and payment partners reviewing a merchant's site, and large companies' vendor security questionnaires. Read the exact wording: if it asks only for "a valid SSL certificate" or "HTTPS", a free DV certificate meets it. If it names OV or EV, buy that level and keep your company registration documents ready for the CA's checks.
-
-## How to check a certificate
-
-You can check any site's certificate from the browser padlock or with OpenSSL. In Chrome or Edge, click the icon left of the address, then the connection details, to see the issuer, the validity dates and, for OV or EV, the organisation name. From a terminal:
-
-openssl s_client -connect example.in:443 -servername example.in /dev/null | openssl x509 -noout -subject -issuer -dates -ext subjectAltName
-
-For DV the subject line shows at most CN= with a hostname (some newer certificates leave the subject empty); OV and EV add O= with the organisation name, and EV also adds fields such as businessCategory, serialNumber and jurisdictionC. The issuer line names the CA, notBefore and notAfter give the validity, and subjectAltName lists every covered hostname. The -ext option needs OpenSSL 1.1.1 or later; on older versions use -text and look for "Subject Alternative Name". If the connection fails before any certificate appears, read ERR_SSL_PROTOCOL_ERROR: causes and fixes, and for what happens during connection setup see how the SSL/TLS handshake works.
-
-## Free and paid SSL on Bigdomainhost
-
-On Web & cPanel hosting and WordPress hosting, a free Let's Encrypt certificate is issued automatically for every domain and subdomain on the account and renews without any action from you. The SSL documentation notes that issuance needs the domain to resolve to the server, renewal happens 30 days before expiry, and a CAA record that leaves out the issuer blocks it. You can check status under cPanel, SSL/TLS Status.
-
-Paid DV, OV, EV and wildcard certificates are available if you need a warranty or organisation validation. To ask about one, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
-
-## Sources
-- CA/Browser Forum: Baseline Requirements for TLS Server Certificates (validity periods) (https://cabforum.org/working-groups/server/baseline-requirements/requirements/)
-- CA/Browser Forum: Guidelines for the Issuance and Management of Extended Validation Certificates (https://cabforum.org/working-groups/server/extended-validation/guidelines/)
-- Let's Encrypt: FAQ: certificate lifetime, OV/EV and wildcards (https://letsencrypt.org/docs/faq/)
-- Let's Encrypt: Decreasing certificate lifetimes to 45 days (https://letsencrypt.org/2025/12/02/from-90-to-45)
-- Wikipedia: Extended Validation Certificate (https://en.wikipedia.org/wiki/Extended_Validation_Certificate)
-- cPanel Documentation: Manage AutoSSL (https://docs.cpanel.net/whm/ssl-tls/manage-autossl/)
-
-## Frequently asked questions
-
-Do I need a paid SSL certificate?
-Usually not. A free domain-validated certificate gives the same encryption and the same browser padlock as a paid one. You need a paid certificate only when someone requires organisation or extended validation in writing, such as a tender, a bank or a client's security review, or when you want a CA warranty or vendor support.
-
-Is Let's Encrypt safe?
-Yes. Let's Encrypt is a publicly trusted, non-profit certificate authority, and its certificates use the same TLS encryption as paid ones. It issues domain-validated certificates only, valid for 90 days by default as of November 2026, and renews them automatically through the ACME protocol. The main risk is a renewal that fails unnoticed.
-
-What is the difference between DV, OV and EV SSL?
-They differ in how much the certificate authority checks. DV confirms only control of the domain. OV also verifies that the organisation legally exists and puts its name in the certificate. EV applies the stricter CA/Browser Forum EV Guidelines. Encryption strength is identical, and Chrome and Firefox show the same address-bar icon for all three.
-
-What is a wildcard SSL certificate?
-A wildcard certificate covers all first-level subdomains of a domain, written as *.example.in. It covers shop.example.in and blog.example.in but not deeper names such as a.b.example.in, and not the bare example.in, which is usually added to the same certificate as a second name. Let's Encrypt issues free wildcards using the DNS-01 challenge; paid wildcards suit setups where DNS validation cannot be automated.
-
-Does an SSL certificate in India need to be from an Indian CA?
-No. Browsers trust certificates from any publicly trusted CA, wherever it is based, so a Let's Encrypt or other international certificate works for Indian visitors. What matters is the validation level a tender or partner asks for. Read the wording: "valid SSL" or "HTTPS" is met by free DV, while OV or EV needs a paid certificate.
-
----
-
-# FTP vs SFTP vs FTPS: differences, ports and which to use
-
-Source: https://bigdomainhost.in/guide-ftp-vs-sftp-vs-ftps.html
-
-FTP, SFTP and FTPS compared: ports, encryption and which one to pick
-
-Three protocols with nearly the same name move files to a server in very different ways. This guide compares them side by side, explains the ports and modes, and shows the client settings and error messages you are most likely to meet.
-
-Short answer: FTP vs SFTP in one line: FTP sends your password and files unencrypted on port 21, while SFTP is a separate protocol that runs inside SSH on port 22 and encrypts everything. FTPS is FTP with TLS added, on port 21 (explicit) or 990 (implicit). Use SFTP when you have SSH access, explicit FTPS when you only have FTP accounts, and plain FTP only on a closed network.
-
-## FTP vs SFTP: the short answer
-
-FTP sends your username, password and files as readable text, so it should not be used across the internet. SFTP is a separate protocol that runs inside an SSH connection, normally on port 22, and encrypts everything. FTPS is ordinary FTP with TLS encryption added, on port 21 (explicit) or port 990 (implicit). Use SFTP wherever you have SSH access, FTPS where you only have FTP accounts, and plain FTP only inside a closed network.
-
-## FTP types compared
-
-There are three FTP types people mean in practice: plain FTP, FTPS and SFTP. The names look alike, but SFTP shares nothing with the other two except the job it does.
-
-Point | FTP | FTPS | SFTP
-
-Built on | Its own protocol over plain TCP (RFC 959) | FTP wrapped in TLS (RFC 4217) | A subsystem of SSH, not FTP at all
-
-Encryption | None | TLS on the control channel, and on the data channel when the client asks for it | Always, for login, commands and data
-
-Default port | 21 for control, 20 for active-mode data | 21 for explicit, 990 for implicit | 22, or wherever SSH listens
-
-Connections used | Control plus a new data connection for each listing or transfer | The same as FTP | One connection for everything
-
-Authentication | FTP username and password, sent in clear text | FTP username and password inside TLS, and the server proves itself with a certificate | SSH user with a password or key, and the server proves itself with a host key
-
-Firewall behaviour | Needs port 21 and a range of data ports | The same ports, and firewalls cannot inspect the encrypted control channel | One port to open
-
-## Plain FTP and why it is unsafe
-
-FTP was standardised in RFC 959 in 1985, long before encryption on the internet was normal. A session uses two connections. The control connection on port 21 carries commands such as USER, PASS and LIST. A separate data connection is opened for every directory listing and file transfer.
-
-The password travels as the argument of the PASS command, as plain text. The specification itself only asks the client program to hide the password on screen. Anyone who can see the traffic, for example on shared office Wi-Fi, a hotel network or a compromised router, can read the login and every file. A stolen FTP password is one of the simplest ways for a website to be defaced or injected with malware, so treat plain FTP as a legacy option.
-
-## Active vs passive mode
-
-The two FTP modes differ only in who opens the data connection.
-
-- Active mode: the client listens on a port, tells the server about it with the PORT command, and the server connects back to the client. This usually fails when the client sits behind a home router, office firewall or carrier NAT, which covers most home broadband and mobile data connections.
-
-- Passive mode: the client sends PASV, the server answers with reply 227 carrying an address and port, and the client opens the data connection itself. Outbound connections pass through NAT without trouble, so passive is the default in WinSCP, curl and most other clients.
-
-Passive mode moves the work to the server side. The server firewall must allow port 21 and the range of passive data ports the FTP server is configured to use.
-
-## FTPS: explicit vs implicit
-
-FTPS keeps the FTP commands and adds TLS, the same encryption that protects HTTPS. It comes in two forms.
-
-- Explicit FTPS starts as normal FTP on port 21. The client sends AUTH TLS, the server replies 234, and the control connection switches to TLS before the login is sent. This is the form described in RFC 4217. The data connection is protected separately: its initial state is clear, and the client must send PBSZ 0 and PROT P to encrypt it. Good clients do this automatically.
-
-- Implicit FTPS expects TLS from the first byte, with no negotiation. It is registered with IANA on port 990 for control and 989 for data. RFC 4217 does not cover it, and it survives mostly for compatibility with older setups.
-
-FTPS still needs the extra data ports. Some firewalls and NAT routers read plain FTP control traffic to open those ports automatically. With FTPS they cannot, because the control channel is encrypted, so the passive port range has to be opened by hand on the server.
-
-## SFTP: an SSH subsystem, not FTP over SSH
-
-SFTP stands for SSH File Transfer Protocol. The cPanel documentation puts it plainly: "SFTP is not FTP over SSH. Instead, it is an entirely separate protocol." It has no USER or PASV commands, no port 21 and no FTP server behind it.
-
-On an OpenSSH server, SFTP is switched on by a Subsystem sftp line in sshd_config. The client opens a normal SSH connection, asks for that subsystem, and every file operation then travels inside the one encrypted channel. That gives SFTP three practical advantages:
-
-- Only one port has to be open, which is 22 unless the administrator changed it.
-
-- You can log in with an SSH key instead of a password. See what an SSH key is and how to set one up.
-
-- There is no active or passive mode to get wrong.
-
-The full command reference for sftp, scp and rsync is in our SFTP and SCP how-to. This page stays with the comparison.
-
-## Which to use when
-
-- You have SSH access (any VPS or dedicated server, and shared hosting where SSH is enabled): use SFTP.
-
-- You only have FTP accounts, or you need to give a designer access to one folder: use explicit FTPS and tell the client to require TLS.
-
-- A device or old application only speaks FTP, such as some printers, cameras and accounting exports: keep it on a private network or VPN, and give that account access to one folder only.
-
-- Automated deployments and backups: SFTP or rsync over SSH with a key, so that no password is stored in a script.
-
-## How to connect
-
-### Before you connect: a short checklist
-
-- Ask the host which protocols are enabled, and on which ports.
-
-- Note the server hostname, not just your domain name.
-
-- Know which login you hold: an FTP account, or the SSH or cPanel account user.
-
-- Pick the protocol in the client first. The port follows from it.
-
-### FileZilla
-
-Open File, Site Manager and create a new site. For SFTP, set the protocol to SFTP - SSH File Transfer Protocol and the port to 22. For FTPS, set the protocol to FTP - File Transfer Protocol and the encryption to Require explicit FTP over TLS. Avoid Only use plain FTP (insecure).
-
-### WinSCP
-
-WinSCP defaults to SFTP. For FTPS, choose FTP as the file protocol and TLS/SSL Explicit encryption below it. Passive mode is already the default.
-
-### Command line
-
-The sftp client is part of OpenSSH on Linux, macOS and current Windows. curl can speak explicit FTPS, and --ssl-reqd makes it refuse to continue without TLS:
-
-# SFTP, default port and a custom port
-sftp deploy@example.com
-sftp -P 2222 deploy@example.com
-
-# explicit FTPS: list a folder, then upload a file
-curl --ssl-reqd -u ftpuser --list-only ftp://ftp.example.com/
-curl --ssl-reqd -u ftpuser -T backup.zip ftp://ftp.example.com/public_html/
-
-Giving -u a username alone makes curl ask for the password, which keeps it out of your shell history. For implicit FTPS, use an ftps:// address instead.
-
-## Common errors and what they mean
-
-- ECONNREFUSED, connection refused by server: nothing is accepting connections on that port. The usual cause is a protocol and port mismatch, such as SFTP pointed at port 21 or FTP pointed at port 22. Otherwise the service is stopped or a firewall is rejecting you. For SFTP, work through SSH connection refused.
-
-- 530 Not logged in: the server rejected the username or password. In cPanel, copy the full login exactly as the FTP Accounts list shows it, and remember that an FTP account cannot log in over SFTP.
-
-- Login works, then the directory listing times out, or 425 Can't open data connection: the control connection is fine and the data connection is blocked. Switch the client to passive mode. If it is already passive, the server's passive port range is closed in its firewall, or the server is announcing a private address from behind NAT.
-
-- Unknown host key prompt (SFTP): normal on the first connection. Compare the fingerprint with one your host gives you, then accept it.
-
-- Host key has changed (SFTP): stop. It can mean the server was reinstalled, or that something is intercepting the connection. Confirm with the host before you type a password.
-
-- Certificate name mismatch (FTPS): cPanel notes that FTP does not support SNI, so connect to the server's own hostname instead of your domain.
-
-## FTP and SFTP in cPanel
-
-In cPanel, open Files, FTP Accounts. To add an account you fill in Log In, Domain, Password, Directory and Quota. The directory is the highest folder that account can reach, which makes FTP accounts handy for giving a freelancer access to one site and nothing else. Delete the account when the work is finished.
-
-cPanel also lists special FTP accounts that you cannot delete. One is the primary account, which reaches every file in the hosting account, and cPanel's own advice for it is to always use SFTP.
-
-SFTP in cPanel does not use those FTP accounts. You connect with the cPanel account username, on the port where the SSH daemon listens (22 by default), with the account password or a key created under Security, SSH Access. The other ports cPanel uses are listed in our cPanel port numbers guide.
-
-## File transfer on Bigdomainhost
-
-Web & cPanel hosting comes with full cPanel, hosted in Mumbai (BOM-1), from ₹49/month on a 3-year term, excluding 18% GST. Ask support which secure transfer options are enabled on your plan before you configure a client. A KVM VPS gives you full root access, and if you add your SSH key at order time, SFTP works with that key from the first login. For help, phone +91 75994 50220 in IST business hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
-
-## Sources
-- IETF: RFC 959: File Transfer Protocol (FTP) (https://www.rfc-editor.org/rfc/rfc959.html)
-- IETF: RFC 4217: Securing FTP with TLS (https://www.rfc-editor.org/rfc/rfc4217.html)
-- IANA: Service Name and Transport Protocol Port Number Registry (https://www.iana.org/assignments/service-names-port-numbers)
-- OpenBSD manual pages: sshd_config(5): Subsystem and Port (https://man.openbsd.org/sshd_config)
-- cPanel documentation: FTP Accounts (https://docs.cpanel.net/cpanel/files/ftp-accounts/)
-- WinSCP documentation: FTP connection modes (active and passive) (https://winscp.net/eng/docs/ftp_modes)
-
-## Frequently asked questions
-
-What is the difference between FTP and SFTP?
-FTP is an old protocol that sends the username, password and files as plain text on port 21, with a separate data connection for each transfer. SFTP is a different protocol that runs inside an SSH connection, normally on port 22, and encrypts everything over a single connection. They do the same job but are not compatible, so the server must offer the one your client is set to use.
-
-SFTP vs FTPS: which is better?
-Both encrypt the login and the files, so either is far safer than plain FTP. SFTP is usually easier because it needs one port and supports SSH keys. FTPS is the right choice when the server only offers FTP accounts, or when another system you work with requires it.
-
-What is the FTP port number?
-FTP uses port 21 for the control connection and, in active mode, port 20 for data. In passive mode the server picks a data port from a configured range. Explicit FTPS also uses port 21, implicit FTPS uses port 990, and SFTP uses the SSH port, which is 22 by default.
-
-What are the types of FTP?
-In everyday use there are three: plain FTP with no encryption, FTPS which is FTP protected by TLS, and SFTP which is the SSH File Transfer Protocol. FTPS itself has two forms, explicit on port 21 and implicit on port 990. Plain FTP also has two connection modes, active and passive.
-
-Is FTP safe to use in 2026?
-Not over the internet. Plain FTP sends your password and file contents unencrypted, so anyone on the network path can read them. Use SFTP or FTPS instead, and keep plain FTP only for devices on a private network that cannot do anything else.
-
-Can I use my cPanel FTP account for SFTP?
-No. The cPanel documentation states that you cannot use an FTP account to connect via SFTP. SFTP logs in with the cPanel account username on the SSH port, using the account password or an SSH key. FTP accounts work with FTP and FTPS only.
-
----
-
-# GST on Web Hosting in India — Rate & Input Credit
-
-Source: https://bigdomainhost.in/guide-gst-on-web-hosting-india.html
-
-Home  Guides  GST on web hosting in India, explained
-
-Guide
-
-GST on web hosting in India, explained
-
-Hosting is an 18% GST service. Whether you get that 18% back depends on things most hosting pages never mention — and on whether your host can issue an Indian tax invoice at all.
-
-Short answer: Web hosting, VPS, dedicated servers, domain registration and SSL certificates are taxed at 18% GST in India. A GST-registered business using hosting for work can claim that 18% back as input tax credit, if it holds a valid tax invoice showing its GSTIN and the supplier has reported the sale in GSTR-1.
-
-28 September 2026 · Updated 13 November 2026 · 6 min read · Bigdomainhost
-
-## The rate
-
-Web hosting is taxed at 18% GST in India. So are VPS instances, dedicated servers, cloud hosting, domain registration, SSL certificates and control-panel licences. They are classified as IT and hosting services under SAC heading 9983 (hosting itself is 998315). The OIDAR label matters mainly when you buy from a foreign provider. There is no lower slab and no exemption for small websites.
-
-A plan advertised at ₹879/mo therefore costs ₹1,037/mo on the invoice. Honest hosts say "excluding GST" next to the price; less honest ones let you discover it at checkout.
-
-## Getting the 18% back
-
-If you are GST-registered and the hosting is for business use, that 18% is input tax credit — it offsets the GST you collect from your own customers. In practice the hosting costs you the base price and the tax washes out.
-
-Three conditions have to hold:
-
-- You hold a valid tax invoice with your GSTIN printed on it.
-
-- The service was actually received — not merely paid for in advance.
-
-- The supplier reported it in their GSTR-1, so it appears in your GSTR-2B.
-
-That third one is where claims fail. If your host does not file, the credit never shows up and your accountant cannot claim it; if it files late, your claim is held up until it does (and is lost if that slips past the annual deadline). It is worth asking before you buy.
-
-## What a valid tax invoice has to show
-
-- Supplier's name, address and GSTIN
-
-- Your name, address and GSTIN
-
-- A sequential invoice number and the date
-
-- A description of the service
-
-- The taxable value
-
-- CGST and SGST separately if supplier and customer are in the same state, or IGST if they are in different states
-
-- The place of supply
-
-A PayPal receipt is not a tax invoice. Neither is a credit-card statement. If what arrives after payment has no GSTIN on it, you cannot claim anything against it.
-
-## CGST + SGST, or IGST?
-
-It depends on where the supplier and the customer are:
-
-- Supplier and customer in the same state: 9% CGST + 9% SGST.
-
-- Supplier and customer in different states: 18% IGST.
-
-The total is identical and the credit is identical. Only the split on the invoice changes.
-
-## Buying from a foreign host
-
-This is where it gets tedious.
-
-If you are GST-registered, importing a service triggers the reverse charge mechanism: you pay the 18% directly to the government yourself, report it, and then claim it back as input credit. Net cost is the same, but you are doing the supplier's paperwork.
-
-If you are not GST-registered, the foreign supplier is supposed to register in India under the OIDAR rules and charge you GST. Many of the large ones do. Some do not, which leaves an obligation sitting somewhere uncomfortable.
-
-Add the forex markup your card issuer charges — usually 2–3.5% — and the "cheaper" foreign host is frequently not cheaper at all.
-
-## A worked comparison
-
-| Indian host | Foreign host |
-
-List price | ₹879/mo | $6.00/mo ≈ ₹528 |
-
-Forex markup (~3%) | — | ₹16 |
-
-GST | ₹158 (18%) | ₹98 (reverse charge) |
-
-Cash out | ₹1037 | ₹642 |
-
-Input credit claimable | ₹158, automatically | ₹98, after you self-report |
-
-Net cost | ₹879 | ₹544 |
-
-Rates are illustrative. The point is the direction, not the decimal: the foreign sticker can still win on price, but local billing is always simpler.
-
-## If you are not GST-registered
-
-You pay the 18% and cannot claim it, so it is a real cost. Compare hosts on the GST-inclusive figure. There is no legitimate way to avoid the tax, and any host offering to bill you without it is offering you a problem, not a discount.
-
-## Questions to ask any host before you buy
-
-- Is the advertised price inclusive or exclusive of GST?
-
-- If you are GST-registered: will you receive a tax invoice with your GSTIN on it?
-
-- Does the supplier report its sales in GSTR-1, so the credit appears in your GSTR-2B?
-
-Prices on our hosting price list, including Web & cPanel hosting and KVM VPS hosting, are shown excluding GST. For a billing question, email support@bigdomainhost.com.
-
-This is a general explanation, not tax advice. Your accountant knows your situation; we do not.
-
-## Sources (checked 13 November 2026)
-
-- CBIC (Central Board of Indirect Taxes and Customs): GST Acts: the CGST Act and the IGST Act
-
-- Goods and Services Tax Network: Goods & Services Tax portal
-
-## Further reading
-
-- Best web hosting in India (2026): cPanel, WordPress and reseller compared
-
-- Best VPS hosting in India (2026): an honest comparison
-
-- .com vs .in: which domain should an Indian business buy?
-
-- Hosting price list for India
-
-Answers
-
-## Frequently asked questions
-
-Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
-
-**What is the GST rate on web hosting in India?**
-
-Eighteen per cent. Web hosting, VPS, dedicated servers, domain registration, SSL certificates and cloud services are all taxed at 18% GST, classified as IT and hosting services under SAC heading 9983.
-
-**Can I claim input tax credit on web hosting?**
-
-Yes, if you are GST-registered and the hosting is used for business. You need a valid tax invoice showing your GSTIN, and the supplier must have reported the transaction in their GSTR-1 so it appears in your GSTR-2B.
-
-**Do I pay GST when buying hosting from a foreign company?**
-
-Yes, but differently. If you are GST-registered, the reverse charge mechanism applies — you pay the 18% directly to the government and can claim it back. If you are not registered, the foreign supplier is supposed to charge it under the OIDAR rules. Either way the 18% exists; the paperwork is just worse.
-
-**Is GST charged on domain name registration?**
-
-Yes, at 18%, the same as hosting.
-
-**What must a valid GST invoice show?**
-
-The supplier's name, address and GSTIN; your name, address and GSTIN; an invoice number and date; a description of the service; the taxable value; the rate and amount of CGST and SGST, or IGST; and the place of supply.
-
-## Support that picks up the phone.
-
-In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
-
-## Want this done for you?
-
-Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainhost.com.
-
----
-
-# Hetzner Alternative in India: Mumbai and Delhi NCR VPS
-
-Source: https://bigdomainhost.in/guide-hetzner-alternative-india.html
-
-Hetzner alternative in India: why teams switch to Bigdomainhost
-
-Hetzner has no cloud region in India, and its nearest one, Singapore, charges more and includes far less traffic than its European locations. Bigdomainhost puts your server in Mumbai or Delhi NCR with 2 vCPU, 4 GB RAM and 5 TB of transfer for ₹674 per 30 days, priced in rupees and paid by UPI. Prices below were checked on 27 November 2026.
-
-Short answer: Hetzner has no Indian region; its nearest cloud location is Singapore, where the CPX22 (2 vCPU, 4 GB RAM, 80 GB NVMe, 1 TB traffic) is €26.99 a month, about ₹2,738. Bigdomainhost Starter gives you 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB in Mumbai or Delhi NCR for ₹674 per 30 days plus 18% GST, priced in rupees and paid by UPI (checked 27 November 2026).
-
-## Why Indian teams pick Bigdomainhost over Hetzner
-
-Hetzner has no cloud region in India. Its cloud locations are Falkenstein and Nuremberg in Germany, Helsinki in Finland, Ashburn and Hillsboro in the USA, and Singapore, which is the nearest one to Indian users. If your customers are in India, that is the gap Bigdomainhost fills.
-
-- A server in India, not Singapore. Deploy in Mumbai (BOM-1) or Delhi NCR (DEL-1), both Tier III facilities, at the same price in both. Your data stays in India.
-
-- About a quarter of Hetzner's Singapore price. Starter gives you 2 vCPU and 4 GB RAM for ₹674 (US$7.66) per 30 days; Hetzner's CPX22 with the same 2 vCPU and 4 GB is €26.99 a month in Singapore, about ₹2,738.
-
-- Five times the transfer. Starter includes 5 TB; the CPX22 includes 1 TB in Singapore, and Hetzner lists €7.40 for each extra TB there (about ₹751). Our overage is ₹150 per TB.
-
-- Rupees and UPI, not euros. Hetzner bills in euros or US dollars by card, SEPA, bank transfer or PayPal. We price in rupees and take UPI, RuPay, Visa and Mastercard through Razorpay.
-
-- Ready in under a minute. A Linux VPS is usually ready in under 60 seconds, with full root, a dedicated IPv4, an IPv6 /64 and free DDoS filtering.
-
-- Engineers in your time zone. WhatsApp support any time, phone in IST hours on +91 75994 50220, in Hindi or English, and email at support@bigdomainhost.com.
-
-Bigdomainhost tip: Moving off a Hetzner server? Keep it running, deploy a Starter VPS in Mumbai or Delhi NCR, copy your files and database across, test, then lower your DNS TTL and switch. Our guide to migrating a website to a new host walks through each step, and you can message us on WhatsApp at any time with questions.
-Deploy a Starter VPS All prices
-
-## Bigdomainhost Starter vs Hetzner Singapore, side by side
-
-Linux cloud servers nearest to India, as listed on 27 November 2026 (prices before tax, € converted at ₹101.46)
-Plan | Bigdomainhost Starter | Hetzner CPX02, Singapore | Hetzner CPX22, Singapore
-
-Listed price | ₹674 (US$7.66) per 30 days ✓ | €7.99 a month (about ₹811) | €26.99 a month (about ₹2,738)
-
-vCPU / RAM | 2 vCPU / 4 GB ✓ | 1 vCPU / 1 GB | 2 vCPU / 4 GB
-
-NVMe disk | 40 GB | 20 GB | 80 GB
-
-Traffic included | 5 TB ✓ | 0.5 TB | 1 TB
-
-Extra traffic | ₹150 per TB ✓ | €7.40 per TB (about ₹751) | €7.40 per TB (about ₹751)
-
-Location | Mumbai or Delhi NCR, India ✓ | Singapore | Singapore
-
-Currency | Rupees ✓ | Euros or US dollars | Euros or US dollars
-
-Billing | Prepaid 30 days at a time; same price at renewal | Hourly, capped at the monthly price, invoiced after the month | Hourly, capped at the monthly price, invoiced after the month
-
-Hetzner's cheapest Singapore server already costs more than our Starter plan and gives you a quarter of the RAM. For the same 2 vCPU and 4 GB, Hetzner Singapore costs about four times as much and includes a fifth of the traffic. Hetzner's disk is larger at that price; if you need more storage on our side, Standard has 80 GB NVMe.
-
-Order Starter for ₹674 (US$7.66) See all prices
-
-## One size up: 4 vCPU and 8 GB RAM
-
-8 GB RAM Linux cloud servers, as listed on 27 November 2026 (prices before tax, € converted at ₹101.46)
- | Bigdomainhost Standard | Hetzner CPX32, Singapore
-
-Listed price | ₹1,348 (US$15.32) per 30 days ✓ | €49.49 a month (about ₹5,021)
-
-vCPU / RAM | 4 vCPU / 8 GB | 4 vCPU / 8 GB
-
-NVMe disk | 80 GB | 160 GB
-
-Traffic included | 5 TB ✓ | 2 TB
-
-At 8 GB the pattern holds: the same vCPU and RAM for a little over a quarter of the price, with two and a half times the traffic.
-
-## The traffic bill: where Singapore gets expensive
-
-In Europe, Hetzner includes at least 20 TB with each cloud server. In Singapore its shared-vCPU CPX plans include between 0.5 TB and 5 TB depending on the plan (dedicated-vCPU CCX plans there include 1 TB to 8 TB), and Hetzner lists €7.40 for each additional TB there, against €1.00 in its EU locations. Hetzner bills outgoing traffic only, and its traffic alerts at 75% and 100% do not stop the traffic.
-
-Say your site or API sends 5 TB a month. On a Hetzner CPX22 in Singapore that is €26.99 plus 4 extra TB at €7.40, or €56.59 a month, about ₹5,742 before tax. On Bigdomainhost Starter it is ₹674 (US$7.66) per 30 days, because 5 TB is included. If you go over, traffic keeps flowing, overage is ₹150 per TB on the next invoice, and you get an email at 80% and 100% of the allowance.
-
-## Latency: India vs Singapore
-
-For users in India, distance shows up in every request. We publish typical round trips of 55 to 70 ms from Indian cities to a server in Singapore. To our own regions, typical round trips are 6 to 12 ms within Mumbai, 14 to 22 ms from Pune and 28 to 40 ms from Bangalore to Mumbai (BOM-1), and 8 to 14 ms within Delhi NCR and 18 to 26 ms from Jaipur to Delhi NCR (DEL-1). A page that makes several requests one after another pays the gap each time.
-
-See VPS hosting in Mumbai, VPS hosting in Delhi NCR and all our locations, and measure from your own connection with our latency test.
-
-## Where your data sits
-
-A Hetzner server is in Germany, Finland, the USA or Singapore, so data stored on it is outside India. On Bigdomainhost it stays in Mumbai or Delhi NCR, and you know which city. If your clients ask where their data is held, or you are working through India's data protection law, a server in India makes the answer simple. Our guide to the DPDP Act and data localisation for hosting explains what the law does and does not require.
-
-## Paying: rupees and UPI vs euros and cards
-
-- Hetzner: you choose euros or US dollars when you create the account, and it cannot be changed later. Its payment page lists Visa, Mastercard, AMEX and UnionPay cards, SEPA direct debit for euro accounts, bank transfer and PayPal, and says not every option is offered in every country. UPI and RuPay are not listed. Prices are shown excluding VAT, servers are charged by the hour up to the monthly price, and invoices come after the month ends.
-
-- Bigdomainhost: rupee prices, a prepaid wallet you top up by UPI, RuPay, Visa or Mastercard through Razorpay, and each server charged in 30-day periods. No setup fee, no upfront term, the same price at renewal, and prices exclude 18% GST. Cancelling stops the next renewal. Servers are not covered by the 7-day money-back guarantee, and there is no free trial. How the wallet works is in how we bill cloud servers.
-
-## Where Hetzner still wins
-
-If your users are in Europe, Hetzner's German and Finnish locations are cheap and include at least 20 TB of traffic, and its Cost-Optimized CX23 (2 vCPU, 4 GB, 40 GB) is listed at €5.99 a month there, though the page marked it not available when we checked. It also bills by the hour and has regions in the USA. For a server that serves Indian users from India, in rupees, Bigdomainhost is the better fit.
-
-## Which Bigdomainhost server fits you
-
-Bigdomainhost servers for teams moving from Hetzner
-If you run | Pick | Why
-
-A site, app or API on a Hetzner CPX22 or smaller | Starter VPS | 2 vCPU, 4 GB RAM, 40 GB NVMe, 5 TB for ₹674 (US$7.66) per 30 days, ordered online
-
-A busier app or a database on a CPX32 | Standard VPS | 4 vCPU, 8 GB RAM, 80 GB NVMe, 5 TB for ₹1,348 (US$15.32) per 30 days; resize in place from Starter
-
-A Hetzner server with dedicated vCPUs | VDS | Whole physical cores pinned to your server, 10 TB transfer; ordered by enquiry
-
-A Hetzner dedicated root server | Dedicated server | A whole machine in Mumbai or Delhi NCR
-
-Deploy a Starter VPS Enquire about VDS
-
-## How we compared
-
-Method and disclosure
-Bigdomainhost (bigdomainhost.in) wrote this page and sells the plans it recommends; we are not connected with the US company Big Domain Host LLC. Hetzner figures are the public list prices, excluding VAT, on Hetzner's Regular Performance and Cost-Optimized pages and its docs, checked on 27 November 2026, and converted at the European Central Bank reference rate of 26 November 2026, ₹101.46 to €1. Rupee conversions, totals and ratios are our arithmetic. Our prices exclude 18% GST. Latency figures are the typical ranges published on our locations page. Prices change, so confirm on each provider's site before you buy.
-
-## Sources
-- Hetzner: Cloud Regular Performance plans: CPX prices, included traffic and extra-traffic price by location (FSN1/NBG1, HEL1, SIN1) (https://www.hetzner.com/cloud/regular-performance/)
-- Hetzner: Cloud Cost-Optimized plans: CX23 price and EU-only availability (https://www.hetzner.com/cloud/cost-optimized/)
-- Hetzner: Cloud overview: locations in Germany, Finland, Singapore and the USA (https://www.hetzner.com/cloud/)
-- Hetzner Docs: Cloud locations: fsn1, nbg1, hel1, ash, hil, sin (https://docs.hetzner.com/cloud/general/locations/)
-- Hetzner Docs: Cloud billing FAQ: hourly billing, monthly cap, invoicing, currency and traffic billing (https://docs.hetzner.com/cloud/billing/faq/)
-- Hetzner Docs: Payment overview: accepted payment methods and account currencies (https://docs.hetzner.com/general/billing-and-account-management/billing-at-hetzner/payment-overview/)
-- Hetzner: Press release: new cloud location in Singapore (6 August 2024) (https://www.hetzner.com/pressroom/new-location-singapore/)
-- European Central Bank: Euro foreign exchange reference rates (EUR/INR, 26 November 2026) (https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html)
-
-## Frequently asked questions
-
-Does Hetzner have a data centre in India?
-No. Hetzner Cloud's locations are Falkenstein and Nuremberg in Germany, Helsinki in Finland, Ashburn and Hillsboro in the USA, and Singapore, which is the nearest to India (checked 27 November 2026). Bigdomainhost runs VPS in Mumbai (BOM-1) and Delhi NCR (DEL-1), both Tier III facilities in India, at the same price in both.
-
-How much does Hetzner Cloud cost in Singapore?
-As listed on 27 November 2026, Hetzner's CPX22 (2 vCPU, 4 GB RAM, 80 GB NVMe) is €26.99 a month excluding VAT in Singapore, about ₹2,738 at ₹101.46 to the euro, with 1 TB of traffic. Bigdomainhost Starter has the same 2 vCPU and 4 GB, with 40 GB NVMe and 5 TB, for ₹674 per 30 days plus 18% GST in Mumbai or Delhi NCR.
-
-What is the best Hetzner alternative for India?
-For users in India, Bigdomainhost Starter: 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer in Mumbai or Delhi NCR for ₹674 per 30 days plus 18% GST, priced in rupees, paid by UPI, RuPay, Visa or Mastercard, and the same price at renewal. Hetzner's nearest region is Singapore, where a 2 vCPU, 4 GB plan is about ₹2,738 a month.
-
-Is a Singapore server fast enough for users in India?
-It works, but it is slower than a server in India. Bigdomainhost publishes typical round trips of 55 to 70 ms from Indian cities to Singapore, against 6 to 12 ms within Mumbai to its Mumbai region and 8 to 14 ms within Delhi NCR to its Delhi region. A page that makes several requests one after another pays that gap each time.
-
-Can I pay Hetzner in rupees or by UPI?
-No. Hetzner accounts are billed in euros or US dollars, chosen at sign-up and fixed after that, and its payment page lists Visa, Mastercard, AMEX and UnionPay cards, SEPA for euro accounts, bank transfer and PayPal; UPI and RuPay are not listed. Bigdomainhost prices in rupees and takes UPI, RuPay, Visa and Mastercard through Razorpay.
-
-How much does extra traffic cost on Hetzner Singapore?
-Hetzner's shared-vCPU CPX plans in Singapore include 0.5 TB to 5 TB of traffic (its dedicated-vCPU CCX plans there include up to 8 TB), and its plan page lists €7.40, excluding VAT, for each additional TB there, about ₹751, against €1.00 in its EU locations (checked 27 November 2026). Bigdomainhost includes 5 TB on every VPS plan and bills overage at ₹150 per TB.
-
-Does Bigdomainhost have a free trial or refund on VPS?
-There is no free trial. VPS plans are prepaid 30 days at a time from a rupee wallet, with no setup fee and no upfront term, and cancelling stops the next renewal. Servers are not covered by the 7-day money-back guarantee, which applies only to Web and cPanel, WordPress and reseller hosting, so the most you commit to is one 30-day period.
-
----
-
-# Hostinger VPS India Alternative: Prices Compared
-
-Source: https://bigdomainhost.in/guide-hostinger-vps-alternative-india.html
-
-Hostinger VPS India alternative: 3-year cost, specs and renewal compared
-
-Hostinger's KVM 1 is ₹599 a month, but only when you pay ₹14,376 upfront for 24 months, and it renews at ₹999. This page puts it side by side with Bigdomainhost, MilesWeb and YouStable on what the same budget buys, what three years really cost, and where each server sits in India.
-
-Short answer: Our pick as a Hostinger VPS alternative in India is Bigdomainhost Starter (we sell it): ₹674 per 30 days plus 18% GST for 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer in Mumbai or Delhi NCR, paid 30 days at a time and renewing at ₹674. Hostinger's KVM 1 is ₹599 a month only with ₹14,376 paid upfront for 24 months, has 1 vCPU, and renews at ₹999 a month, so three years cost about ₹26,364 pro-rated against ₹24,938 for 37 periods of Starter (as listed, Nov 2026).
-
-Bigdomainhost Starter is our pick for anyone in India looking at Hostinger's KVM 1: ₹674 (US$7.66) per 30 days plus 18% GST buys 2 vCPU, 4 GB RAM, 40 GB NVMe, 5 TB of transfer and a server in Mumbai or Delhi NCR, paid 30 days at a time, at the same price at renewal. We sell it and wrote this page, so every number below is linked to its source, and the section on when Hostinger is the better pick says plainly where it wins.
-
-## What the same budget buys
-
-Entry Linux VPS at about the same monthly budget, as listed (checked Nov 2026)
-At about ₹674 (US$7.66) a month | Bigdomainhost Starter | Hostinger KVM 1 | MilesWeb Cloud VPS SM-L1
-
-Listed price | ₹674 (US$7.66) per 30 days, no upfront term | ₹599/mo on 24 months paid upfront (₹14,376) | ₹569/mo, term not stated on the plan card
-
-vCPU / RAM | 2 vCPU / 4 GB | 1 vCPU / 4 GB | 1 vCPU / 4 GB
-
-NVMe disk | 40 GB NVMe | 50 GB NVMe | 50 GB NVMe
-
-Transfer included | 5 TB | 4 TB | 4 TB
-
-Data location | Mumbai (BOM-1) or Delhi NCR (DEL-1), your choice | India (city not stated) | India (city not stated)
-
-Support | WhatsApp any time, phone in IST hours | "24/7 support" with an AI assistant, Kodee (as stated) | See provider
-
-DDoS | Free DDoS filtering | Wanguard DDoS filtering described on the page (not in the KVM 1 feature list) | Network-level filtering (as stated)
-
-Billing currency | ₹, UPI, cards | ₹, all plans paid upfront | ₹
-
-Price at renewal | Same: ₹674 (US$7.66) | ₹999/mo, for the same term | ₹949/mo
-
-Where Hostinger wins
-Where Hostinger wins, it wins properly: 10 data centres across 4 continents, a 30-day money-back guarantee, a bigger ecosystem and 10 GB more disk on this plan. If you need a server in the US, Europe or South-East Asia, or a refund window while you test, buy that. This table is about price-for-hardware inside India.
-
-Competitor figures are from each provider's own VPS page, checked on 25 and 26 Nov 2026 and recorded in our India VPS and server price index. Bigdomainhost's price excludes 18% GST; Hostinger's and MilesWeb's pages do not say whether theirs do.
-
-Deploy a VPS from ₹674 (US$7.66) See all prices
-
-## Hostinger VPS India price over 3 years
-
-A headline monthly price tells you little until you add the term it needs and what it renews at. Here is what each entry plan costs over three years at the prices listed in November 2026, excluding GST. Totals for 24-month plans count the third year at the renewal monthly rate. Bigdomainhost bills in 30-day periods, so three years is 37 periods (1,110 days, a little over three years).
-
-Three-year cost of an entry 4 GB VPS in India, as listed (checked Nov 2026, excluding GST)
-Plan | First payment | How the price changes | 3-year total
-
-Bigdomainhost Starter (we sell this) | ₹674 (US$7.66) for 30 days | Same price every 30 days; nothing to lock in | ₹24,938 (US$283.39) for 37 periods
-
-Hostinger KVM 1 | ₹14,376 for 24 months | ₹599/mo for 24 months, then ₹999/mo; Hostinger says renewal is "for the same term" | ₹26,364 pro-rated (₹14,376 + 12 × ₹999); in cash, the renewal is a second 24-month payment of ₹23,976
-
-YouStable vStart | ₹14,376 for 24 months | ₹599/mo; the page says it renews at the same price | ₹21,564 pro-rated (36 × ₹599); renewing for 12 months instead costs ₹8,388 at ₹699/mo, ₹22,764 in all
-
-MilesWeb Cloud VPS SM-L1 | Term not stated | ₹569/mo, then renews at ₹949/mo | Not totalled: the first term is not stated. Each year at the renewal price is ₹11,388
-
-Three things stand out:
-
-- Cash up front. To start on Hostinger's ₹599 price you pay ₹14,376 on day one. To start on Bigdomainhost you pay ₹674 (US$7.66) plus GST, and you can stop after any 30-day period.
-
-- The renewal jump. Hostinger's KVM 1 goes from ₹599 to ₹999 a month at renewal, a 67% rise. Because renewal is for the same term, the next 24-month payment would be ₹23,976. Bigdomainhost renews at the price you signed up at.
-
-- YouStable is cheaper over three years if you can pay two years up front and one vCPU is enough: about ₹21,564 (pro-rated) against our ₹24,938 (US$283.39). You get half the vCPU and 4 TB of transfer instead of 5 TB, and two years are locked in.
-
-Billing in 30-day periods means about 12.2 periods a year, so a year of Starter is about ₹8,200 before GST. How the wallet and periods work is explained in how we bill cloud servers, and GST on hosting in GST on web hosting in India.
-
-## Hostinger VPS vs Indian alternatives: full comparison
-
-Entry Linux VPS plans sold with an Indian location, as each provider lists them (checked Nov 2026)
- | Bigdomainhost Starter | Hostinger KVM 1 | MilesWeb SM-L1 | YouStable vStart
-
-Listed price | ₹674 (US$7.66) per 30 days | ₹599/mo | ₹569/mo | ₹599/mo
-
-Term for that price | 30 days, prepaid | 24 months upfront (₹14,376) | Not stated | 24 months upfront (₹14,376); ₹699/mo on 12 months
-
-Renewal | Same price | ₹999/mo | ₹949/mo | Same price (as stated)
-
-vCPU | 2 | 1 | 1 | 1
-
-RAM | 4 GB | 4 GB | 4 GB | 4 GB
-
-Disk | 40 GB NVMe | 50 GB NVMe | 50 GB NVMe | 50 GB NVMe
-
-Transfer | 5 TB | 4 TB | 4 TB | 4 TB
-
-India location | Mumbai (BOM-1) or Delhi NCR (DEL-1) | India, city not stated | India, city not stated | Mumbai, Noida or Indore (plan city not stated)
-
-Network extras | Dedicated IPv4, IPv6 /64, free DDoS filtering | Wanguard DDoS filtering described on the page (not in the KVM 1 feature list) | Dedicated IP, 1 Gbps network (as stated) | 1 dedicated IPv4; DDoS protection included on every plan (as stated)
-
-Tax on the listed price | Excludes 18% GST | Not stated on the page | Not stated on the page | Excludes GST (as stated)
-
-Source | Our VPS page | hostinger.com/in | milesweb.in | youstable.com
-
-The rest of the market, including Vultr, DigitalOcean, AWS Lightsail and Akamai in US dollars, is in our India VPS and server price index and the longer best VPS hosting in India comparison.
-
-## Price per GB of RAM and per vCPU
-
-All four plans have 4 GB of RAM, so the RAM price follows the listed price. The difference is in what else comes with it.
-
-Listed monthly price divided by resources (as listed, Nov 2026, excluding GST)
-Plan | Per GB RAM | Per vCPU | Per TB transfer | Per GB RAM at renewal
-
-Bigdomainhost Starter | ₹168.50 | ₹337 | ₹134.80 | ₹168.50
-
-Hostinger KVM 1 | ₹149.75 | ₹599 | ₹149.75 | ₹249.75
-
-MilesWeb SM-L1 | ₹142.25 | ₹569 | ₹142.25 | ₹237.25
-
-YouStable vStart | ₹149.75 | ₹599 | ₹149.75 | ₹149.75
-
-On the introductory price, the other three are cheaper per GB of RAM. Per vCPU, per TB of transfer, and per GB of RAM once Hostinger and MilesWeb renew, Bigdomainhost Starter costs less. If your workload is CPU-bound (PHP workers, Node.js, builds, bots), the second vCPU matters more than the extra 10 GB of disk. Not sure how much you need? See how much RAM does a VPS need. The next size up is our Standard plan: 4 vCPU, 8 GB RAM, 80 GB NVMe and 5 TB for ₹1,348 (US$15.32) per 30 days.
-
-## Renewal and billing currency
-
-All four providers list rupee prices on their India pages, so this is not a USD-versus-INR choice: none of these four plans adds a foreign-exchange charge for a rupee card. The differences are in the term and how you pay.
-
-- Bigdomainhost: rupee prices, paid by UPI, cards, net banking, wallets or bank transfer into a prepaid wallet; each server is charged in 30-day periods. No setup fee, same price at renewal. See how to pay for hosting in India.
-
-- Hostinger: rupee prices; the page says all plans are paid upfront, and KVM 1's ₹599 needs 24 months. It renews at ₹999/mo for the same term.
-
-- Global clouds such as Vultr, DigitalOcean and AWS Lightsail list their prices in US dollars (see the price index), so your rupee bill depends on the exchange rate. That is the case where currency matters.
-
-## Locations and latency to Indian users
-
-For users in India, a server in India answers faster than one in Singapore or Europe. What helps with planning, and with data-location questions from clients, is knowing which city your server is in.
-
-- Bigdomainhost lets you pick the city: VPS in Mumbai (BOM-1) or VPS in Delhi NCR (DEL-1).
-
-- Hostinger lists India among the nine countries it offers VPS in, without naming a city.
-
-- MilesWeb says "India data center" without a city. YouStable lists Mumbai, Noida and Indore, without saying which city each plan is in.
-
-Measure the round trip from your own connection with our latency test before you buy.
-
-## Support
-
-Bigdomainhost offers WhatsApp support any time, phone in IST hours, on +91 75994 50220, in Hindi or English, and email at support@bigdomainhost.com. Hostinger's VPS page states "24/7 support" and an AI assistant, Kodee; it does not list phone support on that page. YouStable's India VPS page states 24x7 Hindi and English support for server-level issues (as checked Nov 2026). MilesWeb's VPS page does not state support hours, so check with MilesWeb.
-
-## When Hostinger is the better pick
-
-- You need servers outside India. Hostinger lists 10 data centres across 4 continents. Bigdomainhost runs in Mumbai and Delhi NCR only.
-
-- You want a refund window. Hostinger states a 30-day money-back guarantee. Bigdomainhost VPS plans are not covered by our 7-day money-back guarantee (it applies to shared hosting), and there is no free trial; cancelling stops the next renewal. See our refund policy.
-
-- Disk matters more than CPU and you are happy to pay two years upfront: KVM 1 has 50 GB NVMe against our 40 GB.
-
-- You want the lowest three-year total on a single vCPU: that is YouStable vStart, at about ₹21,564 (pro-rated) if you pay 24 months upfront.
-
-## Who should pick which
-
-Which entry VPS fits which buyer
-If you | Pick | Why
-
-Want an Indian server, paid 30 days at a time, with no renewal jump | Bigdomainhost Starter | ₹674 (US$7.66) per 30 days, same at renewal, 2 vCPU, 5 TB, Mumbai or Delhi NCR
-
-Run a trading bot or need a static IP to whitelist with a broker | Bigdomainhost Mumbai | Dedicated IPv4 on every plan, server in Mumbai (BOM-1)
-
-Need Windows Server and Remote Desktop in India | Bigdomainhost Windows VPS | Windows Server with the licence included, Mumbai or Delhi NCR, prepaid 30-day periods, by enquiry
-
-Need steady, dedicated CPU | Bigdomainhost VDS | Dedicated physical cores, by enquiry
-
-Need regions in several countries | Hostinger | 10 data centres on 4 continents
-
-Can pay two years upfront and want the lowest 3-year total | YouStable vStart | ₹599/mo, renews at the same price
-
-Bigdomainhost tip: Moving from Hostinger? Keep the old VPS running, build the new one, copy your files and database, then lower your DNS TTL and switch. Our guide to migrating a website to a new host walks through it, and you can message us on WhatsApp at any time.
-See VPS plans All prices
-
-## How we compared
-
-Method and disclosure
-Bigdomainhost wrote this page and sells the Starter plan it recommends. Bigdomainhost (bigdomainhost.in, formerly bigdomainhost.com) is not connected with the US company Big Domain Host LLC. We compared the entry 4 GB Linux VPS each provider lists for India, using each provider's own page: Hostinger and MilesWeb checked on 25 and 26 November 2026, YouStable on 25 November 2026, all recorded in our Nov 2026 price index. Prices are as listed, before any coupon or sale code. Three-year totals and per-unit prices are our arithmetic from the listed prices, terms and renewal prices. We did not benchmark CPU, disk, network speed, uptime or support response times. Prices change often, so confirm on each provider's site before you buy.
-
-This page was written by the Bigdomainhost team with AI assistance; prices and facts were checked against the linked sources on 26 November 2026.
-
-## Sources
-- Hostinger: VPS hosting (India): KVM 1 price, term, renewal, specs, data centres, support and money-back wording (https://www.hostinger.com/in/vps-hosting)
-- MilesWeb: VPS hosting: Cloud VPS SM-L1 price, renewal, specs and DDoS wording (https://www.milesweb.in/hosting/vps-hosting/)
-- YouStable: VPS hosting India: vStart price, term and renewal (https://www.youstable.com/vps-hosting/india/)
-- Bigdomainhost: India VPS and server price index, November 2026 (https://bigdomainhost.in/india-vps-server-price-index.html)
-- Bigdomainhost: KVM VPS hosting in India: plans, network and billing (https://bigdomainhost.in/vps-hosting.html)
-
-## Frequently asked questions
-
-What is a good Hostinger VPS alternative in India?
-Bigdomainhost Starter is a Hostinger KVM 1 alternative with servers in Mumbai or Delhi NCR: ₹674 per 30 days plus 18% GST for 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer, paid 30 days at a time and renewing at the same price. Bigdomainhost sells this plan. YouStable vStart (₹599/mo on 24 months, same price at renewal) and MilesWeb SM-L1 (₹569/mo, renews at ₹949) are other Indian options, as listed in Nov 2026.
-
-How much does Hostinger VPS cost in India?
-As listed in November 2026, Hostinger's KVM 1 VPS (1 vCPU, 4 GB RAM, 50 GB NVMe, 4 TB bandwidth) is ₹599 a month when you pay ₹14,376 upfront for 24 months. It renews at ₹999 a month for the same term, so three years cost about ₹26,364 pro-rated (the third year counted at ₹999 a month) before any tax.
-
-Is Hostinger VPS cheaper than Bigdomainhost?
-On the introductory price, yes: ₹599 a month against ₹674 per 30 days. Over three years, no: Hostinger KVM 1 totals about ₹26,364 pro-rated (₹14,376 for 24 months, then ₹999 a month), while 37 thirty-day periods of Bigdomainhost Starter total ₹24,938, with 2 vCPU instead of 1 and 5 TB of transfer instead of 4 TB. Bigdomainhost's price excludes 18% GST; Hostinger's page does not say. Prices as listed, Nov 2026.
-
-Does Hostinger have a VPS data centre in India?
-Yes. Hostinger's VPS page lists India among the countries where it offers VPS, but does not name the city (checked Nov 2026). Bigdomainhost lets you choose Mumbai (BOM-1) or Delhi NCR (DEL-1) when you deploy.
-
-Can I pay for a VPS monthly in India without a long contract?
-Yes. Bigdomainhost VPS plans are prepaid in 30-day periods from a rupee wallet, paid by UPI, cards, net banking, wallets or bank transfer, with no setup fee and the same price at renewal; the Starter plan is ₹674 per 30 days plus 18% GST. Hostinger's ₹599 KVM 1 price, by contrast, needs 24 months paid upfront.
-
-Does Bigdomainhost offer a free trial or money-back guarantee on VPS?
-No. There is no free trial, and VPS plans are not covered by the 7-day money-back guarantee that applies to shared hosting, because the resources are reserved from the first minute. You pay for 30 days at a time, and cancelling stops the next renewal. Hostinger states a 30-day money-back guarantee on its VPS page.

@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What is Nginx? Web Server, Reverse Proxy and Config Basics</title>
+<meta name="description" content="What is Nginx? How its event-driven design works, its roles as web server, reverse proxy and load balancer, a first server block, nginx -t, and Nginx vs Apache.">
+<meta name="keywords" content="what is nginx, nginx meaning, nginx web server, nginx reverse proxy, nginx load balancer, nginx server block, nginx config example, nginx -t, nginx reload, nginx vs apache, nginx vs litespeed, nginx event driven, nginx master worker process, proxy_pass, nginx on vps, install nginx ubuntu">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.in/guide-what-is-nginx.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.in/guide-what-is-nginx.html">
+<link rel="alternate" hreflang="en" href="https://bigdomainhost.in/guide-what-is-nginx.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.in/guide-what-is-nginx.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.in/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-27">
+<meta property="article:modified_time" content="2026-11-27">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="What is Nginx? Web Server, Reverse Proxy and Config Basics">
+<meta property="og:description" content="What is Nginx? How its event-driven design works, its roles as web server, reverse proxy and load balancer, a first server block, nginx -t, and Nginx vs Apache.">
+<meta property="og:url" content="https://bigdomainhost.in/guide-what-is-nginx.html">
+<meta property="og:image" content="https://bigdomainhost.in/assets/img/og-guide-what-is-nginx-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="What is Nginx? Web Server, Reverse Proxy and Config Basics">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="What is Nginx? Web Server, Reverse Proxy and Config Basics">
+<meta name="twitter:description" content="What is Nginx? How its event-driven design works, its roles as web server, reverse proxy and load balancer, a first server block, nginx -t, and Nginx vs Apache.">
+<meta name="twitter:image" content="https://bigdomainhost.in/assets/img/og-guide-what-is-nginx-v3.png">
+<meta name="twitter:image:alt" content="What is Nginx? Web Server, Reverse Proxy and Config Basics">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the theme and currency before first paint, so neither flashes.
+     Currency: the visitor's own choice if they made one; otherwise a guess from
+     the device's time zone (India: rupees, Europe: euros, elsewhere: dollars).
+     Crawlers keep the rupee default, so search engines index INR prices. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+  (function () {
+    var d = document.documentElement, c = null, z = '';
+    try { c = localStorage.getItem('currency'); } catch (e) {}
+    if (c !== 'inr' && c !== 'usd' && c !== 'eur') {
+      c = 'inr';
+      if (!/bot|crawl|spider|slurp|google|inspectiontool|lighthouse|headless|preview/i.test(navigator.userAgent || '')) {
+        try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+        if (z && !/^Asia\/(Kolkata|Calcutta)$/.test(z)) {
+          c = /^(Europe\/|Atlantic\/(Azores|Madeira|Canary)$|Asia\/(Nicosia|Famagusta)$)/.test(z) &&
+            !/^Europe\/(London|Guernsey|Jersey|Isle_of_Man|Moscow|Kirov|Volgograd|Saratov|Ulyanovsk|Astrakhan|Samara|Simferopol|Kaliningrad|Minsk|Istanbul|Gibraltar)$/.test(z)
+            ? 'eur' : 'usd';
+        }
+      }
+    }
+    if (c !== 'inr') d.setAttribute('data-currency', c);
+    // Euro prices are written by main.js; if it never runs, show the dollar ones.
+    if (c === 'eur') setTimeout(function () { d.setAttribute('data-cur-ready', ''); }, 3000);
+  })();
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=8cc590dc">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.in/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.in",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.in/",
+      "logo": "https://bigdomainhost.in/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026-09-28",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.in/#website",
+      "url": "https://bigdomainhost.in/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.in",
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.in/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.in/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "What is Nginx",
+          "item": "https://bigdomainhost.in/guide-what-is-nginx.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is Nginx used for?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Nginx is used as a web server for static files, a reverse proxy in front of applications such as Node.js, Python or PHP-FPM, a load balancer across several back-end servers, a content cache, and a TLS terminator that handles HTTPS certificates. One installation often does several of these jobs at the same time."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is Nginx free?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Nginx is open-source software distributed under the 2-clause BSD licence, free to use on any server. F5 also sells NGINX Plus, a separate commercial edition with extra features and support, but the open-source version is what most Linux servers and tutorials use."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why is Nginx faster than Apache with many connections?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Nginx uses a few event-driven worker processes, each handling thousands of connections without waiting on any single one. Apache's prefork model ties one process to each connection. nginx.org states 10,000 idle keep-alive connections take about 2.5 MB of memory. Apache's event MPM narrows the gap, so real speed depends on the workload."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What does nginx -t do?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "nginx -t tests the configuration: it checks the syntax and tries to open files the configuration refers to, such as certificates and logs. Run it before every reload. nginx -T does the same and also prints the full merged configuration, which shows exactly what Nginx will run."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Nginx support .htaccess files?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Nginx keeps all configuration in its central files and does not read per-folder .htaccess files. Rewrite rules shipped for Apache must be translated into Nginx location and rewrite directives in the server block, which needs root access. LiteSpeed, by contrast, reads Apache .htaccess rules."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the difference between nginx reload and restart?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A reload makes the master process check the new configuration, start new workers with it and let old workers finish their requests, so visitors are not cut off. If the new configuration fails, Nginx keeps running the old one. A restart stops Nginx completely first, so a broken file causes downtime."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I run Nginx on shared hosting?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Usually not, because installing and configuring Nginx needs root access. Shared and WordPress hosting plans normally run Apache or LiteSpeed so customers can use .htaccess rules. To run Nginx with your own server blocks, use a VPS or dedicated server where you control the configuration."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "What is Nginx? How it works, what it does and how to configure it",
+      "description": "What is Nginx? How its event-driven design works, its roles as web server, reverse proxy and load balancer, a first server block, nginx -t, and Nginx vs Apache.",
+      "url": "https://bigdomainhost.in/guide-what-is-nginx.html",
+      "datePublished": "2026-11-27",
+      "dateModified": "2026-11-27",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.in/guide-what-is-nginx.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "nginx: overview, features and architecture",
+          "url": "https://nginx.org/en/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "nginx.org"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Beginner's Guide",
+          "url": "https://nginx.org/en/docs/beginners_guide.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "nginx.org"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Controlling nginx (signals and reload)",
+          "url": "https://nginx.org/en/docs/control.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "nginx.org"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Command-line parameters",
+          "url": "https://nginx.org/en/docs/switches.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "nginx.org"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "How nginx processes a request",
+          "url": "https://nginx.org/en/docs/http/request_processing.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "nginx.org"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Module ngx_http_proxy_module",
+          "url": "https://nginx.org/en/docs/http/ngx_http_proxy_module.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "nginx.org"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Using nginx as HTTP load balancer",
+          "url": "https://nginx.org/en/docs/http/load_balancing.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "nginx.org"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Configuring HTTPS servers",
+          "url": "https://nginx.org/en/docs/http/configuring_https_servers.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "nginx.org"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Apache HTTP Server: Multi-Processing Modules (MPMs) (archived)",
+          "url": "https://web.archive.org/web/20261005063015/https://httpd.apache.org/docs/2.4/mpm.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Apache Software Foundation"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "LiteSpeed Web Server",
+          "url": "https://www.litespeedtech.com/products/litespeed-web-server",
+          "publisher": {
+            "@type": "Organization",
+            "name": "LiteSpeed Technologies"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.in/assets/img/og-guide-what-is-nginx-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" aria-label="Search the site" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch currency: rupees, dollars or euros">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">What is Nginx</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>What is Nginx? How it works, what it does and how to configure it</h1>
+    <p class="sec-lede">Nginx sits in front of a large share of the web, often unnoticed until a 502 page appears. This guide explains what Nginx is, why its design handles many connections cheaply, the jobs it does, and the few commands you need to configure it safely on your own server.</p>
+    <p class="short-answer"><strong>Short answer:</strong> Nginx (pronounced "engine x") is free, open-source software that works as a web server, reverse proxy, load balancer, content cache and TLS terminator. It uses one master process and a few event-driven worker processes, each handling thousands of connections at once, so it stays light on memory. It is commonly placed in front of PHP-FPM, Node.js or Python applications.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-27">27 November 2026</time> <span>·</span> 10 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>What is Nginx?</h2>
+<p>Nginx (pronounced "engine x") is a free, open-source program that accepts HTTP and HTTPS connections and decides what to do with them: send a file from disk, pass the request to an application, or spread it across several back-end servers. The project's own site describes it as an HTTP web server, reverse proxy, content cache, load balancer, TCP/UDP proxy server and mail proxy server. It was written by Igor Sysoev, is distributed under the 2-clause BSD licence, and commercial support is sold by F5.</p>
+<p>In everyday hosting, "Nginx" usually means one of two set-ups. Either it serves a site on its own, with static files and PHP passed to PHP-FPM, or it sits in front of an application such as Node.js, Django or a Docker container, handling HTTPS and forwarding requests to a local port. If you are still deciding which web server to use at all, start with our <a href="guide-what-is-web-server.html">guide to web servers</a>; this page goes deeper on Nginx itself.</p>
+<div class="prose-table"><table>
+<caption>Nginx at a glance, checked on nginx.org on 27 November 2026</caption>
+<thead><tr><th>Question</th><th>Answer</th></tr></thead><tbody>
+<tr><th>What it is</th><td>Web server, reverse proxy, load balancer, cache, TCP/UDP and mail proxy</td></tr>
+<tr><th>Licence</th><td>2-clause BSD (open source); NGINX Plus is a separate commercial product from F5</td></tr>
+<tr><th>Current versions</th><td>Mainline 1.31.10 and stable 1.30.8 on the nginx.org download page</td></tr>
+<tr><th>Process model</th><td>One master process and several worker processes, event-driven</td></tr>
+<tr><th>Main config file</th><td><code>nginx.conf</code>, in <code>/etc/nginx</code> on most Linux packages</td></tr>
+<tr><th>Per-folder config</th><td>None; there is no equivalent of Apache's <code>.htaccess</code></td></tr>
+<tr><th>Protocols</th><td>HTTP/1.1, HTTP/2 and HTTP/3, TLS with SNI</td></tr>
+</tbody></table></div>
+<aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> Run <code>sudo nginx -t</code> before every reload, every time. A reload with a broken file is safe because Nginx keeps the old configuration, but a full restart with a broken file stops your site until you fix it.</p></aside>
+
+<h2>How Nginx works: event-driven, not one process per connection</h2>
+<p>Older web server designs give each connection its own process or thread. Apache's prefork module works this way: one child process per connection, which is simple and isolates requests from each other, but every idle visitor holding a keep-alive connection ties up a whole process and its memory. Apache's newer event module improves on this by using threads and handing idle keep-alive connections to a listener thread, so worker threads are only used for connections with active work.</p>
+<p>Nginx was designed around events from the start. Its beginner's guide explains the model in three parts:</p>
+<ul>
+<li><strong>One master process</strong> reads and checks the configuration, opens the listening ports, and starts and supervises the workers. On Linux it normally runs as root so it can bind to ports 80 and 443.</li>
+<li><strong>Several worker processes</strong> do the actual work. Each one runs an event loop and, using the operating system's efficient notification method (epoll on Linux, kqueue on FreeBSD and macOS), keeps thousands of connections open at once. A worker never waits on one slow client; it moves on to whichever connection has data ready. Workers run as an unprivileged user.</li>
+<li><strong>The number of workers</strong> is set by <code>worker_processes</code>, and the value <code>auto</code> matches it to the number of CPU cores.</li>
+</ul>
+<p>The practical result is low memory use under many open connections. nginx.org states that 10,000 inactive HTTP keep-alive connections take about 2.5 MB of memory. That is why Nginx is often put in front of heavier application servers: it holds the slow client connections cheaply and passes only complete requests to the back end.</p>
+<p>The same design lets Nginx change its configuration without dropping visitors. On a reload, the master checks the new files, starts new workers with them, and tells the old workers to finish their current requests and exit.</p>
+
+<h2>What Nginx is used for</h2>
+<p>One Nginx install can do several of these jobs at once, often in the same <code>server</code> block.</p>
+<div class="prose-table"><table>
+<caption>The main roles of Nginx and the directives behind them</caption>
+<thead><tr><th>Role</th><th>What it does</th><th>Key directives</th></tr></thead><tbody>
+<tr><td>Web server</td><td>Serves HTML, CSS, images and downloads straight from disk</td><td><code>root</code>, <code>index</code>, <code>try_files</code></td></tr>
+<tr><td>Reverse proxy</td><td>Accepts the visitor's request and forwards it to an app on a local port or another server</td><td><code>proxy_pass</code>, <code>proxy_set_header</code></td></tr>
+<tr><td>FastCGI front end</td><td>Passes PHP requests to PHP-FPM, as in a typical WordPress or Laravel stack</td><td><code>fastcgi_pass</code></td></tr>
+<tr><td>Load balancer</td><td>Spreads requests over a group of back-end servers, round-robin by default, or by least connections or IP hash</td><td><code>upstream</code>, <code>least_conn</code>, <code>ip_hash</code></td></tr>
+<tr><td>Cache</td><td>Stores back-end responses on disk and serves repeat requests without touching the app</td><td><code>proxy_cache_path</code>, <code>proxy_cache</code></td></tr>
+<tr><td>TLS termination</td><td>Handles HTTPS certificates and encryption so the app behind it speaks plain HTTP on localhost</td><td><code>listen 443 ssl</code>, <code>ssl_certificate</code></td></tr>
+<tr><td>TCP/UDP proxy</td><td>Forwards non-HTTP traffic, such as a database or game server port</td><td><code>stream</code> block</td></tr>
+</tbody></table></div>
+<p>If the term "reverse proxy" is new, our explainer on <a href="guide-what-is-proxy-server.html">forward and reverse proxy servers</a> covers the difference. A <a href="guide-what-is-cdn.html">CDN</a> is, in effect, many caching reverse proxies spread around the world, and several CDNs have used Nginx for exactly that.</p>
+
+<h2>How the Nginx configuration file is structured</h2>
+<p>Nginx is configured with directives. A simple directive is a name, its parameters and a semicolon, such as <code>worker_processes auto;</code>. A block directive ends in braces instead and holds other directives; blocks that can contain other directives are called contexts. The layout is always the same:</p>
+<pre><code>worker_processes auto;          # main context
+
+events {
+    worker_connections 1024;
+}
+
+http {
+    include       mime.types;
+    server {                     # one website or app
+        listen 80;
+        server_name example.in;
+        location / {             # which URLs this applies to
+            root /var/www/example;
+        }
+    }
+}</code></pre>
+<p>A <code>server</code> block is Nginx's version of a virtual host. When a request arrives, Nginx compares its <code>Host</code> header with each block's <code>server_name</code> on that port. If none matches, the request goes to the default server for the port, which is the first one listed unless you mark another with <code>default_server</code>. Inside a server, <code>location</code> blocks decide how different URL paths are handled.</p>
+<p>On Ubuntu and Debian packages, site files usually live in <code>/etc/nginx/sites-available/</code> and are switched on with a symbolic link in <code>/etc/nginx/sites-enabled/</code>. Packages from nginx.org use <code>/etc/nginx/conf.d/*.conf</code> instead. Both are pulled into the <code>http</code> block by an <code>include</code> line in <code>nginx.conf</code>.</p>
+
+<h2>A minimal server block for a static site</h2>
+<p>This serves a plain HTML site from <code>/var/www/example</code> and returns a 404 for anything that does not exist:</p>
+<pre><code>server {
+    listen 80;
+    listen [::]:80;
+    server_name example.in www.example.in;
+
+    root /var/www/example;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}</code></pre>
+<p>Before visitors can reach it, the domain's A and AAAA records must point at the server; our guide on <a href="guide-point-domain-to-vps.html">pointing a domain to a VPS</a> walks through that. Once plain HTTP works, add a certificate and a <code>listen 443 ssl;</code> server. The nginx.org HTTPS guide covers the <code>ssl_certificate</code> and <code>ssl_certificate_key</code> directives, and our explainer on <a href="guide-ssl-tls-handshake.html">the TLS handshake</a> shows what happens on that connection.</p>
+
+<h2>A reverse proxy config for an app on a local port</h2>
+<p>Most modern apps run their own HTTP server on a local port, for example a Node.js app on 3000. Nginx faces the internet and forwards requests to it:</p>
+<pre><code>server {
+    listen 80;
+    server_name app.example.in;
+
+    client_max_body_size 20m;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}</code></pre>
+<p>Three details in that block matter:</p>
+<ul>
+<li><strong>The Host header.</strong> By default Nginx does not pass the visitor's <code>Host</code> header; it sends the name from <code>proxy_pass</code> instead (<code>$proxy_host</code>). Setting <code>Host $host</code> lets the app see the real domain, which many frameworks need for redirects and links.</li>
+<li><strong>HTTP/1.1 to the back end.</strong> Since version 1.29.7, Nginx uses HTTP/1.1 for proxying by default; older versions used 1.0. Distribution packages are often older than that, so the explicit <code>proxy_http_version 1.1;</code> line keeps the config correct on any version.</li>
+<li><strong>Upload size.</strong> <code>client_max_body_size</code> defaults to 1 MB. Larger uploads fail with a <a href="guide-413-request-entity-too-large.html">413 Request Entity Too Large</a> error until you raise it.</li>
+</ul>
+<p>To spread traffic over two app instances, define an <code>upstream</code> group and point <code>proxy_pass</code> at it:</p>
+<pre><code>upstream app_pool {
+    least_conn;
+    server 127.0.0.1:3000;
+    server 127.0.0.1:3001;
+}
+
+# inside the server block:
+#     proxy_pass http://app_pool;</code></pre>
+<p>For a full walk-through with a process manager and HTTPS, see <a href="guide-deploy-nodejs-app-vps.html">deploying a Node.js app on a VPS</a>. When the app behind Nginx is down or crashes, Nginx answers with a <a href="guide-502-bad-gateway.html">502 Bad Gateway</a> page, and its error log names the upstream that failed.</p>
+
+<h2>Testing and reloading: nginx -t and reload</h2>
+<p>Changes in the configuration files do nothing until Nginx reloads them. The safe routine is always test, then reload:</p>
+<pre><code>sudo nginx -t                    # check syntax and referenced files
+sudo systemctl reload nginx      # or: sudo nginx -s reload
+
+sudo nginx -T | less             # test and print the full merged config
+nginx -v                         # show the installed version</code></pre>
+<p><code>nginx -t</code> checks the syntax and tries to open the files the configuration refers to, such as certificates and log paths. <code>nginx -T</code> does the same and prints every included file, which is the quickest way to see what Nginx is actually running. A reload sends the HUP signal to the master process; if the new configuration fails, the master rolls back and carries on with the old one. A <code>restart</code>, by contrast, stops Nginx first, so a broken file means downtime. Use restart only when a change needs it.</p>
+<p>When something still goes wrong, the error log (usually <code>/var/log/nginx/error.log</code>) says which file and line caused it.</p>
+
+<h2>Nginx vs Apache vs LiteSpeed</h2>
+<p>All three serve the same websites; they differ in how they handle connections and where configuration lives. Our <a href="guide-what-is-web-server.html">web server comparison</a> covers Caddy, IIS and how to choose; this is the short version.</p>
+<div class="prose-table"><table>
+<caption>Nginx, Apache and LiteSpeed compared</caption>
+<thead><tr><th></th><th>Nginx</th><th>Apache HTTP Server</th><th>LiteSpeed Web Server</th></tr></thead><tbody>
+<tr><th>Connection model</th><td>Event-driven workers</td><td>Pluggable MPMs: prefork (process per connection), worker or event (threads)</td><td>Event-driven</td></tr>
+<tr><th>Per-folder <code>.htaccess</code></th><td>No</td><td>Yes</td><td>Yes, reads Apache rules</td></tr>
+<tr><th>PHP</th><td>Through PHP-FPM</td><td>mod_php or PHP-FPM</td><td>Its own LSAPI</td></tr>
+<tr><th>Licence</th><td>Open source (BSD)</td><td>Open source (Apache 2.0)</td><td>Commercial; OpenLiteSpeed is the open-source edition</td></tr>
+<tr><th>Typical use</th><td>VPS sites, reverse proxy for apps, load balancing</td><td>Shared hosting, apps that ship <code>.htaccess</code> rules</td><td>Shared and WordPress hosting with built-in page cache</td></tr>
+</tbody></table></div>
+<p>The trade-off with Nginx is the missing <code>.htaccess</code>. That is a speed and security win, since Nginx does not search folders for config files on every request, but it means rewrite rules shipped with an app must be translated into the server block by someone with root access. That is one reason shared hosting tends to use Apache or LiteSpeed, and why our <a href="wordpress-hosting.html">WordPress hosting</a> runs on LiteSpeed with LSCache rather than Nginx.</p>
+
+<h2>Running Nginx on a VPS</h2>
+<p>Nginx needs root access to install and configure, so it belongs on a VPS or dedicated server rather than shared hosting. On Ubuntu the basic install is short:</p>
+<pre><code>sudo apt update
+sudo apt install nginx
+sudo ufw allow 'Nginx Full'      # opens ports 80 and 443 in UFW
+systemctl status nginx</code></pre>
+<p>Ubuntu's own package is usually a little behind the latest stable release. If you want current versions, nginx.org publishes its own apt and yum repositories for stable and mainline builds. Before installing anything, do the basic hardening in our <a href="guide-ubuntu-vps-initial-setup.html">Ubuntu VPS initial setup guide</a>: a non-root user, key-only SSH and a firewall.</p>
+<p>On a Bigdomainhost <a href="vps-hosting.html">KVM VPS</a>, you get full root access in Mumbai (BOM-1) or Delhi NCR (DEL-1), with Ubuntu, Debian, Rocky and AlmaLinux images. The Starter plan, at <span data-cur="inr" data-cloud="plan-price" data-plan-type="vps" data-plan-cpu="2">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="plan-price-usd" data-plan-type="vps" data-plan-cpu="2">$7.66</span><span class="cur-sep">)</span></span> per 30-day period plus 18% GST with 2 vCPU and 4 GB RAM, is comfortably enough for Nginx in front of a small app. Remember to allow ports 80 and 443 in the server's firewall rules in the control panel as well as in UFW; the <a href="docs.html#networking">networking and firewall docs</a> explain both.</p>
+<p>If you would rather not manage Nginx yourself, our comparison of <a href="guide-managed-vs-unmanaged-vps.html">managed and unmanaged VPS</a> explains what each option covers. Questions about a specific setup are welcome on WhatsApp at +91 75994 50220 at any time, by phone in IST working hours, or at support@bigdomainhost.com.</p>
+<p class="muted"><em>Bigdomainhost wrote this guide with AI assistance and sells the VPS hosting it mentions. Nginx behaviour, defaults and version numbers were checked against the linked nginx.org documentation on 27 November 2026.</em></p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-27">27 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>nginx.org: <a href="https://nginx.org/en/" rel="noopener">nginx: overview, features and architecture</a></li>
+          <li>nginx.org: <a href="https://nginx.org/en/docs/beginners_guide.html" rel="noopener">Beginner's Guide</a></li>
+          <li>nginx.org: <a href="https://nginx.org/en/docs/control.html" rel="noopener">Controlling nginx (signals and reload)</a></li>
+          <li>nginx.org: <a href="https://nginx.org/en/docs/switches.html" rel="noopener">Command-line parameters</a></li>
+          <li>nginx.org: <a href="https://nginx.org/en/docs/http/request_processing.html" rel="noopener">How nginx processes a request</a></li>
+          <li>nginx.org: <a href="https://nginx.org/en/docs/http/ngx_http_proxy_module.html" rel="noopener">Module ngx_http_proxy_module</a></li>
+          <li>nginx.org: <a href="https://nginx.org/en/docs/http/load_balancing.html" rel="noopener">Using nginx as HTTP load balancer</a></li>
+          <li>nginx.org: <a href="https://nginx.org/en/docs/http/configuring_https_servers.html" rel="noopener">Configuring HTTPS servers</a></li>
+          <li>Apache Software Foundation: <a href="https://web.archive.org/web/20261005063015/https://httpd.apache.org/docs/2.4/mpm.html" rel="noopener">Apache HTTP Server: Multi-Processing Modules (MPMs) (archived)</a></li>
+          <li>LiteSpeed Technologies: <a href="https://www.litespeedtech.com/products/litespeed-web-server" rel="noopener">LiteSpeed Web Server</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-what-is-web-server.html">What is a web server? Apache, Nginx, LiteSpeed and Caddy</a></li>
+          <li><a href="guide-what-is-proxy-server.html">What is a proxy server? Forward vs reverse proxy</a></li>
+          <li><a href="guide-deploy-nodejs-app-vps.html">Deploy a Node.js app on a VPS behind Nginx</a></li>
+          <li><a href="guide-502-bad-gateway.html">502 Bad Gateway: causes and fixes</a></li>
+          <li><a href="guide-ubuntu-vps-initial-setup.html">Ubuntu VPS initial setup</a></li>
+          <li><a href="vps-hosting.html">KVM VPS hosting in Mumbai and Delhi NCR</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>What is Nginx used for?</summary><p>Nginx is used as a web server for static files, a reverse proxy in front of applications such as Node.js, Python or PHP-FPM, a load balancer across several back-end servers, a content cache, and a TLS terminator that handles HTTPS certificates. One installation often does several of these jobs at the same time.</p></details>
+      <details><summary>Is Nginx free?</summary><p>Yes. Nginx is open-source software distributed under the 2-clause BSD licence, free to use on any server. F5 also sells NGINX Plus, a separate commercial edition with extra features and support, but the open-source version is what most Linux servers and tutorials use.</p></details>
+      <details><summary>Why is Nginx faster than Apache with many connections?</summary><p>Nginx uses a few event-driven worker processes, each handling thousands of connections without waiting on any single one. Apache's prefork model ties one process to each connection. nginx.org states 10,000 idle keep-alive connections take about 2.5 MB of memory. Apache's event MPM narrows the gap, so real speed depends on the workload.</p></details>
+      <details><summary>What does nginx -t do?</summary><p>nginx -t tests the configuration: it checks the syntax and tries to open files the configuration refers to, such as certificates and logs. Run it before every reload. nginx -T does the same and also prints the full merged configuration, which shows exactly what Nginx will run.</p></details>
+      <details><summary>Does Nginx support .htaccess files?</summary><p>No. Nginx keeps all configuration in its central files and does not read per-folder .htaccess files. Rewrite rules shipped for Apache must be translated into Nginx location and rewrite directives in the server block, which needs root access. LiteSpeed, by contrast, reads Apache .htaccess rules.</p></details>
+      <details><summary>What is the difference between nginx reload and restart?</summary><p>A reload makes the master process check the new configuration, start new workers with it and let old workers finish their requests, so visitors are not cut off. If the new configuration fails, Nginx keeps running the old one. A restart stops Nginx completely first, so a broken file causes downtime.</p></details>
+      <details><summary>Can I run Nginx on shared hosting?</summary><p>Usually not, because installing and configuring Nginx needs root access. Shared and WordPress hosting plans normally run Apache or LiteSpeed so customers can use .htaccess rules. To run Nginx with your own server blocks, use a VPS or dedicated server where you control the configuration.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Message any time · phone in IST hours</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93zm-1.29 19.5h2.04L6.49 3.24H4.3z"/></svg></a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=4474c084"></script>
+</body>
+</html>

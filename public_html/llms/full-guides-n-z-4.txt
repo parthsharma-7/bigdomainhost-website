@@ -8,7 +8,7 @@ Updated: 2026-11-23
 
 Pages in this file (11):
 
-- https://bigdomainhost.in/guide-what-is-proxy-server.html
+- https://bigdomainhost.in/guide-what-is-ssh.html
 - https://bigdomainhost.in/guide-what-is-vps.html
 - https://bigdomainhost.in/guide-what-is-web-hosting.html
 - https://bigdomainhost.in/guide-what-is-web-server.html
@@ -20,219 +20,167 @@ Pages in this file (11):
 - https://bigdomainhost.in/guide-windows-server-licensing-setup.html
 - https://bigdomainhost.in/guide-wordpress-speed-optimization-india.html
 
-# What Is a Proxy Server? Forward vs Reverse Proxy
+# What is SSH? Secure Shell Meaning, Port 22 and How It Works
 
-Source: https://bigdomainhost.in/guide-what-is-proxy-server.html
+Source: https://bigdomainhost.in/guide-what-is-ssh.html
 
-What is a proxy server, and how does a reverse proxy differ?
+What is SSH, and how does Secure Shell work?
 
-A proxy server sits between two computers and passes their traffic along. Which side it works for decides everything: a forward proxy acts for users, a reverse proxy acts for websites. This guide explains both, the common proxy types, how a proxy differs from a VPN, and how to set one up or remove one.
+If you run a server, SSH is how you get in, copy files and push code. This guide explains what SSH is, what the name stands for, the three protocol layers behind every connection, why port 22 matters, what the first-connection fingerprint prompt is asking, and the jobs SSH does beyond a remote shell.
 
-Short answer: A proxy server is an intermediary that receives requests from a client and forwards them to another server, then returns the response. A forward proxy is chosen by the user or their organisation and acts on their behalf. A reverse proxy, such as Nginx in front of a web app, sits in front of servers and acts on the website's behalf.
+Short answer: SSH (Secure Shell) is a network protocol for logging in to and running commands on a remote computer over an encrypted connection. A server listens on TCP port 22 by default. SSH proves the server's identity with a host key, then checks the user with a password or an SSH key, and also carries file transfers (SFTP, SCP), tunnels and Git.
 
-## What is a proxy server?
+## What is SSH?
 
-A proxy server is a computer or program that stands between a client and the server it wants to reach. The client sends its request to the proxy; the proxy makes the request to the destination, receives the answer and passes it back. To the destination, the request appears to come from the proxy.
+SSH is a protocol for secure remote login and other secure network services over a network you do not trust, such as the internet. That is close to how RFC 4251, the document that defines the SSH architecture, describes it. In practice it means you can sit at a laptop in Pune, type one command, and get a terminal on a Linux server in Mumbai, with everything you type and everything the server prints encrypted on the way.
 
-The HTTP standard, RFC 9110, defines the two roles precisely. A proxy is "a message-forwarding agent that is chosen by the client, usually via local configuration rules". A gateway, which the RFC says is also known as a reverse proxy, "acts as an origin server for the outbound connection but translates received requests and forwards them inbound to another server or servers". In plain terms: a forward proxy works for the people browsing, a reverse proxy works for the website.
+Before SSH, remote login tools such as Telnet and rlogin sent everything, passwords included, as plain text. Anyone on the path between you and the server could read it. SSH replaced them by wrapping the whole session in encryption and by making the server prove who it is before you send a password.
 
-A Hindi version of this explainer is available: proxy server kya hai.
+SSH is a protocol, not a single program. The most widely used implementation is OpenSSH, which OpenBSD developers started in 1999 from an older free SSH release. It ships with Linux distributions, macOS and current versions of Windows. The client command is ssh; the server program that listens for connections is sshd, the SSH daemon.
 
-## How a proxy server works
+Bigdomainhost tip: On a Linux VPS in Mumbai (BOM-1) or Delhi NCR (DEL-1), you paste your SSH public key into the deploy form and can log in as root as soon as the server is ready. The default firewall policy blocks inbound traffic except SSH on port 22, so the only door open on day one is the one you just locked with your key.
 
-- Your browser or app is configured to use a proxy, or the network sends traffic through one automatically.
+## What does SSH stand for?
 
-- When you open a site, the request goes to the proxy instead of straight to the site.
+SSH stands for Secure Shell. A shell is the command-line program, such as bash, that reads what you type and runs it. "Secure Shell" is a slightly misleading name, because SSH does far more than give you a shell: it also copies files, forwards network ports and carries Git traffic. The name stuck because remote login was the first job it did.
 
-- The proxy checks its rules: is this user allowed, is this site blocked, is a cached copy available?
+Today, "SSH" means SSH-2, the version the IETF standardised in a set of RFCs published in January 2006. When a guide or a tool says SSH, this is the protocol it means.
 
-- If allowed, the proxy connects to the site using its own IP address and fetches the response.
+## How SSH works: the three protocol layers
 
-- The proxy may log, filter, cache or modify the response, then sends it back to you.
+RFC 4251 splits SSH into three protocols stacked on top of each other, each with its own RFC. Knowing the layers makes error messages much easier to read, because each error comes from one layer.
 
-For HTTPS sites, a normal forward proxy cannot read the page. The browser asks the proxy to open a tunnel with the HTTP CONNECT method, and the encrypted traffic passes through untouched. RFC 9110 calls this blind relay a tunnel. Proxies that do read HTTPS traffic (common in corporate networks) need a certificate installed on every device, and that should only ever be done by your own organisation.
+The three layers of the SSH protocol
+Layer | RFC | What it does | Errors you see when it fails
 
-## Forward proxy vs reverse proxy
+Transport layer | RFC 4253 | Runs over TCP, agrees on encryption, proves the server's identity with its host key, protects every packet from tampering | Connection refused or timed out, host key changed, no matching key exchange or cipher
 
-Forward proxy and reverse proxy compared
- | Forward proxy | Reverse proxy
+User authentication | RFC 4252 | Proves who you are to the server: public key, password or host-based | Permission denied (publickey), Permission denied (publickey,password)
 
-Works on behalf of | Clients (users, office PCs, apps) | Servers (a website or API)
+Connection protocol | RFC 4254 | Splits the single encrypted connection into channels: shell sessions, commands, SFTP, forwarded ports | Port forwarding refused, subsystem request failed
 
-Who configures it | The user or their IT team | The site owner
+### 1. The transport layer
 
-Who knows it is there | The client; the website usually does not | The website; visitors usually do not
+Your client opens a TCP connection to the server. Both sides announce their SSH version, then agree on a key exchange method, a cipher and an integrity check from the lists each one supports. The key exchange produces a shared session key that neither side ever sends across the network. During the same exchange the server signs data with its host key, and your client checks that signature. From this point everything is encrypted, including the login step that follows. RFC 4253 notes the transport can also compress data, though that is rarely switched on today.
 
-Hides | The client's IP address from websites | The application servers' addresses from visitors
+### 2. User authentication
 
-Typical jobs | Filtering, access control, caching, a fixed outbound IP | HTTPS termination, load balancing, caching, compression, DDoS absorption
+Only now does the server ask who you are. RFC 4252 defines three methods, and makes only one of them mandatory for implementations:
 
-Typical software | Squid, corporate secure web gateways | Nginx, HAProxy, Caddy, Apache, a CDN
+- publickey (required): you prove you hold a private key matching a public key the server already trusts.
 
-Default port | Varies; Squid normally listens on 3128 | 80 and 443, the website's own ports
+- password (optional): you send a password, inside the encrypted tunnel.
 
-Most people use reverse proxies every day without knowing it. When you open a large website, you are almost always talking to a reverse proxy or a CDN edge server, not to the application itself.
+- hostbased (optional): the server trusts a whole client machine. It is rare outside closed clusters.
 
-## Types of proxy servers
+The server tells the client which methods it will accept, which is why a failed login prints a list in brackets such as (publickey,password).
 
-Common proxy types and what they are used for
-Type | What it does | Typical use
+### 3. The connection protocol
 
-HTTP / HTTPS proxy | Forwards web requests; tunnels HTTPS with CONNECT | Office and school networks, developer testing
+Once you are logged in, RFC 4254 lets one encrypted connection carry many channels at once. RFC 4254 says plainly that all terminal sessions and forwarded connections are channels. Your interactive shell is one channel; an SFTP file browser is another, started as a named "subsystem"; a forwarded database port is a third. They all share one TCP connection and one login.
 
-SOCKS5 proxy | Relays any TCP connection (and UDP) without understanding HTTP; RFC 1928, conventionally port 1080 | Apps that are not browsers; an SSH dynamic tunnel (ssh -D) creates one
+## SSH port 22
 
-Transparent proxy | Intercepts traffic without any setting on the device | ISP or network caching, captive Wi-Fi login pages
+An SSH server normally listens on TCP port 22. RFC 4253 says so directly and notes that the port is registered with IANA. In OpenSSH the setting is Port in /etc/ssh/sshd_config, and the manual gives 22 as the default.
 
-Anonymous proxy | Forwards without revealing the client IP in headers | Privacy; trust depends entirely on the operator
+You can move SSH to another port, and some people do to cut down the noise of automated login attempts in their logs. It is not a security control on its own: scanners find SSH on any port within minutes. Key-only login and a firewall do the real work. If you move the port, open the new one in your firewall first, then connect with ssh -p 2222 user@host. When a connection fails before any password prompt, the cause is almost always at this level; our guide to SSH connection refused on port 22 covers the checks. For the other ports a hosting account uses, see cPanel port numbers.
 
-Caching proxy | Stores copies of responses to serve repeat requests | Saving bandwidth on a shared connection
+## Host keys and the first-connection fingerprint prompt
 
-Reverse proxy | Accepts traffic for a site and passes it to back-end servers | Nginx in front of Node.js, Python or PHP apps
+Every SSH server has at least one host key, a key pair created when sshd is installed. It identifies the server, the way a passport identifies a person. The first time you connect, your client has never seen that key before, so OpenSSH stops and asks:
 
-The SOCKS row matters to server users: ssh -D 1080 user@your-server turns any SSH server into a private SOCKS5 proxy for your own browser. Our SSH tunnel guide shows the full command set.
+The authenticity of host '203.0.113.10 (203.0.113.10)' can't be established.
+ED25519 key fingerprint is SHA256:Xm4c...(43 characters)...
+This key is not known by any other names.
+Are you sure you want to continue connecting (yes/no/[fingerprint])?
 
-## Proxy vs VPN: what is the difference?
+The fingerprint is a short hash of the server's public host key. RFC 4251 is frank that the protocol cannot, by itself, know whether a host key really belongs to the server you meant to reach. It suggests checking a fingerprint through another channel, such as a phone call or a provider's console. If you type yes, the client saves the key in ~/.ssh/known_hosts, and every later connection is checked against it silently. This approach is often called "trust on first use".
 
-Proxy server and VPN compared
- | Proxy server | VPN
+To check the fingerprint properly, compare it with what the server itself reports. From a web console or another session already on the server, run:
 
-What it covers | Only the apps or browser configured to use it | All traffic from the device, at the network level
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 
-Encryption between you and it | Not by default (HTTPS sites stay encrypted end to end) | Yes, the whole tunnel is encrypted
+If the two SHA256 strings match, you are talking to the right machine. RFC 4255 also defines SSHFP records, which publish host key fingerprints in DNS so clients can check them automatically, but few setups use them.
 
-Changes the IP sites see | Yes, for proxied traffic | Yes, for all traffic
+The warning you should never wave through is the opposite case: REMOTE HOST IDENTIFICATION HAS CHANGED. It means the key in known_hosts no longer matches what the server presents. The innocent explanation is that the server was rebuilt or its IP address reused; the dangerous one is someone sitting in the middle. Confirm which it is before you remove the old line. The OpenSSH StrictHostKeyChecking option controls how strict the client is about all this.
 
-Setup | An address and port in the browser or OS settings | A VPN app or OS VPN profile
+## Password vs key authentication
 
-Who sees your traffic | The proxy operator | The VPN operator
+SSH password login compared with SSH key login
+ | Password | SSH key
 
-Neither one makes you anonymous to whoever runs it. A free proxy that you found on a list can read and alter any unencrypted traffic and log everything else, so use only proxies your organisation runs or ones you run yourself.
+What proves it is you | A secret you type, sent to the server inside the encrypted tunnel | A private key on your device; the server only ever holds the public half
 
-## How to use a proxy server: set or remove it
+Can it be guessed? | Yes, bots try common passwords on every public server | Not in practice; Ed25519 keys are far too long to guess
 
-Most "how to use a proxy server" questions are really one of two things: an office asks you to enter a proxy, or something has set one and the internet stopped working. The settings are in the same places.
+If the server is compromised | The attacker may capture the password you type | The private key never leaves your machine
 
-### Windows 10 and 11
+Convenience | Nothing to set up, but you type it every time | One-time setup, then no typing (or one passphrase, cached by an agent)
 
-- Open Settings, Network & internet, Proxy.
+In the RFC | Optional method | The only required method
 
-- Under Automatic proxy setup, either turn on Automatically detect settings or enter the setup script address your IT team gave you.
+OpenSSH still allows password login by default; PasswordAuthentication in sshd_config defaults to yes. On a server facing the internet, the usual practice is to set up a key, test that it works in a second terminal, and only then turn passwords off. Modern keys are usually Ed25519, which RFC 8709 added to SSH. Generating a key, adding it to a server and to GitHub, and rotating it are covered step by step in what is an SSH key, and the hardening order for a new server is in our Ubuntu VPS initial setup guide.
 
-- Under Manual proxy setup, select Set up, turn on Use a proxy server, and enter the address and port.
+## What is SSH used for?
 
-- To remove a proxy, turn Use a proxy server off. If a site still fails, check that no unknown setup script is listed.
+Because the connection protocol can carry any number of channels, one SSH login does several quite different jobs:
 
-Chrome and Edge on Windows use these system settings. Firefox has its own under Settings, General, Network Settings, where "Use system proxy settings" makes it follow Windows.
+- Remote shell and commands. The everyday use: log in and manage a server, or run one command without staying, such as ssh user@host uptime. Step-by-step instructions for Windows, Mac and Linux are in how to SSH into a server, and in Hindi in SSH kaise kare.
 
-### Android
+- File transfer with SFTP and SCP. SFTP runs as a subsystem inside an SSH connection, and SCP and rsync also travel over SSH, so they use the same port, keys and login. See SFTP and SCP explained, and FTP vs SFTP vs FTPS if you are choosing between them.
 
-Open Settings, Wi-Fi, tap the gear or long-press the connected network, choose Edit or Advanced options, and set Proxy to Manual with a hostname and port. This applies to that Wi-Fi network only, and some apps ignore it.
+- Tunnels and port forwarding. SSH can carry other TCP traffic, for example to reach a database that only listens on the server's localhost, or to act as a SOCKS proxy. Our guide to SSH tunnels covers -L, -R and -D.
 
-### Linux servers and the command line
+- Git. The Pro Git book calls SSH a common transport for self-hosted Git. A URL such as git@github.com:user/repo.git or ssh://user@server/project.git means every push and pull is an SSH connection authenticated with your key.
 
-export https_proxy=http://proxy.example.com:3128
-export http_proxy=http://proxy.example.com:3128
-export no_proxy=localhost,127.0.0.1
+- Automation. Deployment scripts, backups, configuration tools such as Ansible and CI pipelines log in over SSH with keys, with no person typing.
 
-Tools such as curl, wget and apt honour these variables. unset https_proxy http_proxy removes them for the session.
+## SSH client and server
 
-If pages stop loading after a proxy change, the error usually reads ERR_CONNECTION_REFUSED or a proxy-specific message. Turning the proxy off is the first test.
+Every SSH connection has two ends. The client is on your device: OpenSSH's ssh in a terminal, or a graphical client such as PuTTY or a file manager that speaks SFTP. The server is sshd on the remote machine. On most Linux servers it starts at boot, reads /etc/ssh/sshd_config and listens on port 22.
 
-### Proxy auto-config (PAC) files
+On the client side, two files do most of the work: ~/.ssh/known_hosts remembers the servers you trust, and ~/.ssh/config stores shortcuts such as a host alias, user name, port and key file, so ssh web can replace a long command. On the server side, ~/.ssh/authorized_keys in each user's home directory lists the public keys allowed to log in as that user.
 
-Many offices do not ask you to type a proxy at all. Instead, the network or IT team gives a setup script address that ends in .pac. A PAC file is a small JavaScript function the browser runs for each URL to decide whether to go direct or through a proxy, so internal sites can skip the proxy while internet traffic uses it. "Automatically detect settings" in Windows uses WPAD to find such a script on the local network. If you are not on a managed network, there is no reason for a setup script to be listed.
+SSH is also not only for VPS and dedicated servers. On shared hosting, SSH access is available on request on our Web & cPanel hosting plans, and always on a VPS, as noted in our documentation.
 
-## Proxy server errors and what they mean
+If you cannot get in to a new server, or a fingerprint does not match what you expect, message us on WhatsApp at +91 75994 50220 at any time, call during IST working hours, or write to support@bigdomainhost.com, and we will help you work out which layer is failing.
 
-Common proxy-related errors
-Error | Meaning | First thing to try
-
-ERR_PROXY_CONNECTION_FAILED (Chrome) | The browser is set to use a proxy that does not answer | Turn the proxy off in system settings, or correct the address and port
-
-ERR_TUNNEL_CONNECTION_FAILED | The proxy refused or failed to open a CONNECT tunnel for an HTTPS site | Check whether the proxy allows that site and port
-
-407 Proxy Authentication Required | The proxy needs a username and password (RFC 9110) | Enter proxy credentials, or ask IT
-
-502 Bad Gateway from your own site | Your reverse proxy could not get a valid answer from the app | Check the app is running on the port in proxy_pass
-
-504 Gateway Timeout | The app took longer than the proxy's timeout | Check slow queries, or raise proxy_read_timeout
-
-## What is a reverse proxy used for on a server?
-
-On a VPS, a reverse proxy is the standard way to put an application on the internet. Your Node.js or Python app listens only on 127.0.0.1:8000; Nginx listens on ports 80 and 443, holds the SSL certificate, and forwards requests to the app. This gives you:
-
-- One place for HTTPS. The certificate lives in Nginx, not in every app.
-
-- Several apps on one IP. Nginx routes by hostname, so app.example.com and api.example.com can reach different back ends.
-
-- Protection for the app. Slow or malformed requests hit Nginx first, and the app is not directly reachable.
-
-- Caching and compression without changing application code.
-
-A minimal Nginx reverse proxy, based on the example in the Nginx proxy module documentation:
-
-server {
-    listen 80;
-    server_name app.example.com;
-
-    location / {
-        proxy_pass http://127.0.0.1:8000;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
-
-Two details catch people out. By default Nginx sends the back end Host: 127.0.0.1:8000 (the $proxy_host value), so set Host $host if the app needs the real domain. And because every request now comes from Nginx, the app sees 127.0.0.1 as the visitor's address unless it reads X-Forwarded-For or the standard Forwarded header from RFC 7239, and only trust those headers from your own proxy. When the back end is down or slow, the proxy itself returns the error, which is where 502 Bad Gateway and 504 Gateway Timeout come from.
-
-## How to get a proxy server of your own
-
-If you need a forward proxy you control, for example a fixed outbound IP for API whitelisting or a private SOCKS proxy while travelling, a small Linux VPS is enough. The two simplest routes are an SSH SOCKS tunnel, which needs nothing installed beyond SSH, and Squid for an always-on HTTP proxy. Whatever you run, restrict it to your own IP addresses or require a password; an open proxy is quickly found and abused, and the abuse is traced to your server's IP. On our servers, our acceptable use policy requires our prior written approval before you run a public proxy, VPN exit node or Tor exit relay on a VPS or dedicated server; a private proxy restricted to your own IP addresses is not a public proxy.
-
-The SSH route takes one command on your own computer:
-
-ssh -D 1080 -N user@203.0.113.10
-
-The OpenSSH manual describes -D as dynamic application-level port forwarding: SSH opens a SOCKS proxy on port 1080 of your computer, and every connection sent to it leaves from the server. -N keeps the session open without running a remote command. Then set your browser's SOCKS host to 127.0.0.1, port 1080. Nothing listens on the server's public interface, so there is nothing for others to abuse, and the traffic between you and the server is encrypted by SSH.
-
-## Proxies and your Bigdomainhost server
-
-Bigdomainhost tip: Every KVM VPS in Mumbai (BOM-1) or Delhi NCR (DEL-1), from ₹674 per 30 days, has a dedicated IPv4 address and full root access, so you can run Nginx as a reverse proxy for your apps or a locked-down proxy for your own team. Bind the apps to 127.0.0.1 and open only ports 80, 443 and SSH in the firewall.
-
-Our guide to deploying a Node.js app on a VPS walks through a full Nginx reverse proxy with HTTPS. If you get stuck, message us on WhatsApp at +91 75994 50220 at any time, or call during IST working hours.
-
-This guide was written by the Bigdomainhost team with AI assistance; facts and configuration were checked against the linked sources on 26 November 2026.
+This guide was written by the Bigdomainhost team with AI assistance; facts were checked against the linked RFCs and OpenSSH documentation on 27 November 2026.
 
 ## Sources
-- IETF (RFC Editor): RFC 9110: HTTP Semantics, section 3.7 Intermediaries (https://www.rfc-editor.org/rfc/rfc9110.html#name-intermediaries)
-- IETF (RFC Editor): RFC 1928: SOCKS Protocol Version 5 (https://www.rfc-editor.org/rfc/rfc1928.html)
-- IETF (RFC Editor): RFC 7239: Forwarded HTTP Extension (https://www.rfc-editor.org/rfc/rfc7239.html)
-- nginx.org: Module ngx_http_proxy_module (proxy_pass, proxy_set_header, $proxy_add_x_forwarded_for) (https://nginx.org/en/docs/http/ngx_http_proxy_module.html)
-- Squid Cache: Squid configuration directive http_port (https://www.squid-cache.org/Doc/config/http_port/)
-- Microsoft Support: Use a proxy server in Windows (https://support.microsoft.com/en-us/windows/experience/connectivity-networking/use-a-proxy-server-in-windows)
-- OpenBSD: ssh(1) manual: -D dynamic port forwarding (https://man.openbsd.org/ssh)
+- IETF (RFC Editor): RFC 4251: The Secure Shell (SSH) Protocol Architecture (https://www.rfc-editor.org/rfc/rfc4251.html)
+- IETF (RFC Editor): RFC 4252: The Secure Shell (SSH) Authentication Protocol (https://www.rfc-editor.org/rfc/rfc4252.html)
+- IETF (RFC Editor): RFC 4253: The Secure Shell (SSH) Transport Layer Protocol (https://www.rfc-editor.org/rfc/rfc4253.html)
+- IETF (RFC Editor): RFC 4254: The Secure Shell (SSH) Connection Protocol (https://www.rfc-editor.org/rfc/rfc4254.html)
+- IETF (RFC Editor): RFC 4255: Using DNS to Securely Publish SSH Key Fingerprints (https://www.rfc-editor.org/rfc/rfc4255.html)
+- IETF (RFC Editor): RFC 8709: Ed25519 and Ed448 Public Key Algorithms for the SSH Protocol (https://www.rfc-editor.org/rfc/rfc8709.html)
+- OpenBSD: ssh(1) manual page (https://man.openbsd.org/ssh)
+- OpenBSD: sshd_config(5) manual page (https://man.openbsd.org/sshd_config)
+- OpenSSH: Project history (https://www.openssh.org/history.html)
+- Git (Pro Git book): Git on the Server: The Protocols (https://git-scm.com/book/en/v2/Git-on-the-Server-The-Protocols)
 
 ## Frequently asked questions
 
-What is a proxy server in simple words?
-A proxy server is a middleman between your device and the internet. Your request goes to the proxy, the proxy fetches the page using its own IP address, and passes the result back. Companies use proxies to filter and log traffic; websites use reverse proxies to protect and speed up their servers.
+What does SSH stand for?
+SSH stands for Secure Shell. It is a network protocol for logging in to a remote computer and running commands over an encrypted connection. Despite the name, it also handles file transfer with SFTP and SCP, port forwarding and Git traffic, all over the same encrypted connection.
 
-What is the difference between a forward proxy and a reverse proxy?
-A forward proxy is chosen by the user or their organisation and acts for clients, hiding their IP from websites. A reverse proxy is set up by the website owner and acts for servers, receiving visitor traffic and passing it to the application. RFC 9110 calls a reverse proxy a gateway.
+What port does SSH use?
+SSH servers listen on TCP port 22 by default. RFC 4253 names port 22 and notes it is registered with IANA, and OpenSSH uses 22 unless the Port setting in sshd_config says otherwise. You can move SSH to another port and connect with ssh -p, but that only reduces log noise; keys and a firewall provide the real protection.
 
-Is a proxy the same as a VPN?
-No. A proxy usually covers only the browser or app configured to use it and does not encrypt traffic by itself. A VPN tunnels all traffic from the device inside an encrypted connection. Both change the IP address websites see, and both operators can see your traffic.
+Is SSH encrypted?
+Yes. The SSH transport layer agrees on a session key with the server and encrypts everything after that point, including your password if you use one, every command and all output. It also checks each packet for tampering and verifies the server's identity with its host key before you log in.
 
-How do I turn off a proxy server on Windows?
-Open Settings, Network & internet, Proxy. Turn off Use a proxy server under Manual proxy setup, and remove any setup script you do not recognise under Automatic proxy setup. Then reload the page.
+What is the SSH fingerprint prompt on the first connection?
+It is your SSH client showing a short hash of the server's host key because it has never seen that server before. Compare it with the fingerprint shown on the server itself, for example with ssh-keygen -lf on the host key file, then type yes. The key is saved in known_hosts and checked automatically on every later connection.
 
-Is Nginx a proxy server?
-Nginx is a web server that is very often used as a reverse proxy. With the proxy_pass directive it accepts requests on ports 80 and 443 and forwards them to an application running on the same or another server, while handling HTTPS, caching and compression.
+Is SSH key login safer than a password?
+Yes, in most cases. A password can be guessed by bots or captured on a compromised server, while an SSH key cannot realistically be guessed and the private half never leaves your device. The usual practice is to set up a key, test it, then disable password login on the server.
 
-Are free proxy servers safe?
-Generally not. Whoever runs the proxy can log your activity and alter any unencrypted traffic, and free public proxies have no accountability. Use a proxy run by your organisation, or one you run yourself on a server you control and restrict to your own IP addresses.
+What is the difference between SSH and SFTP?
+SSH is the secure protocol and connection; SFTP is a file transfer protocol that runs inside an SSH connection as a subsystem. SFTP uses the same port, the same login and the same keys as SSH, so any account that can log in over SSH can usually transfer files with SFTP too.
+
+What is the difference between SSH and Telnet?
+Both give you a remote command line, but Telnet sends everything, passwords included, as plain text that anyone on the network path can read. SSH encrypts the whole session and verifies the server's identity first. Telnet should not be used for logging in to servers over the internet.
 
 ---
 

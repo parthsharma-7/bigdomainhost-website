@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What is SMTP? SMTP Servers, IMAP vs POP3, How Email Travels</title>
+<meta name="description" content="What is SMTP and what is an SMTP server? SMTP vs IMAP vs POP3, how email travels via MX lookup, SMTP AUTH and TLS, SPF, DKIM, DMARC, and why port 25 is closed.">
+<meta name="keywords" content="what is smtp, what is smtp server, what is an smtp server, smtp meaning, simple mail transfer protocol, what is imap, smtp vs imap, smtp vs imap vs pop3, how email works, mua msa mta mda, mx record lookup, smtp authentication, smtp auth, starttls, implicit tls, port 587, port 465, rfc 5321, rfc 6409, rfc 8314, spf dkim dmarc, smtp reply codes, port 25 blocked vps, send email from vps, transactional email smtp">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.in/guide-what-is-smtp.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.in/guide-what-is-smtp.html">
+<link rel="alternate" hreflang="en" href="https://bigdomainhost.in/guide-what-is-smtp.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.in/guide-what-is-smtp.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.in/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-27">
+<meta property="article:modified_time" content="2026-11-27">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="What is SMTP? SMTP Servers, IMAP vs POP3, How Email Travels">
+<meta property="og:description" content="What is SMTP and what is an SMTP server? SMTP vs IMAP vs POP3, how email travels via MX lookup, SMTP AUTH and TLS, SPF, DKIM, DMARC, and why port 25 is closed.">
+<meta property="og:url" content="https://bigdomainhost.in/guide-what-is-smtp.html">
+<meta property="og:image" content="https://bigdomainhost.in/assets/img/og-guide-what-is-smtp-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="What is SMTP? SMTP Servers, IMAP vs POP3, How Email Travels">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="What is SMTP? SMTP Servers, IMAP vs POP3, How Email Travels">
+<meta name="twitter:description" content="What is SMTP and what is an SMTP server? SMTP vs IMAP vs POP3, how email travels via MX lookup, SMTP AUTH and TLS, SPF, DKIM, DMARC, and why port 25 is closed.">
+<meta name="twitter:image" content="https://bigdomainhost.in/assets/img/og-guide-what-is-smtp-v3.png">
+<meta name="twitter:image:alt" content="What is SMTP? SMTP Servers, IMAP vs POP3, How Email Travels">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the theme and currency before first paint, so neither flashes.
+     Currency: the visitor's own choice if they made one; otherwise a guess from
+     the device's time zone (India: rupees, Europe: euros, elsewhere: dollars).
+     Crawlers keep the rupee default, so search engines index INR prices. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+  (function () {
+    var d = document.documentElement, c = null, z = '';
+    try { c = localStorage.getItem('currency'); } catch (e) {}
+    if (c !== 'inr' && c !== 'usd' && c !== 'eur') {
+      c = 'inr';
+      if (!/bot|crawl|spider|slurp|google|inspectiontool|lighthouse|headless|preview/i.test(navigator.userAgent || '')) {
+        try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+        if (z && !/^Asia\/(Kolkata|Calcutta)$/.test(z)) {
+          c = /^(Europe\/|Atlantic\/(Azores|Madeira|Canary)$|Asia\/(Nicosia|Famagusta)$)/.test(z) &&
+            !/^Europe\/(London|Guernsey|Jersey|Isle_of_Man|Moscow|Kirov|Volgograd|Saratov|Ulyanovsk|Astrakhan|Samara|Simferopol|Kaliningrad|Minsk|Istanbul|Gibraltar)$/.test(z)
+            ? 'eur' : 'usd';
+        }
+      }
+    }
+    if (c !== 'inr') d.setAttribute('data-currency', c);
+    // Euro prices are written by main.js; if it never runs, show the dollar ones.
+    if (c === 'eur') setTimeout(function () { d.setAttribute('data-cur-ready', ''); }, 3000);
+  })();
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=8cc590dc">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.in/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.in",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.in/",
+      "logo": "https://bigdomainhost.in/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026-09-28",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.in/#website",
+      "url": "https://bigdomainhost.in/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.in",
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.in/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.in/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "What is SMTP",
+          "item": "https://bigdomainhost.in/guide-what-is-smtp.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is SMTP in simple words?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "SMTP, the Simple Mail Transfer Protocol, is the set of rules computers use to send email. Your mail app uses it to hand a message to your provider, and mail servers use it to pass the message on to the recipient's provider. It only sends; reading mail is done with IMAP or POP3."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is an SMTP server?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "An SMTP server is a program that accepts email over SMTP. In mail app settings, the SMTP or outgoing server means your provider's submission server, which checks your login on port 587 or 465 and then relays your message to the recipient's mail server, found through a DNS MX lookup."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is IMAP, and how is it different from SMTP?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "IMAP, the Internet Message Access Protocol, lets a mail app read and organise mail that stays on the server, so every device sees the same folders and read status. SMTP does the opposite job: it sends mail out. A mail client needs both, an IMAP incoming server and an SMTP outgoing server."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Should I use port 587 or 465 for SMTP?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Both are for sending mail with a login. Port 587 starts unencrypted and upgrades with STARTTLS; port 465 is encrypted from the first byte, which RFC 8314 prefers. Every mainstream provider supports at least one, so use the one your provider lists. Port 25 is only for server-to-server relay."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why can't my VPS send email on port 25?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Most hosts, including Bigdomainhost, close outbound port 25 by default because compromised servers use it to send spam and get whole IP ranges blocklisted. Send through a transactional email service or your mail provider on port 587 instead. On our VPS and dedicated servers, port 25 can be opened on request after a conversation."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need SPF, DKIM and DMARC to send email?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In practice, yes. They are DNS TXT records that prove mail using your domain really came from you. Without them, major mailbox providers often send your messages to spam or reject them. Your email service gives you the SPF include and DKIM key; start DMARC at p=none and tighten it later."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Bigdomainhost sell an SMTP or email service?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Bigdomainhost does not sell email hosting or an SMTP relay. From a VPS, use a transactional email service or your existing mail provider over port 587. If you only need mailboxes on a website's domain, our Web and cPanel hosting plans include them."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "What is SMTP, and what does an SMTP server do?",
+      "description": "What is SMTP and what is an SMTP server? SMTP vs IMAP vs POP3, how email travels via MX lookup, SMTP AUTH and TLS, SPF, DKIM, DMARC, and why port 25 is closed.",
+      "url": "https://bigdomainhost.in/guide-what-is-smtp.html",
+      "datePublished": "2026-11-27",
+      "dateModified": "2026-11-27",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.in/guide-what-is-smtp.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "RFC 5321: Simple Mail Transfer Protocol",
+          "url": "https://www.rfc-editor.org/rfc/rfc5321.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "IETF (RFC Editor)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "RFC 5598: Internet Mail Architecture",
+          "url": "https://www.rfc-editor.org/rfc/rfc5598.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "IETF (RFC Editor)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "RFC 6409: Message Submission for Mail",
+          "url": "https://www.rfc-editor.org/rfc/rfc6409.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "IETF (RFC Editor)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "RFC 8314: Cleartext Considered Obsolete: Use of TLS for Email Submission and Access",
+          "url": "https://www.rfc-editor.org/rfc/rfc8314.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "IETF (RFC Editor)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "RFC 4954: SMTP Service Extension for Authentication",
+          "url": "https://www.rfc-editor.org/rfc/rfc4954.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "IETF (RFC Editor)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "RFC 9051: Internet Message Access Protocol (IMAP) Version 4rev2",
+          "url": "https://www.rfc-editor.org/rfc/rfc9051.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "IETF (RFC Editor)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "RFC 1939: Post Office Protocol Version 3",
+          "url": "https://www.rfc-editor.org/rfc/rfc1939.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "IETF (RFC Editor)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "RFC 7208: Sender Policy Framework (SPF)",
+          "url": "https://www.rfc-editor.org/rfc/rfc7208.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "IETF (RFC Editor)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "RFC 6376: DomainKeys Identified Mail (DKIM) Signatures",
+          "url": "https://www.rfc-editor.org/rfc/rfc6376.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "IETF (RFC Editor)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)",
+          "url": "https://www.rfc-editor.org/rfc/rfc7489.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "IETF (RFC Editor)"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.in/assets/img/og-guide-what-is-smtp-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" aria-label="Search the site" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch currency: rupees, dollars or euros">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">What is SMTP</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>What is SMTP, and what does an SMTP server do?</h1>
+    <p class="sec-lede">Every email you send is handed from program to program until it reaches someone's inbox, and SMTP is the protocol that does the handing. This guide explains what SMTP and an SMTP server are, how SMTP differs from IMAP and POP3, the route a message takes, the checks that decide whether it lands in the inbox, and how to send mail from a VPS when outbound port 25 is closed.</p>
+    <p class="short-answer"><strong>Short answer:</strong> SMTP (Simple Mail Transfer Protocol) is the internet standard for sending email, defined in RFC 5321. An SMTP server accepts mail: your provider's submission server takes your message on port 587 or 465 after you log in, then relays it over port 25 to the recipient's server, found by an MX lookup. Reading mail uses IMAP or POP3 instead.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-27">27 November 2026</time> <span>·</span> 10 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>What is SMTP?</h2>
+<p>SMTP, the Simple Mail Transfer Protocol, is the internet standard for sending email. Your mail app uses it to hand a new message to your provider, and mail servers use it to pass that message along until it reaches the recipient's provider. The current specification is RFC 5321, published in October 2008; the protocol itself goes back to RFC 821 in August 1982, which is why so much of it still looks like a typed conversation between two machines.</p>
+<p>SMTP only moves mail forwards. It does not let you read a mailbox, list folders or mark messages as read. That job belongs to IMAP or the older POP3, which is why every mail client asks you for two servers: an incoming one and an outgoing one. The outgoing one is the SMTP server.</p>
+<aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> Bigdomainhost does not sell an email service. If an app on your server needs to send mail, point it at a transactional email service or at your existing mail provider on port 587 with a username and password. That works on any server from the first minute, with outbound port 25 left closed.</p></aside>
+
+<h2>What is an SMTP server?</h2>
+<p>An SMTP server is a program that accepts mail over SMTP. RFC 5321 calls the side that opens the connection the "SMTP client" and the side that accepts it the "SMTP server", so the same mail server is both: a server while it receives a message, and a client while it delivers that message onwards. Postfix, Exim and Microsoft Exchange are common examples of software that plays both roles.</p>
+<p>When a mail app, a WordPress plugin or a contact form asks for "the SMTP server", it means something narrower: your provider's <strong>submission server</strong>, the one that checks your password and accepts mail from you. It usually has a name like <code>smtp.yourprovider.com</code> or <code>mail.yourdomain.com</code>. You never configure the recipient's servers; your provider finds those itself with a DNS lookup.</p>
+
+<h2>SMTP vs IMAP vs POP3</h2>
+<p>The three protocols are often listed together, but they do opposite jobs. SMTP pushes mail towards the recipient. IMAP and POP3 let the recipient pull it out of their mailbox.</p>
+<div class="prose-table"><table>
+<caption>SMTP, IMAP and POP3 compared by what they do</caption>
+<thead><tr><th></th><th>SMTP</th><th>IMAP</th><th>POP3</th></tr></thead><tbody>
+<tr><th>Direction</th><td>Sends and relays mail</td><td>Reads mail from a mailbox</td><td>Reads mail from a mailbox</td></tr>
+<tr><th>Who talks to whom</th><td>App to provider, and server to server</td><td>Mail app to your own provider</td><td>Mail app to your own provider</td></tr>
+<tr><th>Where mail ends up</th><td>Handed on; nothing is stored for you to read</td><td>Stays on the server, synced across devices</td><td>Downloaded to one device, usually removed from the server</td></tr>
+<tr><th>Folders and read status</th><td>Not applicable</td><td>Yes, kept on the server</td><td>No</td></tr>
+<tr><th>Current standard</th><td>RFC 5321</td><td>RFC 9051 (IMAP4rev2, 2021)</td><td>RFC 1939 (1996)</td></tr>
+</tbody></table></div>
+<p>So "what is IMAP?" has a short answer: IMAP, the Internet Message Access Protocol, is how a mail app reads and organises mail that stays on the server. RFC 9051 describes it as letting a client access and manipulate messages on a server, including folders and flags. Use IMAP whenever you read mail on more than one device. POP3 still works, but it was designed to download and delete, which is a poor fit for a phone plus a laptop. The port numbers for all three are in our <a href="guide-email-port-numbers.html">IMAP, POP3 and SMTP port numbers</a> guide, so they are not repeated here.</p>
+
+<h2>How an email travels: MUA, MSA, MTA and MDA</h2>
+<p>RFC 5598, the Internet Mail Architecture, names the pieces a message passes through. Knowing the names helps, because error messages and provider documentation use them.</p>
+<div class="prose-table"><table>
+<caption>The agents in an email's journey, as named in RFC 5598</caption>
+<thead><tr><th>Agent</th><th>Full name</th><th>What it does</th><th>Examples</th></tr></thead><tbody>
+<tr><td><strong>MUA</strong></td><td>Message User Agent</td><td>The program a person writes and reads mail in</td><td>Outlook, Thunderbird, the Gmail app, a script in your web app</td></tr>
+<tr><td><strong>MSA</strong></td><td>Message Submission Agent</td><td>Accepts new mail from an authenticated sender and checks it</td><td>Your provider's submission server on 587 or 465</td></tr>
+<tr><td><strong>MTA</strong></td><td>Message Transfer Agent</td><td>Relays mail between servers using SMTP on port 25</td><td>Postfix, Exim, a provider's outbound relays</td></tr>
+<tr><td><strong>MDA</strong></td><td>Message Delivery Agent</td><td>Puts the message into the recipient's mailbox</td><td>Dovecot's delivery agent, a provider's mailbox store</td></tr>
+</tbody></table></div>
+<p>Here is the journey when <code>asha@example.in</code> writes to <code>ravi@example.com</code>:</p>
+<ol>
+<li><strong>Submission.</strong> Asha's mail app (the MUA) connects to her provider's MSA, logs in, and submits the message over SMTP. RFC 6409 reserves port 587 for this, and its section 4.3 says the MSA must, by default, refuse mail from a session that has not authenticated.</li>
+<li><strong>MX lookup.</strong> Her provider's MTA takes the recipient domain, <code>example.com</code>, and asks DNS for its MX records. RFC 5321 section 5.1 requires this lookup; when there are several MX records, the one with the lowest preference number is tried first, and if a domain has no MX record at all, the sender falls back to its A or AAAA record. Our guide to <a href="guide-what-is-dns.html">what DNS is</a> explains MX and the other record types.</li>
+<li><strong>Relay.</strong> The MTA opens a connection to the recipient's mail server on port 25 and transfers the message with SMTP. This hop is server to server and involves no password, which is exactly why port 25 is abused by spammers.</li>
+<li><strong>Checks.</strong> The receiving server checks SPF, DKIM and DMARC for the sending domain, looks at the sending IP's reputation and reverse DNS, and runs its spam filters.</li>
+<li><strong>Delivery.</strong> The MDA files the message into Ravi's mailbox.</li>
+<li><strong>Reading.</strong> Ravi's phone fetches it over IMAP. SMTP's part ended at step 3.</li>
+</ol>
+<p>If the receiving server is down or returns a temporary error, the sending MTA keeps the message in a queue and tries again. RFC 5321 says the retry interval should generally be at least 30 minutes and that the give-up time generally needs to be at least 4 to 5 days, which is why a "delayed delivery" warning can arrive hours after you pressed Send.</p>
+
+<h2>What an SMTP conversation looks like</h2>
+<p>SMTP is a text protocol of short commands and three-digit replies. This trimmed example follows the one in RFC 5321, appendix D; C is the sending client and S is the receiving server:</p>
+<pre><code>S: 220 foo.com Simple Mail Transfer Service Ready
+C: EHLO bar.com
+S: 250-foo.com greets bar.com
+S: 250 HELP
+C: MAIL FROM:&lt;Smith@bar.com&gt;
+S: 250 OK
+C: RCPT TO:&lt;Jones@foo.com&gt;
+S: 250 OK
+C: DATA
+S: 354 Start mail input; end with &lt;CRLF&gt;.&lt;CRLF&gt;
+C: (headers and body of the message)
+C: .
+S: 250 OK
+C: QUIT
+S: 221 foo.com Service closing transmission channel</code></pre>
+<p>The first digit of each reply tells you most of what you need when reading a bounce. A <strong>2xx</strong> reply means success. A <strong>4xx</strong> reply is a temporary failure, so the sender will retry. A <strong>5xx</strong> reply is permanent: the address does not exist, the message was rejected as spam, or authentication failed, and retrying will not help.</p>
+<p>Note that <code>MAIL FROM</code> (the envelope sender, where bounces go) is separate from the <code>From:</code> header the reader sees. Spoofing works by setting that header to someone else's address, which is the problem SPF, DKIM and DMARC exist to solve.</p>
+
+<h2>SMTP authentication and encryption</h2>
+<p>The original protocol had no login at all. Two additions fixed that for submission. <strong>SMTP AUTH</strong> (RFC 4954) lets the client prove who it is, with a username and password or a token, before sending. <strong>TLS</strong> encrypts the session so the password and message do not cross the network in clear text: either with STARTTLS on port 587, where the connection starts plain and is upgraded, or with implicit TLS on port 465, where it is encrypted from the first byte. RFC 8314, published in January 2018, prefers implicit TLS for submission, asks for TLS 1.2 or later, and asks providers to deprecate cleartext submission. In practice both 587 and 465 work with every mainstream provider; use whichever your provider lists.</p>
+<p>On the server-to-server hop over port 25, encryption is opportunistic: MTAs use STARTTLS when the other side offers it, and there is no user login, because the receiving server only accepts mail addressed to its own domains.</p>
+
+<h2>SPF, DKIM and DMARC: why your mail gets accepted</h2>
+<p>Receiving servers do not trust the <code>From:</code> address on its own. Three DNS-based checks tell them whether a message really came from the domain it claims. All three are TXT records in your domain's DNS.</p>
+<div class="prose-table"><table>
+<caption>The three email authentication records and what each proves</caption>
+<thead><tr><th>Check</th><th>What it proves</th><th>Example record</th><th>Defined in</th></tr></thead><tbody>
+<tr><td><strong>SPF</strong></td><td>Which servers may send mail using your domain as the envelope sender</td><td><code>example.com TXT "v=spf1 include:_spf.mailprovider.example -all"</code></td><td>RFC 7208</td></tr>
+<tr><td><strong>DKIM</strong></td><td>The message was signed with a key the domain published, and was not altered on the way</td><td><code>s1._domainkey.example.com TXT "v=DKIM1; k=rsa; p=MIIB..."</code></td><td>RFC 6376</td></tr>
+<tr><td><strong>DMARC</strong></td><td>SPF or DKIM passed for the same domain as the visible From address, and what to do if neither did</td><td><code>_dmarc.example.com TXT "v=DMARC1; p=none; rua=mailto:dmarc@example.com"</code></td><td>RFC 7489</td></tr>
+</tbody></table></div>
+<p>Your sending service gives you the exact SPF include and DKIM key to publish. Start DMARC at <code>p=none</code> so you receive reports without blocking anything, then move to <code>quarantine</code> or <code>reject</code> once the reports show all your real mail passing. If you send from a server's own IP, the receiving side will also check that the IP has reverse DNS (a PTR record) pointing to a hostname that resolves back to the same IP. Our note on <a href="guide-what-is-a-host-hostname.html">hosts and hostnames</a> covers how those names fit together.</p>
+<p>You can see what any domain publishes with <code>dig</code>:</p>
+<pre><code>dig example.com MX +short
+dig example.com TXT +short
+dig _dmarc.example.com TXT +short
+dig -x 203.0.113.10 +short</code></pre>
+
+<h2>Why outbound port 25 is closed on most VPS</h2>
+<p>Port 25 needs no login, so any compromised machine that can reach it can send spam claiming to be from anyone. Blocklists then list the IP, and often the range around it, which hurts every other customer nearby. That is why most cloud providers block outbound port 25 on new servers, and why many home broadband and mobile networks do the same. Inbound port 25 is not affected, so a server can still receive mail.</p>
+<p>On a Bigdomainhost <a href="vps-hosting.html">KVM VPS</a> or dedicated server, outbound port 25 is closed by default. It can be opened on request once the account has a payment history and we have talked through what you plan to run. The questions we ask, and why, are set out in <a href="post-why-port-25-is-closed.html">why port 25 is closed by default</a>. You can check from any Linux server whether it is blocked:</p>
+<pre><code># Outbound 25: times out when blocked
+nc -vz -w 5 mx.example.com 25
+
+# Submission on 587 with STARTTLS: should connect and show the certificate
+openssl s_client -starttls smtp -connect smtp.example.com:587 -crlf -quiet</code></pre>
+<p>Replace the hostnames with your recipient's MX host and your provider's submission server. A timeout on 25 with a working 587 is the normal, expected result on a new server.</p>
+
+<h2>Sending email from a VPS: what to do instead</h2>
+<p>Most people who search for "SMTP server" while setting up a VPS do not need to run one. They need an application, a WordPress site or a scheduled job to send password resets, invoices or alerts. The reliable way to do that is:</p>
+<ul>
+<li><strong>Use a transactional email service</strong> for application mail. Connect to its SMTP endpoint on port 587 (or 465) with the credentials it issues, or use its HTTP API. It handles IP reputation, bounces and complaints for you.</li>
+<li><strong>Or use your existing mail provider's SMTP</strong> for low volumes, such as a contact form that mails you. Use a dedicated mailbox and an app password, not your main login.</li>
+<li><strong>Publish the records they give you</strong>: the SPF include, the DKIM key and a DMARC record. Without them, even correctly sent mail tends to land in spam.</li>
+<li><strong>Stop relying on PHP's <code>mail()</code></strong> or a bare local sendmail. In WordPress, an SMTP plugin pointed at port 587 fixes most "emails not arriving" complaints. Reports sent from <a href="guide-cron-jobs.html">cron jobs</a> should go out the same way.</li>
+</ul>
+<p>Running your own outbound mail server is possible, but it is a job in itself: warming up a new IP, watching blocklists, handling bounces and abuse reports. Do it only when mail is part of your product. If you just need mailboxes on a website's domain, our <a href="cpanel-hosting.html">Web &amp; cPanel hosting</a> plans include them, and the client settings are in the <a href="docs.html#email">email section of our docs</a>.</p>
+<p>If a server you host with us cannot send mail, message us on WhatsApp at +91 75994 50220 at any time, call during IST working hours, or email support@bigdomainhost.com, and we will help you read the SMTP error. Setting up a fresh server first? Start with our <a href="guide-ubuntu-vps-initial-setup.html">Ubuntu VPS initial setup</a> guide.</p>
+<p><em>This guide was written by the Bigdomainhost team with AI assistance; facts were checked against the linked RFCs on 27 November 2026.</em></p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-27">27 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>IETF (RFC Editor): <a href="https://www.rfc-editor.org/rfc/rfc5321.html" rel="noopener">RFC 5321: Simple Mail Transfer Protocol</a></li>
+          <li>IETF (RFC Editor): <a href="https://www.rfc-editor.org/rfc/rfc5598.html" rel="noopener">RFC 5598: Internet Mail Architecture</a></li>
+          <li>IETF (RFC Editor): <a href="https://www.rfc-editor.org/rfc/rfc6409.html" rel="noopener">RFC 6409: Message Submission for Mail</a></li>
+          <li>IETF (RFC Editor): <a href="https://www.rfc-editor.org/rfc/rfc8314.html" rel="noopener">RFC 8314: Cleartext Considered Obsolete: Use of TLS for Email Submission and Access</a></li>
+          <li>IETF (RFC Editor): <a href="https://www.rfc-editor.org/rfc/rfc4954.html" rel="noopener">RFC 4954: SMTP Service Extension for Authentication</a></li>
+          <li>IETF (RFC Editor): <a href="https://www.rfc-editor.org/rfc/rfc9051.html" rel="noopener">RFC 9051: Internet Message Access Protocol (IMAP) Version 4rev2</a></li>
+          <li>IETF (RFC Editor): <a href="https://www.rfc-editor.org/rfc/rfc1939.html" rel="noopener">RFC 1939: Post Office Protocol Version 3</a></li>
+          <li>IETF (RFC Editor): <a href="https://www.rfc-editor.org/rfc/rfc7208.html" rel="noopener">RFC 7208: Sender Policy Framework (SPF)</a></li>
+          <li>IETF (RFC Editor): <a href="https://www.rfc-editor.org/rfc/rfc6376.html" rel="noopener">RFC 6376: DomainKeys Identified Mail (DKIM) Signatures</a></li>
+          <li>IETF (RFC Editor): <a href="https://www.rfc-editor.org/rfc/rfc7489.html" rel="noopener">RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-email-port-numbers.html">IMAP, POP3 and SMTP port numbers: the full table</a></li>
+          <li><a href="post-why-port-25-is-closed.html">Why port 25 is closed by default, and what to use instead</a></li>
+          <li><a href="guide-what-is-dns.html">What is DNS? DNS servers, records and TTL explained</a></li>
+          <li><a href="guide-ssl-tls-handshake.html">The SSL/TLS handshake explained</a></li>
+          <li><a href="guide-ubuntu-vps-initial-setup.html">Ubuntu VPS initial setup</a></li>
+          <li><a href="guide-cron-jobs.html">Cron jobs explained, and how to set one up</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>What is SMTP in simple words?</summary><p>SMTP, the Simple Mail Transfer Protocol, is the set of rules computers use to send email. Your mail app uses it to hand a message to your provider, and mail servers use it to pass the message on to the recipient's provider. It only sends; reading mail is done with IMAP or POP3.</p></details>
+      <details><summary>What is an SMTP server?</summary><p>An SMTP server is a program that accepts email over SMTP. In mail app settings, the SMTP or outgoing server means your provider's submission server, which checks your login on port 587 or 465 and then relays your message to the recipient's mail server, found through a DNS MX lookup.</p></details>
+      <details><summary>What is IMAP, and how is it different from SMTP?</summary><p>IMAP, the Internet Message Access Protocol, lets a mail app read and organise mail that stays on the server, so every device sees the same folders and read status. SMTP does the opposite job: it sends mail out. A mail client needs both, an IMAP incoming server and an SMTP outgoing server.</p></details>
+      <details><summary>Should I use port 587 or 465 for SMTP?</summary><p>Both are for sending mail with a login. Port 587 starts unencrypted and upgrades with STARTTLS; port 465 is encrypted from the first byte, which RFC 8314 prefers. Every mainstream provider supports at least one, so use the one your provider lists. Port 25 is only for server-to-server relay.</p></details>
+      <details><summary>Why can't my VPS send email on port 25?</summary><p>Most hosts, including Bigdomainhost, close outbound port 25 by default because compromised servers use it to send spam and get whole IP ranges blocklisted. Send through a transactional email service or your mail provider on port 587 instead. On our VPS and dedicated servers, port 25 can be opened on request after a conversation.</p></details>
+      <details><summary>Do I need SPF, DKIM and DMARC to send email?</summary><p>In practice, yes. They are DNS TXT records that prove mail using your domain really came from you. Without them, major mailbox providers often send your messages to spam or reject them. Your email service gives you the SPF include and DKIM key; start DMARC at p=none and tighten it later.</p></details>
+      <details><summary>Does Bigdomainhost sell an SMTP or email service?</summary><p>No. Bigdomainhost does not sell email hosting or an SMTP relay. From a VPS, use a transactional email service or your existing mail provider over port 587. If you only need mailboxes on a website's domain, our Web and cPanel hosting plans include them.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Message any time · phone in IST hours</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93zm-1.29 19.5h2.04L6.49 3.24H4.3z"/></svg></a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=4474c084"></script>
+</body>
+</html>
