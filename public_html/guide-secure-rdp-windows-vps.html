@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How to Secure RDP on a Windows Server VPS: 9 Steps</title>
+<meta name="description" content="Secure Remote Desktop on a Windows Server VPS: keep NLA on, allow RDP only from your IP, set lockout, change the port, update and check Event ID 4625.">
+<meta name="keywords" content="how to secure rdp, secure rdp windows server, secure remote desktop windows vps, secure rdp windows server vps, rdp security best practices, restrict rdp by ip windows firewall, change rdp port windows server, network level authentication rdp, account lockout policy rdp, event id 4625 rdp, rdp brute force protection, disable administrator account windows server, rd gateway vs vpn, harden rdp windows server 2022">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.in/guide-secure-rdp-windows-vps.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.in/guide-secure-rdp-windows-vps.html">
+<link rel="alternate" hreflang="en" href="https://bigdomainhost.in/guide-secure-rdp-windows-vps.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.in/guide-secure-rdp-windows-vps.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.in/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-29">
+<meta property="article:modified_time" content="2026-11-29">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="How to Secure RDP on a Windows Server VPS: 9 Steps">
+<meta property="og:description" content="Secure Remote Desktop on a Windows Server VPS: keep NLA on, allow RDP only from your IP, set lockout, change the port, update and check Event ID 4625.">
+<meta property="og:url" content="https://bigdomainhost.in/guide-secure-rdp-windows-vps.html">
+<meta property="og:image" content="https://bigdomainhost.in/assets/img/og-guide-secure-rdp-windows-vps-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="How to Secure RDP on a Windows Server VPS: 9 Steps">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="How to Secure RDP on a Windows Server VPS: 9 Steps">
+<meta name="twitter:description" content="Secure Remote Desktop on a Windows Server VPS: keep NLA on, allow RDP only from your IP, set lockout, change the port, update and check Event ID 4625.">
+<meta name="twitter:image" content="https://bigdomainhost.in/assets/img/og-guide-secure-rdp-windows-vps-v3.png">
+<meta name="twitter:image:alt" content="How to Secure RDP on a Windows Server VPS: 9 Steps">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the theme and currency before first paint, so neither flashes.
+     Currency: the visitor's own choice if they made one; otherwise a guess from
+     the device's time zone (India: rupees, Europe: euros, elsewhere: dollars).
+     Crawlers keep the rupee default, so search engines index INR prices. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+  (function () {
+    var d = document.documentElement, c = null, z = '';
+    try { c = localStorage.getItem('currency'); } catch (e) {}
+    if (c !== 'inr' && c !== 'usd' && c !== 'eur') {
+      c = 'inr';
+      if (!/bot|crawl|spider|slurp|google|inspectiontool|lighthouse|headless|preview/i.test(navigator.userAgent || '')) {
+        try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+        if (z && !/^Asia\/(Kolkata|Calcutta)$/.test(z)) {
+          c = /^(Europe\/|Atlantic\/(Azores|Madeira|Canary)$|Asia\/(Nicosia|Famagusta)$)/.test(z) &&
+            !/^Europe\/(London|Guernsey|Jersey|Isle_of_Man|Moscow|Kirov|Volgograd|Saratov|Ulyanovsk|Astrakhan|Samara|Simferopol|Kaliningrad|Minsk|Istanbul|Gibraltar)$/.test(z)
+            ? 'eur' : 'usd';
+        }
+      }
+    }
+    if (c !== 'inr') d.setAttribute('data-currency', c);
+    // Euro prices are written by main.js; if it never runs, show the dollar ones.
+    if (c === 'eur') setTimeout(function () { d.setAttribute('data-cur-ready', ''); }, 3000);
+  })();
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=c62fdfe6">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.in/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.in",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.in/",
+      "logo": "https://bigdomainhost.in/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.in/#website",
+      "url": "https://bigdomainhost.in/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.in",
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.in/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.in/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Secure RDP on Windows VPS",
+          "item": "https://bigdomainhost.in/guide-secure-rdp-windows-vps.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How do I allow Remote Desktop only from my IP address in Windows Firewall?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In an elevated PowerShell window, run Set-NetFirewallRule -DisplayGroup \"Remote Desktop\" -RemoteAddress followed by your public IP address or addresses, separated by commas. Then check the result with Get-NetFirewallRule -DisplayGroup \"Remote Desktop\" | Get-NetFirewallAddressFilter. If your VPS has a provider firewall, add the same address there."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What does Event ID 4625 mean for Remote Desktop?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Event ID 4625 in the Windows Security log means an account failed to log on. For RDP, the entry shows the user name that was tried, the source network address, the logon type and a status code such as 0xC000006A for a wrong password or 0xC0000064 for a user name that does not exist. A long run of them from many addresses points to password guessing."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What account lockout threshold should I use for Remote Desktop?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Microsoft's security baselines recommend 10 failed sign-ins as an acceptable starting point. It leaves room for typing mistakes and stops automated guessing. On a standalone server, net accounts /lockoutthreshold:10 /lockoutduration:15 /lockoutwindow:15 sets it. Microsoft notes the built-in Administrator account is excluded, so replace that name as well."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Should I rename or disable the Administrator account on Windows Server?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Create your own administrator account with a name an outsider cannot guess, sign in with it in a second session, and then disable or rename the built-in Administrator. Disable-LocalUser -Name \"Administrator\" disables it and Rename-LocalUser changes the name. Check that no service or scheduled task runs as Administrator first, because disabling the account stops them."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Network Level Authentication stop brute-force attacks on RDP?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. NLA makes a user authenticate before a remote session is set up, so an unauthenticated visitor does not get a sign-in screen. It does not limit how many guesses an attacker makes. Pair it with an account lockout policy and a firewall rule that allows only your IP addresses."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What do I do if my IP address changes after I restrict RDP?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Open the out-of-band console in your provider's control panel, which works without RDP, and add your new address to the Remote Desktop firewall rules and to the provider firewall. If your address changes regularly, use a VPN or an SSH tunnel so the allowed address stays the same, instead of widening the rule to a large range."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is a VPN or RD Gateway better than an IP allowlist for RDP?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A VPN or RD Gateway suits several people or changing addresses, because RDP is not open to the internet at all. An allowlist is quicker for one or two administrators who connect from fixed addresses. RD Gateway carries RDP over HTTPS on port 443 and applies authorisation policies, but it needs a certificate and policy setup, so it is more work for a single server."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "How to secure RDP on a Windows Server VPS: 9 steps with commands",
+      "description": "Secure Remote Desktop on a Windows Server VPS: keep NLA on, allow RDP only from your IP, set lockout, change the port, update and check Event ID 4625.",
+      "url": "https://bigdomainhost.in/guide-secure-rdp-windows-vps.html",
+      "datePublished": "2026-11-29",
+      "dateModified": "2026-11-29",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.in/guide-secure-rdp-windows-vps.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "Change Remote Desktop listening port on Windows and Windows Server",
+          "url": "https://web.archive.org/web/20261016185332/https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remotepc/change-listening-port",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn (Wayback Machine snapshot)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Enable Remote Desktop on your PC (NLA, Remote Desktop users, strong passwords)",
+          "url": "https://web.archive.org/web/20261127092444/https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remotepc/remote-desktop-allow-access",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn (Wayback Machine snapshot)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Account lockout threshold (recommended value 10, built-in Administrator exclusion)",
+          "url": "https://web.archive.org/web/20261016021545/https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/account-lockout-threshold",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn (Wayback Machine snapshot)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "4625(F) An account failed to log on",
+          "url": "https://web.archive.org/web/20261027023649/https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4625",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn (Wayback Machine snapshot)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "auditpol set",
+          "url": "https://web.archive.org/web/20261025194005/https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/auditpol-set",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn (Wayback Machine snapshot)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Set-NetFirewallRule (-RemoteAddress formats)",
+          "url": "https://web.archive.org/web/20250325085235/https://learn.microsoft.com/en-us/powershell/module/netsecurity/set-netfirewallrule?view=windowsserver2025-ps&wt.mc_id=ps-gethelp",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn (Wayback Machine snapshot)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Get-WinEvent (FilterHashtable)",
+          "url": "https://web.archive.org/web/20260331221724/https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.diagnostics/get-winevent?view=powershell-7.6&WT.mc_id=ps-gethelp",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn (Wayback Machine snapshot)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Windows Firewall overview",
+          "url": "https://web.archive.org/web/20261103164652/https://learn.microsoft.com/en-us/windows/security/operating-system-security/network-security/windows-firewall/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn (Wayback Machine snapshot)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Overview of TS Gateway (RDP over HTTPS, port 443)",
+          "url": "https://web.archive.org/web/20260307202658/https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2008-r2-and-2008/cc731150(v=ws.10)",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn (Wayback Machine snapshot)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Service Name and Transport Protocol Port Number Registry: port 3389",
+          "url": "https://www.iana.org/assignments/service-names-port-numbers?search=3389",
+          "publisher": {
+            "@type": "Organization",
+            "name": "IANA"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.in/assets/img/og-guide-secure-rdp-windows-vps-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="apps.html"><strong>One-click apps</strong><span>WordPress, n8n and 60-odd more, ready to deploy</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" aria-label="Search the site" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch currency: rupees, dollars or euros">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">Secure RDP on Windows VPS</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>How to secure RDP on a Windows Server VPS: 9 steps with commands</h1>
+    <p class="sec-lede">RDP is a sign-in prompt that anyone who can reach the server's IP address can try. This guide gives the nine settings that matter on a Windows Server VPS, the exact PowerShell commands, how to check that each one worked, and how to get back in if a change locks you out.</p>
+    <p class="short-answer"><strong>Short answer:</strong> To secure RDP on a Windows Server VPS, keep Network Level Authentication on, allow the RDP port only from your own IP addresses in Windows Defender Firewall, set long unique passwords with an account lockout policy, replace the Administrator name, install Windows updates, and watch failed logons (Event ID 4625). Changing the port from 3389 only reduces scan noise. A VPN, SSH tunnel or RD Gateway removes the exposure completely.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-29">29 November 2026</time> <span>·</span> 12 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>The nine settings, in the order to apply them</h2>
+<p>RDP (Remote Desktop Protocol) is a sign-in prompt that listens on TCP port 3389 by default, and IANA registers that port for TCP and UDP under the service name ms-wbt-server. Anyone who can reach the server's IP address can try to sign in, so the work is to shrink who can reach it, make each attempt harder, and watch the log. Apply the steps below in this order, because the early ones protect you while you change the later ones.</p>
+<div class="prose-table"><table>
+<caption>Secure RDP checklist: what each step does</caption>
+<thead><tr><th>Step</th><th>What it does</th><th>Takes about</th></tr></thead><tbody>
+<tr><td>1. Keep a way back in</td><td>Console access, so a wrong firewall rule cannot lock you out for good</td><td>2 minutes</td></tr>
+<tr><td>2. Network Level Authentication (NLA)</td><td>Makes people authenticate before a desktop session is built</td><td>1 minute</td></tr>
+<tr><td>3. Strong passwords and account lockout</td><td>Slows guessing and locks an account after repeated failures</td><td>5 minutes</td></tr>
+<tr><td>4. Replace the name Administrator</td><td>Removes the user name every attacker tries first</td><td>5 minutes</td></tr>
+<tr><td>5. Allow RDP only from your IP addresses</td><td>Stops everyone else reaching the port at all</td><td>5 minutes</td></tr>
+<tr><td>6. Change the RDP port (optional)</td><td>Moves RDP off the port that scanners check first</td><td>10 minutes</td></tr>
+<tr><td>7. VPN, SSH tunnel or RD Gateway</td><td>Takes RDP off the open internet completely</td><td>Depends on the option</td></tr>
+<tr><td>8. Windows updates</td><td>Closes known RDP and Windows flaws</td><td>One maintenance window</td></tr>
+<tr><td>9. Check failed logons (Event ID 4625)</td><td>Shows who is guessing and whether the other steps work</td><td>5 minutes</td></tr>
+</tbody></table></div>
+<p>All commands run in an elevated PowerShell window (right-click PowerShell, Run as administrator) on the server. They are written for Windows Server 2019 and 2022, the versions on our Windows servers, and they also apply to Windows Server 2025.</p>
+
+<h2>Step 1: keep a way back in before you change anything</h2>
+<p>Several steps below edit firewall rules, the RDP port or the accounts that can sign in. One typing mistake can cut off your own RDP session, and you cannot fix a firewall from a session you no longer have. Before you start:</p>
+<ul>
+<li><strong>Find your out-of-band console.</strong> A VPS or VDS control panel has a console that reaches the server without RDP. Open it once now and confirm it shows a Windows sign-in screen.</li>
+<li><strong>Know your current public IP address.</strong> Open a browser on the PC you connect from and search for "what is my IP". You need this address in Step 5.</li>
+<li><strong>Keep the first RDP session open while you test.</strong> A Windows Server allows two administration sessions at once by default (our <a href="rdp-server-india.html">RDP server page</a> explains the limit), so you can test a new login or a new port in a second session and leave the first one as your safety net.</li>
+</ul>
+<p>If a change goes wrong, use the table near the end of this guide, or the longer <a href="guide-rdp-cant-connect.html">Remote Desktop can't connect</a> guide.</p>
+<aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> On a <a href="windows-vps-india.html">Bigdomainhost Windows server</a>, open the console from the control panel in a second browser window before you touch the firewall or the RDP port. It works without RDP, so a bad rule can be undone. Each server also has its own inbound firewall rules in the control panel, which is the second place to set the IP restriction from Step 5.</p></aside>
+
+<h2>Step 2: keep Network Level Authentication on</h2>
+<p>NLA makes the user authenticate before the remote session is set up. Microsoft recommends leaving it enabled whenever possible, and says to turn it off only for older clients that cannot use it. With NLA on, an unauthenticated visitor never reaches the Windows sign-in screen, so a guessing attack costs the server less. Only RDP clients that support protocol version 6.0 or later can connect when it is required.</p>
+<p>Check the current setting:</p>
+<pre><code>Get-CimInstance -Namespace root/cimv2/terminalservices -ClassName Win32_TSGeneralSetting -Filter "TerminalName='RDP-tcp'" |
+  Select-Object TerminalName, UserAuthenticationRequired</code></pre>
+<p><code>UserAuthenticationRequired</code> shows <code>1</code> when NLA is required and <code>0</code> when it is not. If it shows <code>0</code>, switch it on:</p>
+<pre><code>Get-CimInstance -Namespace root/cimv2/terminalservices -ClassName Win32_TSGeneralSetting -Filter "TerminalName='RDP-tcp'" |
+  Invoke-CimMethod -MethodName SetUserAuthenticationRequired -Arguments @{ UserAuthenticationRequired = 1 }</code></pre>
+<p>A <code>ReturnValue</code> of <code>0</code> means it worked. In the graphical tools, the same switch is the checkbox "Allow connections only from computers running Remote Desktop with Network Level Authentication" under System Properties, Remote tab. If an old client then fails with a CredSSP or authentication error, update the client first. The <a href="guide-rdp-cant-connect.html">RDP troubleshooting guide</a> explains those two errors.</p>
+<p>NLA does not stop someone who has a valid password, and it does not hide the port. It is one layer, so continue with the steps below.</p>
+
+<h2>Step 3: set strong passwords and an account lockout policy</h2>
+<p>Every account that can use RDP needs its own long, unique password. A password manager that generates 16 or more random characters is the simplest way to get one. Give each person their own account instead of sharing one login, and remove accounts when people leave. Members of the Administrators group and any users you add to the Remote Desktop Users group can connect over RDP, so add a non-administrator account to that group when the person does not need admin rights:</p>
+<pre><code>Add-LocalGroupMember -Group "Remote Desktop Users" -Member "accountant1"</code></pre>
+<p>Then limit how many wrong passwords an account accepts. The account lockout threshold is the number of failed sign-ins that lock an account. Microsoft's security baselines recommend 10 as an acceptable starting point, which leaves room for typing mistakes and still stops automated guessing. On a standalone server (not joined to a domain), set it with <code>net accounts</code>:</p>
+<pre><code>net accounts /lockoutthreshold:10 /lockoutduration:15 /lockoutwindow:15
+net accounts</code></pre>
+<p>This locks an account for 15 minutes after 10 failed sign-ins, and counts failures inside a 15-minute window. The lockout duration has to be greater than or equal to the window. The second command prints the current policy so you can confirm the three values. The same settings live in <code>secpol.msc</code> under Account Policies, Account Lockout Policy. If the server is joined to a domain, a domain Group Policy can override a local setting.</p>
+<p>Know the trade-off. Microsoft's own page warns that with a lockout threshold in place, an attacker who knows an account name can lock that account by failing on purpose. Microsoft also notes that the built-in Administrator account is excluded from this policy. That is the reason for the next step.</p>
+
+<h2>Step 4: replace the name Administrator</h2>
+<p>Attackers try the user name Administrator first because every Windows server has it, and the lockout policy does not protect it. Create your own administrator account with a name an outsider cannot guess, confirm it works, and then rename or disable the original.</p>
+<pre><code># 1. Create the new admin account (you type the password at the prompt)
+$pw = Read-Host -AsSecureString "Password for the new admin"
+New-LocalUser -Name "srv-ops" -Password $pw -FullName "Server administrator"
+Add-LocalGroupMember -Group "Administrators" -Member "srv-ops"</code></pre>
+<p>Now open a second RDP session as <code>srv-ops</code> and confirm it signs in and has admin rights, while your first session stays open. Only then retire the old name. Disabling is the stronger choice:</p>
+<pre><code># Option A: disable the built-in account
+Disable-LocalUser -Name "Administrator"
+
+# Option B: keep it but rename it
+Rename-LocalUser -Name "Administrator" -NewName "srv-old-admin"
+
+# Check the result
+Get-LocalUser | Select-Object Name, Enabled</code></pre>
+<p>Replace <code>srv-ops</code> with a name of your own. Before you disable the original account, check that no service, scheduled task or application on the server runs as Administrator, because those stop working when it is disabled. On Windows VDS servers the Administrator password is handed to you, so this change is yours to make.</p>
+
+<h2>Step 5: allow RDP only from your IP addresses</h2>
+<p>This is the step with the biggest effect. Windows Defender Firewall blocks incoming traffic unless it was requested or matches a rule, and a rule can filter by source IP address and port. If the rule for RDP lists only your office and home addresses, nobody else can send a single packet to the RDP port, so they cannot guess passwords, and the failed-logon log stays quiet.</p>
+<p>Windows ships with built-in rules in the display group "Remote Desktop". List them first:</p>
+<pre><code>Get-NetFirewallRule -DisplayGroup "Remote Desktop" | Format-Table Name, DisplayName, Enabled, Direction</code></pre>
+<p>Then limit them to your addresses. <code>-RemoteAddress</code> accepts single addresses, CIDR ranges and address ranges, separated by commas. The addresses below are documentation examples; use your own public IP from Step 1:</p>
+<pre><code>Set-NetFirewallRule -DisplayGroup "Remote Desktop" -RemoteAddress 203.0.113.10,198.51.100.0/24
+
+# Verify what each rule now allows
+Get-NetFirewallRule -DisplayGroup "Remote Desktop" | Get-NetFirewallAddressFilter | Format-Table InstanceID, RemoteAddress</code></pre>
+<p>If you prefer the graphical route, run <code>wf.msc</code>, open Inbound Rules, double-click "Remote Desktop - User Mode (TCP-In)", open the Scope tab, choose "These IP addresses" under Remote IP address, add your addresses, and repeat for the UDP rule.</p>
+<p><strong>Test it from both sides.</strong> From an allowed network, the port should answer. From a network that is not on the list, for example a laptop tethered to a phone on mobile data, it should time out:</p>
+<pre><code>Test-NetConnection -ComputerName YOUR.SERVER.IP -Port 3389</code></pre>
+<p><code>TcpTestSucceeded : True</code> from an allowed address and <code>False</code> from any other address is the result you want. Three points catch people out:</p>
+<ul>
+<li><strong>Allow rules add up.</strong> Windows Firewall lets a packet in if any enabled allow rule matches it. A second, broader rule for the same port, such as one you created earlier, keeps the port open to everyone. Disable it or give it the same scope.</li>
+<li><strong>The provider firewall is separate.</strong> A VPS platform can filter traffic before it reaches Windows. The rule there needs your IP too, and a rule in only one of the two places gives you a timeout.</li>
+<li><strong>Your address has to stay put.</strong> If your internet connection changes its public IP, the rule no longer matches you. Use the console to add the new address, or use Step 7 so the allowed address is a VPN or a fixed office connection. Widening the rule to a whole range makes the allowlist weaker, so keep ranges as small as you can.</li>
+</ul>
+
+<h2>Step 6: change the RDP port, and know what it does not do</h2>
+<p>Moving RDP from 3389 to another port makes the server miss the scans that check only the default port, so the log shows fewer attempts. It adds no authentication and no encryption. A scan that checks all 65,535 ports finds the new port, so treat this step as noise reduction on top of Steps 2 to 5, never as a replacement for them. It also has a cost: every firewall (Windows and provider), saved RDP connection and script that uses 3389 has to change with it. Skip this step if you are not sure you can reach the console.</p>
+<p>Microsoft's documented method is a registry value plus a firewall rule. Pick an unused port, add the firewall rule first, then change the port, then restart:</p>
+<pre><code># Choose a port and check that nothing is already using it (no output means it is free)
+$portValue = 50389
+Get-NetTCPConnection -LocalPort $portValue -ErrorAction SilentlyContinue
+
+# 1. Allow the new port, from your IP addresses only
+New-NetFirewallRule -DisplayName 'RDP-Custom-TCP-In' -Direction Inbound -Action Allow -Protocol TCP -LocalPort $portValue -RemoteAddress 203.0.113.10
+New-NetFirewallRule -DisplayName 'RDP-Custom-UDP-In' -Direction Inbound -Action Allow -Protocol UDP -LocalPort $portValue -RemoteAddress 203.0.113.10
+
+# 2. Check the current value, then change it
+Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name 'PortNumber'
+Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name 'PortNumber' -Value $portValue
+
+# 3. Restart, as Microsoft's steps say
+Restart-Computer</code></pre>
+<p>Add the same port in the provider firewall in the control panel before you restart. After the restart, connect to <code>YOUR.SERVER.IP:50389</code> in Remote Desktop Connection, or run <code>mstsc /v:YOUR.SERVER.IP:50389</code>. Confirm that the server listens on the new port:</p>
+<pre><code>Get-NetTCPConnection -LocalPort 50389 -State Listen</code></pre>
+<p>Once a second session connects on the new port, close the old one by disabling the built-in rules, which are tied to port 3389:</p>
+<pre><code>Disable-NetFirewallRule -DisplayGroup "Remote Desktop"</code></pre>
+<p>If you ever need to undo it, set <code>PortNumber</code> back to <code>3389</code>, enable the group again with <code>Enable-NetFirewallRule -DisplayGroup "Remote Desktop"</code> and restart.</p>
+
+<h2>Step 7: put RDP behind a VPN, an SSH tunnel or RD Gateway</h2>
+<p>An IP allowlist works when your addresses stay the same. When they do not, or when several people connect from different places, take the RDP port off the internet and put something in front of it. Microsoft's page on enabling Remote Desktop says that to connect from outside a network you can use port forwarding or set up a VPN. A VPN does not leave the RDP port open to the internet.</p>
+<div class="prose-table"><table>
+<caption>Ways to reach RDP without exposing port 3389 to everyone</caption>
+<thead><tr><th>Option</th><th>How it protects RDP</th><th>Fits when</th><th>What it needs</th></tr></thead><tbody>
+<tr><td>IP allowlist (Step 5)</td><td>Only listed addresses can reach the port</td><td>You connect from fixed office or home addresses</td><td>One firewall rule, in Windows and in the provider firewall</td></tr>
+<tr><td>VPN</td><td>You join a private network first, and the RDP rule allows only the VPN address range</td><td>Several people, changing addresses, or other services on the same server</td><td>A VPN server you run or rent, and a client on every PC. Use multi-factor authentication where the VPN supports it</td></tr>
+<tr><td>SSH tunnel</td><td>RDP travels inside an SSH connection, so the RDP port is not exposed to the internet</td><td>One or two administrators who already use SSH keys</td><td>An SSH server on the Windows VPS (OpenSSH Server is an optional Windows feature) and keys. See the <a href="guide-ssh-tunnel.html">SSH tunnel guide</a></td></tr>
+<tr><td>RD Gateway</td><td>A Windows role that carries RDP over HTTPS on port 443 and checks authorisation policies before it forwards you to a server</td><td>A team that reaches several Windows servers</td><td>The RD Gateway role, a TLS certificate and policies. Check <a href="guide-windows-server-licensing-setup.html">licensing</a> when more than two people use the server</td></tr>
+</tbody></table></div>
+<p>Microsoft's description of the gateway says it uses RDP over HTTPS, sends the traffic to port 443 instead of 3389, and lets you set who can connect and to which computers. To add the role on a Windows Server:</p>
+<pre><code>Install-WindowsFeature RDS-Gateway -IncludeManagementTools</code></pre>
+<p>The role is only the first part. You still create a certificate and the authorisation policies in RD Gateway Manager. For one server and one or two administrators, the allowlist, a VPN or an SSH tunnel is less work than a gateway.</p>
+
+<h2>Step 8: keep Windows updated</h2>
+<p>RDP is part of Windows, so it is patched through Windows Update like everything else. Install updates on a schedule instead of leaving them for months, take a snapshot before a large update so you can roll back, and restart when the update asks for it. Open Settings, then Windows Update (Update and Security on Server 2019 and 2022), and choose Check for updates. To see what is installed, newest first:</p>
+<pre><code>Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 5 Description, HotFixID, InstalledOn</code></pre>
+<p>Both Windows Server 2019 and 2022 are inside Microsoft's extended support window, which ends in January 2029 for 2019 and October 2031 for 2022, as our <a href="windows-vps-india.html">Windows VPS guide</a> sets out. Updates still arrive for both, but a new server is better placed on 2022.</p>
+
+<h2>Step 9: check failed logons (Event ID 4625)</h2>
+<p>Windows records every failed sign-in as Event ID 4625, "An account failed to log on", in the Security log. This is how you see whether anyone is guessing passwords and whether Steps 3 to 5 are working. First confirm that Logon auditing records failures:</p>
+<pre><code>auditpol /get /subcategory:"Logon"
+
+# If Failure is not listed, turn it on
+auditpol /set /subcategory:"Logon" /success:enable /failure:enable</code></pre>
+<p>Then read the last day of failures. This needs an elevated window, because the Security log is restricted to administrators. If the command reports that no events were found, there were no failed logons in that period:</p>
+<pre><code>Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4625; StartTime = (Get-Date).AddDays(-1) } -MaxEvents 5 |
+  Format-List TimeCreated, Message</code></pre>
+<p>To count the attempts by source address, which is the quickest way to spot guessing:</p>
+<pre><code>Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4625; StartTime = (Get-Date).AddDays(-1) } |
+  ForEach-Object {
+    $x = [xml]$_.ToXml()
+    ($x.Event.EventData.Data | Where-Object Name -eq 'IpAddress').'#text'
+  } | Group-Object | Sort-Object Count -Descending | Select-Object Count, Name -First 10</code></pre>
+<p>In Event Viewer (<code>eventvwr.msc</code>), the same events are under Windows Logs, Security, then Filter Current Log. Four fields tell you what happened:</p>
+<div class="prose-table"><table>
+<caption>Reading an Event ID 4625 entry</caption>
+<thead><tr><th>Field</th><th>What to look at</th></tr></thead><tbody>
+<tr><td>Account For Which Logon Failed, Account Name</td><td>The user name that was tried. Names such as Administrator, admin or user that you never created point to guessing</td></tr>
+<tr><td>Network Information, Source Network Address</td><td>The address the attempt came from. <code>127.0.0.1</code> or <code>::1</code> means the attempt came from the server itself</td></tr>
+<tr><td>Logon Type</td><td>10 is RemoteInteractive, a Remote Desktop sign-in. With NLA on, a failed attempt can be logged as type 3 (Network), because the check happens before the session exists</td></tr>
+<tr><td>Status and Sub Status</td><td><code>0xC000006A</code> wrong password for a real account. <code>0xC0000064</code> the user name does not exist. <code>0xC0000234</code> the account is locked out. <code>0xC0000072</code> the account is disabled. <code>0xC000015B</code> the user is not allowed this logon type, for example a user missing from Remote Desktop Users</td></tr>
+</tbody></table></div>
+<p>Microsoft notes that several <code>0xC0000064</code> events in a row can be a sign of a user-name enumeration attack, and that repeated <code>0xC000006A</code> events against a real account are worth watching. What to do with what you find:</p>
+<ul>
+<li><strong>Failures from many different addresses and names.</strong> The RDP port is reachable from the internet. Apply Step 5 first and look at the log again a day later; the count should fall close to zero.</li>
+<li><strong>Failures against the disabled Administrator name.</strong> Expected, and it proves Step 4 is doing its job. Status <code>0xC0000072</code> is the account being refused.</li>
+<li><strong>Failures from your own address.</strong> A mistyped password or an old saved credential in Remote Desktop Connection. Clear the saved one and sign in again.</li>
+<li><strong>A single address that keeps coming back.</strong> A block rule works for one address: <code>New-NetFirewallRule -DisplayName "Block 198.51.100.7" -Direction Inbound -Action Block -RemoteAddress 198.51.100.7</code>. A block list is no substitute for the allowlist, because a new address appears when you block one.</li>
+</ul>
+
+<h2>Check that everything is in place</h2>
+<div class="prose-table"><table>
+<caption>Verification checklist for a secured RDP server</caption>
+<thead><tr><th>Check</th><th>Command</th><th>Expected result</th></tr></thead><tbody>
+<tr><td>NLA is required</td><td><code>Get-CimInstance -Namespace root/cimv2/terminalservices -ClassName Win32_TSGeneralSetting -Filter "TerminalName='RDP-tcp'" | Select-Object UserAuthenticationRequired</code></td><td><code>1</code></td></tr>
+<tr><td>Lockout policy is set</td><td><code>net accounts</code></td><td>Lockout threshold 10, duration and window 15 minutes</td></tr>
+<tr><td>Administrator is retired</td><td><code>Get-LocalUser | Select-Object Name, Enabled</code></td><td>Administrator shows <code>False</code>, or the name has changed</td></tr>
+<tr><td>RDP is limited to your IPs</td><td><code>Get-NetFirewallRule -DisplayGroup "Remote Desktop" | Get-NetFirewallAddressFilter</code></td><td>Your addresses under RemoteAddress, not <code>Any</code></td></tr>
+<tr><td>Port is blocked for others</td><td><code>Test-NetConnection YOUR.SERVER.IP -Port 3389</code> from another network</td><td><code>TcpTestSucceeded : False</code></td></tr>
+<tr><td>Port is open for you</td><td>The same command from an allowed address, or your custom port</td><td><code>TcpTestSucceeded : True</code></td></tr>
+<tr><td>Failed logons are recorded</td><td><code>auditpol /get /subcategory:"Logon"</code></td><td>Success and Failure</td></tr>
+</tbody></table></div>
+
+<h2>If you locked yourself out</h2>
+<p>Open the control panel console, sign in there, and use the row that matches what you changed.</p>
+<div class="prose-table"><table>
+<caption>Locked out after a security change: cause and fix</caption>
+<thead><tr><th>What you see</th><th>Likely cause</th><th>Fix from the console</th></tr></thead><tbody>
+<tr><td>RDP times out after Step 5</td><td>Your public IP is not in the rule, or the provider firewall has no rule for it</td><td><code>Set-NetFirewallRule -DisplayGroup "Remote Desktop" -RemoteAddress Any</code>, then repeat Step 5 with the right address. Check the provider firewall too</td></tr>
+<tr><td>RDP times out after Step 6</td><td>No rule for the new port in Windows or in the provider firewall, or the client still uses 3389</td><td>Connect as <code>ip:port</code>. Add the missing rule, or enable the old one with <code>Enable-NetFirewallRule -DisplayGroup "Remote Desktop"</code></td></tr>
+<tr><td>"Your credentials did not work" for the new admin</td><td>The account is not in the Administrators group, or the password was mistyped when you created it</td><td><code>Add-LocalGroupMember -Group "Administrators" -Member "srv-ops"</code>, or reset it with <code>Set-LocalUser -Name "srv-ops" -Password (Read-Host -AsSecureString)</code></td></tr>
+<tr><td>"The connection was denied because the user account is not authorized for remote login"</td><td>The user is not in Administrators or Remote Desktop Users</td><td><code>Add-LocalGroupMember -Group "Remote Desktop Users" -Member "username"</code></td></tr>
+<tr><td>Account locked out</td><td>The lockout threshold was reached</td><td>Wait for the lockout duration, or run <code>net user username /active:yes</code> to unlock it</td></tr>
+<tr><td>An old client fails after Step 2</td><td>The client cannot do NLA, or has a CredSSP mismatch</td><td>Update the client. See the <a href="guide-rdp-cant-connect.html">RDP troubleshooting guide</a> for the CredSSP error</td></tr>
+</tbody></table></div>
+
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Treating the port change as the fix.</strong> The new port is found by a scan of all ports. The allowlist, NLA and lockout do the protecting.</li>
+<li><strong>Changing the port without a firewall rule first.</strong> The service moves and the firewall still guards 3389, so you lock yourself out. Add the rules, test, then restart.</li>
+<li><strong>Restricting the Windows rule and forgetting the provider firewall</strong>, or the reverse. Both have to allow your address.</li>
+<li><strong>Disabling Administrator before the new account is tested.</strong> Windows has no account left to sign in with except the console.</li>
+<li><strong>Setting the lockout threshold to 0.</strong> Zero means accounts are never locked, so guessing has no limit.</li>
+<li><strong>Sharing one login.</strong> A shared account cannot be traced in the 4625 and 4624 events, and removing one person means changing the password for everyone.</li>
+<li><strong>Leaving an old broad firewall rule enabled</strong> after adding a narrow one. Allow rules add up.</li>
+<li><strong>Turning NLA off to fix a connection error.</strong> Update the client instead. The RDP troubleshooting guide covers the causes.</li>
+<li><strong>Not reading the log.</strong> Event ID 4625 is the one place that shows whether the other settings work.</li>
+</ul>
+
+<h2>On Bigdomainhost Windows servers</h2>
+<p>Our <a href="windows-vps-india.html">Windows VPS and VDS</a> plans give you your own Windows Server 2019 or 2022 with Administrator access over RDP, in Mumbai (BOM-1) or Delhi NCR (DEL-1). The Windows Server licence is included on Windows VDS, and the <a href="rdp-server-india.html">RDP server page</a> explains the two administration sessions, when RDS CALs are needed and what we do not sell (shared or resold "admin RDP" accounts). Every command above runs as written on those servers. You set the inbound firewall rules per server in the control panel, and the console there gets you back in when a rule goes wrong.</p>
+<p>Stuck on a step? Message us on WhatsApp at +91 75994 50220 at any time, call during IST working hours, or email support@bigdomainhost.com.</p>
+<p><em>This guide was written by the Bigdomainhost team with AI assistance. Commands and behaviour were checked against Microsoft Learn documentation on 29 November 2026. Test each change in a second session or through the console before you close your first RDP session.</em></p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-29">29 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>Microsoft Learn (Wayback Machine snapshot): <a href="https://web.archive.org/web/20261016185332/https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remotepc/change-listening-port" rel="noopener">Change Remote Desktop listening port on Windows and Windows Server</a></li>
+          <li>Microsoft Learn (Wayback Machine snapshot): <a href="https://web.archive.org/web/20261127092444/https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remotepc/remote-desktop-allow-access" rel="noopener">Enable Remote Desktop on your PC (NLA, Remote Desktop users, strong passwords)</a></li>
+          <li>Microsoft Learn (Wayback Machine snapshot): <a href="https://web.archive.org/web/20261016021545/https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/account-lockout-threshold" rel="noopener">Account lockout threshold (recommended value 10, built-in Administrator exclusion)</a></li>
+          <li>Microsoft Learn (Wayback Machine snapshot): <a href="https://web.archive.org/web/20261027023649/https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4625" rel="noopener">4625(F) An account failed to log on</a></li>
+          <li>Microsoft Learn (Wayback Machine snapshot): <a href="https://web.archive.org/web/20261025194005/https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/auditpol-set" rel="noopener">auditpol set</a></li>
+          <li>Microsoft Learn (Wayback Machine snapshot): <a href="https://web.archive.org/web/20250325085235/https://learn.microsoft.com/en-us/powershell/module/netsecurity/set-netfirewallrule?view=windowsserver2025-ps&amp;wt.mc_id=ps-gethelp" rel="noopener">Set-NetFirewallRule (-RemoteAddress formats)</a></li>
+          <li>Microsoft Learn (Wayback Machine snapshot): <a href="https://web.archive.org/web/20260331221724/https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.diagnostics/get-winevent?view=powershell-7.6&amp;WT.mc_id=ps-gethelp" rel="noopener">Get-WinEvent (FilterHashtable)</a></li>
+          <li>Microsoft Learn (Wayback Machine snapshot): <a href="https://web.archive.org/web/20261103164652/https://learn.microsoft.com/en-us/windows/security/operating-system-security/network-security/windows-firewall/" rel="noopener">Windows Firewall overview</a></li>
+          <li>Microsoft Learn (Wayback Machine snapshot): <a href="https://web.archive.org/web/20260307202658/https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2008-r2-and-2008/cc731150(v=ws.10)" rel="noopener">Overview of TS Gateway (RDP over HTTPS, port 443)</a></li>
+          <li>IANA: <a href="https://www.iana.org/assignments/service-names-port-numbers?search=3389" rel="noopener">Service Name and Transport Protocol Port Number Registry: port 3389</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-rdp-cant-connect.html">Remote Desktop can't connect: how to fix RDP on a Windows VPS</a></li>
+          <li><a href="guide-windows-server-licensing-setup.html">Windows Server licensing and first-day setup on a dedicated server</a></li>
+          <li><a href="guide-ssh-tunnel.html">SSH tunnel: local, remote and dynamic port forwarding</a></li>
+          <li><a href="guide-what-is-windows-server.html">What is Windows Server?</a></li>
+          <li><a href="windows-vps-india.html">Windows VPS hosting in India: Windows Server over RDP</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>How do I allow Remote Desktop only from my IP address in Windows Firewall?</summary><p>In an elevated PowerShell window, run Set-NetFirewallRule -DisplayGroup "Remote Desktop" -RemoteAddress followed by your public IP address or addresses, separated by commas. Then check the result with Get-NetFirewallRule -DisplayGroup "Remote Desktop" | Get-NetFirewallAddressFilter. If your VPS has a provider firewall, add the same address there.</p></details>
+      <details><summary>What does Event ID 4625 mean for Remote Desktop?</summary><p>Event ID 4625 in the Windows Security log means an account failed to log on. For RDP, the entry shows the user name that was tried, the source network address, the logon type and a status code such as 0xC000006A for a wrong password or 0xC0000064 for a user name that does not exist. A long run of them from many addresses points to password guessing.</p></details>
+      <details><summary>What account lockout threshold should I use for Remote Desktop?</summary><p>Microsoft's security baselines recommend 10 failed sign-ins as an acceptable starting point. It leaves room for typing mistakes and stops automated guessing. On a standalone server, net accounts /lockoutthreshold:10 /lockoutduration:15 /lockoutwindow:15 sets it. Microsoft notes the built-in Administrator account is excluded, so replace that name as well.</p></details>
+      <details><summary>Should I rename or disable the Administrator account on Windows Server?</summary><p>Create your own administrator account with a name an outsider cannot guess, sign in with it in a second session, and then disable or rename the built-in Administrator. Disable-LocalUser -Name "Administrator" disables it and Rename-LocalUser changes the name. Check that no service or scheduled task runs as Administrator first, because disabling the account stops them.</p></details>
+      <details><summary>Does Network Level Authentication stop brute-force attacks on RDP?</summary><p>No. NLA makes a user authenticate before a remote session is set up, so an unauthenticated visitor does not get a sign-in screen. It does not limit how many guesses an attacker makes. Pair it with an account lockout policy and a firewall rule that allows only your IP addresses.</p></details>
+      <details><summary>What do I do if my IP address changes after I restrict RDP?</summary><p>Open the out-of-band console in your provider's control panel, which works without RDP, and add your new address to the Remote Desktop firewall rules and to the provider firewall. If your address changes regularly, use a VPN or an SSH tunnel so the allowed address stays the same, instead of widening the rule to a large range.</p></details>
+      <details><summary>Is a VPN or RD Gateway better than an IP allowlist for RDP?</summary><p>A VPN or RD Gateway suits several people or changing addresses, because RDP is not open to the internet at all. An allowlist is quicker for one or two administrators who connect from fixed addresses. RD Gateway carries RDP over HTTPS on port 443 and applies authorisation policies, but it needs a certificate and policy setup, so it is more work for a single server.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Message any time · phone in IST hours</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93zm-1.29 19.5h2.04L6.49 3.24H4.3z"/></svg></a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="apps.html">One-click apps</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=9b65f4e8"></script>
+</body>
+</html>

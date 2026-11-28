@@ -1,0 +1,1045 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Host WordPress on a VPS: Ubuntu 24.04 Nginx Guide</title>
+<meta name="description" content="Host WordPress on an Ubuntu 24.04 VPS: Nginx, PHP 8.3-FPM, MariaDB, Let&#x27;s Encrypt, permissions, caching and backups, with exact commands and fixes.">
+<meta name="keywords" content="host wordpress on a vps, install wordpress on ubuntu vps, install wordpress on vps, wordpress vps setup, wordpress on ubuntu 24.04, install wordpress nginx ubuntu 24.04, lemp stack wordpress, wordpress php 8.3 fpm, wordpress mariadb ubuntu, wordpress lets encrypt nginx, wordpress file permissions, wordpress nginx fastcgi cache, wordpress backup vps, wordpress apache ubuntu, wordpress vps vs shared hosting">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.in/guide-wordpress-on-vps.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.in/guide-wordpress-on-vps.html">
+<link rel="alternate" hreflang="en" href="https://bigdomainhost.in/guide-wordpress-on-vps.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.in/guide-wordpress-on-vps.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.in/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-29">
+<meta property="article:modified_time" content="2026-11-29">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="Host WordPress on a VPS: Ubuntu 24.04 Nginx Guide">
+<meta property="og:description" content="Host WordPress on an Ubuntu 24.04 VPS: Nginx, PHP 8.3-FPM, MariaDB, Let&#x27;s Encrypt, permissions, caching and backups, with exact commands and fixes.">
+<meta property="og:url" content="https://bigdomainhost.in/guide-wordpress-on-vps.html">
+<meta property="og:image" content="https://bigdomainhost.in/assets/img/og-guide-wordpress-on-vps-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Host WordPress on a VPS: Ubuntu 24.04 Nginx Guide">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="Host WordPress on a VPS: Ubuntu 24.04 Nginx Guide">
+<meta name="twitter:description" content="Host WordPress on an Ubuntu 24.04 VPS: Nginx, PHP 8.3-FPM, MariaDB, Let&#x27;s Encrypt, permissions, caching and backups, with exact commands and fixes.">
+<meta name="twitter:image" content="https://bigdomainhost.in/assets/img/og-guide-wordpress-on-vps-v3.png">
+<meta name="twitter:image:alt" content="Host WordPress on a VPS: Ubuntu 24.04 Nginx Guide">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the theme and currency before first paint, so neither flashes.
+     Currency: the visitor's own choice if they made one; otherwise a guess from
+     the device's time zone (India: rupees, Europe: euros, elsewhere: dollars).
+     Crawlers keep the rupee default, so search engines index INR prices. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+  (function () {
+    var d = document.documentElement, c = null, z = '';
+    try { c = localStorage.getItem('currency'); } catch (e) {}
+    if (c !== 'inr' && c !== 'usd' && c !== 'eur') {
+      c = 'inr';
+      if (!/bot|crawl|spider|slurp|google|inspectiontool|lighthouse|headless|preview/i.test(navigator.userAgent || '')) {
+        try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+        if (z && !/^Asia\/(Kolkata|Calcutta)$/.test(z)) {
+          c = /^(Europe\/|Atlantic\/(Azores|Madeira|Canary)$|Asia\/(Nicosia|Famagusta)$)/.test(z) &&
+            !/^Europe\/(London|Guernsey|Jersey|Isle_of_Man|Moscow|Kirov|Volgograd|Saratov|Ulyanovsk|Astrakhan|Samara|Simferopol|Kaliningrad|Minsk|Istanbul|Gibraltar)$/.test(z)
+            ? 'eur' : 'usd';
+        }
+      }
+    }
+    if (c !== 'inr') d.setAttribute('data-currency', c);
+    // Euro prices are written by main.js; if it never runs, show the dollar ones.
+    if (c === 'eur') setTimeout(function () { d.setAttribute('data-cur-ready', ''); }, 3000);
+  })();
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=c62fdfe6">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.in/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.in",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.in/",
+      "logo": "https://bigdomainhost.in/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.in/#website",
+      "url": "https://bigdomainhost.in/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.in",
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.in/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.in/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Host WordPress on a VPS",
+          "item": "https://bigdomainhost.in/guide-wordpress-on-vps.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Can I run WordPress on a VPS without a control panel?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. A LEMP stack of Nginx, PHP-FPM and MariaDB needs no control panel, and WordPress.org lists Apache and Nginx as recommended web servers. You manage the server over SSH, which costs nothing extra and uses less memory than a panel, but you handle updates and backups yourself."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Should I use Nginx or Apache for WordPress on Ubuntu 24.04?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Either works. The WordPress.org requirements page recommends both. Nginx needs its rewrite rules in the server block because it ignores .htaccess, while Apache lets WordPress write permalink rules to .htaccess. Pick the one you know; this guide uses Nginx and shows the Apache differences."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is MariaDB or MySQL better for WordPress on Ubuntu 24.04?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "MariaDB 10.11 is the better fit on 24.04. WordPress.org recommends MariaDB 10.11 or greater or MySQL 8.4 or greater, and Ubuntu 24.04's mysql-server package is MySQL 8.0, which is below that line. The mariadb-server package is 10.11, which meets it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What owner and file permissions should WordPress use on an Ubuntu VPS?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Use 755 for directories, 644 for files and 440 for wp-config.php, as the WordPress hardening guide recommends. Making www-data the owner lets the dashboard install updates. A stricter setup has your own user own the files and leaves only wp-content writable by the web server."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why do only my WordPress home page load and every other page give a 404 on Nginx?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The location / block is missing the try_files $uri $uri/ /index.php?$args; line. Nginx then looks for a real file for each permalink and returns 404 when it finds none. Add the line, run sudo nginx -t, reload Nginx and save the permalinks again."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I back up a WordPress site on my own VPS?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Back up the database and the files together. Dump the database with mariadb-dump --single-transaction, archive the site folder with tar, run both from a cron job, delete old archives and copy them to another machine. Test a restore on a spare server before you rely on it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need to point my domain at the VPS before installing WordPress?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes for the HTTPS step. Let's Encrypt can only issue a certificate when the domain's A record resolves to the server and port 80 is reachable. You can build the stack first, but run Certbot before the WordPress installer so the site address is saved as https."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "When is WordPress hosting a better choice than a VPS?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Choose WordPress hosting when you run one or a few sites and do not want to patch an operating system or fix server errors. It comes with WordPress pre-installed and a free SSL certificate. Choose a VPS when you need root access, several sites or other software beside WordPress."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "How to host WordPress on a VPS: install it on Ubuntu 24.04 with Nginx, PHP 8.3 and MariaDB",
+      "description": "Host WordPress on an Ubuntu 24.04 VPS: Nginx, PHP 8.3-FPM, MariaDB, Let's Encrypt, permissions, caching and backups, with exact commands and fixes.",
+      "url": "https://bigdomainhost.in/guide-wordpress-on-vps.html",
+      "datePublished": "2026-11-29",
+      "dateModified": "2026-11-29",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.in/guide-wordpress-on-vps.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "Requirements (PHP 8.3, MariaDB 10.11 or MySQL 8.4, Apache or Nginx, HTTPS)",
+          "url": "https://wordpress.org/about/requirements/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "WordPress.org"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Installing WordPress (database, wp-config.php, install.php)",
+          "url": "https://developer.wordpress.org/advanced-administration/before-install/howto-install/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "WordPress Developer Resources"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Hardening WordPress (file permissions, ownership, DISALLOW_FILE_EDIT)",
+          "url": "https://developer.wordpress.org/advanced-administration/security/hardening/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "WordPress Developer Resources"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Nginx (permalinks, PHP handling, blocking PHP in uploads)",
+          "url": "https://developer.wordpress.org/advanced-administration/server/web-server/nginx/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "WordPress Developer Resources"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Editing wp-config.php (FORCE_SSL_ADMIN, WP_DEBUG, WP_MEMORY_LIMIT)",
+          "url": "https://developer.wordpress.org/advanced-administration/wordpress/wp-config/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "WordPress Developer Resources"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "WordPress Backups (database and files, restore order)",
+          "url": "https://developer.wordpress.org/advanced-administration/security/backup/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "WordPress Developer Resources"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Upgrading WordPress (automatic background updates, backup first)",
+          "url": "https://developer.wordpress.org/advanced-administration/upgrade/upgrading/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "WordPress Developer Resources"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Installing WP-CLI",
+          "url": "https://make.wordpress.org/cli/handbook/guides/installing/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "WP-CLI Handbook"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "ngx_http_fastcgi_module (fastcgi_cache_path, fastcgi_cache_bypass, fastcgi_no_cache)",
+          "url": "https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "nginx.org documentation"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "ngx_http_upstream_module ($upstream_cache_status values)",
+          "url": "https://nginx.org/en/docs/http/ngx_http_upstream_module.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "nginx.org documentation"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "OPcache configuration (opcache.enable and defaults)",
+          "url": "https://www.php.net/manual/en/opcache.configuration.php",
+          "publisher": {
+            "@type": "Organization",
+            "name": "PHP Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Certbot instructions: Nginx on snap",
+          "url": "https://certbot.eff.org/instructions?ws=nginx&os=snap",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Certbot (EFF)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "php8.3-fpm in noble (24.04 LTS)",
+          "url": "https://packages.ubuntu.com/noble/php8.3-fpm",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Ubuntu Packages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "mariadb-server in noble (24.04 LTS)",
+          "url": "https://packages.ubuntu.com/noble/mariadb-server",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Ubuntu Packages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "mysql-server in noble (24.04 LTS)",
+          "url": "https://packages.ubuntu.com/noble/mysql-server",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Ubuntu Packages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "mariadb-dump (formerly mysqldump)",
+          "url": "https://web.archive.org/web/20230411125137/https://mariadb.com/kb/en/mariadb-dumpmysqldump/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MariaDB Knowledge Base (Wayback Machine snapshot)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "nginx in noble (24.04 LTS)",
+          "url": "https://packages.ubuntu.com/noble/nginx",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Ubuntu Packages"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.in/assets/img/og-guide-wordpress-on-vps-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="apps.html"><strong>One-click apps</strong><span>WordPress, n8n and 60-odd more, ready to deploy</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" aria-label="Search the site" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch currency: rupees, dollars or euros">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">Host WordPress on a VPS</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>How to host WordPress on a VPS: install it on Ubuntu 24.04 with Nginx, PHP 8.3 and MariaDB</h1>
+    <p class="sec-lede">Hosting WordPress on your own VPS gives you root access, your choice of stack and no shared limits, and it gives you the server jobs as well. This guide takes a fresh Ubuntu 24.04 server to a working, HTTPS-secured WordPress site with correct file permissions, page caching and automatic backups, and shows how to check each step before you move on.</p>
+    <p class="short-answer"><strong>Short answer:</strong> To host WordPress on a VPS, install Nginx, PHP 8.3-FPM and MariaDB on Ubuntu 24.04, create a database and a limited database user, download and verify WordPress, point an Nginx server block at it, add a Let's Encrypt certificate and run the installer. Then set permissions to 755 for directories, 644 for files and 440 for wp-config.php, turn on Nginx FastCGI caching and schedule database and file backups.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-29">29 November 2026</time> <span>·</span> 15 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>What you need before you start</h2>
+<p>This guide builds a LEMP stack (Linux, Nginx, MariaDB, PHP-FPM) on a fresh Ubuntu 24.04 VPS and puts one WordPress site on it. You need:</p>
+<ul>
+<li>An Ubuntu 24.04 VPS and a sudo user. If the server is brand new, do <a href="guide-ubuntu-vps-initial-setup.html">Ubuntu VPS initial setup</a> first: a non-root user, SSH keys and updates.</li>
+<li>A domain whose <code>A</code> record points at the VPS. <a href="guide-point-domain-to-vps.html">Point a domain to a VPS</a> shows the records and how to check them. Remove any <code>AAAA</code> record that does not point at this server, or Let's Encrypt validates over IPv6 and fails.</li>
+<li>Ports 80 and 443 open in both the server firewall and the provider's network firewall (Step 2).</li>
+<li>At least 2 GB of RAM for one well-cached site, and 4 GB as a starting point for a production site with the database on the same server. These are our own sizing figures from how much RAM a VPS needs; WordPress.org lists software requirements and no RAM minimum.</li>
+</ul>
+<p>The commands use <code>example.com</code> as the domain, <code>/var/www/example.com</code> as the site folder, <code>wordpress</code> as the database name and <code>wpuser</code> as the database user. Replace them with your own.</p>
+
+<h3>Why these versions</h3>
+<p>The WordPress requirements page recommends PHP 8.3 or greater and MariaDB 10.11 or greater (or MySQL 8.4 or greater), with Apache or Nginx as the web server. Ubuntu 24.04 ships packages that meet that list without adding third-party repositories:</p>
+<div class="prose-table"><table>
+<caption>Packages on Ubuntu 24.04 (noble) and the WordPress recommendation</caption>
+<thead><tr><th>Component</th><th>Ubuntu 24.04 package</th><th>WordPress recommends</th></tr></thead><tbody>
+<tr><td>PHP</td><td><code>php8.3-fpm</code> 8.3.6</td><td>PHP 8.3 or greater</td></tr>
+<tr><td>Database</td><td><code>mariadb-server</code> 10.11.13</td><td>MariaDB 10.11 or greater</td></tr>
+<tr><td>Web server</td><td><code>nginx</code> 1.24.0</td><td>Apache or Nginx</td></tr>
+</tbody></table></div>
+<p>Ubuntu's <code>mysql-server</code> package on 24.04 is MySQL 8.0, which is below the MySQL 8.4 that WordPress.org lists, so this guide uses MariaDB. Version numbers above are the amd64 builds listed on packages.ubuntu.com on 29 November 2026; security updates raise the last digits.</p>
+
+<h2>Step 1: install Nginx, PHP 8.3-FPM and MariaDB</h2>
+<pre><code>sudo apt update
+sudo apt install nginx mariadb-server php8.3-fpm php8.3-mysql php8.3-curl \
+  php8.3-gd php8.3-intl php8.3-mbstring php8.3-xml php8.3-zip php-imagick
+sudo mariadb-secure-installation</code></pre>
+<p>The PHP packages are the extensions that WordPress and its Site Health screen look for. <code>php8.3-fpm</code> depends on <code>php8.3-opcache</code>, so OPcache is installed with it. In <code>mariadb-secure-installation</code>, press Enter at the current-password prompt, answer <code>n</code> to switching authentication and to changing the root password (root already logs in through the Unix socket), then answer <code>y</code> to removing anonymous users, disallowing remote root login and removing the test database. The exact prompts differ a little between versions.</p>
+<p>Check that all three services run, and that the web server answers:</p>
+<pre><code>systemctl is-active nginx mariadb php8.3-fpm
+curl -I http://127.0.0.1</code></pre>
+<p>Expect three lines reading <code>active</code> and an <code>HTTP/1.1 200 OK</code> for the default "Welcome to nginx" page.</p>
+
+<h2>Step 2: open ports 80 and 443</h2>
+<p>There are two firewalls to check: <code>ufw</code> on the server and a network firewall in your provider's panel. On the server:</p>
+<pre><code>sudo ufw allow OpenSSH
+sudo ufw allow 'Nginx Full'
+sudo ufw status verbose</code></pre>
+<p>The <code>Nginx Full</code> profile comes with the Nginx package from Step 1. Run <code>sudo ufw enable</code> only after <code>OpenSSH</code> is allowed, or you cut off your own SSH session. Our <a href="guide-ufw-firewall-ubuntu.html">UFW guide</a> covers the safe order and what to do after a lockout.</p>
+
+<h2>Step 3: create the database and a limited user</h2>
+<p>On Ubuntu, MariaDB's <code>root</code> account logs in through the Unix socket, so use <code>sudo mariadb</code> with no password. If you see "Access denied" instead, see <a href="guide-mysql-access-denied-for-user-root.html">Access denied for user 'root'@'localhost'</a>. Generate a long random password first and keep it for Step 5:</p>
+<pre><code>openssl rand -base64 24
+sudo mariadb</code></pre>
+<pre><code>CREATE DATABASE wordpress DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'wpuser'@'localhost' IDENTIFIED BY 'paste-the-random-password-here';
+GRANT ALL PRIVILEGES ON wordpress.* TO 'wpuser'@'localhost';
+EXIT;</code></pre>
+<p>The user can reach only its own database, and only from the server itself. WordPress never needs the MariaDB <code>root</code> account.</p>
+<p>Confirm the new login works before moving on. Type the password at the prompt:</p>
+<pre><code>mariadb -u wpuser -p wordpress -e "SELECT 1;"</code></pre>
+
+<h2>Step 4: download and verify WordPress</h2>
+<pre><code>cd /tmp
+curl -fLO https://wordpress.org/latest.tar.gz
+curl -fLO https://wordpress.org/latest.tar.gz.sha1
+echo "$(cat latest.tar.gz.sha1)  latest.tar.gz" | sha1sum -c -</code></pre>
+<p>The last command must print <code>latest.tar.gz: OK</code>. If it prints <code>FAILED</code>, delete both files and download again. Then unpack into the site folder:</p>
+<pre><code>sudo mkdir -p /var/www/example.com
+sudo tar -xzf latest.tar.gz -C /var/www/example.com --strip-components=1
+sudo cp /var/www/example.com/wp-config-sample.php /var/www/example.com/wp-config.php</code></pre>
+<p><code>--strip-components=1</code> drops the top-level <code>wordpress</code> folder so that <code>index.php</code> sits directly in <code>/var/www/example.com</code>.</p>
+
+<h2>Step 5: set up wp-config.php</h2>
+<p>Print a fresh set of authentication keys and salts. They come from WordPress.org's own generator:</p>
+<pre><code>curl -s https://api.wordpress.org/secret-key/1.1/salt/</code></pre>
+<p>Open the file with <code>sudo nano /var/www/example.com/wp-config.php</code>. Replace the eight placeholder <code>define</code> lines in the "Authentication Unique Keys and Salts" block with the generated lines, and set the database values:</p>
+<pre><code>define( 'DB_NAME', 'wordpress' );
+define( 'DB_USER', 'wpuser' );
+define( 'DB_PASSWORD', 'paste-the-random-password-here' );
+define( 'DB_HOST', 'localhost' );
+define( 'DB_CHARSET', 'utf8mb4' );
+define( 'DB_COLLATE', '' );</code></pre>
+<p>Above the line that reads "That's all, stop editing!", add two hardening constants from the WordPress.org wp-config documentation: one switches off the plugin and theme code editor in the dashboard, the other forces HTTPS for logins and the admin area:</p>
+<pre><code>define( 'DISALLOW_FILE_EDIT', true );
+define( 'FORCE_SSL_ADMIN', true );</code></pre>
+<p><code>FORCE_SSL_ADMIN</code> needs the certificate from Step 8, so the login page works over HTTPS only after that step.</p>
+
+<h2>Step 6: set ownership and permissions</h2>
+<p>The WordPress hardening guide recommends 755 for directories, 644 for files and 400 or 440 for <code>wp-config.php</code>. On a single-site VPS, the simplest setup that also lets the dashboard install updates is to make the Nginx and PHP-FPM user, <code>www-data</code>, the owner:</p>
+<pre><code>sudo chown -R www-data:www-data /var/www/example.com
+sudo find /var/www/example.com -type d -exec chmod 755 {} \;
+sudo find /var/www/example.com -type f -exec chmod 644 {} \;
+sudo chmod 440 /var/www/example.com/wp-config.php</code></pre>
+<p>When the file owner is the PHP user, WordPress can write plugin, theme and core updates itself and does not ask for FTP details. The trade-off is that a PHP flaw in one plugin can then rewrite your code. The hardening guide describes a stricter model: your own user owns the files, only <code>wp-content</code> is writable by the web server, and you update from the command line. It is worth it on a server that holds several sites; this guide keeps the simple model and compensates with the Nginx rules in Step 7 and with backups in Step 11.</p>
+<p>To edit <code>wp-config.php</code> later, use <code>sudo nano</code>; root can write a 440 file. Do not run <code>chmod 777</code> on anything.</p>
+
+<h2>Step 7: configure the Nginx server block</h2>
+<p>Create <code>/etc/nginx/sites-available/example.com</code> with <code>sudo nano</code>:</p>
+<pre><code>server {
+    listen 80;
+    listen [::]:80;
+    server_name example.com www.example.com;
+    root /var/www/example.com;
+    index index.php;
+    client_max_body_size 64M;
+
+    # no PHP from the uploads folder, no dotfiles (except .well-known)
+    location ~* /(?:uploads|files)/.*\.php$ { deny all; }
+    location ~ /\.(?!well-known) { deny all; }
+
+    # pretty permalinks: real file or folder first, otherwise WordPress
+    location / {
+        try_files $uri $uri/ /index.php?$args;
+    }
+
+    location ~ \.php$ {
+        include snippets/fastcgi-php.conf;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+    }
+
+    # long browser cache for static files
+    location ~* \.(?:css|js|jpg|jpeg|png|gif|webp|svg|ico|woff2)$ {
+        expires 30d;
+        access_log off;
+    }
+}</code></pre>
+<p>Order matters here. Nginx uses the first matching regular-expression location, so the two <code>deny</code> lines must sit above the <code>\.php$</code> block, or a PHP file uploaded to <code>wp-content/uploads</code> would still run. The upload and permalink rules follow the WordPress.org Nginx page. WordPress cannot write rewrite rules for Nginx, so there is no <code>.htaccess</code> to rely on.</p>
+<p>Enable the site, remove the default one, test and reload:</p>
+<pre><code>sudo ln -s /etc/nginx/sites-available/example.com /etc/nginx/sites-enabled/
+sudo rm /etc/nginx/sites-enabled/default
+sudo nginx -t
+sudo systemctl reload nginx</code></pre>
+<p><code>nginx -t</code> must print <code>syntax is ok</code> and <code>test is successful</code>. Then check that the domain reaches this server:</p>
+<pre><code>curl -I http://example.com/</code></pre>
+<p>Before the installer runs, a new WordPress answers with a <code>302</code> redirect to <code>/wp-admin/install.php</code>. That redirect confirms that Nginx, PHP-FPM and the database settings all work together. Raise PHP's upload limits to match Nginx's 64 MB, because PHP's own limits are separate:</p>
+<pre><code>sudo tee /etc/php/8.3/fpm/conf.d/99-wordpress.ini &gt;/dev/null &lt;&lt;'EOF'
+upload_max_filesize = 64M
+post_max_size = 64M
+memory_limit = 256M
+EOF
+sudo systemctl restart php8.3-fpm</code></pre>
+
+<h2>Step 8: add a Let's Encrypt certificate</h2>
+<p>Install the certificate before you run the WordPress installer, so the site address is stored as <code>https://</code> from the start. Certbot's own instructions use the snap package:</p>
+<pre><code>sudo apt remove certbot
+sudo snap install --classic certbot
+sudo ln -s /snap/bin/certbot /usr/local/bin/certbot
+sudo certbot --nginx -d example.com -d www.example.com
+sudo certbot renew --dry-run</code></pre>
+<p>Certbot adds the <code>listen 443 ssl</code> block and the HTTP to HTTPS redirect for you. The <code>--dry-run</code> line proves that automatic renewal works. If a step fails, our <a href="guide-lets-encrypt-certbot-nginx.html">Let's Encrypt on Nginx with Certbot</a> guide has a diagnosis table for each Certbot error.</p>
+
+<h2>Step 9: run the WordPress installer</h2>
+<p>Open <code>https://example.com/wp-admin/install.php</code>, choose a language, then enter a site title, an admin user name that is not <code>admin</code>, a strong password and your email address. You land on the login page when it finishes.</p>
+<p>If you prefer the command line, WP-CLI does the same in one command. Install it, then run it as <code>www-data</code> so file ownership stays correct:</p>
+<pre><code>curl -O https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+php wp-cli.phar --info
+chmod +x wp-cli.phar
+sudo mv wp-cli.phar /usr/local/bin/wp
+cd /var/www/example.com
+sudo -u www-data wp core install --url=https://example.com --title="My Site" \
+  --admin_user=siteowner --admin_email=you@example.com --prompt=admin_password</code></pre>
+<p>Afterwards set permalinks to <strong>Post name</strong> in Settings, Permalinks, and confirm that Tools, Site Health shows no critical issues. Our guide to installing WordPress on cPanel or an Ubuntu VPS lists more first settings.</p>
+
+<h2>Step 10: add basic caching</h2>
+<p>Three layers cut the work that PHP and MariaDB do for each visit. None needs a plugin.</p>
+<h3>OPcache (PHP code cache)</h3>
+<p>OPcache keeps compiled PHP in memory. It comes with <code>php8.3-fpm</code>, and the PHP manual lists <code>opcache.enable</code> as on by default with 128 MB of shared memory. Confirm the module is loaded:</p>
+<pre><code>php -m | grep -i opcache</code></pre>
+<p>The output is <code>Zend OPcache</code>.</p>
+<h3>Browser caching</h3>
+<p>The <code>expires 30d</code> block in Step 7 tells browsers to keep images, CSS and JavaScript for 30 days. WordPress adds a version query string to its own CSS and JavaScript, so updates still reach visitors.</p>
+<h3>Nginx FastCGI page cache</h3>
+<p>The page cache stores finished HTML for visitors who are not logged in, so PHP and MariaDB are skipped on a cache hit. Create the cache folder and a file that defines the cache zone. Files in <code>/etc/nginx/conf.d/</code> are loaded inside the <code>http</code> block:</p>
+<pre><code>sudo mkdir -p /var/cache/nginx/wordpress
+sudo chown www-data:www-data /var/cache/nginx/wordpress
+echo 'fastcgi_cache_path /var/cache/nginx/wordpress levels=1:2 keys_zone=WPCACHE:50m max_size=512m inactive=60m;' \
+  | sudo tee /etc/nginx/conf.d/wp-cache.conf</code></pre>
+<p>In the server block, add the skip rules just below <code>client_max_body_size</code>. They keep logged-in users, commenters, form posts, search results and the admin area out of the cache:</p>
+<pre><code>    set $skip_cache 0;
+    if ($request_method = POST) { set $skip_cache 1; }
+    if ($query_string != "") { set $skip_cache 1; }
+    if ($request_uri ~* "/wp-admin/|/wp-login\.php|/wp-json/|/xmlrpc\.php") { set $skip_cache 1; }
+    if ($http_cookie ~* "comment_author|wordpress_logged_in|wp-postpass|woocommerce_items_in_cart|wp_woocommerce_session") { set $skip_cache 1; }</code></pre>
+<p>Then add these lines inside the <code>location ~ \.php$</code> block, under <code>fastcgi_pass</code>:</p>
+<pre><code>        fastcgi_cache WPCACHE;
+        fastcgi_cache_key "$scheme$request_method$host$request_uri";
+        fastcgi_cache_valid 200 301 302 10m;
+        fastcgi_cache_bypass $skip_cache;
+        fastcgi_no_cache $skip_cache;
+        add_header X-Cache $upstream_cache_status;</code></pre>
+<p>Test, reload and request the home page twice. The first request fills the cache, the second reads it:</p>
+<pre><code>sudo nginx -t &amp;&amp; sudo systemctl reload nginx
+curl -sI https://example.com/ | grep -i x-cache
+curl -sI https://example.com/ | grep -i x-cache</code></pre>
+<p>The first line reads <code>X-Cache: MISS</code> and the second <code>X-Cache: HIT</code>. If the second is still <code>MISS</code> or <code>BYPASS</code>, a rule above is skipping the page or a plugin sends a <code>Set-Cookie</code> or <code>Cache-Control: no-cache</code> header, and Nginx respects both. A cached page can be up to 10 minutes old after you edit it. Clear the cache with:</p>
+<pre><code>sudo find /var/cache/nginx/wordpress -type f -delete</code></pre>
+<p>Keep the cache off checkout and account pages. The cookie list above covers WooCommerce carts; add <code>/cart/</code>, <code>/checkout/</code> and <code>/my-account/</code> to the URL rule on a shop. For more speed work, see WordPress speed optimization for India.</p>
+
+<h2>Step 11: back up the database and the files</h2>
+<p>The WordPress.org backup guide says a full backup has two parts, the database and the files, and that you need both to restore a typical site. Put both in one script. <code>mariadb-dump</code> is MariaDB's dump tool, and <code>--single-transaction</code> reads InnoDB tables from one consistent snapshot without locking them. Create <code>/usr/local/sbin/wp-backup.sh</code> with <code>sudo nano</code>:</p>
+<pre><code>#!/bin/bash
+set -euo pipefail
+umask 077
+SITE=/var/www/example.com
+DEST=/var/backups/wordpress
+STAMP=$(date +%F-%H%M)
+mkdir -p "$DEST"
+mariadb-dump --single-transaction wordpress | gzip &gt; "$DEST/db-$STAMP.sql.gz"
+tar -czf "$DEST/files-$STAMP.tar.gz" -C "$SITE" .
+find "$DEST" -type f -mtime +7 -delete</code></pre>
+<p>The script runs as root, so the dump uses the Unix socket and needs no password in the file. <code>umask 077</code> makes the archives readable only by root, which matters because <code>wp-config.php</code> holds the database password. The last line removes archives older than 7 days. Make it executable, run it once and schedule it:</p>
+<pre><code>sudo chmod 700 /usr/local/sbin/wp-backup.sh
+sudo /usr/local/sbin/wp-backup.sh
+ls -lh /var/backups/wordpress
+echo '30 2 * * * root /usr/local/sbin/wp-backup.sh' | sudo tee /etc/cron.d/wp-backup</code></pre>
+<p>A backup that sits on the same disk disappears with the server, so copy it elsewhere. From another machine you control, <code>rsync -az user@your-server:/var/backups/wordpress/ ./wp-backups/</code> pulls the archives over SSH (the account needs read access to that folder). To restore, unpack the files first, then import the database, as the WordPress.org guide orders it:</p>
+<pre><code>sudo tar -xzf files-STAMP.tar.gz -C /var/www/example.com
+gunzip -c db-STAMP.sql.gz | sudo mariadb wordpress</code></pre>
+<p>Replace <code>STAMP</code> with the date and time in the file name. Try a restore on a spare server before you need it. WordPress.org also advises taking a manual backup before any upgrade.</p>
+
+<h2>Keep it updated</h2>
+<ul>
+<li><strong>WordPress core:</strong> new installs update to minor and major core releases automatically by default (WordPress 5.6 and later), and the owner setup in Step 6 lets WordPress write those updates. Plugin and theme updates can be switched on for each item in the dashboard or run with <code>sudo -u www-data wp plugin update --all</code>.</li>
+<li><strong>Ubuntu, Nginx, PHP and MariaDB:</strong> run <code>sudo apt update &amp;&amp; sudo apt upgrade</code> on a schedule you keep, and reboot when a kernel update asks for it.</li>
+<li><strong>Before every update:</strong> run <code>sudo /usr/local/sbin/wp-backup.sh</code>.</li>
+</ul>
+
+<h2>Apache instead of Nginx</h2>
+<p>The WordPress.org requirements page recommends Apache and Nginx alike, so either is a valid choice. Install <code>apache2</code> in place of <code>nginx</code>, enable PHP-FPM, and let WordPress write its permalink rules to <code>.htaccess</code>:</p>
+<pre><code>sudo apt install apache2 mariadb-server php8.3-fpm php8.3-mysql php8.3-curl \
+  php8.3-gd php8.3-intl php8.3-mbstring php8.3-xml php8.3-zip php-imagick
+sudo a2enmod proxy_fcgi setenvif rewrite
+sudo a2enconf php8.3-fpm
+sudo systemctl restart apache2</code></pre>
+<p>Create a virtual host in <code>/etc/apache2/sites-available/example.com.conf</code> with <code>ServerName example.com</code>, <code>DocumentRoot /var/www/example.com</code> and a <code>&lt;Directory&gt;</code> block that sets <code>AllowOverride All</code> and <code>Require all granted</code>. Enable it with <code>sudo a2ensite example.com</code>, then use <code>sudo certbot --apache</code> for HTTPS. The database, download, wp-config, permission and backup steps are the same. The FastCGI cache in Step 10 is Nginx-only. For background on the two servers, see <a href="guide-what-is-nginx.html">What is Nginx</a>.</p>
+
+<h2>Troubleshooting: symptom, cause and fix</h2>
+<div class="prose-table"><table>
+<caption>Common problems after installing WordPress on a VPS</caption>
+<thead><tr><th>What you see</th><th>Likely cause</th><th>Check and fix</th></tr></thead><tbody>
+<tr><td>"Welcome to nginx" page</td><td>The default site is still enabled, or <code>server_name</code> does not match the domain</td><td>Remove <code>/etc/nginx/sites-enabled/default</code>, fix <code>server_name</code>, then <code>sudo nginx -t</code> and reload</td></tr>
+<tr><td>Browser downloads <code>index.php</code> or shows PHP code</td><td>The <code>location ~ \.php$</code> block is missing or not matched</td><td>Compare with Step 7, then <code>sudo nginx -t</code> and reload</td></tr>
+<tr><td>502 Bad Gateway</td><td>PHP-FPM is stopped, or <code>fastcgi_pass</code> names a socket that does not exist</td><td><code>systemctl status php8.3-fpm</code>, <code>ls /run/php/</code>, and read <code>/var/log/nginx/error.log</code></td></tr>
+<tr><td>Error establishing a database connection</td><td>Wrong credentials in <code>wp-config.php</code>, or MariaDB is stopped</td><td><code>systemctl status mariadb</code> and <code>mariadb -u wpuser -p wordpress -e "SELECT 1;"</code></td></tr>
+<tr><td>Home page loads, every other page gives 404</td><td>The <code>try_files</code> line in <code>location /</code> is missing</td><td>Restore <code>try_files $uri $uri/ /index.php?$args;</code> and reload</td></tr>
+<tr><td>"<a href="guide-413-request-entity-too-large.html">413 Request Entity Too Large</a>" on upload</td><td>Nginx's <code>client_max_body_size</code> is too small</td><td>Raise it in the server block; see 413 Request Entity Too Large</td></tr>
+<tr><td>Upload fails with a size error from WordPress</td><td>PHP's <code>upload_max_filesize</code> or <code>post_max_size</code> is too small</td><td>Set both in <code>99-wordpress.ini</code> and restart <code>php8.3-fpm</code></td></tr>
+<tr><td>Dashboard asks for FTP details to update</td><td>Files are not owned by the PHP user</td><td>Repeat the <code>chown</code> and <code>chmod</code> lines in Step 6</td></tr>
+<tr><td><code>13: Permission denied</code> in the Nginx error log</td><td>Nginx cannot read a file or enter a parent folder</td><td>Directories need 755 and files 644 under <code>/var/www/example.com</code>; check <code>namei -l /var/www/example.com/index.php</code></td></tr>
+<tr><td>Redirect loop or mixed-content warnings</td><td>WordPress Address or Site Address still starts with <code>http://</code></td><td>Settings, General; or <code>sudo -u www-data wp option update home https://example.com</code> and the same for <code>siteurl</code></td></tr>
+<tr><td>White screen with no error</td><td>A PHP fatal error in a plugin or theme</td><td>Set <code>WP_DEBUG</code> and <code>WP_DEBUG_LOG</code> to true and read <code>wp-content/debug.log</code>; see <a href="guide-wordpress-white-screen-of-death.html">WordPress white screen of death</a></td></tr>
+<tr><td>Certbot cannot validate the domain</td><td>DNS or port 80 is wrong</td><td>Follow the checks in the <a href="guide-lets-encrypt-certbot-nginx.html">Certbot guide</a></td></tr>
+</tbody></table></div>
+<p>Two logs hold the details: <code>/var/log/nginx/error.log</code> for the web server and <code>/var/log/php8.3-fpm.log</code> for PHP-FPM. If WordPress reports that it ran out of memory, our guide to <a href="guide-wordpress-memory-exhausted.html">WordPress memory exhausted</a> shows where to raise the limit.</p>
+
+<h2>VPS or WordPress hosting: which fits you</h2>
+<p>A VPS gives you control and also gives you the jobs. You patch the operating system, watch the logs, set up backups and fix a 502 at an inconvenient hour. That is a fair trade when you want root access, several sites on one server, a custom stack, or other software such as Node.js or Docker beside WordPress. A <a href="vps-hosting.html">Bigdomainhost KVM VPS</a> suits that case, with Linux images, root access and Mumbai or Delhi NCR locations.</p>
+<p><a href="wordpress-hosting.html">Bigdomainhost WordPress hosting</a> suits the other case: one or a few sites and no wish to manage a server. It is managed WordPress on LiteSpeed with WordPress pre-installed, a free SSL certificate, 30 days of free backups and free migration from your current host, so the steps in this guide are already done. Our comparison of VPS and shared hosting sets out the trade in more detail. If you want a VPS that someone else looks after, read managed vs unmanaged VPS.</p>
+
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Using the MariaDB root account in <code>wp-config.php</code>.</strong> One leaked file then exposes every database. Use the limited <code>wpuser</code>.</li>
+<li><strong>Putting the <code>deny</code> rules for uploaded PHP below the PHP location.</strong> Nginx picks the first matching regular expression, so the rule never applies.</li>
+<li><strong>Setting <code>chmod -R 777</code> to fix a permission error.</strong> It lets any process on the server write to your site. Fix the owner and use 755 and 644.</li>
+<li><strong>Enabling ufw without allowing SSH first.</strong> Run <code>sudo ufw allow OpenSSH</code> before <code>sudo ufw enable</code>.</li>
+<li><strong>Leaving an <code>AAAA</code> record that points elsewhere.</strong> Let's Encrypt tries IPv6 first and the check fails.</li>
+<li><strong>Keeping backups only on the same disk.</strong> Copy them to another machine and test a restore.</li>
+<li><strong>Caching the admin area or the checkout.</strong> Keep the skip rules from Step 10 and test while logged in.</li>
+<li><strong>Skipping the hash check on the download.</strong> The <code>sha1sum</code> line confirms the file is intact before you unpack it.</li>
+</ul>
+
+<aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> A <a href="vps-hosting.html">KVM VPS</a> gives you root access, so every command above works as written. The instance firewall in the cloud panel denies inbound traffic except SSH on port 22 by default, so add rules for ports 80 and 443 in the instance view before you run Certbot. Snapshots are available in the panel, and scheduled off-server backups are an add-on, so you can keep the script in Step 11 and add a panel snapshot before big changes. If a ufw or Nginx change locks you out, the out-of-band console in the control panel still gets you in. If you would rather skip the server work, <a href="wordpress-hosting.html">WordPress hosting</a> comes with WordPress pre-installed. If you get stuck, call in IST hours or message us on <a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a> at any time.</p><p class="cta-row" style="margin:12px 0 0"><a href="vps-hosting.html" class="btn btn--accent">See VPS plans</a></p></aside>
+<p><em>This guide was written by the Bigdomainhost team with AI assistance. Commands and behaviour were checked against the WordPress.org developer documentation, the nginx.org and PHP manuals, Certbot's instructions and Ubuntu package listings on 29 November 2026; package versions are those listed for Ubuntu 24.04 on that date.</em></p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-29">29 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>WordPress.org: <a href="https://wordpress.org/about/requirements/" rel="noopener">Requirements (PHP 8.3, MariaDB 10.11 or MySQL 8.4, Apache or Nginx, HTTPS)</a></li>
+          <li>WordPress Developer Resources: <a href="https://developer.wordpress.org/advanced-administration/before-install/howto-install/" rel="noopener">Installing WordPress (database, wp-config.php, install.php)</a></li>
+          <li>WordPress Developer Resources: <a href="https://developer.wordpress.org/advanced-administration/security/hardening/" rel="noopener">Hardening WordPress (file permissions, ownership, DISALLOW_FILE_EDIT)</a></li>
+          <li>WordPress Developer Resources: <a href="https://developer.wordpress.org/advanced-administration/server/web-server/nginx/" rel="noopener">Nginx (permalinks, PHP handling, blocking PHP in uploads)</a></li>
+          <li>WordPress Developer Resources: <a href="https://developer.wordpress.org/advanced-administration/wordpress/wp-config/" rel="noopener">Editing wp-config.php (FORCE_SSL_ADMIN, WP_DEBUG, WP_MEMORY_LIMIT)</a></li>
+          <li>WordPress Developer Resources: <a href="https://developer.wordpress.org/advanced-administration/security/backup/" rel="noopener">WordPress Backups (database and files, restore order)</a></li>
+          <li>WordPress Developer Resources: <a href="https://developer.wordpress.org/advanced-administration/upgrade/upgrading/" rel="noopener">Upgrading WordPress (automatic background updates, backup first)</a></li>
+          <li>WP-CLI Handbook: <a href="https://make.wordpress.org/cli/handbook/guides/installing/" rel="noopener">Installing WP-CLI</a></li>
+          <li>nginx.org documentation: <a href="https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html" rel="noopener">ngx_http_fastcgi_module (fastcgi_cache_path, fastcgi_cache_bypass, fastcgi_no_cache)</a></li>
+          <li>nginx.org documentation: <a href="https://nginx.org/en/docs/http/ngx_http_upstream_module.html" rel="noopener">ngx_http_upstream_module ($upstream_cache_status values)</a></li>
+          <li>PHP Manual: <a href="https://www.php.net/manual/en/opcache.configuration.php" rel="noopener">OPcache configuration (opcache.enable and defaults)</a></li>
+          <li>Certbot (EFF): <a href="https://certbot.eff.org/instructions?ws=nginx&amp;os=snap" rel="noopener">Certbot instructions: Nginx on snap</a></li>
+          <li>Ubuntu Packages: <a href="https://packages.ubuntu.com/noble/php8.3-fpm" rel="noopener">php8.3-fpm in noble (24.04 LTS)</a></li>
+          <li>Ubuntu Packages: <a href="https://packages.ubuntu.com/noble/mariadb-server" rel="noopener">mariadb-server in noble (24.04 LTS)</a></li>
+          <li>Ubuntu Packages: <a href="https://packages.ubuntu.com/noble/mysql-server" rel="noopener">mysql-server in noble (24.04 LTS)</a></li>
+          <li>MariaDB Knowledge Base (Wayback Machine snapshot): <a href="https://web.archive.org/web/20230411125137/https://mariadb.com/kb/en/mariadb-dumpmysqldump/" rel="noopener">mariadb-dump (formerly mysqldump)</a></li>
+          <li>Ubuntu Packages: <a href="https://packages.ubuntu.com/noble/nginx" rel="noopener">nginx in noble (24.04 LTS)</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-install-wordpress.html">How to install WordPress on cPanel or an Ubuntu VPS</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed optimization for India</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM does a VPS need?</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting: which do you need?</a></li>
+          <li><a href="guide-managed-vs-unmanaged-vps.html">Managed vs unmanaged VPS</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>Can I run WordPress on a VPS without a control panel?</summary><p>Yes. A LEMP stack of Nginx, PHP-FPM and MariaDB needs no control panel, and WordPress.org lists Apache and Nginx as recommended web servers. You manage the server over SSH, which costs nothing extra and uses less memory than a panel, but you handle updates and backups yourself.</p></details>
+      <details><summary>Should I use Nginx or Apache for WordPress on Ubuntu 24.04?</summary><p>Either works. The WordPress.org requirements page recommends both. Nginx needs its rewrite rules in the server block because it ignores .htaccess, while Apache lets WordPress write permalink rules to .htaccess. Pick the one you know; this guide uses Nginx and shows the Apache differences.</p></details>
+      <details><summary>Is MariaDB or MySQL better for WordPress on Ubuntu 24.04?</summary><p>MariaDB 10.11 is the better fit on 24.04. WordPress.org recommends MariaDB 10.11 or greater or MySQL 8.4 or greater, and Ubuntu 24.04's mysql-server package is MySQL 8.0, which is below that line. The mariadb-server package is 10.11, which meets it.</p></details>
+      <details><summary>What owner and file permissions should WordPress use on an Ubuntu VPS?</summary><p>Use 755 for directories, 644 for files and 440 for wp-config.php, as the WordPress hardening guide recommends. Making www-data the owner lets the dashboard install updates. A stricter setup has your own user own the files and leaves only wp-content writable by the web server.</p></details>
+      <details><summary>Why do only my WordPress home page load and every other page give a 404 on Nginx?</summary><p>The location / block is missing the try_files $uri $uri/ /index.php?$args; line. Nginx then looks for a real file for each permalink and returns 404 when it finds none. Add the line, run sudo nginx -t, reload Nginx and save the permalinks again.</p></details>
+      <details><summary>How do I back up a WordPress site on my own VPS?</summary><p>Back up the database and the files together. Dump the database with mariadb-dump --single-transaction, archive the site folder with tar, run both from a cron job, delete old archives and copy them to another machine. Test a restore on a spare server before you rely on it.</p></details>
+      <details><summary>Do I need to point my domain at the VPS before installing WordPress?</summary><p>Yes for the HTTPS step. Let's Encrypt can only issue a certificate when the domain's A record resolves to the server and port 80 is reachable. You can build the stack first, but run Certbot before the WordPress installer so the site address is saved as https.</p></details>
+      <details><summary>When is WordPress hosting a better choice than a VPS?</summary><p>Choose WordPress hosting when you run one or a few sites and do not want to patch an operating system or fix server errors. It comes with WordPress pre-installed and a free SSL certificate. Choose a VPS when you need root access, several sites or other software beside WordPress.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Message any time · phone in IST hours</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93zm-1.29 19.5h2.04L6.49 3.24H4.3z"/></svg></a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="apps.html">One-click apps</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=9b65f4e8"></script>
+</body>
+</html>

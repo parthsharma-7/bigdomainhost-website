@@ -188,6 +188,8 @@ TOPICS = {
     'guide-what-is-shared-hosting': ('Guide', "What is shared hosting?"),
     'guide-bastion-host-ssh-jump': ('Guide', "Bastion host and SSH ProxyJump"),
     'guide-ssh-permission-denied-publickey': ('Guide', 'Fix SSH "Permission denied (publickey)"'),
+    'guide-secure-rdp-windows-vps': ('Guide', 'How to secure RDP on a Windows Server VPS'),
+    'guide-wordpress-on-vps': ('Guide', 'Host WordPress on a VPS: Ubuntu 24.04 setup'),
     'guide-lets-encrypt-certbot-nginx': ('Guide', "Free SSL with Let's Encrypt and Certbot on Nginx"),
     'guide-ufw-firewall-ubuntu': ('Guide', 'Set up a UFW firewall on Ubuntu'),
     'guide-mysql-access-denied-for-user-root': ('Guide', "MySQL: Access denied for user 'root'"),

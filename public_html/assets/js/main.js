@@ -16,7 +16,7 @@ if (searchRoot && searchInput) {
   const loadSearch = () => {
     if (!searchLoad) {
       document.removeEventListener('keydown', onSearchKey);
-      searchLoad = import('./search.js?v=da8cea71').then(({ initSearch }) => {
+      searchLoad = import('./search.js?v=aa146898').then(({ initSearch }) => {
         initSearch(searchRoot);
         // Typed before the module arrived: show the results now.
         if (searchInput.value.trim()) searchInput.dispatchEvent(new Event('input'));
