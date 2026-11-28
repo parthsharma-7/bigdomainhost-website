@@ -44,7 +44,7 @@ MAX_PART = 190_000          # bytes; every llms/full-*.txt stays under 200 KB (2
 CORE_PAGES = [
     'index', 'pricing', 'vps-hosting', 'vds-hosting', 'dedicated-servers', 'dedicated-server-mumbai',
     'windows-dedicated-server', 'windows-vps-india', 'gpu-server-hosting', 'tally-on-cloud',
-    'minecraft-server-hosting', 'cpanel-hosting', 'wordpress-hosting', 'reseller-hosting',
+    'minecraft-server-hosting', 'apps', 'cpanel-hosting', 'wordpress-hosting', 'reseller-hosting',
     'vps-for-trading-india', 'locations', 'about', 'answers', 'sla', 'refund', 'india-vps-server-price-index',
 ]
 GUIDE_GLOBS = ['guide-best-*.html', 'guide-*-vs-*.html', 'guide-*price*.html', 'guide-server-cost-india.html']

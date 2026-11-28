@@ -195,6 +195,7 @@ TOPICS = {
     'guide-rdp-cant-connect': ('Guide', "Remote Desktop can't connect: fixes"),
     'guide-cloudflare-521-522-error': ('Guide', 'Cloudflare error 521 and 522: causes and fixes'),
     'guide-wordpress-memory-exhausted': ('Guide', 'WordPress: allowed memory size exhausted'),
+    'apps': ('Servers', 'One-click apps on a VPS or VDS in India'),
     'vds-hosting': ('Servers', 'VDS hosting in India: dedicated CPU cores'),
     'vps-hosting': ('Servers', 'KVM VPS hosting in India'),
     'web-development': ('Services', 'Websites we build, host and keep running'),
