@@ -51,9 +51,12 @@ const PLANS = [
     'KVM VPS - 16 vCPU / 32 GB — ₹6,299/mo',
     'VDS - 4 dedicated cores — ₹4,499/mo',
     'VDS - 8 dedicated cores — ₹9,199/mo',
-    'Dedicated Server - Entry — ₹14,499/mo',
-    'Dedicated Server - Compute — ₹40,699/mo',
-    'Dedicated Server - Storage — ₹51,999/mo',
+    'Dedicated Server - Entry',
+    'Dedicated Server - Entry — ₹14,499/mo', // old label, still accepted from bookmarked links
+    'Dedicated Server - Compute',
+    'Dedicated Server - Compute — ₹40,699/mo', // old label, still accepted from bookmarked links
+    'Dedicated Server - Storage',
+    'Dedicated Server - Storage — ₹51,999/mo', // old label, still accepted from bookmarked links
     'Application Hosting - Entry — ₹749/mo',
     'Tally on Cloud — ₹1,899/mo',
     'GPU Server',
