@@ -512,7 +512,7 @@ function gtag(){dataLayer.push(arguments);}
 <tr><td><code>Connection timed out</code></td><td>No reply at all</td><td>Firewall DROP rules, provider firewall, wrong or dead IP, server powered off</td></tr>
 <tr><td><code>Permission denied (publickey)</code></td><td>Connected and negotiated; authentication failed</td><td>Username, key file, <code>authorized_keys</code> permissions, <code>PasswordAuthentication</code></td></tr>
 </tbody></table></div>
-<p>If you see <code>Permission denied</code>, stop debugging the network: port 22 is open and sshd is running.</p>
+<p>If you see <code>Permission denied</code>, stop debugging the network: port 22 is open and sshd is running. Work through <a href="guide-ssh-permission-denied-publickey.html">the Permission denied (publickey) fixes</a> instead.</p>
 
 <h2>Diagnose from your own machine first</h2>
 <p>Run the client in verbose mode. Each extra <code>v</code> adds detail, up to three:</p>
@@ -573,7 +573,7 @@ sudo firewall-cmd --reload
 # raw rules
 sudo iptables -L INPUT -n --line-numbers
 sudo nft list ruleset</code></pre>
-<p>If you moved SSH to a new port, open that port in the server firewall and in any firewall your provider runs in front of the server before you restart sshd. firewalld rejects packets that match no rule with an ICMP "prohibited" reply, which the client usually reports as "No route to host" rather than "Connection refused"; a plain "refused" points more to a stopped sshd, a closed port or an explicit port-unreachable reject rule.</p>
+<p>If you moved SSH to a new port, <a href="guide-ufw-firewall-ubuntu.html">open that port in the server firewall</a> and in any firewall your provider runs in front of the server before you restart sshd. firewalld rejects packets that match no rule with an ICMP "prohibited" reply, which the client usually reports as "No route to host" rather than "Connection refused"; a plain "refused" points more to a stopped sshd, a closed port or an explicit port-unreachable reject rule.</p>
 
 <h2>Cause 4: fail2ban banned your IP</h2>
 <p>After several failed logins, fail2ban adds a rule for your address. Its stock iptables action uses <code>REJECT --reject-with icmp-port-unreachable</code> (the nftables action also rejects), so a ban usually looks exactly like a closed port, while the server still works from other networks. A quick test is to try from mobile data.</p>
@@ -779,6 +779,6 @@ sudo systemctl restart ssh   # sshd on AlmaLinux, Rocky, RHEL</code></pre>
   <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
 </div>
 
-<script type="module" src="assets/js/main.min.js?v=4474c084"></script>
+<script type="module" src="assets/js/main.min.js?v=95ba6c97"></script>
 </body>
 </html>

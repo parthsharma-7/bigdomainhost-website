@@ -493,7 +493,7 @@ apt upgrade -y</code></pre>
 <p>Working as root all the time means one mistyped command can damage the whole system. Create a normal user and give it sudo rights:</p>
 <pre><code>adduser deploy
 usermod -aG sudo deploy</code></pre>
-<p><code>adduser</code> asks for a password. Set a strong one: you will not use it to log in over SSH, but <code>sudo</code> asks for it. Now copy root's authorised keys to the new user and set the ownership and permissions SSH insists on:</p>
+<p><code>adduser</code> asks for a password. Set a strong one: you will not use it to log in over SSH, but <code>sudo</code> asks for it. Now copy root's authorised keys to the new user and set <a href="guide-ssh-permission-denied-publickey.html">the ownership and permissions SSH insists on</a>:</p>
 <pre><code>mkdir -p /home/deploy/.ssh
 cp /root/.ssh/authorized_keys /home/deploy/.ssh/
 chown -R deploy:deploy /home/deploy/.ssh
@@ -520,7 +520,7 @@ sudo sshd -T | grep -Ei '^(permitrootlogin|passwordauthentication|kbdinteractive
 <p>Now repeat the test from a second terminal: <code>ssh deploy@203.0.113.10</code> should work, and <code>ssh root@203.0.113.10</code> should be refused with <code>Permission denied (publickey)</code>. If you get <em>connection refused</em> instead, see <a href="guide-ssh-connection-refused.html">SSH connection refused: causes and fixes</a>.</p>
 
 <h2>Step 4: turn on the ufw firewall</h2>
-<p>Ubuntu ships <code>ufw</code> but leaves it disabled. Its default policy denies incoming connections, so allow SSH <strong>before</strong> you enable it:</p>
+<p>Ubuntu ships <code>ufw</code> but leaves it disabled. Our <a href="guide-ufw-firewall-ubuntu.html">complete guide to UFW on Ubuntu</a> goes further than the basic rules below. Its default policy denies incoming connections, so allow SSH <strong>before</strong> you enable it:</p>
 <pre><code>sudo ufw app list
 sudo ufw allow OpenSSH
 sudo ufw enable
@@ -746,6 +746,6 @@ sudo fail2ban-client status sshd</code></pre>
   <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
 </div>
 
-<script type="module" src="assets/js/main.min.js?v=4474c084"></script>
+<script type="module" src="assets/js/main.min.js?v=95ba6c97"></script>
 </body>
 </html>

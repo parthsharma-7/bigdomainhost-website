@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>No Space Left on Device: Fix a Full Disk on Linux</title>
+<meta name="description" content="Fix &quot;No space left on device&quot; on Linux: find the full filesystem with df -h, check inodes with df -i, track space with du, vacuum journalctl, free held files.">
+<meta name="keywords" content="no space left on device, no space left on device linux, disk full linux, linux disk full, df -h, df -i, du command, du max-depth, find large files linux, inodes full, no free inodes, journalctl vacuum, journalctl --vacuum-size, SystemMaxUse, lsof +L1, deleted files still using space, ext4 reserved blocks, tune2fs -m, docker system prune, apt-get clean, errno 28, ENOSPC, inotify max_user_watches, disk quota exceeded, ubuntu disk full">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.in/guide-no-space-left-on-device.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.in/guide-no-space-left-on-device.html">
+<link rel="alternate" hreflang="en" href="https://bigdomainhost.in/guide-no-space-left-on-device.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.in/guide-no-space-left-on-device.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.in/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-28">
+<meta property="article:modified_time" content="2026-11-28">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="No Space Left on Device: Fix a Full Disk on Linux">
+<meta property="og:description" content="Fix &quot;No space left on device&quot; on Linux: find the full filesystem with df -h, check inodes with df -i, track space with du, vacuum journalctl, free held files.">
+<meta property="og:url" content="https://bigdomainhost.in/guide-no-space-left-on-device.html">
+<meta property="og:image" content="https://bigdomainhost.in/assets/img/og-guide-no-space-left-on-device-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="No Space Left on Device: Fix a Full Disk on Linux">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="No Space Left on Device: Fix a Full Disk on Linux">
+<meta name="twitter:description" content="Fix &quot;No space left on device&quot; on Linux: find the full filesystem with df -h, check inodes with df -i, track space with du, vacuum journalctl, free held files.">
+<meta name="twitter:image" content="https://bigdomainhost.in/assets/img/og-guide-no-space-left-on-device-v3.png">
+<meta name="twitter:image:alt" content="No Space Left on Device: Fix a Full Disk on Linux">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the theme and currency before first paint, so neither flashes.
+     Currency: the visitor's own choice if they made one; otherwise a guess from
+     the device's time zone (India: rupees, Europe: euros, elsewhere: dollars).
+     Crawlers keep the rupee default, so search engines index INR prices. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+  (function () {
+    var d = document.documentElement, c = null, z = '';
+    try { c = localStorage.getItem('currency'); } catch (e) {}
+    if (c !== 'inr' && c !== 'usd' && c !== 'eur') {
+      c = 'inr';
+      if (!/bot|crawl|spider|slurp|google|inspectiontool|lighthouse|headless|preview/i.test(navigator.userAgent || '')) {
+        try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+        if (z && !/^Asia\/(Kolkata|Calcutta)$/.test(z)) {
+          c = /^(Europe\/|Atlantic\/(Azores|Madeira|Canary)$|Asia\/(Nicosia|Famagusta)$)/.test(z) &&
+            !/^Europe\/(London|Guernsey|Jersey|Isle_of_Man|Moscow|Kirov|Volgograd|Saratov|Ulyanovsk|Astrakhan|Samara|Simferopol|Kaliningrad|Minsk|Istanbul|Gibraltar)$/.test(z)
+            ? 'eur' : 'usd';
+        }
+      }
+    }
+    if (c !== 'inr') d.setAttribute('data-currency', c);
+    // Euro prices are written by main.js; if it never runs, show the dollar ones.
+    if (c === 'eur') setTimeout(function () { d.setAttribute('data-cur-ready', ''); }, 3000);
+  })();
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=8cc590dc">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.in/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.in",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.in/",
+      "logo": "https://bigdomainhost.in/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026-09-28",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.in/#website",
+      "url": "https://bigdomainhost.in/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.in",
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.in/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.in/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "No space left on device",
+          "item": "https://bigdomainhost.in/guide-no-space-left-on-device.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What does \"No space left on device\" mean in Linux?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It is the message for the error code ENOSPC. A program tried to write to a filesystem that has no free data blocks or no free inodes left. Run df -h to check space and df -i to check inodes; whichever shows 100% tells you what to clean up."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why do I get \"No space left on device\" when df shows free space?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Usually the filesystem has run out of inodes, which df -i will show at 100%. Other causes are the ext4 root-only reserve, which blocks ordinary users when only reserved space is left, and inotify watch limits, which report the same error code but have nothing to do with disk space."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I find what is using disk space on Linux?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Run sudo du -xh --max-depth=1 / | sort -h to see the size of each top-level directory on the root filesystem, then repeat inside the biggest one. sudo find / -xdev -type f -size +500M lists single large files. Logs, Docker data, database files and old backups are the usual culprits."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "I deleted files but the space did not come back. Why?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A process still has the deleted file open, so Linux keeps it on disk until the last open handle closes. Run sudo lsof +L1 to see which process holds it, then restart or reload that service. To clear a live log in future, use truncate -s 0 instead of rm."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it safe to run journalctl --vacuum-size?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. It only removes the oldest archived journal files until the total is under the size you give, for example 200M, and it never touches the active files. You lose old log history, so keep enough for troubleshooting, and set SystemMaxUse in journald.conf to stop the journal growing back."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I fix inodes being full?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Find the directory with the most files using sudo du --inodes -x / | sort -n | tail, delete the files you can identify as disposable, such as old PHP sessions or cache entries, and fix the job that creates them. On ext4 the inode count is set when the filesystem is made, but growing the filesystem adds inodes in proportion."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the difference between \"No space left on device\" and \"Disk quota exceeded\"?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "\"No space left on device\" means the whole filesystem is full. \"Disk quota exceeded\" (EDQUOT) means your user or account has hit its own limit while the disk itself may have room. Quotas are common on shared and cPanel hosting, where the fix is to delete files or move to a bigger plan."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I grow the disk instead of deleting files?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "On most virtual servers, yes. Enlarge the disk at your provider, then grow the partition with growpart and the filesystem with resize2fs for ext4 or xfs_growfs for XFS. On a Bigdomainhost KVM VPS the disk grows from the control panel without a reboot, up to 2 TB, but it cannot shrink."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "How to fix \"No space left on device\" on a Linux server",
+      "description": "Fix \"No space left on device\" on Linux: find the full filesystem with df -h, check inodes with df -i, track space with du, vacuum journalctl, free held files.",
+      "url": "https://bigdomainhost.in/guide-no-space-left-on-device.html",
+      "datePublished": "2026-11-28",
+      "dateModified": "2026-11-28",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.in/guide-no-space-left-on-device.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "errno(3): ENOSPC No space left on device",
+          "url": "https://man7.org/linux/man-pages/man3/errno.3.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Linux man-pages project"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "df(1): -h and -i (inodes)",
+          "url": "https://man7.org/linux/man-pages/man1/df.1.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Linux man-pages project"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "du(1): -x, --max-depth and --inodes",
+          "url": "https://man7.org/linux/man-pages/man1/du.1.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Linux man-pages project"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "unlink(2): deleted files stay until the last open descriptor closes",
+          "url": "https://man7.org/linux/man-pages/man2/unlink.2.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Linux man-pages project"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "mke2fs(8): bytes-per-inode ratio and the 5% reserved blocks",
+          "url": "https://man7.org/linux/man-pages/man8/mke2fs.8.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Linux man-pages project"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "journalctl(1): --disk-usage, --rotate and --vacuum-size",
+          "url": "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "systemd (freedesktop.org)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "journald.conf(5): SystemMaxUse defaults",
+          "url": "https://www.freedesktop.org/software/systemd/man/latest/journald.conf.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "systemd (freedesktop.org)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "inotify_add_watch(2): ENOSPC when the watch limit is reached",
+          "url": "https://man7.org/linux/man-pages/man2/inotify_add_watch.2.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Linux man-pages project"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "docker system prune: what it removes",
+          "url": "https://docs.docker.com/reference/cli/docker/system/prune/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Docker Docs"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.in/assets/img/og-guide-no-space-left-on-device-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" aria-label="Search the site" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch currency: rupees, dollars or euros">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">No space left on device</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>How to fix "No space left on device" on a Linux server</h1>
+    <p class="sec-lede">A full disk stops a server in odd ways: uploads fail, the database crashes, apt refuses to run and sometimes you cannot even log in. This guide shows how to find which filesystem is full and why, free space without breaking anything, and stop it happening again, with commands for Ubuntu 24.04 and 22.04.</p>
+    <p class="short-answer"><strong>Short answer:</strong> "No space left on device" means a filesystem has run out of free blocks or free inodes, so nothing new can be written. Run df -h and df -i to see which, find the biggest directories with du, then clear logs, caches or old files, or grow the disk.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-28">28 November 2026</time> <span>·</span> 10 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>What "No space left on device" means</h2>
+<p>"No space left on device" is the text Linux prints for the error code <code>ENOSPC</code>. The <code>errno</code> manual lists it under that exact wording, and any program that tries to write to a full filesystem gets it: <code>cp</code>, <code>apt</code>, MySQL, PHP, Docker, even your shell when it tries to save history. You may also see it as <code>Errcode: 28</code> or <code>errno 28</code>, which is the number Linux gives <code>ENOSPC</code>.</p>
+<p>The message is short, but it covers several different problems. A filesystem can run out of <strong>data blocks</strong> (the normal "disk full"), run out of <strong>inodes</strong> (the slots that hold one entry per file), refuse writes because the remaining space is <strong>reserved for root</strong>, or still be holding space for a <strong>deleted file a process has open</strong>. A few kernel limits that have nothing to do with disk space, such as inotify file watches, report the same error code. The fix depends on which one you have, so diagnose first and delete second.</p>
+<aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> On a completely full disk, SSH logins can fail or hang because the server cannot write session or log data. Keep a second way in. On a Bigdomainhost VPS, the out-of-band console in the control panel works even when SSH does not.</p></aside>
+
+<h2>Step 1: find out which filesystem is full</h2>
+<p>Run <code>df</code> with human-readable sizes and the filesystem type:</p>
+<pre><code>df -hT</code></pre>
+<p>Typical output on an Ubuntu 24.04 or 22.04 server looks like this:</p>
+<pre><code>Filesystem     Type   Size  Used Avail Use% Mounted on
+/dev/vda1      ext4    39G   37G     0 100% /
+tmpfs          tmpfs  1.9G     0  1.9G   0% /dev/shm
+/dev/vda15     vfat   105M  6.1M   99M   6% /boot/efi</code></pre>
+<p>Read the <strong>Mounted on</strong> column, not just the first line. The full filesystem may be <code>/</code>, a separate <code>/boot</code>, <code>/var</code>, <code>/tmp</code> or a data volume, and the program that failed was writing to whichever one holds its path. Note that <code>Used</code> plus <code>Avail</code> often adds up to less than <code>Size</code>; on ext4 that gap is the root-only reserve explained in step 5.</p>
+
+<h2>Step 2: check inodes as well as space</h2>
+<p>If <code>df -h</code> shows free space but writes still fail, check inodes. The <code>df</code> manual describes <code>-i</code> as listing inode information instead of block usage:</p>
+<pre><code>df -i</code></pre>
+<pre><code>Filesystem      Inodes   IUsed IFree IUse% Mounted on
+/dev/vda1      2580480 2580480     0  100% /</code></pre>
+<p><code>IUse%</code> at 100% means the filesystem cannot create one more file, however many gigabytes are free. On ext4 the number of inodes is fixed when the filesystem is made: the <code>mke2fs</code> manual explains that it creates one inode for every <em>bytes-per-inode</em> bytes of space and warns that the ratio cannot be changed afterwards. Millions of tiny files, such as PHP session files, cache fragments, mail queue entries or a runaway script writing one file per request, use up inodes long before they use up space.</p>
+<p>To find which directory holds them, count inodes per directory with <code>du</code>, which also accepts <code>--inodes</code>:</p>
+<pre><code>sudo du --inodes -x / 2&gt;/dev/null | sort -n | tail -20</code></pre>
+<p>The last lines are the directories with the most files. Usual suspects are <code>/var/lib/php/sessions</code>, application cache folders under <code>/var/www</code>, <code>/var/spool</code> and <code>node_modules</code> trees. Delete files you can identify as disposable, then fix whatever created them: a missing cleanup cron job, a cache with no expiry, or a mail queue that is retrying forever.</p>
+
+<h2>Step 3: find what is using the space</h2>
+<p>For a normal "disk full", walk down from the full mount point with <code>du</code>. The <code>-x</code> option (<code>--one-file-system</code>) stops it crossing into other filesystems, and <code>--max-depth=1</code> prints one total per directory:</p>
+<pre><code>sudo du -xh --max-depth=1 / 2&gt;/dev/null | sort -h | tail -15</code></pre>
+<p>Then repeat on the largest directory, for example <code>sudo du -xh --max-depth=1 /var | sort -h | tail</code>, until you reach the files themselves. To list single large files directly:</p>
+<pre><code>sudo find / -xdev -type f -size +500M -exec ls -lh {} + 2&gt;/dev/null</code></pre>
+<p>On a web server the space nearly always ends up in one of a few places:</p>
+<ul>
+<li><code>/var/log</code>: application or web server logs that are not rotated, and the systemd journal in <code>/var/log/journal</code>.</li>
+<li><code>/var/lib/docker</code>: old images, stopped containers, build cache and container logs.</li>
+<li><code>/var/lib/mysql</code>: database files and, often, binary logs that never expire.</li>
+<li>Backup files: a nightly <code>.tar.gz</code> or <code>.sql</code> dump written to the same disk and never pruned.</li>
+<li><code>/var/cache/apt</code> and old kernels under <code>/boot</code>.</li>
+<li>Home directories: uploads, core dumps and forgotten copies of a site.</li>
+</ul>
+<p>If you are not yet comfortable on the command line, start with our guide on <a href="guide-how-to-ssh-into-server.html">how to SSH into a server</a>; every command here runs in that session.</p>
+
+<h2>Step 4: free space safely</h2>
+<h3>Shrink the systemd journal</h3>
+<p>Check how much the journal uses, then remove old archived entries:</p>
+<pre><code>journalctl --disk-usage
+sudo journalctl --rotate
+sudo journalctl --vacuum-size=200M</code></pre>
+<p>The <code>journalctl</code> manual explains that <code>--vacuum-size</code> removes the oldest <em>archived</em> journal files until they fall below the size you give, and does not touch active files. Running <code>--rotate</code> first archives the active files so the vacuum can reach them; the manual also lets you combine the two in one command. <code>--vacuum-time=7d</code> keeps a week of logs instead of a fixed size.</p>
+<p>To keep it from growing back, set a cap. By default, <code>journald.conf</code> limits the persistent journal to 10% of the filesystem, capped at 4 GB. On a small root disk that may still be more than you want:</p>
+<pre><code>sudo mkdir -p /etc/systemd/journald.conf.d
+printf '[Journal]\nSystemMaxUse=500M\n' | sudo tee /etc/systemd/journald.conf.d/size.conf
+sudo systemctl restart systemd-journald</code></pre>
+
+<h3>Clear package caches and old kernels</h3>
+<pre><code>sudo apt-get clean
+sudo apt autoremove --purge</code></pre>
+<p><code>apt-get clean</code> empties <code>/var/cache/apt/archives</code>, the downloaded <code>.deb</code> files, which apt can fetch again if it needs them. <code>autoremove</code> removes packages that were installed only as dependencies and are no longer needed, which on Ubuntu usually includes older kernel versions (the running kernel is kept). If <code>/boot</code> is a separate small partition and full, this is usually the fix; if apt itself cannot run because the disk is full, free a little space elsewhere first.</p>
+
+<h3>Prune Docker</h3>
+<p>Docker hides a lot of disk use under <code>/var/lib/docker</code>. See the breakdown, then prune:</p>
+<pre><code>docker system df
+docker system prune</code></pre>
+<p>Docker's documentation lists what <code>docker system prune</code> removes: stopped containers, networks not used by a container, dangling images and unused build cache. <code>-a</code> also removes every image not used by a container, and <code>--volumes</code> removes anonymous volumes, so read the confirmation prompt before you agree. Without <code>--volumes</code> no volumes are removed, and the documentation describes <code>--volumes</code> as pruning anonymous volumes, so named volumes, which usually hold databases, should stay; check <code>docker volume ls</code> before you run it anyway. Container logs can also grow without limit; our <a href="guide-install-docker-ubuntu.html">Docker on Ubuntu guide</a> covers the install, and setting a log size limit for the logging driver keeps them in check.</p>
+
+<h3>Rotate and compress application logs</h3>
+<p>For a single huge log file that a service is still writing to, empty it instead of deleting it:</p>
+<pre><code>sudo truncate -s 0 /var/log/myapp/app.log</code></pre>
+<p>Then add the file to <code>logrotate</code> (a file under <code>/etc/logrotate.d/</code>) so it is rotated, compressed and expired automatically. For database binary logs, set an expiry in the database configuration rather than deleting the files by hand, because the server keeps an index of them.</p>
+
+<h2>Step 5: if df still shows the disk full</h2>
+<h3>Deleted files still held open</h3>
+<p>The most confusing case: you deleted a 10 GB log, but <code>df</code> still shows 100%, and <code>du</code> totals far less than <code>df</code> says is used. The <code>unlink</code> manual explains why: if any process still has a file open when its last name is removed, the file stays in existence until the last file descriptor referring to it is closed. The space is not freed until then.</p>
+<p>List deleted-but-open files:</p>
+<pre><code>sudo lsof +L1</code></pre>
+<p>Each line shows the process (for example <code>nginx</code>, <code>php-fpm</code>, <code>mysqld</code> or <code>java</code>) and the size it is holding. Restart or reload that service and the space comes back. If you cannot restart it and the file is a log or temporary file you can afford to lose, you can empty it through the process's file descriptor, using the PID and FD number from the <code>lsof</code> output:</p>
+<pre><code>sudo truncate -s 0 /proc/&lt;PID&gt;/fd/&lt;FD&gt;</code></pre>
+<p>This is why the safe way to clear a live log is <code>truncate</code>, not <code>rm</code>.</p>
+
+<h3>The root-only reserve on ext4</h3>
+<p>ext4 keeps a share of blocks for privileged processes. The <code>mke2fs</code> manual gives the default as 5%, so that root-owned daemons such as the system logger keep working after ordinary users are stopped from writing. <code>df</code> works out <code>Use%</code> from used plus available space only, so it shows 100% as soon as <code>Avail</code> reaches 0, even while reserved blocks remain. If <code>Used</code> is still clearly below <code>Size</code>, or a web app fails while root can still write, you are in that reserve. Check it with:</p>
+<pre><code>sudo tune2fs -l /dev/vda1 | grep -i 'reserved block count'</code></pre>
+<p>On a large data-only volume you can lower it, for example <code>sudo tune2fs -m 1 /dev/vdb1</code>. Treat that as a short-term measure on the root filesystem: the reserve exists to keep the system recoverable, and the real fix is still to free space or grow the disk.</p>
+
+<h3>Files hidden under a mount point</h3>
+<p>If something wrote to <code>/mnt/data</code> or <code>/backup</code> before the volume was mounted there, those files sit on the root filesystem underneath the mount, where <code>du</code> cannot see them. Bind-mount root somewhere else to look:</p>
+<pre><code>sudo mkdir -p /mnt/rootfs
+sudo mount --bind / /mnt/rootfs
+sudo du -xh --max-depth=1 /mnt/rootfs/mnt /mnt/rootfs/backup
+sudo umount /mnt/rootfs</code></pre>
+
+<h2>The inotify variant: "System limit for number of file watchers reached"</h2>
+<p>Sometimes <code>ENOSPC</code> appears with plenty of disk and inodes free, from a file watcher: a Node.js dev server, <code>tail -f</code>, an IDE remote agent or a sync tool. The <code>inotify_add_watch</code> manual lists <code>ENOSPC</code> for the case where the user limit on the total number of inotify watches has been reached. Disk cleanup will not help. Check and raise the limit:</p>
+<pre><code>cat /proc/sys/fs/inotify/max_user_watches
+echo 'fs.inotify.max_user_watches=524288' | sudo tee /etc/sysctl.d/60-inotify.conf
+sudo sysctl --system</code></pre>
+<p>Each watch uses a little kernel memory, so raise it to what you need rather than to the largest possible number, and stop watchers from scanning <code>node_modules</code> where you can.</p>
+
+<h2>Quick diagnosis table</h2>
+<div class="prose-table"><table>
+<caption>What you see, what it means, what to do</caption>
+<thead><tr><th>What you see</th><th>Likely cause</th><th>First command</th><th>Fix</th></tr></thead><tbody>
+<tr><th><code>df -h</code> shows 100%</th><td>Data blocks used up</td><td><code>sudo du -xh --max-depth=1 / | sort -h</code></td><td>Remove logs, caches, old backups; grow the disk</td></tr>
+<tr><th><code>df -h</code> has space, <code>df -i</code> shows 100%</th><td>Inodes used up by many small files</td><td><code>sudo du --inodes -x / | sort -n | tail</code></td><td>Delete the small files and stop what creates them</td></tr>
+<tr><th>Avail 0, Used below Size; root can still write</th><td>ext4 reserved blocks</td><td><code>sudo tune2fs -l /dev/vda1</code></td><td>Free space; lower the reserve only on data volumes</td></tr>
+<tr><th><code>df</code> full but <code>du</code> totals much less</th><td>Deleted files still open, or files hidden under a mount</td><td><code>sudo lsof +L1</code></td><td>Restart the holding service; check under mount points</td></tr>
+<tr><th>"System limit for number of file watchers reached"</th><td>inotify watch limit</td><td><code>cat /proc/sys/fs/inotify/max_user_watches</code></td><td>Raise <code>fs.inotify.max_user_watches</code></td></tr>
+<tr><th>"Disk quota exceeded"</th><td>Per-user quota (<code>EDQUOT</code>), common on shared hosting</td><td>Check usage in your hosting panel</td><td>Delete files or move to a larger plan</td></tr>
+<tr><th>apt fails during kernel install</th><td>Small <code>/boot</code> full of old kernels</td><td><code>df -h /boot</code></td><td><code>sudo apt autoremove --purge</code></td></tr>
+</tbody></table></div>
+
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Deleting a live log with <code>rm</code>.</strong> The space stays used until the service restarts. Use <code>truncate -s 0</code> and set up rotation.</li>
+<li><strong>Deleting files under <code>/var/lib/mysql</code> or <code>/var/lib/docker</code> by hand.</strong> Both have their own bookkeeping. Use the database's own commands and settings, and <code>docker system prune</code>.</li>
+<li><strong>Running <code>du</code> without <code>-x</code>.</strong> It wanders into <code>/proc</code>, network mounts and other disks, and the totals stop matching <code>df</code>.</li>
+<li><strong>Only checking <code>df -h</code>.</strong> A full inode table looks like a healthy disk until you run <code>df -i</code>.</li>
+<li><strong>Freeing space but not finding the cause.</strong> If a log grew 20 GB in a week, it will do it again. Find the writer, and add log rotation, a journal cap or a cleanup <a href="guide-cron-jobs.html">cron job</a>.</li>
+<li><strong>Keeping backups on the same disk.</strong> They fill it, and they disappear with it. Copy backups off the server and keep only a few local copies.</li>
+<li><strong>Using the database while the disk is full.</strong> MySQL and MariaDB can stop or crash when they cannot write. After freeing space, check that the database service is running; our guide to the <a href="guide-error-establishing-database-connection.html">"Error establishing a database connection"</a> message covers what WordPress shows when it is not.</li>
+</ul>
+
+<h2>Growing the disk instead</h2>
+<p>Sometimes the data is real and simply needs more room. On a virtual server, growing a disk has three layers: the provider enlarges the virtual disk, then you grow the partition and the filesystem inside it:</p>
+<pre><code>lsblk
+sudo growpart /dev/vda 1
+sudo resize2fs /dev/vda1     # ext4
+sudo xfs_growfs /            # XFS, by mount point</code></pre>
+<p>Check that <code>lsblk</code> shows the new size before running the other two. On ext4, the <code>mke2fs</code> manual notes that resizing a filesystem changes the number of inodes to keep the same ratio, so growing the disk also adds inodes.</p>
+<p>On a <a href="vps-hosting.html">Bigdomainhost KVM VPS</a> you have full root access, and you can grow the disk from the instance view in the control panel without a reboot, up to 2 TB per server, as listed under <a href="docs.html#limits">resizing and limits</a> in our docs. Disks grow but cannot shrink, so add what you need now. Our post on <a href="post-disk-resize-without-reboot.html">disk resize without a reboot</a> walks through each layer. On <a href="cpanel-hosting.html">cPanel hosting</a> you do not manage the disk yourself; the limit is your account's quota, and the error you see is usually "Disk quota exceeded".</p>
+
+<h2>On a Windows server</h2>
+<p>Windows reports the same condition as "There is not enough space on the disk". Check free space per drive in PowerShell with <code>Get-PSDrive -PSProvider FileSystem</code>, then look for large IIS or application log folders, old installers and temporary files, and use the built-in Disk Cleanup tool for Windows Update leftovers. The ideas carry over: find the biggest folders first, rotate logs, and keep backups off the system drive.</p>
+
+<p>Stuck with a server that will not let you log in to clean up? Message us on WhatsApp at +91 75994 50220 at any time, call during IST working hours, or email support@bigdomainhost.com.</p>
+<p class="muted"><em>Bigdomainhost wrote this guide with AI assistance and sells the VPS servers it describes. Commands were checked against the Linux man-pages, systemd and Docker documentation on 28 November 2026; output and defaults can differ between versions, so check <code>man df</code>, <code>man du</code> and <code>man journald.conf</code> on your own system.</em></p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-28">28 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>Linux man-pages project: <a href="https://man7.org/linux/man-pages/man3/errno.3.html" rel="noopener">errno(3): ENOSPC No space left on device</a></li>
+          <li>Linux man-pages project: <a href="https://man7.org/linux/man-pages/man1/df.1.html" rel="noopener">df(1): -h and -i (inodes)</a></li>
+          <li>Linux man-pages project: <a href="https://man7.org/linux/man-pages/man1/du.1.html" rel="noopener">du(1): -x, --max-depth and --inodes</a></li>
+          <li>Linux man-pages project: <a href="https://man7.org/linux/man-pages/man2/unlink.2.html" rel="noopener">unlink(2): deleted files stay until the last open descriptor closes</a></li>
+          <li>Linux man-pages project: <a href="https://man7.org/linux/man-pages/man8/mke2fs.8.html" rel="noopener">mke2fs(8): bytes-per-inode ratio and the 5% reserved blocks</a></li>
+          <li>systemd (freedesktop.org): <a href="https://www.freedesktop.org/software/systemd/man/latest/journalctl.html" rel="noopener">journalctl(1): --disk-usage, --rotate and --vacuum-size</a></li>
+          <li>systemd (freedesktop.org): <a href="https://www.freedesktop.org/software/systemd/man/latest/journald.conf.html" rel="noopener">journald.conf(5): SystemMaxUse defaults</a></li>
+          <li>Linux man-pages project: <a href="https://man7.org/linux/man-pages/man2/inotify_add_watch.2.html" rel="noopener">inotify_add_watch(2): ENOSPC when the watch limit is reached</a></li>
+          <li>Docker Docs: <a href="https://docs.docker.com/reference/cli/docker/system/prune/" rel="noopener">docker system prune: what it removes</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-how-to-ssh-into-server.html">How to SSH into a server from Windows, Mac and Linux</a></li>
+          <li><a href="guide-cron-jobs.html">Cron jobs: schedule cleanup and backup tasks</a></li>
+          <li><a href="guide-install-docker-ubuntu.html">How to install Docker on Ubuntu</a></li>
+          <li><a href="guide-error-establishing-database-connection.html">Fix "Error establishing a database connection"</a></li>
+          <li><a href="guide-ubuntu-vps-initial-setup.html">Ubuntu VPS initial server setup</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>What does "No space left on device" mean in Linux?</summary><p>It is the message for the error code ENOSPC. A program tried to write to a filesystem that has no free data blocks or no free inodes left. Run df -h to check space and df -i to check inodes; whichever shows 100% tells you what to clean up.</p></details>
+      <details><summary>Why do I get "No space left on device" when df shows free space?</summary><p>Usually the filesystem has run out of inodes, which df -i will show at 100%. Other causes are the ext4 root-only reserve, which blocks ordinary users when only reserved space is left, and inotify watch limits, which report the same error code but have nothing to do with disk space.</p></details>
+      <details><summary>How do I find what is using disk space on Linux?</summary><p>Run sudo du -xh --max-depth=1 / | sort -h to see the size of each top-level directory on the root filesystem, then repeat inside the biggest one. sudo find / -xdev -type f -size +500M lists single large files. Logs, Docker data, database files and old backups are the usual culprits.</p></details>
+      <details><summary>I deleted files but the space did not come back. Why?</summary><p>A process still has the deleted file open, so Linux keeps it on disk until the last open handle closes. Run sudo lsof +L1 to see which process holds it, then restart or reload that service. To clear a live log in future, use truncate -s 0 instead of rm.</p></details>
+      <details><summary>Is it safe to run journalctl --vacuum-size?</summary><p>Yes. It only removes the oldest archived journal files until the total is under the size you give, for example 200M, and it never touches the active files. You lose old log history, so keep enough for troubleshooting, and set SystemMaxUse in journald.conf to stop the journal growing back.</p></details>
+      <details><summary>How do I fix inodes being full?</summary><p>Find the directory with the most files using sudo du --inodes -x / | sort -n | tail, delete the files you can identify as disposable, such as old PHP sessions or cache entries, and fix the job that creates them. On ext4 the inode count is set when the filesystem is made, but growing the filesystem adds inodes in proportion.</p></details>
+      <details><summary>What is the difference between "No space left on device" and "Disk quota exceeded"?</summary><p>"No space left on device" means the whole filesystem is full. "Disk quota exceeded" (EDQUOT) means your user or account has hit its own limit while the disk itself may have room. Quotas are common on shared and cPanel hosting, where the fix is to delete files or move to a bigger plan.</p></details>
+      <details><summary>Can I grow the disk instead of deleting files?</summary><p>On most virtual servers, yes. Enlarge the disk at your provider, then grow the partition with growpart and the filesystem with resize2fs for ext4 or xfs_growfs for XFS. On a Bigdomainhost KVM VPS the disk grows from the control panel without a reboot, up to 2 TB, but it cannot shrink.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Message any time · phone in IST hours</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93zm-1.29 19.5h2.04L6.49 3.24H4.3z"/></svg></a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=95ba6c97"></script>
+</body>
+</html>

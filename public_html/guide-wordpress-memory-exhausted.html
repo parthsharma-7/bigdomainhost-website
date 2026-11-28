@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Allowed Memory Size Exhausted in WordPress: How to Fix</title>
+<meta name="description" content="Fix the WordPress &quot;Allowed memory size of bytes exhausted&quot; error: read the message, raise WP_MEMORY_LIMIT and PHP memory_limit, and find what uses the memory.">
+<meta name="keywords" content="allowed memory size of bytes exhausted, allowed memory size exhausted wordpress, fatal error allowed memory size, wordpress memory limit, wp_memory_limit, wp_max_memory_limit, increase php memory limit, increase php memory limit cpanel, php memory_limit, multiphp ini editor, .user.ini memory_limit, php_value memory_limit htaccess, php-fpm memory_limit ubuntu, wordpress memory exhausted fix, out of memory php, wp-cli memory limit">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.in/guide-wordpress-memory-exhausted.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.in/guide-wordpress-memory-exhausted.html">
+<link rel="alternate" hreflang="en" href="https://bigdomainhost.in/guide-wordpress-memory-exhausted.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.in/guide-wordpress-memory-exhausted.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.in/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-28">
+<meta property="article:modified_time" content="2026-11-28">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="Allowed Memory Size Exhausted in WordPress: How to Fix">
+<meta property="og:description" content="Fix the WordPress &quot;Allowed memory size of bytes exhausted&quot; error: read the message, raise WP_MEMORY_LIMIT and PHP memory_limit, and find what uses the memory.">
+<meta property="og:url" content="https://bigdomainhost.in/guide-wordpress-memory-exhausted.html">
+<meta property="og:image" content="https://bigdomainhost.in/assets/img/og-guide-wordpress-memory-exhausted-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Allowed Memory Size Exhausted in WordPress: How to Fix">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="Allowed Memory Size Exhausted in WordPress: How to Fix">
+<meta name="twitter:description" content="Fix the WordPress &quot;Allowed memory size of bytes exhausted&quot; error: read the message, raise WP_MEMORY_LIMIT and PHP memory_limit, and find what uses the memory.">
+<meta name="twitter:image" content="https://bigdomainhost.in/assets/img/og-guide-wordpress-memory-exhausted-v3.png">
+<meta name="twitter:image:alt" content="Allowed Memory Size Exhausted in WordPress: How to Fix">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the theme and currency before first paint, so neither flashes.
+     Currency: the visitor's own choice if they made one; otherwise a guess from
+     the device's time zone (India: rupees, Europe: euros, elsewhere: dollars).
+     Crawlers keep the rupee default, so search engines index INR prices. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+  (function () {
+    var d = document.documentElement, c = null, z = '';
+    try { c = localStorage.getItem('currency'); } catch (e) {}
+    if (c !== 'inr' && c !== 'usd' && c !== 'eur') {
+      c = 'inr';
+      if (!/bot|crawl|spider|slurp|google|inspectiontool|lighthouse|headless|preview/i.test(navigator.userAgent || '')) {
+        try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+        if (z && !/^Asia\/(Kolkata|Calcutta)$/.test(z)) {
+          c = /^(Europe\/|Atlantic\/(Azores|Madeira|Canary)$|Asia\/(Nicosia|Famagusta)$)/.test(z) &&
+            !/^Europe\/(London|Guernsey|Jersey|Isle_of_Man|Moscow|Kirov|Volgograd|Saratov|Ulyanovsk|Astrakhan|Samara|Simferopol|Kaliningrad|Minsk|Istanbul|Gibraltar)$/.test(z)
+            ? 'eur' : 'usd';
+        }
+      }
+    }
+    if (c !== 'inr') d.setAttribute('data-currency', c);
+    // Euro prices are written by main.js; if it never runs, show the dollar ones.
+    if (c === 'eur') setTimeout(function () { d.setAttribute('data-cur-ready', ''); }, 3000);
+  })();
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=8cc590dc">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.in/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.in",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.in/",
+      "logo": "https://bigdomainhost.in/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026-09-28",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.in/#website",
+      "url": "https://bigdomainhost.in/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.in",
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.in/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.in/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "WordPress memory exhausted",
+          "item": "https://bigdomainhost.in/guide-wordpress-memory-exhausted.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What does \"Allowed memory size of 134217728 bytes exhausted\" mean?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It means a PHP request used up its memory_limit and was stopped. The number is the limit in bytes: 134217728 is 128 MB, 268435456 is 256 MB and 41943040 is 40 MB. The \"tried to allocate\" figure is only the last allocation that crossed the line, not the total the script needed."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I increase the WordPress memory limit?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Add define( 'WP_MEMORY_LIMIT', '256M' ); to wp-config.php above the line that says \"That's all, stop editing\". WordPress then raises PHP's limit for its own requests. If the error still shows the old number, the host has locked PHP's memory_limit, and you need to raise it in cPanel, .user.ini or php.ini."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the difference between WP_MEMORY_LIMIT and WP_MAX_MEMORY_LIMIT?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "WP_MEMORY_LIMIT applies to normal page loads and defaults to 40 MB on a single site and 64 MB on multisite. WP_MAX_MEMORY_LIMIT applies to the dashboard, image processing and WP-Cron, and defaults to 256 MB unless PHP already allows more. WordPress only ever raises PHP's limit with these, never lowers it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I increase the PHP memory limit in cPanel?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Open MultiPHP INI Editor in the Software section, choose your domain in Basic Mode, set memory_limit to 256M and click Apply. Some hosts provide a different PHP options screen next to the PHP version selector instead. If the value you need is not allowed, ask your host to raise the cap."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why did increasing WP_MEMORY_LIMIT not work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The usual reasons are that the define sits below the \"stop editing\" comment, the value is written as 256MB instead of 256M, or the host sets memory_limit with php_admin_value or a similar lock that WordPress cannot override. Check the number in the new error: if it has not changed, the setting was not applied."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How much PHP memory does WordPress need?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "WordPress's own default for a single site is 40 MB, and 256 MB is a common setting for sites with page builders or WooCommerce. If a normal page load needs more than 512 MB, treat it as a problem to find, usually a plugin, an oversized import or bloated autoloaded options, rather than a number to keep raising."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it safe to set memory_limit to -1?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No, not on a live site. -1 removes the limit entirely, so a single runaway request can use all the server's RAM and take other sites and the database down with it. Set a specific value such as 256M or 512M instead."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the difference between \"Allowed memory size exhausted\" and \"Out of memory\"?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "\"Allowed memory size exhausted\" means PHP stopped a request at its configured memory_limit. \"Out of memory\" without that wording means the process could not get memory from the operating system, because the server or account itself is short of RAM. Raising memory_limit will not fix the second; reducing PHP workers or adding RAM will."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "How to fix \"Allowed memory size exhausted\" in WordPress",
+      "description": "Fix the WordPress \"Allowed memory size of bytes exhausted\" error: read the message, raise WP_MEMORY_LIMIT and PHP memory_limit, and find what uses the memory.",
+      "url": "https://bigdomainhost.in/guide-wordpress-memory-exhausted.html",
+      "datePublished": "2026-11-28",
+      "dateModified": "2026-11-28",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.in/guide-wordpress-memory-exhausted.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "Editing wp-config.php: Increasing memory allocated to PHP",
+          "url": "https://developer.wordpress.org/advanced-administration/wordpress/wp-config/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "WordPress Developer Resources"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "wp_initial_constants() function reference",
+          "url": "https://developer.wordpress.org/reference/functions/wp_initial_constants/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "WordPress Developer Resources"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "wp_raise_memory_limit() function reference",
+          "url": "https://developer.wordpress.org/reference/functions/wp_raise_memory_limit/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "WordPress Developer Resources"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Debugging in WordPress",
+          "url": "https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "WordPress Developer Resources"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Description of core php.ini directives: memory_limit",
+          "url": "https://www.php.net/manual/en/ini.core.php",
+          "publisher": {
+            "@type": "Organization",
+            "name": "PHP Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": ".user.ini files",
+          "url": "https://www.php.net/manual/en/configuration.file.per-user.php",
+          "publisher": {
+            "@type": "Organization",
+            "name": "PHP Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "How to change configuration settings (php_value, php_admin_value)",
+          "url": "https://www.php.net/manual/en/configuration.changes.php",
+          "publisher": {
+            "@type": "Organization",
+            "name": "PHP Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "FPM configuration",
+          "url": "https://www.php.net/manual/en/install.fpm.configuration.php",
+          "publisher": {
+            "@type": "Organization",
+            "name": "PHP Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "MultiPHP INI Editor for cPanel",
+          "url": "https://docs.cpanel.net/cpanel/software/multiphp-ini-editor-for-cpanel/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "cPanel"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.in/assets/img/og-guide-wordpress-memory-exhausted-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" aria-label="Search the site" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch currency: rupees, dollars or euros">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">WordPress memory exhausted</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>How to fix "Allowed memory size exhausted" in WordPress</h1>
+    <p class="sec-lede">"Allowed memory size of ... bytes exhausted" is one of the most common PHP fatal errors on WordPress sites. This guide shows how to read the numbers in the message, raise the right limit in wp-config.php, cPanel or php.ini, and find the plugin or task that is really using the memory.</p>
+    <p class="short-answer"><strong>Short answer:</strong> The error means a PHP request hit its memory_limit, and the first number is that limit in bytes; fix it by adding define( 'WP_MEMORY_LIMIT', '256M' ); to wp-config.php. If the number does not change, raise memory_limit in cPanel's MultiPHP INI Editor or php.ini. If 256M still fails, find the plugin named in the error path.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-28">28 November 2026</time> <span>·</span> 11 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>What the error means</h2>
+<p>The full message usually looks like this, in <code>wp-content/debug.log</code>, the server error log, or on screen when errors are displayed:</p>
+<pre><code>PHP Fatal error:  Allowed memory size of 41943040 bytes exhausted (tried to allocate 20480 bytes) in /home/user/public_html/wp-content/plugins/some-plugin/includes/class-import.php on line 212</code></pre>
+<p>Every PHP request runs with a ceiling called <code>memory_limit</code>. The PHP manual describes it as the maximum amount of memory in bytes that a script may allocate, there to stop badly written code eating all the memory on a server. When a request goes over it, PHP stops with a fatal error. In WordPress that shows up as a blank page, "There has been a critical error on this website", a failed upload or a half-finished import.</p>
+<p>The message holds three clues:</p>
+<ul>
+<li><strong>The first number is the limit that was in force</strong>, in bytes. 41943040 is 40 MB, 67108864 is 64 MB, 134217728 is 128 MB, 268435456 is 256 MB and 536870912 is 512 MB. PHP counts 1M as 1,048,576 bytes.</li>
+<li><strong>"tried to allocate"</strong> is the size of the one allocation that crossed the line, not the total the script needed. A small number means the request was creeping up to the limit; a huge one, such as several hundred megabytes in one go, usually points at a bug or an oversized file rather than a limit that is slightly too low.</li>
+<li><strong>The file path</strong> tells you what was running. A path under <code>wp-content/plugins/</code> or <code>wp-content/themes/</code> names the plugin or theme; a path in <code>wp-includes</code> means core was doing work for something else, so look at what you were doing at the time (uploading an image, importing, running a backup).</li>
+</ul>
+
+<h2>Quick diagnosis table</h2>
+<div class="prose-table"><table>
+<caption>Memory error variants in WordPress and what each one means</caption>
+<thead><tr><th>What you see</th><th>What it means</th><th>Fix first</th></tr></thead><tbody>
+<tr><td><code>Allowed memory size of 41943040 bytes</code> (40 MB) or <code>67108864</code> (64 MB)</td><td>WordPress's own default is in force: 40 MB on a single site, 64 MB on multisite</td><td>Define <code>WP_MEMORY_LIMIT</code> in <code>wp-config.php</code></td></tr>
+<tr><td>Same 40 or 64 MB number after you set <code>WP_MEMORY_LIMIT</code></td><td>The constant is placed too late in <code>wp-config.php</code>, misspelt, or PHP does not allow the value to be changed at runtime</td><td>Move the line above the "stop editing" comment; check the host's cap</td></tr>
+<tr><td><code>Allowed memory size of 134217728 bytes</code> (128 MB)</td><td>PHP's built-in default <code>memory_limit</code>, or a host-set value that WordPress has not raised</td><td>Raise <code>memory_limit</code> in cPanel or <code>php.ini</code></td></tr>
+<tr><td><code>268435456 bytes</code> (256 MB) only in wp-admin, uploads or imports</td><td>The admin-side limit <code>WP_MAX_MEMORY_LIMIT</code>, which defaults to 256 MB</td><td>Resize the image or split the import first; raise <code>WP_MAX_MEMORY_LIMIT</code> only if needed</td></tr>
+<tr><td>Error only in WP-CLI or a system cron job</td><td>The command line uses its own <code>php.ini</code>, separate from the web server's</td><td>Edit the CLI <code>php.ini</code>, or pass <code>-d memory_limit=512M</code></td></tr>
+<tr><td>"tried to allocate" a very large number</td><td>One operation asked for a huge block: a giant image, a runaway loop, a query loading every row</td><td>Find the code in the path; raising the limit rarely helps</td></tr>
+<tr><td><code>Out of memory (allocated ...)</code> without "Allowed memory size"</td><td>Usually the process could not get memory from the operating system at all: the server or account is short of RAM</td><td>Reduce PHP workers or add RAM; <code>memory_limit</code> is not the cause</td></tr>
+<tr><td><code>Hard memory limit of ... bytes exhausted</code> in the PHP-FPM or server error output</td><td>On PHP 8.2.35, 8.3.36, 8.4.27, 8.5.12 and later, <code>memory_limit</code> is a soft limit, and a request went past a separate hard limit (by default twice <code>memory_limit</code>, up to 1 GB over). PHP ends the process at once and the message bypasses the PHP error log</td><td>Treat it like a very large "tried to allocate": find the code doing the work</td></tr>
+<tr><td>No PHP error, but 502 or 503 errors and a "Killed process" line in the kernel log</td><td>Linux's out-of-memory killer stopped PHP or MySQL because the whole server ran out of RAM</td><td>Lower <code>pm.max_children</code> or add RAM</td></tr>
+</tbody></table></div>
+
+<h2>Step 1: confirm the limit PHP is really using</h2>
+<p>Do not guess the current value; the number in the error is the most reliable reading. Two more ways to check:</p>
+<ul>
+<li><strong>In WordPress:</strong> go to <strong>Tools &gt; Site Health &gt; Info</strong>. The Server section lists the PHP settings the web server is using, and the WordPress Constants section shows the constants WordPress has loaded.</li>
+<li><strong>On a server you control:</strong> remember that the command line and the web server can load different files. On Ubuntu, check each one:</li>
+</ul>
+<pre><code># the CLI's php.ini (used by WP-CLI and system cron)
+php --ini
+php -r 'echo ini_get("memory_limit"), PHP_EOL;'
+
+# PHP-FPM's own settings (Ubuntu 24.04 ships PHP 8.3; 22.04 ships PHP 8.1)
+php-fpm8.3 -i | grep -i memory_limit
+grep -rn memory_limit /etc/php/8.3/fpm/php.ini /etc/php/8.3/fpm/pool.d/</code></pre>
+<p>On Ubuntu 22.04, replace 8.3 with 8.1. If you run Apache with mod_php instead of PHP-FPM, the web server's file is <code>/etc/php/8.3/apache2/php.ini</code>.</p>
+
+<h2>Step 2: turn on the debug log to find the culprit</h2>
+<p>If you only see "There has been a critical error", switch on logging so you can read the full message. Add these lines to <code>wp-config.php</code>, above the line that says <code>/* That's all, stop editing! */</code>:</p>
+<pre><code>define( 'WP_DEBUG', true );
+define( 'WP_DEBUG_LOG', true );
+define( 'WP_DEBUG_DISPLAY', false );</code></pre>
+<p>WordPress then writes errors to <code>wp-content/debug.log</code> without showing them to visitors. Reproduce the problem, open the log and read the path in the memory error. When you have finished, set <code>WP_DEBUG</code> back to <code>false</code> and delete the log, because anyone who guesses its URL can download it. If the site will not load at all, our guide to the <a href="guide-wordpress-white-screen-of-death.html">WordPress white screen of death</a> covers recovery mode and disabling plugins without the dashboard.</p>
+
+<h2>Step 3: raise WP_MEMORY_LIMIT in wp-config.php</h2>
+<p>WordPress has its own memory setting on top of PHP's. By default WordPress tries to raise PHP's limit to 40 MB on a single site and 64 MB on multisite. It only ever raises the limit, never lowers it: if PHP already allows 128 MB, WordPress leaves it alone. To ask for more, add this to <code>wp-config.php</code>, above the "stop editing" line:</p>
+<pre><code>define( 'WP_MEMORY_LIMIT', '256M' );</code></pre>
+<p>With WP-CLI over SSH, the same change is one command, run from the WordPress folder:</p>
+<pre><code>wp config set WP_MEMORY_LIMIT 256M</code></pre>
+<p>The dashboard, image processing and WP-Cron use a second constant, <code>WP_MAX_MEMORY_LIMIT</code>, which WordPress sets to 256 MB unless PHP already allows more. Raise it only if the error shows 268435456 bytes during admin work:</p>
+<pre><code>define( 'WP_MAX_MEMORY_LIMIT', '512M' );</code></pre>
+<p>Both constants must be defined before <code>wp-settings.php</code> is loaded, which in a standard <code>wp-config.php</code> means above the "stop editing" comment. 256M is a common starting point, including for WooCommerce stores. Use M or G as the unit: PHP accepts only K, M and G as shorthand, so write <code>256M</code>, not <code>256MB</code>.</p>
+<p>This works only if PHP lets WordPress change the value at runtime. If the host has locked <code>memory_limit</code>, WordPress quietly uses the locked value and your constant does nothing. That is when you change PHP's own setting.</p>
+
+<h2>Step 4: raise PHP's memory_limit</h2>
+<h3>On cPanel hosting</h3>
+<p>cPanel's <strong>MultiPHP INI Editor</strong> (in the Software section) edits PHP settings per domain or for the whole account. In <strong>Basic Mode</strong>, pick the domain, set <code>memory_limit</code> to <code>256M</code> and click <strong>Apply</strong>. cPanel writes the value into the files PHP reads for that site, which can include <code>php.ini</code>, <code>.user.ini</code> and <code>.htaccess</code>. Some hosts offer a different PHP options screen instead, often next to the PHP version selector; the setting has the same name.</p>
+<p>On Bigdomainhost <a href="cpanel-hosting.html">cPanel hosting</a> and <a href="wordpress-hosting.html">WordPress hosting</a>, the PHP version and extensions are chosen per domain from the panel. If a value you set does not take effect, message us and we will check what is capping it.</p>
+<h3>With .user.ini (shared hosting without a settings screen)</h3>
+<p>When PHP runs as CGI or FastCGI, which includes PHP-FPM, PHP also reads a file called <code>.user.ini</code> in the site's folders. Create it in the WordPress root (next to <code>wp-config.php</code>) with one line:</p>
+<pre><code>memory_limit = 256M</code></pre>
+<p>PHP re-reads these files every 300 seconds by default (<code>user_ini.cache_ttl</code>), so wait up to five minutes before testing.</p>
+<h3>With .htaccess (Apache mod_php or LiteSpeed)</h3>
+<p>When PHP runs as an Apache module, or under LiteSpeed's LSAPI, a line in <code>.htaccess</code> works:</p>
+<pre><code>php_value memory_limit 256M</code></pre>
+<p>Do not add it on a server where Apache hands PHP to PHP-FPM: Apache does not recognise <code>php_value</code> there and the whole site can fail with a <a href="guide-500-internal-server-error.html">500 Internal Server Error</a>. If that happens, delete the line.</p>
+<h3>On your own Ubuntu server (PHP-FPM)</h3>
+<p>For Nginx or Apache with PHP-FPM on Ubuntu 24.04, edit the FPM <code>php.ini</code>, test the configuration and reload the service:</p>
+<pre><code>sudo sed -i.bak 's/^memory_limit = .*/memory_limit = 256M/' /etc/php/8.3/fpm/php.ini
+sudo php-fpm8.3 -t
+sudo systemctl reload php8.3-fpm</code></pre>
+<p>The <code>.bak</code> suffix keeps a copy of the original file. On Ubuntu 22.04, use <code>/etc/php/8.1/fpm/php.ini</code>, <code>php-fpm8.1</code> and <code>php8.1-fpm</code>. If you run several sites, you can instead set the limit per pool, for example in <code>/etc/php/8.3/fpm/pool.d/www.conf</code>:</p>
+<pre><code>php_admin_value[memory_limit] = 256M</code></pre>
+<p>A value set with <code>php_admin_value</code> cannot be overridden by <code>ini_set()</code>, so WordPress's constants cannot raise it further. That makes it a useful hard cap on a server that hosts several sites, and a common reason a <code>WP_MEMORY_LIMIT</code> change "does nothing". PHP 8.5 adds another startup-only cap, <code>max_memory_limit</code>; if it is set, a higher <code>memory_limit</code> is cut down to it with a warning.</p>
+<p>For WP-CLI and system cron, edit <code>/etc/php/8.3/cli/php.ini</code>, or raise the limit for one command (this form works when <code>wp</code> is the standard <code>wp-cli.phar</code> install; <code>--skip-delete</code> keeps the existing thumbnails):</p>
+<pre><code>php -d memory_limit=512M "$(command -v wp)" media regenerate --skip-delete --yes</code></pre>
+<h3>On Windows (local XAMPP, WAMP or IIS)</h3>
+<p>Run <code>php --ini</code> in PowerShell or Command Prompt to see which <code>php.ini</code> the command line loads. The web server can load a different copy, so check the "Loaded Configuration File" line on a <code>phpinfo()</code> page as well. Edit <code>memory_limit</code> in that file, then restart Apache from the XAMPP or WAMP control panel, or run <code>iisreset</code> from an administrator prompt for IIS. Remove the <code>phpinfo()</code> page afterwards.</p>
+
+<h2>Step 5: if raising the limit does not fix it</h2>
+<p>The WordPress documentation itself warns that raising the memory limit can hide the real problem until it comes back. If a site still runs out at 256 MB or 512 MB, find what is using the memory:</p>
+<ol>
+<li><strong>Read the path in the error.</strong> If the same plugin appears every time, update it, check its support forum or replace it. Our guide to a <a href="guide-wordpress-plugin-not-working.html">WordPress plugin not working</a> walks through testing plugins one by one.</li>
+<li><strong>Test with plugins off.</strong> Note the active list first with <code>wp plugin list --status=active</code>, run <code>wp plugin deactivate --all</code>, then reactivate them one at a time. Do this on a staging copy if the site takes orders.</li>
+<li><strong>Look at the task, not just the page.</strong> Large image uploads, imports, backups, page-builder saves and thumbnail regeneration are the usual heavy moments. Resize photos before upload, split big imports, and run backups when traffic is low.</li>
+<li><strong>Check autoloaded options.</strong> WordPress loads every autoloaded row in <code>wp_options</code> on each request. A plugin that stores megabytes there makes every page heavier.</li>
+<li><strong>Measure.</strong> On a staging copy, log PHP's <code>memory_get_peak_usage(true)</code> at the end of a request to see the most memory it used.</li>
+</ol>
+
+<h2>When the server, not PHP, is out of memory</h2>
+<p><code>memory_limit</code> applies to each request separately. Ten PHP-FPM workers each allowed 256 MB can, in the worst case, use about 2.5 GB between them, on top of MySQL and the web server. If that adds up to more than the server's RAM, Linux starts killing processes and visitors get <a href="guide-502-bad-gateway.html">502 Bad Gateway</a> errors instead of a PHP message. Check with:</p>
+<pre><code>free -h
+sudo dmesg -T | grep -i -E 'killed process|out of memory'
+sudo journalctl -k --since "1 hour ago" | grep -i oom</code></pre>
+<p>The fix is the opposite of raising the limit: lower <code>pm.max_children</code> in the FPM pool so that the number of workers multiplied by the memory each one uses fits in RAM, add swap as a buffer, or move to a larger plan. Our guide on <a href="guide-how-much-ram-does-a-vps-need.html">how much RAM a VPS needs</a> covers sizing for WordPress.</p>
+<aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> On a <a href="vps-hosting.html">Bigdomainhost KVM VPS</a> you have root access, so you set <code>memory_limit</code> and the PHP-FPM pool size yourself, and the live CPU and memory metrics in the control panel show whether the whole server is running short. If a bad change locks you out, the out-of-band console still gets you in. The smallest plan has 4 GB of RAM, from ₹674 per 30 days plus 18% GST, in Mumbai (BOM-1) or Delhi NCR (DEL-1).</p></aside>
+
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Adding the define at the end of the file.</strong> Once the <code>require_once</code> line that loads <code>wp-settings.php</code> has run, the constant comes too late. Keep it above the "stop editing" comment.</li>
+<li><strong>Writing <code>256MB</code>.</strong> PHP's shorthand is K, M or G only.</li>
+<li><strong>Editing the wrong <code>php.ini</code>.</strong> On Ubuntu the CLI, PHP-FPM and Apache mod_php each read their own file. <code>php -i</code> in a terminal tells you about the CLI, not your website.</li>
+<li><strong>Forgetting to reload.</strong> PHP-FPM reads <code>php.ini</code> when it starts, so reload the service after a change; <code>.user.ini</code> changes can take five minutes.</li>
+<li><strong>Setting <code>memory_limit = -1</code>.</strong> It removes the limit entirely, so one runaway request can take the whole server down with it. Use a number.</li>
+<li><strong>Raising the number every time it fails.</strong> If 512 MB is not enough for a normal page load, something is wrong with a plugin, theme or the data, and more memory only postpones it.</li>
+<li><strong>Leaving debug logging on.</strong> Turn <code>WP_DEBUG</code> off and delete <code>debug.log</code> once you have the answer.</li>
+</ul>
+<p>If you cannot tell which limit is biting, send us the full error line on WhatsApp at +91 75994 50220 at any time, call during IST working hours, or write to support@bigdomainhost.com, and we will tell you which setting to change. Moving a site to us is free on every plan.</p>
+<p><em>This guide was written by the Bigdomainhost team with AI assistance; facts were checked against the linked WordPress, PHP and cPanel documentation on 28 November 2026.</em></p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-28">28 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>WordPress Developer Resources: <a href="https://developer.wordpress.org/advanced-administration/wordpress/wp-config/" rel="noopener">Editing wp-config.php: Increasing memory allocated to PHP</a></li>
+          <li>WordPress Developer Resources: <a href="https://developer.wordpress.org/reference/functions/wp_initial_constants/" rel="noopener">wp_initial_constants() function reference</a></li>
+          <li>WordPress Developer Resources: <a href="https://developer.wordpress.org/reference/functions/wp_raise_memory_limit/" rel="noopener">wp_raise_memory_limit() function reference</a></li>
+          <li>WordPress Developer Resources: <a href="https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/" rel="noopener">Debugging in WordPress</a></li>
+          <li>PHP Manual: <a href="https://www.php.net/manual/en/ini.core.php" rel="noopener">Description of core php.ini directives: memory_limit</a></li>
+          <li>PHP Manual: <a href="https://www.php.net/manual/en/configuration.file.per-user.php" rel="noopener">.user.ini files</a></li>
+          <li>PHP Manual: <a href="https://www.php.net/manual/en/configuration.changes.php" rel="noopener">How to change configuration settings (php_value, php_admin_value)</a></li>
+          <li>PHP Manual: <a href="https://www.php.net/manual/en/install.fpm.configuration.php" rel="noopener">FPM configuration</a></li>
+          <li>cPanel: <a href="https://docs.cpanel.net/cpanel/software/multiphp-ini-editor-for-cpanel/" rel="noopener">MultiPHP INI Editor for cPanel</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-wordpress-white-screen-of-death.html">WordPress white screen of death and critical error fixes</a></li>
+          <li><a href="guide-wordpress-plugin-not-working.html">WordPress plugin not working? Step-by-step fixes</a></li>
+          <li><a href="guide-500-internal-server-error.html">500 Internal Server Error: causes and fixes</a></li>
+          <li><a href="guide-502-bad-gateway.html">502 Bad Gateway: what it means and how to fix it</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM does a VPS need?</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>What does "Allowed memory size of 134217728 bytes exhausted" mean?</summary><p>It means a PHP request used up its memory_limit and was stopped. The number is the limit in bytes: 134217728 is 128 MB, 268435456 is 256 MB and 41943040 is 40 MB. The "tried to allocate" figure is only the last allocation that crossed the line, not the total the script needed.</p></details>
+      <details><summary>How do I increase the WordPress memory limit?</summary><p>Add define( 'WP_MEMORY_LIMIT', '256M' ); to wp-config.php above the line that says "That's all, stop editing". WordPress then raises PHP's limit for its own requests. If the error still shows the old number, the host has locked PHP's memory_limit, and you need to raise it in cPanel, .user.ini or php.ini.</p></details>
+      <details><summary>What is the difference between WP_MEMORY_LIMIT and WP_MAX_MEMORY_LIMIT?</summary><p>WP_MEMORY_LIMIT applies to normal page loads and defaults to 40 MB on a single site and 64 MB on multisite. WP_MAX_MEMORY_LIMIT applies to the dashboard, image processing and WP-Cron, and defaults to 256 MB unless PHP already allows more. WordPress only ever raises PHP's limit with these, never lowers it.</p></details>
+      <details><summary>How do I increase the PHP memory limit in cPanel?</summary><p>Open MultiPHP INI Editor in the Software section, choose your domain in Basic Mode, set memory_limit to 256M and click Apply. Some hosts provide a different PHP options screen next to the PHP version selector instead. If the value you need is not allowed, ask your host to raise the cap.</p></details>
+      <details><summary>Why did increasing WP_MEMORY_LIMIT not work?</summary><p>The usual reasons are that the define sits below the "stop editing" comment, the value is written as 256MB instead of 256M, or the host sets memory_limit with php_admin_value or a similar lock that WordPress cannot override. Check the number in the new error: if it has not changed, the setting was not applied.</p></details>
+      <details><summary>How much PHP memory does WordPress need?</summary><p>WordPress's own default for a single site is 40 MB, and 256 MB is a common setting for sites with page builders or WooCommerce. If a normal page load needs more than 512 MB, treat it as a problem to find, usually a plugin, an oversized import or bloated autoloaded options, rather than a number to keep raising.</p></details>
+      <details><summary>Is it safe to set memory_limit to -1?</summary><p>No, not on a live site. -1 removes the limit entirely, so a single runaway request can use all the server's RAM and take other sites and the database down with it. Set a specific value such as 256M or 512M instead.</p></details>
+      <details><summary>What is the difference between "Allowed memory size exhausted" and "Out of memory"?</summary><p>"Allowed memory size exhausted" means PHP stopped a request at its configured memory_limit. "Out of memory" without that wording means the process could not get memory from the operating system, because the server or account itself is short of RAM. Raising memory_limit will not fix the second; reducing PHP workers or adding RAM will.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Message any time · phone in IST hours</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93zm-1.29 19.5h2.04L6.49 3.24H4.3z"/></svg></a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=95ba6c97"></script>
+</body>
+</html>

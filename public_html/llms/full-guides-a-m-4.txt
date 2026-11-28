@@ -8,469 +8,16 @@ Updated: 2026-11-23
 
 Pages in this file (10):
 
-- https://bigdomainhost.in/guide-install-cpanel-on-vps.html
-- https://bigdomainhost.in/guide-install-docker-ubuntu.html
 - https://bigdomainhost.in/guide-install-wordpress.html
 - https://bigdomainhost.in/guide-kvm-vs-qemu.html
+- https://bigdomainhost.in/guide-lets-encrypt-certbot-nginx.html
 - https://bigdomainhost.in/guide-linux-dedicated-server.html
 - https://bigdomainhost.in/guide-make-minecraft-server.html
 - https://bigdomainhost.in/guide-managed-vs-unmanaged-vps.html
 - https://bigdomainhost.in/guide-migrate-website-to-new-host.html
 - https://bigdomainhost.in/guide-milesweb-vps-alternative.html
 - https://bigdomainhost.in/guide-minecraft-server-ram.html
-
-# How to Install cPanel on a VPS (Step by Step, 2026)
-
-Source: https://bigdomainhost.in/guide-install-cpanel-on-vps.html
-
-Home / Guides / How to install cPanel on a VPS
-
-Guide
-
-How to install cPanel and WHM on a VPS
-
-Installing cPanel yourself takes one command, but only on a server that is set up the way cPanel expects. Here are the requirements, the supported operating systems, each step from a clean VPS to a working WHM, and the problems cPanel's documentation warns can stop an install.
-
-Short answer: To install cPanel on a VPS, start with a fresh AlmaLinux, CloudLinux or Ubuntu 24.04 server with at least 2 GB of RAM, log in as root and run cd /home && curl -o latest -L https://securedownloads.cpanel.net/latest && sh latest. When it finishes, open WHM at https://<server-IP>:2087, log in as root and activate the 15-day trial licence.
-
-15 November 2026 · 7 min read · Bigdomainhost
-
-## What you need before you install cPanel
-
-cPanel is strict about the server it goes on, so check these before you start. You need root access, a 64-bit server (ARM is not supported), a supported operating system that has just been installed, and a public, static IP address. cPanel licenses only publicly visible static IPs with working DNS, so a dynamic, reserved, sticky or internal address will not do.
-
-Requirement | Minimum | Recommended
-
-Processor | 64-bit, 1.1 GHz | 2 GHz (cPanel's Ubuntu figure)
-
-RAM | 2 GB | 4 GB; 3 GB or more strongly recommended with ClamAV
-
-Disk | 20 GB, with 5 GB free in /usr/local/cpanel | 40 GB
-
-File system | XFS or ext4 | 1,000,000 inodes, plus 50,000 per account
-
-Network | Static IP (no DHCP) and at least one IPv4 address | 1:1 NAT with NAT loopback if the server sits behind NAT
-
-Memory is a hard limit: the installer exits if there is too little. IPv6-only servers are not supported, and each server needs its own licence.
-
-## Which operating system to choose for cPanel
-
-cPanel & WHM runs on AlmaLinux OS, CloudLinux and Ubuntu, and the requirements differ a little between them. Rocky Linux used to be supported, but cPanel's documentation now says new installs on Rocky Linux are no longer possible, so older tutorials that recommend it are out of date. Debian and other distributions are not on the list, so a VPS running them has to be reinstalled first.
-
-Operating system | Supported versions | Worth knowing
-
-AlmaLinux OS | 8 (cPanel 110+), 9 (114+), 10 (132+) | The usual choice. Disable the firewall and SELinux before installing.
-
-CloudLinux | 7, 8, 9, 10 (10 needs cPanel 134+) | Version 7 cannot take cPanel 112 or later and is not recommended. Minimum 2 GB RAM and 20 GB disk.
-
-Rocky Linux | None for new installs | cPanel no longer installs on Rocky Linux. Choose AlmaLinux instead.
-
-Ubuntu | 24.04 LTS only | Only PowerDNS is supported for DNS. AppArmor can stay enabled.
-
-If you have no strong preference, AlmaLinux 9 or 10 is the straightforward pick: it avoids Ubuntu's DNS restriction, and from version 9 the installer does not need to change the network service. Pick Ubuntu 24.04 if your team already works on Ubuntu, and accept PowerDNS as the DNS server.
-
-One surprise to avoid: if your server's IP address already carries a CloudLinux licence, the installer converts AlmaLinux to CloudLinux. Add --skip-cloudlinux to the install command if you do not want that.
-
-## Step 1: prepare a fresh server
-
-Start from a clean OS image. cPanel's installation guide says to install only on a freshly installed operating system, and not to install services such as a web server, mail server or database before or during the install. The installer adds them itself, and anything you add first can cause compatibility problems. If the VPS has been used, reinstall it rather than trying to clean it up.
-
-Set a proper hostname. The hostname must be a fully qualified domain name (FQDN) on a domain you have registered, such as server.example.com. It must not match any domain you will host on the server, so use a subdomain rather than example.com itself. It can be at most 60 characters and must resolve to the server's IP, so add an A record (or AAAA for IPv6) in your DNS before you start. If there is no resolvable FQDN, cPanel issues one automatically, which works but is less tidy.
-
-hostnamectl set-hostname server.example.com
-hostname -f
-Disable the OS firewall. cPanel's requirements say to turn off the operating system's firewall before installing and add a firewall such as CSF or APF afterwards. On AlmaLinux that is usually firewalld; on Ubuntu, UFW, where cPanel's Ubuntu page has you save the current rules first.
-
-# AlmaLinux / CloudLinux
-systemctl stop firewalld
-systemctl disable firewalld
-
-# Ubuntu 24.04
-iptables-save > ~/firewall.rules
-systemctl stop ufw.service
-systemctl disable ufw.service
-Disable SELinux on AlmaLinux or CloudLinux. Set SELINUX=disabled in /etc/selinux/config and reboot, then check with sestatus that SELinux is disabled (cPanel says enforcing mode does not work; permissive can work but is not recommended). Ubuntu uses AppArmor instead, which can stay on.
-
-Leave networking to the installer. The IP must be static, not assigned by DHCP. On AlmaLinux 8 the installer disables NetworkManager for you; on version 9 and later that is not needed. Perl must be present, but the installer tries to add it if it is missing.
-
-## Step 2: run the cPanel installation command
-
-Log in over SSH as root (not a sudo user) and run the official command from cPanel's installation guide:
-
-cd /home && curl -o latest -L https://securedownloads.cpanel.net/latest && sh latest
-This downloads the latest installer to /home and runs it. To stop a CloudLinux conversion, run the last part as sh latest --skip-cloudlinux instead.
-
-The installer checks the server first, then downloads and configures the web server, mail, DNS, databases and cPanel itself. It prints a lot of output; let it finish. cPanel's DigitalOcean guide puts the whole job at about 10–15 minutes, but that is for a ready-made marketplace image, and cPanel gives no official time for a plain VPS. So that a dropped SSH connection does not cut the installer off, it is worth running the command inside screen or tmux if your image has one of them.
-
-If it stops early, read the last lines of the output and check them against the requirements above: too little RAM, an unsupported OS version and services installed beforehand are the ones cPanel's documentation warns about.
-
-## Step 3: log in to WHM and finish the setup
-
-Open https://<your-server-IP>:2087 in a browser. Then follow cPanel's own walkthrough:
-
-- Log in as root with the server's root password.
-
-- Read the legal agreements, tick the box to accept them and click Continue.
-
-- Activate a licence. A new install can get a free 15-day trial, which needs a cPanel Store account with a verified email address.
-
-- Complete Server Setup: a contact email address for server alerts, and the nameservers the server will use.
-
-- You land on WHM Home. From here you create cPanel accounts for each website.
-
-With WHM working, add the firewall you skipped earlier (CSF or APF), then point your domains' DNS at the server and create the first cPanel account. If you are new to the split between the two panels, our guide on what WHM is and how it differs from cPanel explains who uses which.
-
-## cPanel licence: the trial and what comes after
-
-The trial gives you 15 days to set up and test. After that, each server needs a paid cPanel & WHM licence. Only the server's main public IPv4 address has to be licensed, and the tier depends on how many accounts you host: Solo covers 1 account, Admin up to 5, Pro up to 30 and Premier up to 100, with extra accounts available on Premier for a fee. Accounts you create for resellers in WHM count towards the total.
-
-We have left the prices out on purpose. cPanel's pricing page says licence prices change on 16 December 2026 for new orders and renewals, so check the current figures there before you budget. Whatever the tier, the licence is a recurring cost on top of the server itself.
-
-## Common cPanel install errors and how to avoid them
-
-Problem | Likely cause | Fix
-
-Installer exits at the start | Less than 2 GB RAM, or an unsupported OS or version | Resize the VPS or reinstall a supported OS
-
-Licence will not activate | Dynamic, reserved, sticky or internal IP; broken DNS | Use a public static IPv4 with working DNS
-
-Hostname warnings in WHM | Hostname is not an FQDN, matches a hosted domain, or does not resolve | Use a subdomain FQDN with an A record
-
-Services conflict after install | Apache, MySQL or similar installed beforehand | Reinstall the OS and start again
-
-Server became CloudLinux unexpectedly | The IP has a CloudLinux licence | Install with --skip-cloudlinux
-
-Disk fills up quickly | 20 GB minimum disk with growing accounts | Start at 40 GB or more
-
-## Installing cPanel on a Bigdomainhost VPS
-
-Every KVM VPS we offer meets cPanel's minimum, and the Starter plan's 4 GB of RAM and 40 GB of NVMe match cPanel's recommended spec. Each VPS has a dedicated IPv4 address and root access, and the OS images include AlmaLinux 8, 9 and 10 and Ubuntu 24.04, all of which cPanel supports. A Linux VPS is usually ready in under 60 seconds in Mumbai or Delhi NCR, and the out-of-band console in the control panel lets you get back in if a firewall change locks you out.
-
-You can run the steps above yourself, or ask for cPanel and WHM to be pre-installed at order time or added later; the licence is billed at the vendor price with no markup. Plans start at ₹674 (US$7.66)/mo, billed in 30-day periods paid in advance from your rupee wallet, and prices exclude 18% GST.
-
-If you want cPanel without running a server at all, Web & cPanel hosting includes the licence, and reseller hosting gives you white-label WHM for client sites while we look after the server.
-
-Bigdomainhost is not affiliated with cPanel, L.L.C. Requirements and commands are taken from cPanel's documentation as of 15 November 2026; check it for changes before you install.
-
-## Sources (checked 15 November 2026)
-
-- cPanel: Installation Guide - Installation
-
-- cPanel: Installation Guide - System Requirements
-
-- cPanel: Installation Guide - AlmaLinux OS Requirements
-
-- cPanel: Installation Guide - Ubuntu Requirements
-
-- cPanel: Installation Guide - CloudLinux Requirements
-
-- cPanel: How to Install cPanel & WHM on DigitalOcean
-
-- cPanel: cPanel Pricing
-
-## Further reading
-
-- WHM full form: what WebHost Manager does, and how it differs from cPanel
-
-- What is cPanel?
-
-- How much RAM does a VPS need?
-
-- What is a VPS?
-
-- Best VPS hosting in India (2026): an honest comparison
-
-- KVM VPS hosting in India
-
-Answers
-
-## Frequently asked questions
-
-Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
-
-### How long does it take to install cPanel on a VPS?
-
-cPanel's own DigitalOcean guide says about 10–15 minutes, but that figure is for a ready-made marketplace image. cPanel gives no official time for a plain VPS, where the installer downloads and sets up every service itself, so let it run to the end and do not interrupt it.
-
-### Can I install cPanel on Ubuntu?
-
-Yes, but only on Ubuntu 24.04 LTS. The hardware minimums are the same as on AlmaLinux, only PowerDNS is supported as the DNS server, and AppArmor can stay enabled. Older Ubuntu releases are not supported.
-
-### Is cPanel free to install?
-
-The installer is free, and a new install can activate a 15-day trial licence through a cPanel Store account with a verified email address. After that each server needs a paid licence, priced by the number of accounts. cPanel has announced new prices from 16 December 2026, so check its pricing page before you budget.
-
-### How much RAM does cPanel need?
-
-At least 2 GB, with 4 GB recommended, and 3 GB or more strongly recommended if you run the ClamAV virus scanner. The installer stops if the server has too little memory. Disk space starts at 20 GB, with 40 GB recommended.
-
-### Can I install cPanel on a server that already has websites on it?
-
-No. cPanel should only be installed on a freshly installed operating system, without web, mail or database services added beforehand. Back up the sites, reinstall the OS, run the cPanel installer, then restore the sites into cPanel accounts.
-
-### Can Bigdomainhost set up cPanel on my VPS?
-
-Yes. cPanel and WHM, Plesk and CyberPanel can be pre-installed at order time or added later. Licence costs are billed at the vendor price with no markup.
-
-## Support that picks up the phone.
-
-In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
-
-+91 75994 50220
-support@bigdomainhost.com
-WhatsApp
-
-## Want cPanel on a VPS without the setup?
-
-Order a KVM VPS with cPanel and WHM pre-installed, or ask us to add it to a server you already have. Call +91 75994 50220 or email support@bigdomainhost.com.
-
-See VPS plans
-Call +91 75994 50220
-support@bigdomainhost.com
-
----
-
-# How to install Docker on an Ubuntu VPS (official repo method)
-
-Source: https://bigdomainhost.in/guide-install-docker-ubuntu.html
-
-Install Docker Engine and Docker Compose on Ubuntu, step by step
-
-Docker's own apt repository is the cleanest way to put Docker on an Ubuntu server. This guide follows Docker's documentation command by command, then covers the parts most tutorials skip: the docker group's root access, ports that slip past ufw, and logs that fill the disk.
-
-Short answer: To install Docker on Ubuntu, remove old packages such as docker.io, add Docker's GPG key and apt repository, then run sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin. Test with sudo docker run hello-world. Use docker compose (with a space), remember that the docker group equals root access, and bind published ports to 127.0.0.1 because Docker ports bypass ufw.
-
-## How to install Docker on Ubuntu: the short version
-
-To install Docker on Ubuntu, remove any old or unofficial Docker packages, add Docker's own apt repository and signing key, then install docker-ce, docker-ce-cli, containerd.io, docker-buildx-plugin and docker-compose-plugin with apt. Check it with sudo docker run hello-world. The whole job takes a few minutes on a fresh VPS, and the install commands in Steps 1 to 4 follow Docker's documentation as it stood on 23 November 2026.
-
-On that date Docker's Ubuntu page listed four supported 64-bit releases: Ubuntu 26.10, 26.04 LTS, 24.04 LTS and 22.04 LTS. The newest Docker Engine release was 29.10.0, published on 16 November 2026, and the latest Docker Compose release was v5.8.0. Run lsb_release -a first if you are not sure which release you have; our guide on how to check your Ubuntu version covers the other ways.
-
-Bigdomainhost tip: Docker needs a server with its own kernel. A Bigdomainhost KVM VPS boots its own kernel, runs Docker natively, and comes with full root access and an Ubuntu image in Mumbai or Delhi NCR.
-Run Docker on a KVM VPS
-
-## Before you start: KVM vs container-based VPS
-
-Docker containers share the kernel of the machine they run on. Docker Engine uses kernel features such as namespaces, cgroups and iptables to isolate containers and route their traffic. That works on a dedicated server or a full virtual machine, because each one runs its own kernel.
-
-It often does not work on a container-based VPS. OpenVZ and LXC plans share the host's kernel between every customer, so you cannot load kernel modules or change kernel settings, and Docker either fails to start or runs with missing networking features. A KVM VPS is a full virtual machine with its own kernel, so Docker installs on it the same way it does on a physical server. If you are unsure what your provider sells, our explainer on what a VPS is has a section on KVM vs OpenVZ and LXC.
-
-Also do the basic hardening first: a sudo user, SSH keys, ufw and automatic security updates. Our Ubuntu VPS initial setup guide walks through each step. The commands below assume you are logged in as that sudo user.
-
-### Quick checklist
-
-- 64-bit Ubuntu 22.04, 24.04, 26.04 or 26.10 on a KVM VPS or a dedicated server.
-
-- A sudo user, not a root login.
-
-- ufw already allowing SSH (you will see below why ufw does not cover Docker ports).
-
-- Enough disk for images: they add up faster than most people expect.
-
-## docker.io vs docker-ce: which package to install
-
-Ubuntu's own archive has a package called docker.io. It is built and maintained by Ubuntu, not by Docker, and its version follows Ubuntu's release cycle. docker-ce (Community Edition) comes from Docker's own apt repository at download.docker.com and gets each new Docker Engine release as Docker publishes it.
-
- | docker.io | docker-ce
-
-Built by | Ubuntu | Docker
-
-Repository | Ubuntu archive (no setup) | Docker's apt repository (added once)
-
-Updates | Follow Ubuntu's packaging | Each upstream Docker Engine release
-
-Compose | Separate Ubuntu packages | docker-compose-plugin from Docker
-
-Docker's install docs | Listed as a conflicting package to remove | The documented method
-
-This guide uses docker-ce, because it matches Docker's documentation and you get fixes as soon as they ship. Do not install both: they conflict.
-
-## Step 1: remove old or conflicting packages
-
-Docker's docs list the unofficial packages to remove first: docker.io, docker-compose, docker-compose-v2, docker-doc, docker-buildx and podman-docker. Docker Engine also ships its own bundle of containerd and runc as containerd.io, so separately installed containerd or runc packages have to go too. This one command removes whichever of them are installed:
-
-sudo apt remove $(dpkg --get-selections docker.io docker-compose docker-compose-v2 docker-doc docker-buildx podman-docker containerd runc | cut -f1)
-
-On a fresh VPS, apt will usually report that none of them are installed. That is fine. Removing packages does not delete images, containers or volumes stored in /var/lib/docker/, so data from an earlier install stays where it is.
-
-## Step 2: add Docker's apt repository and GPG key
-
-Download Docker's signing key into /etc/apt/keyrings, then add the repository as a deb822 .sources file. The Suites line reads your Ubuntu codename from /etc/os-release, so the same block works on every supported release.
-
-# Add Docker's official GPG key:
-sudo apt update
-sudo apt install ca-certificates curl
-sudo install -m 0755 -d /etc/apt/keyrings
-sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-sudo chmod a+r /etc/apt/keyrings/docker.asc
-
-# Add the repository to Apt sources:
-sudo tee /etc/apt/sources.list.d/docker.sources If the last apt update shows a line for download.docker.com without errors, the repository is set up. A NO_PUBKEY error means the key file did not download, so run the curl line again and check the server can reach the internet.
-
-## Step 3: install Docker Engine, the CLI, containerd, Buildx and Compose
-
-Install the five packages in one go:
-
-sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-
-On Ubuntu the Docker service starts automatically and is enabled at boot. Check it, then run the test image:
-
-sudo systemctl status docker
-sudo docker run hello-world
-docker --version
-docker compose version
-
-hello-world downloads a tiny image, prints a confirmation message and exits. If the service is not running, start it with sudo systemctl start docker.
-
-### Installing a specific version
-
-To pin a version, for example to match another server, list what the repository offers and install that exact string for both docker-ce and docker-ce-cli:
-
-apt list --all-versions docker-ce
-VERSION_STRING=5:29.10.0-1~ubuntu.24.04~noble
-sudo apt install docker-ce=$VERSION_STRING docker-ce-cli=$VERSION_STRING containerd.io docker-buildx-plugin docker-compose-plugin
-
-The string above is the Ubuntu 24.04 build of 29.10.0. Copy the exact one that apt list prints on your server. To upgrade later, run sudo apt update and sudo apt install the packages again; normal apt upgrade runs pick them up too.
-
-### Use docker compose, not docker-compose
-
-The docker-compose-plugin package adds Compose as a subcommand, so you type docker compose up -d with a space. The old hyphenated docker-compose was Compose v1, written in Python, and it is no longer supported. Docker's docs name Compose v2 and Compose v5 as the supported versions today; v5 works the same way as v2 and adds an official Go SDK. Old tutorials that start a compose.yaml with a version: line still work, because current Compose ignores that element.
-
-Docker also offers a convenience script at get.docker.com. Its own docs say it is not recommended for production, because it installs the latest release without asking and can bring unexpected major upgrades. On a server, use the repository method above.
-
-## Step 4: run Docker without sudo (and what that costs)
-
-By default the Docker daemon runs as root and listens on a Unix socket, /var/run/docker.sock. Only root and members of the docker group can use that socket. That is why a plain docker ps from your own user fails with:
-
-permission denied while trying to connect to the docker API at unix:///var/run/docker.sock
-
-Docker 28 and earlier worded it as "permission denied while trying to connect to the Docker daemon socket at", so you will still find that phrase in older answers.
-
-To use Docker without typing sudo each time, add your user to the group:
-
-sudo groupadd docker
-sudo usermod -aG docker $USER
-newgrp docker
-docker run hello-world
-
-On Ubuntu the package normally creates the group already, so groupadd may report that it exists. Log out and back in so every new session picks up the membership; newgrp only applies it to the current shell.
-
-The trade-off: Docker's documentation warns that the docker group grants root-level privileges. Anyone in it can start a container that mounts the host's root filesystem and change any file on the server. Treat group membership exactly like sudo access without a password. Add only the people who already have sudo, never a web application user, and never mount docker.sock into a container unless you trust that container with root. If you need real separation, Docker supports rootless mode, where the daemon runs as an ordinary user.
-
-If you see permission denied on ~/.docker/config.json after joining the group, you ran Docker with sudo earlier and the folder is owned by root. Fix it with:
-
-sudo chown "$USER":"$USER" /home/"$USER"/.docker -R
-sudo chmod g+rwx "$HOME/.docker" -R
-
-## Step 5: Docker and ufw (published ports bypass your firewall)
-
-This catches many people on a new VPS. Docker's docs state it plainly: when you publish a container port, that traffic is diverted in the nat table before it reaches the INPUT and OUTPUT chains that ufw uses. So docker run -p 8080:80 nginx makes port 8080 reachable from the whole internet, even if ufw status says 8080 is denied.
-
-Three ways to keep control:
-
-- Bind to localhost. If a reverse proxy such as Nginx or Caddy on the same server is the only thing that should reach the container, publish the port on 127.0.0.1 only:
-
-docker run -d -p 127.0.0.1:8080:80 nginx
-
-In a compose.yaml file, write the same thing in the ports list:
-
-services:
-  web:
-    image: nginx
-    ports:
-      - "127.0.0.1:8080:80"
-
-- Do not publish at all. Containers on the same user-defined network reach each other by service name. A database container that only your app uses needs no ports entry.
-
-- Filter in the DOCKER-USER chain. Docker processes rules in this chain before its own. To allow only one source address to reach published ports, replace eth0 with your external interface and 203.0.113.10 with the allowed IP:
-
-sudo iptables -I DOCKER-USER -i eth0 ! -s 203.0.113.10 -j DROP
-sudo iptables -I DOCKER-USER -m state --state RELATED,ESTABLISHED -j ACCEPT
-
-Run the second command after the first. Because -I inserts at the top of the chain, the ACCEPT rule ends up above the DROP rule, so replies to connections your containers open themselves (image pulls, apt, API calls) still get through. These are IPv4 rules only. If your VPS has IPv6 and containers publish on [::], add the same pair with ip6tables, replacing 2001:db8::10 with your allowed IPv6 address:
-
-sudo ip6tables -I DOCKER-USER -i eth0 ! -s 2001:db8::10 -j DROP
-sudo ip6tables -I DOCKER-USER -m state --state RELATED,ESTABLISHED -j ACCEPT
-
-Rules added this way are not saved across reboots unless you persist them, so most single-server setups are better served by option 1, which covers IPv4 and IPv6 alike.
-
-Do not try to fix this by setting "iptables": false in the daemon configuration. Docker's docs say that is not appropriate for most users and is likely to break container networking. Docker also supports only iptables-nft and iptables-legacy for its rules; rulesets you write directly with nft are not supported on a host running Docker. Docker 29 adds an experimental nftables backend (set "firewall-backend": "nftables" in daemon.json), but the iptables backend remains the default and the documented choice.
-
-After starting your containers, run sudo ss -tlnp and check which addresses each port listens on. Anything on 0.0.0.0 or [::] is public.
-
-## Step 6: logs, disk use and clean-up
-
-By default Docker uses the json-file logging driver and does not rotate its logs. A chatty container can fill a small NVMe disk on its own. Set rotation for all new containers in /etc/docker/daemon.json:
-
-{
-  "log-driver": "json-file",
-  "log-opts": {
-    "max-size": "10m",
-    "max-file": "3"
-  }
-}
-
-Then restart the daemon with sudo systemctl restart docker. The values must be strings in quotes. The setting applies only to containers created after the change, so re-create existing ones (docker compose up -d --force-recreate). Docker's docs also suggest the local logging driver, set with "log-driver": "local", which rotates by default and uses a more compact format.
-
-To see where disk space goes and reclaim it:
-
-docker system df
-docker system prune
-docker system prune -a
-
-docker system prune removes stopped containers, unused networks, dangling images and unused build cache, and asks before it does. Adding -a also removes every image not used by a container, so the next deploy has to pull them again. Volumes are kept unless you add --volumes, and even then only anonymous volumes are removed. Check what a volume holds before you delete it: a database volume is your data.
-
-## Common errors after installing Docker
-
-Error | Likely cause | Fix
-
-permission denied ... /var/run/docker.sock | Your user is not in the docker group yet | Use sudo, or add the user and log in again (Step 4)
-
-failed to connect to the docker API at unix:///var/run/docker.sock (older versions: Cannot connect to the Docker daemon) | The service is stopped | sudo systemctl start docker, then read journalctl -u docker
-
-docker-compose: command not found | You typed the v1 command | Use docker compose with a space
-
-Conflicts during apt install | docker.io or containerd still installed | Run the removal command in Step 1
-
-Port open despite ufw | Published ports skip ufw | Bind to 127.0.0.1 or use DOCKER-USER (Step 5)
-
-With Docker running you can move on to real projects, such as deploying a Python app on a VPS, deploying a Node.js app or self-hosting n8n with Docker Compose.
-
-## Docker on a Bigdomainhost VPS
-
-The entry KVM VPS plan has 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer, which is enough for a reverse proxy and a few small containers; the current price is on the pricing page. Take a snapshot before a major Docker upgrade so you can roll back in minutes if a container breaks. Billing is prepaid in 30-day periods, with no free trial. Support is on WhatsApp at +91 75994 50220 at any time, and by phone in IST working hours.
-
-Written by the Bigdomainhost team with AI assistance; facts checked against the linked sources.
-
-## Sources
-- Docker Docs: Install Docker Engine on Ubuntu (https://docs.docker.com/engine/install/ubuntu/)
-- Docker Docs: Linux post-installation steps for Docker Engine (https://docs.docker.com/engine/install/linux-postinstall/)
-- Docker Docs: Packet filtering and firewalls (Docker and ufw) (https://docs.docker.com/engine/network/packet-filtering-firewalls/)
-- Docker Docs: Docker with iptables (DOCKER-USER chain) (https://docs.docker.com/engine/network/firewall-iptables/)
-- Docker Docs: Configure logging drivers (https://docs.docker.com/engine/logging/configure/)
-- Docker Docs: History and development of Docker Compose (https://docs.docker.com/compose/intro/history/)
-
-## Frequently asked questions
-
-How do I install Docker on Ubuntu 24.04?
-Remove any old Docker packages, add Docker's GPG key and apt repository, then run sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin. Test the install with sudo docker run hello-world. The same commands work on Ubuntu 22.04, 26.04 and 26.10.
-
-What is the difference between docker.io and docker-ce?
-docker.io is Ubuntu's own build of Docker from the Ubuntu archive, and its version follows Ubuntu's packaging. docker-ce comes from Docker's apt repository and gets every Docker Engine release as it is published. Docker's install guide treats docker.io as a conflicting package and uses docker-ce.
-
-How do I fix permission denied on /var/run/docker.sock?
-Your user cannot access the Docker socket. Either run the command with sudo, or add the user to the docker group with sudo usermod -aG docker $USER and log out and back in. Be aware that docker group membership gives root-level access to the server.
-
-How do I install Docker Compose on Ubuntu?
-Install the docker-compose-plugin package from Docker's repository, which the standard install command already includes. Then use docker compose with a space, for example docker compose up -d. The old docker-compose v1 command is no longer supported.
-
-Why can I reach a Docker port even though ufw blocks it?
-Docker writes its own iptables rules for published ports, and that traffic is redirected before it reaches the chains ufw uses. Publish ports on 127.0.0.1 when only a local reverse proxy needs them, or add rules to the DOCKER-USER chain. Do not disable Docker's iptables handling; Docker's docs say that is not appropriate for most users and is likely to break container networking.
-
-Can I run Docker on any VPS?
-Docker needs a VPS with its own kernel, which a KVM VPS has. Container-based plans such as OpenVZ or LXC share the host kernel, so Docker often fails to start or misses networking features there. Check the virtualisation type before you buy.
-
----
+- https://bigdomainhost.in/guide-mysql-access-denied-for-user-root.html
 
 # How to install WordPress on cPanel or an Ubuntu VPS
 
@@ -869,6 +416,261 @@ Yes. A KVM VPS has its own Linux kernel, so Docker Engine installs and runs nati
 
 How do I check whether my VPS uses KVM?
 Run systemd-detect-virt over SSH. It prints kvm for a KVM virtual machine, qemu for QEMU software emulation without KVM, and openvz or lxc for a container VPS. hostnamectl shows the same information on its Virtualization line.
+
+---
+
+# Let's Encrypt on Nginx with Certbot (Ubuntu 24.04)
+
+Source: https://bigdomainhost.in/guide-lets-encrypt-certbot-nginx.html
+
+How to install a free Let's Encrypt SSL certificate on Nginx with Certbot
+
+A VPS gives you full control of HTTPS, which also means setting it up yourself. This guide checks the four things Let's Encrypt needs before you run anything, installs Certbot on Ubuntu 24.04 or 22.04, issues and renews the certificate, and explains each error Certbot can print, from firewall timeouts to rate limits.
+
+Short answer: To install a free SSL certificate on Nginx, point the domain's A record at your VPS, open ports 80 and 443, list the domain in an Nginx server_name, install Certbot with sudo snap install --classic certbot, and run sudo certbot --nginx -d example.in -d www.example.in. Certbot renews it automatically; test that with sudo certbot renew --dry-run.
+
+## What Certbot needs before it can issue a certificate
+
+Certbot is a free client from the EFF that asks Let's Encrypt for a certificate, proves you control the domain, edits your Nginx configuration to use it and renews it on a schedule. Most failures have nothing to do with Certbot itself. They happen because Let's Encrypt cannot reach your server over plain HTTP, so check these four things first:
+
+- DNS points at this server. Every name you request (example.in and www.example.in) has an A record with the VPS's public IPv4 address, and any AAAA record points at this VPS too.
+
+- Port 80 is open from the internet. The default HTTP-01 challenge works only on port 80. Let's Encrypt's documentation says the ACME standard does not allow clients to choose another port.
+
+- Nginx has a server block for the name. The Nginx plugin finds the block to edit by its server_name line.
+
+- Nothing blocks Let's Encrypt. No CAA record that leaves Let's Encrypt out, and no rate limit hit by repeated failed attempts.
+
+The steps below check each of these in order, then install Certbot and request the certificate. Commands are for Ubuntu 24.04 and 22.04 with Nginx installed from the Ubuntu archive; run them as a user with sudo.
+
+## Step 1: check DNS, including AAAA records
+
+Find the server's public addresses, then compare them with what DNS returns for each name:
+
+curl -4 https://ifconfig.co
+curl -6 https://ifconfig.co
+dig +short A example.in
+dig +short A www.example.in
+dig +short AAAA example.in
+dig +short AAAA www.example.in
+
+The A answers must match the first line. AAAA records need more care than most people give them. Let's Encrypt's IPv6 documentation says that when a name has both A and AAAA records, validation always tries the IPv6 address first, and it falls back to IPv4 only if the IPv6 connection times out. If an old AAAA record points at a previous host, or the VPS answers on IPv6 but Nginx is not serving the site there, validation fails even though the site loads over IPv4. There is no way to ask Let's Encrypt to prefer IPv4: either make IPv6 work or delete the AAAA record.
+
+From a Windows PC, the same checks are:
+
+nslookup -type=A example.in 1.1.1.1
+nslookup -type=AAAA example.in 1.1.1.1
+
+If DNS is not set up yet, our guide on pointing a domain to a VPS covers the records, TTLs and parking pages.
+
+## Step 2: open ports 80 and 443
+
+There are usually two firewalls: ufw on the server and a network firewall at your provider. Check the one on the server first:
+
+sudo ufw status verbose
+sudo ufw allow 'Nginx Full'
+
+Nginx Full is the ufw application profile for ports 80 and 443. If ufw shows as inactive and you decide to turn it on, run sudo ufw allow OpenSSH before sudo ufw enable, or you will cut off your own SSH session.
+
+Then test from outside the server, because a rule that looks right on the VPS can still be blocked upstream. From another Linux machine, or from Windows PowerShell:
+
+# Linux or macOS
+curl -I http://example.in/
+
+# Windows PowerShell
+Test-NetConnection example.in -Port 80
+curl.exe -I http://example.in/
+
+A TcpTestSucceeded : True line or any HTTP status line (even a 404) means port 80 is reachable. A timeout means a firewall is dropping the traffic. Keep port 80 open after the certificate is issued: renewals use the same challenge.
+
+## Step 3: give Nginx a server block for the domain
+
+Certbot's Nginx plugin edits an existing server block, so create a plain HTTP block first. Save this as /etc/nginx/sites-available/example.in:
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name example.in www.example.in;
+    root /var/www/example.in;
+    index index.html;
+}
+
+Enable it, test the syntax and reload:
+
+sudo mkdir -p /var/www/example.in
+sudo ln -s /etc/nginx/sites-available/example.in /etc/nginx/sites-enabled/
+sudo nginx -t
+sudo systemctl reload nginx
+
+Every name you will pass to Certbot with -d must appear in server_name. If you are new to how Nginx picks a server block, read what Nginx is and how it works first.
+
+## Step 4: install Certbot on Ubuntu 24.04 or 22.04
+
+The Certbot project strongly recommends the snap for most users; it follows current Certbot releases instead of the version frozen in the Ubuntu archive. Its instructions first remove any copy installed with apt (if none is installed, apt just says so), so that the certbot command runs the snap:
+
+sudo apt remove certbot
+sudo snap install --classic certbot
+sudo ln -s /snap/bin/certbot /usr/local/bin/certbot
+certbot --version
+
+You can also install from the Ubuntu archive with sudo apt install certbot python3-certbot-nginx. That works, but the version stays fixed for the life of the release: Ubuntu 24.04 ships Certbot 2.9.0. The version matters for renewal timing, covered in Step 6. Use one method, not both.
+
+## Step 5: request the certificate with the Nginx plugin
+
+With DNS, ports and the server block in place, one command does the rest:
+
+sudo certbot --nginx -d example.in -d www.example.in
+
+On the first run Certbot asks for an email address and for you to accept the Let's Encrypt subscriber agreement. It then:
+
+- asks Let's Encrypt for a certificate covering both names;
+
+- serves a token for each name at http://example.in/.well-known/acme-challenge/<token>, which Let's Encrypt fetches over port 80;
+
+- saves the key and certificate under /etc/letsencrypt/live/example.in/;
+
+- adds listen 443 ssl, ssl_certificate and ssl_certificate_key lines to your server block and, by default, a redirect from HTTP to HTTPS (add --no-redirect to skip it);
+
+- reloads Nginx.
+
+Open https://example.in/ to confirm. Put both the bare name and www in one certificate; requesting only one is a common reason the other name later shows a certificate error. If Certbot's edit breaks something, sudo certbot --nginx rollback reverts its configuration changes.
+
+### The files Certbot creates
+
+Files in /etc/letsencrypt/live/example.in/
+File | What it is | Nginx directive
+
+fullchain.pem | Your certificate followed by the intermediate certificates | ssl_certificate
+
+privkey.pem | The private key; keep it secret and never share it | ssl_certificate_key
+
+cert.pem, chain.pem | The certificate alone and the intermediates alone | Not needed for Nginx
+
+Point configuration at these paths rather than copying the files. The Certbot user guide notes that /etc/letsencrypt/live is updated on every renewal, so a copy would go stale.
+
+### If you prefer to edit Nginx yourself
+
+sudo certbot certonly --nginx -d example.in -d www.example.in gets the certificate but leaves the configuration alone. Add listen 443 ssl;, ssl_certificate and ssl_certificate_key to the server block by hand, then run sudo nginx -t and reload. Certbot still renews the certificate automatically; add a deploy hook (below) so Nginx picks up each renewed certificate.
+
+## Step 6: make sure renewal works
+
+Let's Encrypt certificates currently last 90 days by default, so renewal must be automatic. Both the snap and the apt package install a timer or cron job that runs certbot renew. Test it now, not in three months:
+
+sudo certbot renew --dry-run
+systemctl list-timers | grep -i certbot
+sudo certbot certificates
+
+--dry-run goes through a full renewal against the Let's Encrypt staging server, so it does not use up real issuance limits. certbot certificates lists each certificate's names, expiry date and file paths.
+
+When does Certbot actually renew? From Certbot 4.0, a certificate is due when less than a third of its lifetime remains; earlier versions, including the 2.9.0 package in Ubuntu 24.04, use a fixed 30 days before expiry. That difference is starting to matter. Let's Encrypt has announced that its default certificates move to 64 days on 10 February 2027 and to 45 days on 16 February 2028, and it recommends clients that support ACME Renewal Information (ARI). A current snap install is the simplest way to stay ahead of those changes.
+
+Do not rely on email reminders: Let's Encrypt stopped sending expiry notification emails on 4 June 2025. If you want an alert, monitor the certificate's expiry date from outside, or watch the renewal logs in /var/log/letsencrypt/.
+
+### Reload Nginx after renewal with a deploy hook
+
+If you used certonly, or another service uses the same certificate, put an executable script in Certbot's deploy hook folder. Deploy hooks run only after a certificate was actually renewed:
+
+sudo tee /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh >/dev/null When issuance fails, Certbot prints the problem Let's Encrypt reported for each name. Match the key phrase:
+
+Common Certbot and Let's Encrypt errors on Nginx
+Error contains | What it means | Fix
+
+Timeout during connect (likely firewall problem) | Let's Encrypt could not open a connection to port 80 | Open port 80 in ufw and in the provider firewall; check the AAAA record
+
+Connection refused | The packet reached the server but nothing listens on port 80 at that address | Start Nginx; add listen [::]:80; if the name has an AAAA record
+
+Invalid response from ... 404 | A web server answered, but not with the challenge file | DNS points at another server, another server block caught the request, or a rule blocks /.well-known/
+
+DNS problem: NXDOMAIN looking up A | The name does not exist in DNS | Create the record at your DNS host; check for typos in -d
+
+CAA record for ... prevents issuance | A CAA record allows other CAs but not Let's Encrypt | Add 0 issue "letsencrypt.org" or remove the CAA record
+
+too many certificates or too many failed authorizations | A rate limit was hit | Wait for the window to refill; test with --dry-run first
+
+Could not automatically find a matching server block | No Nginx block lists that name in server_name | Add the name to server_name, run nginx -t, reload, retry
+
+nginx: [emerg] after running Certbot | The Nginx configuration has an error | Run sudo nginx -t and fix the file and line it names
+
+### Timeout versus connection refused
+
+These two look similar but point to different places. A timeout means the packets were dropped on the way, almost always by a firewall. A dead IPv6 address can also cause it: Let's Encrypt retries over IPv4 after an IPv6 timeout, but only on the first request, not after a redirect. "Connection refused" means the server answered that nothing listens on port 80, which points to Nginx being stopped or listening only on IPv4. Check with sudo ss -tlnp | grep ':80' on the server.
+
+### Invalid response and 404
+
+Create a test file and fetch it from outside:
+
+sudo mkdir -p /var/www/example.in/.well-known/acme-challenge
+echo ok | sudo tee /var/www/example.in/.well-known/acme-challenge/test
+curl -iL http://example.in/.well-known/acme-challenge/test
+
+If you do not get ok back, the request is not reaching this server block. Typical causes are an old A or AAAA record, a CDN proxy in front of the site, or another server block catching the name. A location ~ /\. rule that denies every hidden path also blocks this test file and the webroot method, although the Nginx plugin adds its own exact-match location for the real token. Let's Encrypt follows up to 10 redirects during this check, but only to ports 80 and 443, so an HTTP-to-HTTPS redirect is fine. Delete the test file afterwards with sudo rm /var/www/example.in/.well-known/acme-challenge/test.
+
+### Rate limits
+
+Let's Encrypt allows up to 5 certificates for the exact same set of names every 7 days, 50 certificates per registered domain every 7 days, and 5 failed validations per name per account per hour. Running the same failing command in a loop is how most people hit the last one. Fix the cause using the steps above, test with --dry-run, then make one real attempt.
+
+## Wildcard certificates and blocked port 80
+
+The HTTP-01 challenge cannot issue a wildcard such as *.example.in, and it cannot work if port 80 is unavailable. For those cases, Let's Encrypt offers the DNS-01 challenge: your client puts a TXT record at _acme-challenge.example.in and Let's Encrypt checks it in DNS. With Certbot that means a DNS plugin for your provider (on a snap install, Certbot's instructions first run sudo snap set certbot trust-plugin-with-root=ok, then for example sudo snap install certbot-dns-cloudflare) and an API credential stored on the server. It is more setup, so use it only when you need a wildcard or cannot open port 80.
+
+## Common mistakes
+
+- Running Certbot before DNS has updated. Check with dig against a public resolver first; each failed run counts towards the hourly limit.
+
+- Forgetting the AAAA record. IPv4 works in your browser, but validation still fails over IPv6.
+
+- Closing port 80 after issuance. The next renewal uses port 80 again and fails quietly until the certificate expires.
+
+- Requesting only www or only the bare name. The other one then shows a certificate name mismatch.
+
+- Installing Certbot twice. An apt copy and a snap copy can leave two renewal jobs and confusion over which certbot runs.
+
+- Copying the .pem files elsewhere. The copies do not update on renewal; point Nginx at /etc/letsencrypt/live/.
+
+- Testing against production repeatedly. Use --dry-run or --test-cert while you debug.
+
+- Turning on a CDN proxy before the certificate exists. With Cloudflare, issue the certificate with the record set to DNS only, then switch the proxy on with SSL mode Full (strict).
+
+If the certificate has already expired and visitors see a warning, our guide to NET::ERR_CERT_DATE_INVALID covers recovery.
+
+Bigdomainhost tip: A KVM VPS gives you root access, so every command above works as written. The instance firewall in the cloud panel denies inbound traffic except SSH on port 22 by default, so add rules for ports 80 and 443 in the instance view before you run Certbot. If a ufw change locks you out, the out-of-band console in the control panel still gets you in. On Web & cPanel hosting you do not need Certbot at all: a free Let's Encrypt certificate is issued and renewed for every domain and subdomain, and WordPress hosting includes a free SSL certificate for every domain. If you get stuck, call in IST hours or message us on WhatsApp at any time.
+
+## Sources
+- EFF (Certbot): Certbot instructions: Nginx on Linux (snap) (https://certbot.eff.org/instructions?ws=nginx&os=snap)
+- EFF (Certbot): Certbot User Guide (https://eff-certbot.readthedocs.io/en/stable/using.html)
+- Let's Encrypt: Challenge Types (https://letsencrypt.org/docs/challenge-types/)
+- Let's Encrypt: IPv6 Support (https://letsencrypt.org/docs/ipv6-support/)
+- Let's Encrypt: Rate Limits (https://letsencrypt.org/docs/rate-limits/)
+- Let's Encrypt: Certification Authority Authorization (CAA) (https://letsencrypt.org/docs/caa/)
+- Let's Encrypt: Decreasing Certificate Lifetimes to 45 Days (https://letsencrypt.org/2025/12/02/from-90-to-45)
+- Let's Encrypt: Ending Support for Expiration Notification Emails (https://letsencrypt.org/2025/01/22/ending-expiration-emails)
+- Ubuntu (Canonical): Package certbot in noble (24.04 LTS) (https://packages.ubuntu.com/noble/certbot)
+
+## Frequently asked questions
+
+Is a Let's Encrypt certificate really free?
+Yes. Let's Encrypt issues domain-validated certificates at no cost, and Certbot is free, open-source software from the EFF. The encryption is the same as a paid DV certificate. What you give up is organisation or extended validation and a CA warranty, which most websites do not need.
+
+How do I renew a Let's Encrypt certificate with Certbot?
+You normally do not need to: the snap and the apt package both install a timer or cron job that runs certbot renew automatically. To check it works, run sudo certbot renew --dry-run, which tests renewal against the Let's Encrypt staging server. sudo certbot certificates shows each certificate's expiry date.
+
+How long is a Let's Encrypt certificate valid?
+Default certificates are valid for 90 days. Let's Encrypt has announced that the default moves to 64 days on 10 February 2027 and to 45 days on 16 February 2028, so automatic renewal with a current Certbot matters more each year.
+
+Should I install Certbot with snap or apt on Ubuntu?
+The Certbot project recommends the snap because it tracks the current release. The apt package works but stays on the version shipped with your Ubuntu release, 2.9.0 on Ubuntu 24.04. Versions before 4.0 renew at a fixed 30 days before expiry instead of when a third of the lifetime remains. Pick one method only.
+
+Why does Certbot say Timeout during connect (likely firewall problem)?
+Let's Encrypt could not open a connection to port 80 on your server. Open port 80 in ufw and in any firewall your provider runs, then test from another network with curl -I http://yourdomain/. If the name has an AAAA record, check that IPv6 reaches the server too, because Let's Encrypt tries IPv6 first.
+
+Can I get a Let's Encrypt certificate without opening port 80?
+Yes, with the DNS-01 challenge, where your ACME client proves control by creating a TXT record at _acme-challenge under your domain. With Certbot it needs a DNS plugin for your DNS provider and an API credential. DNS-01 is also the only way to get a wildcard certificate from Let's Encrypt.
+
+Does Certbot set up the HTTP to HTTPS redirect?
+Yes. When you run certbot --nginx, it adds a redirect from HTTP to HTTPS by default. Add --no-redirect if you want to keep plain HTTP working, or use certbot certonly --nginx to get the certificate without any change to your Nginx files.
+
+Where does Certbot store the certificate files?
+In /etc/letsencrypt/live/yourdomain/. Nginx needs fullchain.pem for ssl_certificate and privkey.pem for ssl_certificate_key. Point your configuration at these paths instead of copying the files, because Certbot updates them on every renewal.
 
 ---
 
@@ -2047,3 +1849,272 @@ It can. A very large heap lets garbage build up, and some collections then pause
 
 What is the best Minecraft server lag fix?
 Find the cause before changing anything. Run /spark health and a spark profile to see whether ticks or memory are the problem. The common fixes are running Paper, lowering view-distance and simulation-distance, pre-generating the world with Chunky, limiting large entity farms and choosing a server close to your players.
+
+---
+
+# Access Denied for User 'root'@'localhost': MySQL Fix
+
+Source: https://bigdomainhost.in/guide-mysql-access-denied-for-user-root.html
+
+Access denied for user 'root'@'localhost': how to fix MySQL error 1045 and 1698
+
+You type mysql -u root -p, enter the password you are sure is right, and MySQL refuses. On a fresh Ubuntu server the cause is usually not the password at all. This guide shows how to read the error, find the real cause in a minute, and reset the root password on Ubuntu or Windows only if you actually need to.
+
+Short answer: "Access denied for user 'root'@'localhost'" means MySQL or MariaDB rejected the root login, usually because root uses socket authentication (try sudo mysql), the password is wrong, or a different account matched. If the password is truly lost, restart with --skip-grant-tables or --init-file and set a new one with ALTER USER.
+
+## What the error is telling you
+
+Every version of this error has the same shape, and each part is a clue:
+
+ERROR 1045 (28000): Access denied for user 'root'@'localhost' (using password: YES)
+
+- 1045 is MySQL's ER_ACCESS_DENIED_ERROR. The server received a user name and a password (or no password) and rejected them.
+
+- 'root'@'localhost' is the account the server tried to match. A MySQL account is a user name plus a host, so 'root'@'localhost' and 'root'@'%' are two different accounts that can have different passwords.
+
+- using password: YES means your client sent a password and it did not match. using password: NO means no password was sent at all, usually because you left out -p or a script passed an empty value.
+
+A closely related message has no password part:
+
+ERROR 1698 (28000): Access denied for user 'root'@'localhost'
+
+Error 1698 is ER_ACCESS_DENIED_NO_PASSWORD_ERROR. On Ubuntu you usually see it when root is set up for socket authentication and you connect as an ordinary Linux user. No password will ever work in that case, because the server is not checking a password. It is checking who you are logged in as.
+
+## Quick diagnosis
+
+Match what you typed and what you saw, then jump to the fix.
+
+Access denied for root: symptom, cause and fix
+What you see | Most likely cause | Fix
+
+ERROR 1698 on a fresh Ubuntu install, with or without a password | root uses auth_socket (MySQL) or unix_socket (MariaDB) | Run sudo mysql; create a separate password user for apps
+
+using password: NO | No password sent: missing -p, empty variable in a script or config | Add -p and type the password at the prompt
+
+using password: YES and you are sure the password is right | A different account matched, a password in an option file overrode yours, or shell quoting changed it | Test with --no-defaults and a prompted password; check which account exists
+
+using password: YES and the password is lost | Forgotten or never-recorded root password | Reset it (Ubuntu or Windows steps below)
+
+'root'@'203.0.113.10' or another IP in place of localhost | No root account exists for that remote host | Create a dedicated user for that host, or use an SSH tunnel
+
+Works with sudo mysql, fails with -h 127.0.0.1 | Socket authentication only works over the local socket file, not TCP | Connect without -h, or give the account a password
+
+phpMyAdmin or Workbench rejects root | root has no password on Ubuntu; it authenticates by Linux user | Create an admin user with a password and log in as that
+
+If you see ERROR 2002 or ERROR 2003 instead, the client could not connect to the server at all. That usually points to a stopped service, a wrong socket path or a firewall, not a password problem.
+
+## Step 1: try sudo before anything else
+
+On Ubuntu 24.04 and 22.04 the packaged mysql-server creates 'root'@'localhost' with the auth_socket plugin. Ubuntu's own server documentation says no password is required, because MySQL checks the Linux user instead. The MySQL manual explains how: the plugin reads the operating-system user of the process on the other end of the Unix socket, and lets you in only if that name matches the MySQL user name. So Linux root can log in as MySQL root with no password, and your normal login cannot, whatever password you type.
+
+MariaDB does the same thing with its unix_socket plugin. Since MariaDB 10.4, root@localhost is created to try unix_socket first and a password second, but the password is initially set to an invalid value, so only the socket route works until you set one. Ubuntu 24.04 ships MariaDB 10.11 and Ubuntu 22.04 ships 10.6, so both behave this way.
+
+Check which server you have, then log in through the socket:
+
+mysql --version
+sudo mysql
+
+If sudo mysql drops you at a mysql> or MariaDB [(none)]> prompt, nothing is broken. Confirm how root authenticates:
+
+SHOW CREATE USER 'root'@'localhost';
+
+Look for IDENTIFIED WITH 'auth_socket' on MySQL or IDENTIFIED VIA unix_socket on MariaDB. Either one means: use sudo for admin work and do not give apps the root account.
+
+## Step 2: give apps and GUI tools their own user
+
+Most people hit this error because a web app, phpMyAdmin or MySQL Workbench is trying to log in as root with a password, and on Ubuntu root has no password to match. Leave root on socket authentication and create accounts with passwords instead. From sudo mysql:
+
+-- one user per application, limited to its own database
+CREATE DATABASE shopdb;
+CREATE USER 'shopapp'@'localhost' IDENTIFIED BY 'Use-A-Long-Random-Password';
+GRANT ALL PRIVILEGES ON shopdb.* TO 'shopapp'@'localhost';
+
+-- optional: a full admin for phpMyAdmin or Workbench
+CREATE USER 'dbadmin'@'localhost' IDENTIFIED BY 'Another-Long-Random-Password';
+GRANT ALL PRIVILEGES ON *.* TO 'dbadmin'@'localhost' WITH GRANT OPTION;
+
+On MySQL 8.0, a password account uses caching_sha2_password, which is the default plugin. Put the application user in your app's config (for WordPress, wp-config.php). If the site still shows a database error after that, our guide to Error establishing a database connection covers the WordPress side.
+
+If you really want root to log in with a password, you can switch it. On MySQL:
+
+ALTER USER 'root'@'localhost' IDENTIFIED WITH caching_sha2_password BY 'New-Strong-Password';
+
+On MariaDB, keep the socket and add a password as a second method:
+
+ALTER USER 'root'@'localhost' IDENTIFIED VIA unix_socket OR mysql_native_password USING PASSWORD('New-Strong-Password');
+
+Write the password down before you leave the session. After the MySQL change, sudo mysql on its own no longer works; you need mysql -u root -p.
+
+## Step 3: when the password should be right but is refused
+
+If you get using password: YES and you are confident about the password, check these in order.
+
+### Let the client prompt for the password
+
+Typing the password on the command line exposes it to your shell. Characters such as $, ! and & can be expanded or cut off before MySQL sees them, so the server receives something else. Use -p with no value and type the password at the prompt:
+
+mysql -u root -p
+
+### Rule out option files
+
+Clients read option files such as /etc/mysql/my.cnf and ~/.my.cnf. The MySQL manual notes that if you get access denied even without typing a password, an option file may be supplying a wrong one. The manual suggests testing with --no-defaults, which stops the client reading option files. Put it first:
+
+mysql --no-defaults -u root -p
+
+If that works, look for a password= line under [client] or [mysql] in those files and fix or remove it.
+
+### Check which account actually exists
+
+Log in through sudo mysql (or any working admin user) and list the accounts for that user name:
+
+SELECT user, host, plugin FROM mysql.user WHERE user IN ('root', '');
+
+Three things to look for:
+
+- Host mismatch. If root exists only as 'root'@'localhost', a connection with -h 127.0.0.1 or from another machine does not match it.
+
+- Anonymous users. A row with an empty user name, for example ''@'localhost', can match before your named account. MySQL sorts accounts with the most specific host first and uses the first row that matches. Run SELECT USER(), CURRENT_USER(); after logging in: if CURRENT_USER() shows @localhost with no name, you were let in as the anonymous account. mysql_secure_installation offers to remove anonymous users.
+
+- Plugin. auth_socket or unix_socket in the plugin column means the password is not checked at all. Go back to Step 1.
+
+### localhost is not 127.0.0.1
+
+On Linux, a client connecting to localhost uses the Unix socket file. --host=127.0.0.1 forces TCP/IP instead. Socket authentication works only over the socket file, and an account created for localhost may not match a TCP connection. If mysql -u root -p works but your app fails, compare the host setting in the app with the account's host.
+
+## Reset a forgotten root password on Ubuntu
+
+If root has a password and nobody knows it, start the server with grant checks switched off, set a new password, then restart normally. The MySQL manual describes this as the generic method. With --skip-grant-tables anyone can connect with all privileges, so the server also turns on skip_networking and refuses remote connections while it runs. Do this from SSH or a server console, and do not leave it running.
+
+### MySQL 8.0
+
+sudo systemctl stop mysql
+sudo mkdir -p /var/run/mysqld
+sudo chown mysql:mysql /var/run/mysqld
+sudo -u mysql mysqld --skip-grant-tables --skip-networking &
+
+# wait a few seconds for the server to start, then:
+mysql -u root
+
+At the mysql> prompt, reload the grant tables first, because account statements such as ALTER USER are disabled until you do:
+
+FLUSH PRIVILEGES;
+-- either put root back on Ubuntu's default socket login
+ALTER USER 'root'@'localhost' IDENTIFIED WITH auth_socket;
+-- or give it a password instead
+-- ALTER USER 'root'@'localhost' IDENTIFIED WITH caching_sha2_password BY 'New-Strong-Password';
+EXIT;
+
+Then stop the temporary server with a normal kill (not kill -9) and start the service again:
+
+sudo kill $(pidof mysqld)
+sudo systemctl start mysql
+sudo mysql        # or: mysql -u root -p
+
+### MariaDB 10.6 and 10.11
+
+sudo systemctl stop mariadb
+sudo mkdir -p /run/mysqld
+sudo chown mysql:mysql /run/mysqld
+sudo -u mysql mariadbd --skip-grant-tables --skip-networking &
+
+# wait a few seconds for the server to start, then:
+mysql -u root
+
+FLUSH PRIVILEGES;
+ALTER USER 'root'@'localhost' IDENTIFIED VIA unix_socket OR mysql_native_password USING PASSWORD('New-Strong-Password');
+EXIT;
+
+sudo kill $(pidof mariadbd)
+sudo systemctl start mariadb
+
+The MySQL manual also documents a safer variant that never opens an unauthenticated server: put the single ALTER USER line in a file readable only by the mysql user and start mysqld --init-file=/path/to/file. The server runs that statement at startup. Delete the file as soon as the server is up, then stop that server and start the service normally. On Ubuntu, AppArmor can stop mysqld reading a file outside the paths its profile allows; if the password does not change, use the steps above instead.
+
+## Reset the root password on Windows
+
+On Windows the MySQL manual recommends the init-file method:
+
+- Log on as Administrator. Open Services, find the MySQL service and stop it.
+
+- Create C:\mysql-init.txt containing one line:
+
+ALTER USER 'root'@'localhost' IDENTIFIED BY 'New-Strong-Password';
+
+- Open Command Prompt as Administrator and start the server with the file. The backslash in the path is doubled:
+
+cd "C:\Program Files\MySQL\MySQL Server 8.0\bin"
+mysqld --defaults-file="C:\\ProgramData\\MySQL\\MySQL Server 8.0\\my.ini" --init-file=C:\\mysql-init.txt --console
+
+The right --defaults-file value is in the service's Path to executable field in Services. Adjust the folders for your version.
+
+- When the server has started, delete C:\mysql-init.txt. Stop this server from a second Command Prompt in the same bin folder with mysqladmin -u root -p shutdown (using the new password), then start the service normally from Services.
+
+- Log in with mysql -u root -p and the new password.
+
+## Access denied for root from another machine
+
+If the error names an IP address, for example 'root'@'203.0.113.10', the server is reachable but has no account for root at that host. That is the safe default; do not fix it by creating 'root'@'%'. Two better options:
+
+- Use an SSH tunnel. Keep MySQL listening on localhost only and forward a port over SSH: ssh -L 3307:127.0.0.1:3306 user@your-server, then point your tool at 127.0.0.1:3307 with a password account. Our SSH tunnel guide explains the flags.
+
+- Create a named user for one IP. CREATE USER 'report'@'203.0.113.10' IDENTIFIED BY '...'; with only the privileges it needs. You also need MySQL listening on a public address (bind-address in /etc/mysql/mysql.conf.d/mysqld.cnf on Ubuntu) and a firewall rule that allows port 3306 from that IP alone.
+
+## Common mistakes
+
+- Running mysql -u root -p without sudo on a fresh Ubuntu server and then trying to reset a password that was never set. Try sudo mysql first.
+
+- Writing 'root@localhost' as one quoted string. The user and host parts are quoted separately: 'root'@'localhost'. The single-string form means a user literally called root@localhost on any host.
+
+- Forgetting FLUSH PRIVILEGES under --skip-grant-tables, then wondering why ALTER USER fails.
+
+- Leaving the server in skip-grant-tables mode, or leaving an init file with the new password on disk.
+
+- Starting mysqld as Linux root. The manual warns this can leave root-owned files in the data directory that break later startups. Use sudo -u mysql.
+
+- Using root in application configs. One leaked config then exposes every database on the server. Give each app its own user.
+
+- Opening 'root'@'%' to the internet to make a remote tool work. Use a tunnel or a limited user instead.
+
+## On Bigdomainhost servers
+
+On a Bigdomainhost KVM VPS you have full root access, so every command above works as written on an Ubuntu server. If a reset goes wrong and SSH is not an option, the out-of-band console in the control panel gives you a terminal on the server. On Web & cPanel hosting you do not get a MySQL root account: you create databases and users in cPanel and manage them in phpMyAdmin, and remote database access is off by default and enabled per IP. There, an access-denied error almost always means the app is using the wrong database user name, including the cPanel account prefix, or the wrong password.
+
+Stuck on a reset? Message us on WhatsApp at +91 75994 50220 at any time, call during IST working hours, or email support@bigdomainhost.com.
+
+This guide was written by the Bigdomainhost team with AI assistance. Commands and behaviour were checked against the MySQL 8.0 Reference Manual, MariaDB documentation and Ubuntu Server documentation on 28 November 2026; package versions are those listed for Ubuntu 24.04 and 22.04 on that date.
+
+## Sources
+- MySQL 8.0 Reference Manual: B.3.2.4 Problems Connecting to MySQL (Access denied, using password YES/NO, --no-defaults) (https://dev.mysql.com/doc/refman/8.0/en/problems-connecting.html)
+- MySQL 8.0 Reference Manual: B.3.3.2 How to Reset the Root Password (Windows, Unix and generic) (https://dev.mysql.com/doc/refman/8.0/en/resetting-permissions.html)
+- MySQL Documentation: MySQL 8.0 Error Reference: server errors 1045 and 1698 (https://dev.mysql.com/doc/mysql-errors/8.0/en/server-error-reference.html)
+- MySQL 8.0 Reference Manual: Access Control, Stage 1: Connection Verification (account matching, anonymous users, CURRENT_USER) (https://dev.mysql.com/doc/refman/8.0/en/connection-access.html)
+- MySQL 8.0 Reference Manual: Socket Peer-Credential Pluggable Authentication (auth_socket) (https://dev.mysql.com/doc/refman/8.0/en/socket-pluggable-authentication.html)
+- MySQL 8.0 Reference Manual: Specifying Account Names (https://dev.mysql.com/doc/refman/8.0/en/account-names.html)
+- Ubuntu Server documentation: Install and configure a MySQL server (https://ubuntu.com/server/docs/how-to/databases/install-mysql/)
+- MariaDB Knowledge Base (Wayback Machine snapshot): Authentication from MariaDB 10.4 (https://web.archive.org/web/20250507143037/https://mariadb.com/kb/en/authentication-from-mariadb-10-4/)
+- MariaDB Knowledge Base (Wayback Machine snapshot): ALTER USER (https://web.archive.org/web/20250524065917/https://mariadb.com/kb/en/alter-user/)
+
+## Frequently asked questions
+
+What does error 1045 mean in MySQL?
+Error 1045 (SQLSTATE 28000) is ER_ACCESS_DENIED_ERROR: the server rejected the user name, host and password combination you sent. The message names the account it tried, such as 'root'@'localhost', and says whether a password was sent (using password: YES) or not (using password: NO).
+
+What is the difference between using password: YES and using password: NO?
+YES means the client sent a password and it did not match the account. NO means no password was sent, usually because -p was left out or a script passed an empty value. With NO, add -p and type the password at the prompt before trying anything else.
+
+Why does sudo mysql work but mysql -u root -p does not?
+On Ubuntu, MySQL's root@localhost account uses the auth_socket plugin, and MariaDB's uses unix_socket. The server checks which Linux user is connecting over the socket, not a password. sudo makes you Linux root, so it matches; a password typed as another user never does.
+
+What is the default MySQL root password on Ubuntu 24.04?
+There is none. Ubuntu's mysql-server package sets root@localhost to authenticate with auth_socket, so you log in with sudo mysql and no password. If you need a password login for an app or phpMyAdmin, create a separate user with a password rather than changing root.
+
+How do I reset the MySQL root password if I forgot it?
+Stop the service, start mysqld with --skip-grant-tables and --skip-networking, connect with mysql -u root, run FLUSH PRIVILEGES, then ALTER USER 'root'@'localhost' with the new password or auth_socket. Stop that server with a normal kill and start the service again. The --init-file method avoids running an open server.
+
+What is error 1698 access denied for user root?
+Error 1698 is ER_ACCESS_DENIED_NO_PASSWORD_ERROR. On Ubuntu it usually appears when root uses socket authentication and you connect as a normal Linux user. Run sudo mysql instead, or create a separate account with a password for tools that need one.
+
+Should I allow root to log in from any host to fix remote access denied?
+No. Creating 'root'@'%' exposes your most powerful account to the network. Use an SSH tunnel to reach MySQL on localhost, or create a named user limited to one IP address and only the databases it needs, with the firewall open to that IP alone.
+
+Can I get MySQL root access on cPanel shared hosting?
+No. On shared cPanel hosting you create databases and users in cPanel and manage them in phpMyAdmin; there is no MySQL root account. Access denied there usually means the wrong user name, often missing the cPanel prefix, or the wrong password in the app config.

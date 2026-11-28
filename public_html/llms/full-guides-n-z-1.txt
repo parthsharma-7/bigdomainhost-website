@@ -1,4 +1,4 @@
-# Bigdomainhost — full site content: Guides N to Z (part 1 of 4)
+# Bigdomainhost — full site content: Guides N to Z (part 1 of 5)
 
 > Part of the plain-text copy of bigdomainhost.in, split by topic so that each file stays under 200 KB.
 > Index of all parts: https://bigdomainhost.in/llms-full.txt. Structured index: https://bigdomainhost.in/llms.txt.
@@ -6,20 +6,19 @@
 
 Updated: 2026-11-23
 
-Pages in this file (12):
+Pages in this file (11):
 
 - https://bigdomainhost.in/guide-n8n-self-host-vps-india.html
+- https://bigdomainhost.in/guide-no-space-left-on-device.html
 - https://bigdomainhost.in/guide-npm-cache-clean.html
 - https://bigdomainhost.in/guide-npm-vs-pnpm.html
 - https://bigdomainhost.in/guide-pay-for-web-hosting-india.html
 - https://bigdomainhost.in/guide-point-domain-to-vps.html
 - https://bigdomainhost.in/guide-private-dns-doh.html
 - https://bigdomainhost.in/guide-python-hosting-india.html
+- https://bigdomainhost.in/guide-rdp-cant-connect.html
 - https://bigdomainhost.in/guide-server-cost-india.html
 - https://bigdomainhost.in/guide-sftp-scp.html
-- https://bigdomainhost.in/guide-ssh-keys.html
-- https://bigdomainhost.in/guide-ssh-tunnel.html
-- https://bigdomainhost.in/guide-static-ip-algo-trading-india.html
 
 # n8n self-hosted on a VPS in India: Docker, HTTPS, backups
 
@@ -265,6 +264,262 @@ SQLite is the default and fine for testing and small personal setups. n8n recomm
 
 What happens if I lose the n8n encryption key?
 Saved credentials cannot be decrypted, so every API key and login in your workflows has to be entered again. Keep N8N_ENCRYPTION_KEY or the config file from the .n8n folder in a safe place, separate from the server.
+
+---
+
+# No Space Left on Device: Fix a Full Disk on Linux
+
+Source: https://bigdomainhost.in/guide-no-space-left-on-device.html
+
+How to fix "No space left on device" on a Linux server
+
+A full disk stops a server in odd ways: uploads fail, the database crashes, apt refuses to run and sometimes you cannot even log in. This guide shows how to find which filesystem is full and why, free space without breaking anything, and stop it happening again, with commands for Ubuntu 24.04 and 22.04.
+
+Short answer: "No space left on device" means a filesystem has run out of free blocks or free inodes, so nothing new can be written. Run df -h and df -i to see which, find the biggest directories with du, then clear logs, caches or old files, or grow the disk.
+
+## What "No space left on device" means
+
+"No space left on device" is the text Linux prints for the error code ENOSPC. The errno manual lists it under that exact wording, and any program that tries to write to a full filesystem gets it: cp, apt, MySQL, PHP, Docker, even your shell when it tries to save history. You may also see it as Errcode: 28 or errno 28, which is the number Linux gives ENOSPC.
+
+The message is short, but it covers several different problems. A filesystem can run out of data blocks (the normal "disk full"), run out of inodes (the slots that hold one entry per file), refuse writes because the remaining space is reserved for root, or still be holding space for a deleted file a process has open. A few kernel limits that have nothing to do with disk space, such as inotify file watches, report the same error code. The fix depends on which one you have, so diagnose first and delete second.
+
+Bigdomainhost tip: On a completely full disk, SSH logins can fail or hang because the server cannot write session or log data. Keep a second way in. On a Bigdomainhost VPS, the out-of-band console in the control panel works even when SSH does not.
+
+## Step 1: find out which filesystem is full
+
+Run df with human-readable sizes and the filesystem type:
+
+df -hT
+
+Typical output on an Ubuntu 24.04 or 22.04 server looks like this:
+
+Filesystem     Type   Size  Used Avail Use% Mounted on
+/dev/vda1      ext4    39G   37G     0 100% /
+tmpfs          tmpfs  1.9G     0  1.9G   0% /dev/shm
+/dev/vda15     vfat   105M  6.1M   99M   6% /boot/efi
+
+Read the Mounted on column, not just the first line. The full filesystem may be /, a separate /boot, /var, /tmp or a data volume, and the program that failed was writing to whichever one holds its path. Note that Used plus Avail often adds up to less than Size; on ext4 that gap is the root-only reserve explained in step 5.
+
+## Step 2: check inodes as well as space
+
+If df -h shows free space but writes still fail, check inodes. The df manual describes -i as listing inode information instead of block usage:
+
+df -i
+
+Filesystem      Inodes   IUsed IFree IUse% Mounted on
+/dev/vda1      2580480 2580480     0  100% /
+
+IUse% at 100% means the filesystem cannot create one more file, however many gigabytes are free. On ext4 the number of inodes is fixed when the filesystem is made: the mke2fs manual explains that it creates one inode for every bytes-per-inode bytes of space and warns that the ratio cannot be changed afterwards. Millions of tiny files, such as PHP session files, cache fragments, mail queue entries or a runaway script writing one file per request, use up inodes long before they use up space.
+
+To find which directory holds them, count inodes per directory with du, which also accepts --inodes:
+
+sudo du --inodes -x / 2>/dev/null | sort -n | tail -20
+
+The last lines are the directories with the most files. Usual suspects are /var/lib/php/sessions, application cache folders under /var/www, /var/spool and node_modules trees. Delete files you can identify as disposable, then fix whatever created them: a missing cleanup cron job, a cache with no expiry, or a mail queue that is retrying forever.
+
+## Step 3: find what is using the space
+
+For a normal "disk full", walk down from the full mount point with du. The -x option (--one-file-system) stops it crossing into other filesystems, and --max-depth=1 prints one total per directory:
+
+sudo du -xh --max-depth=1 / 2>/dev/null | sort -h | tail -15
+
+Then repeat on the largest directory, for example sudo du -xh --max-depth=1 /var | sort -h | tail, until you reach the files themselves. To list single large files directly:
+
+sudo find / -xdev -type f -size +500M -exec ls -lh {} + 2>/dev/null
+
+On a web server the space nearly always ends up in one of a few places:
+
+- /var/log: application or web server logs that are not rotated, and the systemd journal in /var/log/journal.
+
+- /var/lib/docker: old images, stopped containers, build cache and container logs.
+
+- /var/lib/mysql: database files and, often, binary logs that never expire.
+
+- Backup files: a nightly .tar.gz or .sql dump written to the same disk and never pruned.
+
+- /var/cache/apt and old kernels under /boot.
+
+- Home directories: uploads, core dumps and forgotten copies of a site.
+
+If you are not yet comfortable on the command line, start with our guide on how to SSH into a server; every command here runs in that session.
+
+## Step 4: free space safely
+
+### Shrink the systemd journal
+
+Check how much the journal uses, then remove old archived entries:
+
+journalctl --disk-usage
+sudo journalctl --rotate
+sudo journalctl --vacuum-size=200M
+
+The journalctl manual explains that --vacuum-size removes the oldest archived journal files until they fall below the size you give, and does not touch active files. Running --rotate first archives the active files so the vacuum can reach them; the manual also lets you combine the two in one command. --vacuum-time=7d keeps a week of logs instead of a fixed size.
+
+To keep it from growing back, set a cap. By default, journald.conf limits the persistent journal to 10% of the filesystem, capped at 4 GB. On a small root disk that may still be more than you want:
+
+sudo mkdir -p /etc/systemd/journald.conf.d
+printf '[Journal]\nSystemMaxUse=500M\n' | sudo tee /etc/systemd/journald.conf.d/size.conf
+sudo systemctl restart systemd-journald
+
+### Clear package caches and old kernels
+
+sudo apt-get clean
+sudo apt autoremove --purge
+
+apt-get clean empties /var/cache/apt/archives, the downloaded .deb files, which apt can fetch again if it needs them. autoremove removes packages that were installed only as dependencies and are no longer needed, which on Ubuntu usually includes older kernel versions (the running kernel is kept). If /boot is a separate small partition and full, this is usually the fix; if apt itself cannot run because the disk is full, free a little space elsewhere first.
+
+### Prune Docker
+
+Docker hides a lot of disk use under /var/lib/docker. See the breakdown, then prune:
+
+docker system df
+docker system prune
+
+Docker's documentation lists what docker system prune removes: stopped containers, networks not used by a container, dangling images and unused build cache. -a also removes every image not used by a container, and --volumes removes anonymous volumes, so read the confirmation prompt before you agree. Without --volumes no volumes are removed, and the documentation describes --volumes as pruning anonymous volumes, so named volumes, which usually hold databases, should stay; check docker volume ls before you run it anyway. Container logs can also grow without limit; our Docker on Ubuntu guide covers the install, and setting a log size limit for the logging driver keeps them in check.
+
+### Rotate and compress application logs
+
+For a single huge log file that a service is still writing to, empty it instead of deleting it:
+
+sudo truncate -s 0 /var/log/myapp/app.log
+
+Then add the file to logrotate (a file under /etc/logrotate.d/) so it is rotated, compressed and expired automatically. For database binary logs, set an expiry in the database configuration rather than deleting the files by hand, because the server keeps an index of them.
+
+## Step 5: if df still shows the disk full
+
+### Deleted files still held open
+
+The most confusing case: you deleted a 10 GB log, but df still shows 100%, and du totals far less than df says is used. The unlink manual explains why: if any process still has a file open when its last name is removed, the file stays in existence until the last file descriptor referring to it is closed. The space is not freed until then.
+
+List deleted-but-open files:
+
+sudo lsof +L1
+
+Each line shows the process (for example nginx, php-fpm, mysqld or java) and the size it is holding. Restart or reload that service and the space comes back. If you cannot restart it and the file is a log or temporary file you can afford to lose, you can empty it through the process's file descriptor, using the PID and FD number from the lsof output:
+
+sudo truncate -s 0 /proc//fd/
+
+This is why the safe way to clear a live log is truncate, not rm.
+
+### The root-only reserve on ext4
+
+ext4 keeps a share of blocks for privileged processes. The mke2fs manual gives the default as 5%, so that root-owned daemons such as the system logger keep working after ordinary users are stopped from writing. df works out Use% from used plus available space only, so it shows 100% as soon as Avail reaches 0, even while reserved blocks remain. If Used is still clearly below Size, or a web app fails while root can still write, you are in that reserve. Check it with:
+
+sudo tune2fs -l /dev/vda1 | grep -i 'reserved block count'
+
+On a large data-only volume you can lower it, for example sudo tune2fs -m 1 /dev/vdb1. Treat that as a short-term measure on the root filesystem: the reserve exists to keep the system recoverable, and the real fix is still to free space or grow the disk.
+
+### Files hidden under a mount point
+
+If something wrote to /mnt/data or /backup before the volume was mounted there, those files sit on the root filesystem underneath the mount, where du cannot see them. Bind-mount root somewhere else to look:
+
+sudo mkdir -p /mnt/rootfs
+sudo mount --bind / /mnt/rootfs
+sudo du -xh --max-depth=1 /mnt/rootfs/mnt /mnt/rootfs/backup
+sudo umount /mnt/rootfs
+
+## The inotify variant: "System limit for number of file watchers reached"
+
+Sometimes ENOSPC appears with plenty of disk and inodes free, from a file watcher: a Node.js dev server, tail -f, an IDE remote agent or a sync tool. The inotify_add_watch manual lists ENOSPC for the case where the user limit on the total number of inotify watches has been reached. Disk cleanup will not help. Check and raise the limit:
+
+cat /proc/sys/fs/inotify/max_user_watches
+echo 'fs.inotify.max_user_watches=524288' | sudo tee /etc/sysctl.d/60-inotify.conf
+sudo sysctl --system
+
+Each watch uses a little kernel memory, so raise it to what you need rather than to the largest possible number, and stop watchers from scanning node_modules where you can.
+
+## Quick diagnosis table
+
+What you see, what it means, what to do
+What you see | Likely cause | First command | Fix
+
+df -h shows 100% | Data blocks used up | sudo du -xh --max-depth=1 / | sort -h | Remove logs, caches, old backups; grow the disk
+
+df -h has space, df -i shows 100% | Inodes used up by many small files | sudo du --inodes -x / | sort -n | tail | Delete the small files and stop what creates them
+
+Avail 0, Used below Size; root can still write | ext4 reserved blocks | sudo tune2fs -l /dev/vda1 | Free space; lower the reserve only on data volumes
+
+df full but du totals much less | Deleted files still open, or files hidden under a mount | sudo lsof +L1 | Restart the holding service; check under mount points
+
+"System limit for number of file watchers reached" | inotify watch limit | cat /proc/sys/fs/inotify/max_user_watches | Raise fs.inotify.max_user_watches
+
+"Disk quota exceeded" | Per-user quota (EDQUOT), common on shared hosting | Check usage in your hosting panel | Delete files or move to a larger plan
+
+apt fails during kernel install | Small /boot full of old kernels | df -h /boot | sudo apt autoremove --purge
+
+## Common mistakes
+
+- Deleting a live log with rm. The space stays used until the service restarts. Use truncate -s 0 and set up rotation.
+
+- Deleting files under /var/lib/mysql or /var/lib/docker by hand. Both have their own bookkeeping. Use the database's own commands and settings, and docker system prune.
+
+- Running du without -x. It wanders into /proc, network mounts and other disks, and the totals stop matching df.
+
+- Only checking df -h. A full inode table looks like a healthy disk until you run df -i.
+
+- Freeing space but not finding the cause. If a log grew 20 GB in a week, it will do it again. Find the writer, and add log rotation, a journal cap or a cleanup cron job.
+
+- Keeping backups on the same disk. They fill it, and they disappear with it. Copy backups off the server and keep only a few local copies.
+
+- Using the database while the disk is full. MySQL and MariaDB can stop or crash when they cannot write. After freeing space, check that the database service is running; our guide to the "Error establishing a database connection" message covers what WordPress shows when it is not.
+
+## Growing the disk instead
+
+Sometimes the data is real and simply needs more room. On a virtual server, growing a disk has three layers: the provider enlarges the virtual disk, then you grow the partition and the filesystem inside it:
+
+lsblk
+sudo growpart /dev/vda 1
+sudo resize2fs /dev/vda1     # ext4
+sudo xfs_growfs /            # XFS, by mount point
+
+Check that lsblk shows the new size before running the other two. On ext4, the mke2fs manual notes that resizing a filesystem changes the number of inodes to keep the same ratio, so growing the disk also adds inodes.
+
+On a Bigdomainhost KVM VPS you have full root access, and you can grow the disk from the instance view in the control panel without a reboot, up to 2 TB per server, as listed under resizing and limits in our docs. Disks grow but cannot shrink, so add what you need now. Our post on disk resize without a reboot walks through each layer. On cPanel hosting you do not manage the disk yourself; the limit is your account's quota, and the error you see is usually "Disk quota exceeded".
+
+## On a Windows server
+
+Windows reports the same condition as "There is not enough space on the disk". Check free space per drive in PowerShell with Get-PSDrive -PSProvider FileSystem, then look for large IIS or application log folders, old installers and temporary files, and use the built-in Disk Cleanup tool for Windows Update leftovers. The ideas carry over: find the biggest folders first, rotate logs, and keep backups off the system drive.
+
+Stuck with a server that will not let you log in to clean up? Message us on WhatsApp at +91 75994 50220 at any time, call during IST working hours, or email support@bigdomainhost.com.
+
+Bigdomainhost wrote this guide with AI assistance and sells the VPS servers it describes. Commands were checked against the Linux man-pages, systemd and Docker documentation on 28 November 2026; output and defaults can differ between versions, so check man df, man du and man journald.conf on your own system.
+
+## Sources
+- Linux man-pages project: errno(3): ENOSPC No space left on device (https://man7.org/linux/man-pages/man3/errno.3.html)
+- Linux man-pages project: df(1): -h and -i (inodes) (https://man7.org/linux/man-pages/man1/df.1.html)
+- Linux man-pages project: du(1): -x, --max-depth and --inodes (https://man7.org/linux/man-pages/man1/du.1.html)
+- Linux man-pages project: unlink(2): deleted files stay until the last open descriptor closes (https://man7.org/linux/man-pages/man2/unlink.2.html)
+- Linux man-pages project: mke2fs(8): bytes-per-inode ratio and the 5% reserved blocks (https://man7.org/linux/man-pages/man8/mke2fs.8.html)
+- systemd (freedesktop.org): journalctl(1): --disk-usage, --rotate and --vacuum-size (https://www.freedesktop.org/software/systemd/man/latest/journalctl.html)
+- systemd (freedesktop.org): journald.conf(5): SystemMaxUse defaults (https://www.freedesktop.org/software/systemd/man/latest/journald.conf.html)
+- Linux man-pages project: inotify_add_watch(2): ENOSPC when the watch limit is reached (https://man7.org/linux/man-pages/man2/inotify_add_watch.2.html)
+- Docker Docs: docker system prune: what it removes (https://docs.docker.com/reference/cli/docker/system/prune/)
+
+## Frequently asked questions
+
+What does "No space left on device" mean in Linux?
+It is the message for the error code ENOSPC. A program tried to write to a filesystem that has no free data blocks or no free inodes left. Run df -h to check space and df -i to check inodes; whichever shows 100% tells you what to clean up.
+
+Why do I get "No space left on device" when df shows free space?
+Usually the filesystem has run out of inodes, which df -i will show at 100%. Other causes are the ext4 root-only reserve, which blocks ordinary users when only reserved space is left, and inotify watch limits, which report the same error code but have nothing to do with disk space.
+
+How do I find what is using disk space on Linux?
+Run sudo du -xh --max-depth=1 / | sort -h to see the size of each top-level directory on the root filesystem, then repeat inside the biggest one. sudo find / -xdev -type f -size +500M lists single large files. Logs, Docker data, database files and old backups are the usual culprits.
+
+I deleted files but the space did not come back. Why?
+A process still has the deleted file open, so Linux keeps it on disk until the last open handle closes. Run sudo lsof +L1 to see which process holds it, then restart or reload that service. To clear a live log in future, use truncate -s 0 instead of rm.
+
+Is it safe to run journalctl --vacuum-size?
+Yes. It only removes the oldest archived journal files until the total is under the size you give, for example 200M, and it never touches the active files. You lose old log history, so keep enough for troubleshooting, and set SystemMaxUse in journald.conf to stop the journal growing back.
+
+How do I fix inodes being full?
+Find the directory with the most files using sudo du --inodes -x / | sort -n | tail, delete the files you can identify as disposable, such as old PHP sessions or cache entries, and fix the job that creates them. On ext4 the inode count is set when the filesystem is made, but growing the filesystem adds inodes in proportion.
+
+What is the difference between "No space left on device" and "Disk quota exceeded"?
+"No space left on device" means the whole filesystem is full. "Disk quota exceeded" (EDQUOT) means your user or account has hit its own limit while the disk itself may have room. Quotas are common on shared and cPanel hosting, where the fix is to delete files or move to a bigger plan.
+
+Can I grow the disk instead of deleting files?
+On most virtual servers, yes. Enlarge the disk at your provider, then grow the partition with growpart and the filesystem with resize2fs for ext4 or xfs_growfs for XFS. On a Bigdomainhost KVM VPS the disk grows from the control panel without a reboot, up to 2 TB, but it cannot shrink.
 
 ---
 
@@ -1475,6 +1730,255 @@ On a self-managed server, yes in practice. Nginx handles HTTPS, serves static fi
 
 ---
 
+# Remote Desktop Can't Connect: RDP Fixes for Windows VPS
+
+Source: https://bigdomainhost.in/guide-rdp-cant-connect.html
+
+Remote Desktop can't connect to the remote computer: how to fix RDP on a Windows VPS
+
+Remote Desktop's error message lists several possible reasons and does not say which one applies. This guide tests the connection first and fixes what the test points to, with exact PowerShell and Ubuntu commands, what "An internal error has occurred" and the CredSSP error mean, and how to get back in when RDP is down.
+
+Short answer: When Remote Desktop can't connect, test TCP port 3389 first: a timeout means a firewall, a wrong IP or a server that is down, a refusal means nothing is listening, and a connection that opens then fails points to Remote Desktop settings, certificates or CredSSP. Then use the server's console to check that Remote Desktop is enabled, the listener is running and the firewall allows the port.
+
+## What "Remote Desktop can't connect to the remote computer" means
+
+This is the message Remote Desktop Connection (mstsc) shows when it cannot open a working session to the server. It names a few generic reasons (remote access not enabled, the computer switched off, the computer not on the network) but not which one applies. Microsoft's own troubleshooting article starts the same way: when the client gives no useful detail, you check the RDP protocol status, the services, the listener, the port and then the firewall, in that order.
+
+The fastest way to narrow it down is to ask one question first: can a plain TCP connection reach the RDP port at all? Everything else follows from the answer. RDP listens on port 3389 by default, and IANA registers 3389 for TCP and UDP under the service name ms-wbt-server, which is the name some firewalls and port scanners show instead of "RDP".
+
+Bigdomainhost tip: Before you change anything, open the server's console from the control panel in a second window. It works without RDP, so if a firewall rule or a port change goes wrong, you can still sign in and undo it.
+
+## Quick diagnosis: match the symptom to the cause
+
+RDP connection errors and where to look first
+What you see | Most likely cause | First check
+
+"Can't connect to the remote computer" and the port test times out | Firewall (Windows Firewall, the provider's firewall or your own network), wrong IP, or the server is off | Port test from a second network; server status and firewall rules in the control panel
+
+Port test is refused straight away | The server is up but nothing listens on that port: RDP disabled, listener broken, or RDP moved to another port | qwinsta and netstat from the console
+
+"An internal error has occurred" | Security negotiation, or a broken Remote Desktop self-signed certificate | Connect to localhost from the console; then the certificate checks below
+
+"An authentication error has occurred... This could be due to CredSSP encryption oracle remediation" | Client and server disagree on CredSSP patch level or policy | Windows Update on both sides; the Encryption Oracle Remediation policy
+
+Worked until you changed the RDP port | Firewall rule missing for the new port, or the client still uses 3389 | Connect as ip:newport; check the inbound rule
+
+Works from home, fails from the office (or the other way round) | A network between you and the server blocks the port | Run the port test from both places
+
+## Step 1: test whether port 3389 is reachable
+
+Run a TCP test from the computer that fails to connect. Replace 203.0.113.10 with your server's public IP.
+
+### From Windows (PowerShell)
+
+Test-NetConnection -ComputerName 203.0.113.10 -Port 3389
+
+Look at the last line. TcpTestSucceeded : True means the network path is open and the problem is on the RDP side (Step 3 onwards). False means the connection never completed, so look at the server state and firewalls first. Microsoft's article also suggests the Sysinternals psping tool for the same test (psping -accepteula 203.0.113.10:3389), run from more than one computer, so you can tell whether the server blocks everyone or only one network.
+
+### From Ubuntu 24.04 or 22.04
+
+# if the nc command is missing, install it:
+sudo apt install netcat-openbsd
+
+nc -vz -w 5 203.0.113.10 3389
+
+-z tells nc to check for a listening service without sending data, -v prints the result and -w 5 gives up after five seconds. "succeeded" means the port is open; "Connection refused" means the server answered but nothing is listening; no answer before the timeout usually means a firewall is dropping the traffic or the address is wrong.
+
+## Step 2: if the test times out, check the server and the firewalls
+
+- Is the server running? Check its status in your control panel. A server that is stopped, rebooting or installing updates will not answer.
+
+- Is it the right IP? Copy it again from the panel. A server that was rebuilt or moved can have a new address.
+
+- Does the provider's firewall allow the port? Many VPS platforms have a firewall in front of the server, separate from Windows Firewall. It needs an inbound rule for TCP 3389, or for your custom port, from your IP.
+
+- Does Windows Firewall allow it? From the console, run the check in Step 3.
+
+- Is your own network blocking it? Some office, college and public Wi-Fi networks block outbound RDP. Try the port test from a phone hotspot. If it succeeds there, the block is on your side, not the server's.
+
+## Step 3: check Remote Desktop from inside the server
+
+If you cannot reach the server over RDP, sign in through the console instead and open PowerShell as Administrator. These checks follow Microsoft's general troubleshooting article.
+
+### Is Remote Desktop enabled?
+
+reg query "HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server" /v fDenyTSConnections
+
+0x0 means RDP is enabled; 0x1 means it is disabled. To enable it and open the built-in firewall rules:
+
+Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server' -Name fDenyTSConnections -Value 0
+Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+
+If the value flips back to 1, a Group Policy is overriding it. Run gpresult /H C:\gpresult.html, open the report, and look for Allow users to connect remotely by using Remote Desktop Services under Computer Configuration > Administrative Templates > Windows Components > Remote Desktop Services > Remote Desktop Session Host > Connections. If it is Disabled, the report names the winning policy.
+
+### Are the services running?
+
+Get-Service TermService, UmRdpService
+Start-Service TermService
+
+Microsoft lists two services that must run: Remote Desktop Services (TermService) and Remote Desktop Services UserMode Port Redirector (UmRdpService).
+
+### Is the listener up, and on which port?
+
+qwinsta
+Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name PortNumber
+cmd /c 'netstat -ano | find "3389"'
+
+qwinsta should list rdp-tcp with the state Listen. PortNumber shows the port RDP is configured for; if it is not 3389, someone moved it and you must connect to ip:port. netstat should show a LISTENING line for that port. If another program holds the port, find it with cmd /c 'tasklist /svc | find "<pid>"', using the PID from the netstat line, and move that program to a different port.
+
+If qwinsta shows no rdp-tcp listener at all, Microsoft's fix is to export the RDP-Tcp registry key from a healthy server on the same Windows version and import it, then restart TermService. Back up the existing key first with reg export.
+
+### Does Windows Firewall let it in?
+
+Get-NetFirewallRule -DisplayGroup "Remote Desktop" | Select-Object DisplayName, Enabled, Profile
+Get-NetFirewallRule -DisplayGroup "Remote Desktop" | Get-NetFirewallAddressFilter
+
+The rules should be enabled for the profile the server's network uses. The second command shows the allowed remote addresses. If you restricted RDP to your office IP and that IP changed, this is why you are locked out: add your new address from the console.
+
+## "An internal error has occurred"
+
+This error can appear before or after you type your password. Microsoft's article for it gives a clean first test: on the server itself (through the console), run mstsc and connect to localhost.
+
+- Localhost works: the server's RDP stack is fine and the problem is on the network path between you and the server.
+
+- Localhost fails too: the problem is on the server, usually in security negotiation or the Remote Desktop certificate.
+
+To confirm it is negotiation, Microsoft's article sets two policy values to 0 temporarily, tests, then restores the recommended values. Do this only as a short test and only from the console, because it turns off Network Level Authentication while it is in place:
+
+# temporary test only
+reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services" /v SecurityLayer /t REG_DWORD /d 0 /f
+reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services" /v UserAuthentication /t REG_DWORD /d 0 /f
+
+# put the recommended values back when you finish
+reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services" /v SecurityLayer /t REG_DWORD /d 2 /f
+reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services" /v UserAuthentication /t REG_DWORD /d 1 /f
+
+If the connection works with the test values, the cause is likely the self-signed certificate or the protocol negotiation. Open certlm.msc, go to Remote Desktop > Certificates, delete the RDP self-signed certificate and restart the Remote Desktop Services service. Windows should create a new one. If it does not, Microsoft points to these certificate checks:
+
+- The services CertPropSvc, KeyIso, CryptSvc and SessionEnv must be running, because they create the certificate.
+
+- The folder C:\ProgramData\Microsoft\Crypto\RSA\MachineKeys must give Administrators full control and Everyone read and write.
+
+If the certificate is re-created but the error stays, Microsoft treats it as a protocol negotiation problem and lists these checks:
+
+- Under HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp, a SSLCertificateSHA1HashValue that does not match the current certificate's thumbprint should be deleted and the server restarted (not on a server with the Connection Broker role), fAllowSecProtocolNegotiation should be 1 and MinEncryptionLevel should be 3.
+
+- If the SSL Cipher Suite Order Group Policy is configured, Microsoft says to set it to Not configured.
+
+Microsoft also notes one odd case: if the connection hangs for about a minute, shows the error, then works on the second try, the Windows Audio service on the server can be the cause.
+
+## CredSSP encryption oracle remediation
+
+The full message reads "An authentication error has occurred. The function requested is not supported", followed by "This could be due to CredSSP encryption oracle remediation". It comes from CVE-2018-0886, a remote code execution flaw in CredSSP, the protocol RDP uses to pass your credentials to the server. Microsoft patched it in 2018 and added a policy, Encryption Oracle Remediation, that controls whether patched and unpatched machines may still talk.
+
+Encryption Oracle Remediation settings (AllowEncryptionOracle value)
+Value | Setting | What it does
+
+0 | Force updated clients | Clients cannot fall back to the insecure version; the server refuses unpatched clients
+
+1 | Mitigated | Clients cannot fall back; the server still accepts unpatched clients. Default since the May 2018 update
+
+2 | Vulnerable | Clients may fall back to the insecure version, which exposes servers to attack
+
+The error appears when one side is patched and set to refuse the other. Microsoft's compatibility table blocks two cases: an unpatched client connecting to a server set to Force updated clients, and a patched client (Force updated or Mitigated) connecting to an unpatched server.
+
+The real fix is to install Windows updates on both the client and the server. If the server is the unpatched side, you cannot RDP in to update it, so use the console, run Windows Update, and reboot.
+
+Microsoft's articles also show a temporary workaround on the client: set the policy to Vulnerable in gpedit.msc under Computer Configuration > Administrative Templates > System > Credentials Delegation > Encryption Oracle Remediation, or with the registry:
+
+REG ADD HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\System\CredSSP\Parameters /v AllowEncryptionOracle /t REG_DWORD /d 2
+
+Treat that as a one-time bridge to reach and patch the server, not a setting to keep. Any change to this policy needs a reboot. When the server is updated, delete the value or set it back to 1.
+
+## Connecting from Ubuntu 24.04 or 22.04
+
+On Ubuntu desktops, FreeRDP gives you a command-line RDP client whose log output shows where a connection fails. Ubuntu 24.04 ships FreeRDP 3 as the freerdp3-x11 package with the xfreerdp3 command; Ubuntu 22.04 has FreeRDP 2 as freerdp2-x11 with xfreerdp.
+
+# Ubuntu 24.04
+sudo apt install freerdp3-x11
+xfreerdp3 /v:203.0.113.10 /u:Administrator /cert:tofu
+
+# Ubuntu 22.04
+sudo apt install freerdp2-x11
+xfreerdp /v:203.0.113.10 /u:Administrator /cert:tofu
+
+# custom port
+xfreerdp3 /v:203.0.113.10:50389 /u:Administrator /cert:tofu
+
+/cert:tofu accepts the server's certificate on the first connection and refuses later connections if it changes, which is safer than /cert:ignore. If the connection fails, add /log-level:DEBUG to xfreerdp3 to see which stage (TCP, TLS, NLA) breaks. A failure at the TCP stage takes you back to Step 1.
+
+## Locked out after changing the RDP port
+
+Microsoft's method for a custom port is a registry change plus a firewall rule for the new port. The order matters: add the firewall rule first, then change the port, then restart. From the console, a recovery looks like this:
+
+$port = 50389
+New-NetFirewallRule -DisplayName 'RDP-Custom-TCP-In' -Direction Inbound -Action Allow -Protocol TCP -LocalPort $port
+New-NetFirewallRule -DisplayName 'RDP-Custom-UDP-In' -Direction Inbound -Action Allow -Protocol UDP -LocalPort $port
+Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name PortNumber -Value $port
+Restart-Computer
+
+Then connect to 203.0.113.10:50389, and remember the provider's firewall needs the new port too. Moving the port cuts down log noise from scanners, but it is not a security control on its own; Microsoft's general troubleshooting article also says it does not recommend running Remote Desktop on another port. Our guide to Windows Server setup and RDP hardening covers restricting RDP to your own IP addresses, which does more for security.
+
+## Common mistakes
+
+- Turning off NLA to "fix" a connection and leaving it off. The SecurityLayer and UserAuthentication test is a diagnosis, not a fix. Restore the values the same day.
+
+- Leaving CredSSP on Vulnerable. It exists to get you to a server you need to patch. Patch it, then set the policy back.
+
+- Locking RDP to an IP that changes. If your home or mobile connection gets a new public IP, an IP-restricted rule locks you out. Know how to reach the console before you restrict RDP.
+
+- Changing the port before adding the firewall rule. The session drops at the restart and the new port is closed.
+
+- Testing only from one network. A blocked port on office Wi-Fi looks the same as a server fault until you test from a hotspot.
+
+- Forgetting the provider firewall. Opening Windows Firewall is not enough if a firewall in front of the server still drops the port.
+
+- Deleting certificates or registry keys without a backup. Export a key with reg export before you remove it.
+
+## RDP on a Bigdomainhost Windows VPS
+
+A Bigdomainhost Windows VPS is a KVM VPS built with Windows Server 2019 or 2022, in Mumbai (BOM-1) or Delhi NCR (DEL-1), with Administrator access over RDP. Each server has its own inbound firewall rules that you edit in the control panel, so check there that a rule allows TCP 3389 (or your custom port) from your IP, and an out-of-band console there that works without RDP, which is what you use for the checks in Step 3 when RDP will not answer. If you need dedicated cores for a busy office workload, Windows VDS plans start from ₹4,499 per 30 days plus 18% GST, with the Windows licence included.
+
+Stuck on an RDP error on your server? Message us on WhatsApp at any time, call +91 75994 50220 during IST working hours, or email support@bigdomainhost.com.
+
+Bigdomainhost wrote this guide with AI assistance and sells the Windows servers it describes. Steps were checked against Microsoft's troubleshooting articles, the CredSSP update notes and the Ubuntu manual pages on 28 November 2026; menu names and defaults can change between Windows versions.
+
+## Sources
+- Microsoft Learn (Internet Archive copy): General Remote Desktop connection troubleshooting (https://web.archive.org/web/20261108034734/https://learn.microsoft.com/en-us/troubleshoot/windows-server/remote/rdp-error-general-troubleshooting)
+- Microsoft Learn (Internet Archive copy): "An internal error has occurred" when connecting to a remote machine (https://web.archive.org/web/20260502011859/https://learn.microsoft.com/en-us/troubleshoot/windows-server/remote/internal-error-has-occurred-connecting-remote-machine)
+- Microsoft Support: CredSSP updates for CVE-2018-0886 (https://support.microsoft.com/en-us/servicing/os/windows-server/2019/09/credssp-updates-for-cve-2018-0886)
+- Microsoft Learn (Internet Archive copy): CredSSP encryption oracle remediation error when you RDP to a Windows VM (https://web.archive.org/web/20260214211509/https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/windows/credssp-encryption-oracle-remediation)
+- Microsoft Learn (Internet Archive copy): Change the listening port for Remote Desktop (https://web.archive.org/web/20250306005715/https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/clients/change-listening-port)
+- Microsoft Learn (Internet Archive copy): Test-NetConnection cmdlet reference (https://web.archive.org/web/20261114170755/https://learn.microsoft.com/en-us/powershell/module/nettcpip/test-netconnection?view=windowsserver2025-ps)
+- IANA: Service Name and Transport Protocol Port Number Registry: port 3389 (https://www.iana.org/assignments/service-names-port-numbers?search=3389)
+- Ubuntu manual pages: xfreerdp3(1), Ubuntu 24.04 (https://manpages.ubuntu.com/manpages/noble/man1/xfreerdp3.1.html)
+- Ubuntu manual pages: nc(1), netcat-openbsd, Ubuntu 24.04 (https://manpages.ubuntu.com/manpages/noble/man1/nc_openbsd.1.html)
+
+## Frequently asked questions
+
+Why does Remote Desktop say it can't connect to the remote computer?
+The message is generic. The usual causes are that TCP port 3389 is blocked by a firewall, the IP is wrong, the server is off, Remote Desktop or its listener is disabled, or the client and server fail security negotiation. A quick port test with Test-NetConnection or nc tells you which group you are in.
+
+How do I check if port 3389 is open?
+On Windows, run Test-NetConnection -ComputerName your-server-ip -Port 3389 in PowerShell and look for TcpTestSucceeded : True. On Ubuntu, run nc -vz -w 5 your-server-ip 3389. On the server itself, netstat -ano | find "3389" in Command Prompt should show a LISTENING line.
+
+What does "An internal error has occurred" mean in RDP?
+Microsoft links it mainly to security negotiation or a broken Remote Desktop self-signed certificate. Test by connecting to localhost from the server's console: if that works, the problem is on the network; if it fails, re-create the RDP certificate and check the services and MachineKeys permissions.
+
+How do I fix the CredSSP encryption oracle remediation error?
+Install Windows updates on both the client and the server, because the error means one side is patched for CVE-2018-0886 and the other is not, or a policy forbids the pair. If you must reach an unpatched server, set Encryption Oracle Remediation to Vulnerable on the client only briefly, patch the server, then set it back.
+
+Is it safe to change the RDP port from 3389?
+It is allowed, but it is not a security control on its own; it mostly reduces scanner noise. Add a Windows Firewall rule for the new port before you change it, open it in your provider's firewall too, and connect as ip:port. Restricting RDP to your own IP addresses does more for security.
+
+How do I get into a Windows VPS when RDP is not working?
+Use the provider's out-of-band console, which works without RDP or the network path. On a Bigdomainhost VPS it is in the control panel. From the console you can enable Remote Desktop, restart TermService, fix firewall rules or run Windows Update.
+
+Can I connect to a Windows VPS from Ubuntu?
+Yes. On Ubuntu 24.04 install freerdp3-x11 and run xfreerdp3 /v:your-server-ip /u:Administrator /cert:tofu. On Ubuntu 22.04 install freerdp2-x11 and use xfreerdp with the same options. Add /log-level:DEBUG to xfreerdp3 to see where a failed connection stops.
+
+---
+
 # Server Cost in India (2026): VPS, Dedicated & GPU Prices
 
 Source: https://bigdomainhost.in/guide-server-cost-india.html
@@ -1903,614 +2407,3 @@ The scp command is not going away, but the old SCP protocol behind it has been r
 
 Can I use SFTP on cPanel hosting?
 Yes, if SSH access is enabled on your account. Use the server's hostname, the SSH port and your cPanel username with a key or password. FTP accounts created inside cPanel cannot log in by SFTP. On Bigdomainhost Web and cPanel hosting, SSH access is available on request from support.
-
----
-
-# What is an SSH key? Generate, add and use one safely
-
-Source: https://bigdomainhost.in/guide-ssh-keys.html
-
-What an SSH key is and how to set up SSH keys safely
-
-An SSH key replaces your server password with a key pair that cannot be guessed. This guide shows how to create one on any computer, put it on a server and GitHub, and then switch passwords off.
-
-Short answer: An SSH key is a pair of files used to log in over SSH without a password: a private key that stays on your computer and a public key you copy to servers and GitHub. Create one with ssh-keygen -t ed25519, protect it with a passphrase, add the .pub file to authorized_keys, test the login, then disable password authentication.
-
-## What is an SSH key?
-
-An SSH key is a pair of matching files that lets you log in to a server without typing a password. The private key stays on your own computer and works like a password that never leaves it. The public key is copied to every server or service you want to reach, and it is safe to share. When you connect, your computer uses the private key to sign data unique to that session, and the server checks the signature against the public key. Only the holder of the private key can produce it, and nothing secret crosses the network.
-
-That is why key login is safer than a password. A password can be guessed, reused or phished, and bots try huge numbers of them against any server on the internet. A modern key cannot realistically be guessed, and the server never sees your private key, so a compromised server cannot leak it.
-
-## SSH key setup: quick checklist
-
-- Generate a key pair with ssh-keygen -t ed25519 -C "you@example.com" and set a passphrase.
-
-- Load it into ssh-agent so you type the passphrase once per session.
-
-- Copy the public key (.pub) to the server with ssh-copy-id or into ~/.ssh/authorized_keys.
-
-- Check permissions: 700 on ~/.ssh, 600 on authorized_keys.
-
-- Test a key login in a second terminal.
-
-- Only then disable password login on the server.
-
-- Add the same public key to GitHub if you push code over SSH.
-
-## How to generate an SSH key
-
-The same ssh-keygen command works on Linux, macOS and Windows 10 and 11, because all three ship the OpenSSH client. Ed25519 is the key type to choose today: the keys are short, fast and strong.
-
-ssh-keygen -t ed25519 -C "you@example.com"
-
-The -C value is only a comment to help you recognise the key later; an email address or a label such as laptop-2026 both work. Press Enter to accept the default file, then type a passphrase. If ssh-keygen warns that the file already exists and asks Overwrite (y/n)?, answer n: overwriting destroys your existing key and locks you out of every server that trusts it. Give the new key a different name with -f ~/.ssh/id_ed25519_new instead. You end up with two files:
-
-File | What it is | Share it?
-
-~/.ssh/id_ed25519 | Private key | Never
-
-~/.ssh/id_ed25519.pub | Public key | Yes, with servers and GitHub
-
-If an old server or device does not accept Ed25519, create an RSA key of 4096 bits instead:
-
-ssh-keygen -t rsa -b 4096 -C "you@example.com"
-
-### How to create an SSH key on Linux and macOS
-
-Open Terminal and run the command above. To print the public key so you can copy it, run cat ~/.ssh/id_ed25519.pub. It is one long line starting with ssh-ed25519.
-
-### How to create an SSH key on Windows 10 and 11
-
-Windows 10 (version 1809 onwards) and Windows 11 include the OpenSSH client, so you do not need PuTTY. Open PowerShell and run the same ssh-keygen -t ed25519 command. The files are saved in C:\Users\you\.ssh\. Show the public key with:
-
-Get-Content $env:USERPROFILE\.ssh\id_ed25519.pub
-
-If PowerShell says ssh-keygen is not recognised, add OpenSSH Client under Settings, Optional features.
-
-## Passphrases and ssh-agent
-
-A passphrase encrypts the private key file, so a stolen laptop or a leaked backup does not hand over your servers. To avoid typing it for every connection, load the key into ssh-agent, which holds it in memory.
-
-On Linux:
-
-eval "$(ssh-agent -s)"
-ssh-add ~/.ssh/id_ed25519
-
-On macOS, add this to ~/.ssh/config so the passphrase is kept in the Keychain:
-
-Host *
-  AddKeysToAgent yes
-  UseKeychain yes
-  IdentityFile ~/.ssh/id_ed25519
-
-then run ssh-add --apple-use-keychain ~/.ssh/id_ed25519 (macOS 12 Monterey and later; older versions use ssh-add -K). UseKeychain only exists in Apple's OpenSSH, so do not copy this block to a Linux machine's config. On Windows the agent service is disabled by default. In PowerShell opened as Administrator:
-
-Get-Service ssh-agent | Set-Service -StartupType Automatic
-Start-Service ssh-agent
-
-Then, in a normal PowerShell window, run ssh-add $env:USERPROFILE\.ssh\id_ed25519.
-
-## How to set up SSH keys on a server
-
-The server needs your public key in the ~/.ssh/authorized_keys file of the account you log in as. On Linux and macOS, ssh-copy-id does this for you, using your password one last time:
-
-ssh-copy-id -i ~/.ssh/id_ed25519.pub deploy@203.0.113.10
-
-Windows has no ssh-copy-id. From PowerShell, pipe the key over SSH instead:
-
-Get-Content $env:USERPROFILE\.ssh\id_ed25519.pub | ssh deploy@203.0.113.10 "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"
-
-### Adding the key by hand
-
-If you are already on the server, paste the key on its own line into authorized_keys and set the permissions. OpenSSH refuses keys when these files are writable by other users:
-
-mkdir -p ~/.ssh
-nano ~/.ssh/authorized_keys
-chmod 700 ~/.ssh
-chmod 600 ~/.ssh/authorized_keys
-
-The files must also be owned by that user. If you created them as root for another account, fix it with chown -R deploy:deploy /home/deploy/.ssh. Now test from a new terminal with ssh deploy@203.0.113.10. You should get in without a password prompt, or with only your key passphrase. If the connection itself fails, see SSH connection refused: causes and fixes.
-
-## How to add an SSH key to GitHub
-
-GitHub uses the same public key to authorise git push and git pull over SSH.
-
-- Copy the whole line from your .pub file.
-
-- On GitHub, open your profile picture menu, then Settings, then SSH and GPG keys.
-
-- Click New SSH key, give it a title such as the computer's name, keep the type as authentication key, paste the key and save.
-
-- Test with ssh -T git@github.com. On the first connection SSH shows GitHub's host key fingerprint; compare it with the fingerprints GitHub publishes in its docs before typing yes. A greeting with your username means it works.
-
-Use the SSH clone address (git@github.com:user/repo.git) rather than the HTTPS one. An HTTPS remote does not use your SSH key at all and asks for a personal access token instead. To switch an existing clone, run git remote set-url origin git@github.com:user/repo.git.
-
-## Disable password login after testing
-
-Bots can still guess passwords until password login is switched off. Keep your current session open, confirm a key login works from a second terminal, then create /etc/ssh/sshd_config.d/00-keys-only.conf:
-
-PasswordAuthentication no
-KbdInteractiveAuthentication no
-
-This works because Ubuntu 20.04 and later read /etc/ssh/sshd_config.d/*.conf from the top of sshd_config, and sshd uses the first value it finds for each setting. The 00- prefix makes this file win over others such as 50-cloud-init.conf, which some cloud images use to set PasswordAuthentication yes. If your sshd_config has no Include line, put the two settings in sshd_config itself. On OpenSSH older than 8.7 the second setting is called ChallengeResponseAuthentication.
-
-Check and apply it:
-
-sudo sshd -t
-sudo systemctl restart ssh
-sudo sshd -T | grep -Ei 'passwordauthentication|kbdinteractiveauthentication'
-
-Both lines should end in no. If sshd -t prints an error, fix it before restarting, or the service may not come back up.
-
-On Red Hat-based systems the service is called sshd. The full hardening sequence, including root login and the firewall, is in Ubuntu VPS initial setup.
-
-## Rotating and removing SSH keys
-
-Treat keys like any other credential. Use one key per device, so losing a laptop means removing one line, not replacing every key you own. To retire a key, delete its line from ~/.ssh/authorized_keys on each server and remove it under SSH and GPG keys on GitHub. The comment at the end of each line tells you which device it belongs to. To rotate, generate a new key, add it everywhere, test it, and only then remove the old one. To change only the passphrase, run ssh-keygen -p -f ~/.ssh/id_ed25519.
-
-## Using SSH keys on Bigdomainhost
-
-When you order a Bigdomainhost KVM VPS, you can paste your SSH public key at order time. The VPS quickstart notes that this disables password login from the first boot, so you log in as root with your key straight away and skip the password stage entirely. Servers run in data centres in Mumbai (BOM-1) and Delhi NCR (DEL-1).
-
-If a key or SSH change locks you out, the out-of-band console in the control panel still lets you in to fix authorized_keys. For help, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
-
-## Sources
-- GitHub Docs: Generating a new SSH key and adding it to the ssh-agent (https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent)
-- GitHub Docs: Adding a new SSH key to your GitHub account (https://docs.github.com/en/authentication/connecting-to-github-with-ssh/adding-a-new-ssh-key-to-your-github-account)
-- OpenBSD manual pages: ssh-keygen(1) (https://man.openbsd.org/ssh-keygen)
-- OpenBSD manual pages: sshd(8): AUTHORIZED_KEYS file format (https://man.openbsd.org/sshd)
-- OpenBSD manual pages: sshd_config(5) (https://man.openbsd.org/sshd_config)
-
-## Frequently asked questions
-
-What is an SSH key?
-An SSH key is a pair of linked files used to prove who you are to an SSH server. The private key stays on your computer and must never be shared. The public key is copied to servers and services such as GitHub. The server checks that you hold the matching private key, so no password is sent.
-
-How do I generate an SSH key?
-Open Terminal on Linux or macOS, or PowerShell on Windows 10 or 11, and run ssh-keygen -t ed25519 -C followed by an email or label in quotes. Accept the default file location (but do not overwrite an existing key) and set a passphrase. If an older system rejects Ed25519, use ssh-keygen -t rsa -b 4096 instead.
-
-How do I add an SSH key to GitHub?
-Copy the contents of your .pub file, then on GitHub go to Settings, SSH and GPG keys, and click New SSH key. Give it a title, paste the key and save. Test with ssh -T git@github.com, and use the SSH clone address for your repositories so Git uses the key.
-
-Is an SSH key safer than a password?
-Yes. A password can be guessed, reused or phished, and bots attack SSH passwords constantly. A private key is far too long to guess and never leaves your computer during login. Bots can still guess passwords until password authentication is disabled on the server, so turn it off after testing your key.
-
-Why is my SSH key not working on the server?
-The usual causes are wrong permissions or ownership. The .ssh folder must be 700 and authorized_keys 600, both owned by the login user. Also check the key is pasted as one unbroken line, that you are logging in as the right user, and run ssh -v to see which keys are being offered.
-
----
-
-# What is an SSH tunnel? Local, remote and dynamic forwarding
-
-Source: https://bigdomainhost.in/guide-ssh-tunnel.html
-
-SSH tunnels explained: what an SSH tunnel is and how to create one
-
-An SSH tunnel lets you reach a service on your server, such as a database bound to 127.0.0.1, without opening a single extra firewall port. This guide covers local, remote and dynamic forwarding with exact commands, plus the server settings that keep forwarding safe.
-
-Short answer: An SSH tunnel is an encrypted channel inside an SSH connection that carries other traffic. With local forwarding, ssh -N -L 13306:127.0.0.1:3306 user@server lets your laptop reach a database that listens only on the server. Remote forwarding (-R) exposes a local port to the server, and dynamic forwarding (-D) gives you a SOCKS proxy.
-
-## What is an SSH tunnel?
-
-An SSH tunnel is an encrypted path for other network traffic, carried inside an ordinary SSH connection. You log in to a server as usual, and the SSH client also listens on a port you choose. Anything sent to that port travels through the encrypted session and comes out on the other side, where it is delivered to a host and port you named. The official term is SSH port forwarding, and OpenSSH offers three kinds: local (-L), remote (-R) and dynamic (-D).
-
-The classic use is a database on a VPS that listens only on 127.0.0.1. It is not reachable from the internet, which is how it should be, yet with one command you can open it from your laptop as if it were running locally. No firewall port is opened and nothing new is exposed. Use tunnels only on servers you own or are authorised to manage.
-
-## SSH port forwarding: quick checklist
-
-- Confirm you can log in normally: ssh deploy@203.0.113.10.
-
-- Pick the direction: -L to reach something on the server, -R to expose something on your machine to the server, -D for a SOCKS proxy.
-
-- Use a free local port above 1024, such as 13306, so you do not need admin rights or clash with a local service.
-
-- Add -N so no remote shell is started, and -f if you want it in the background.
-
-- Test with the real client (for example mysql -h 127.0.0.1 -P 13306), not just by checking that the port is open.
-
-- Move tunnels you use often into ~/.ssh/config with LocalForward and ServerAliveInterval.
-
-- On the server, keep GatewayPorts at its default of no and restrict AllowTcpForwarding for accounts that do not need it.
-
-## How to create an SSH tunnel with local port forwarding (-L)
-
-SSH local port forwarding is the one you will use most. The syntax is -L [bind_address:]port:host:hostport. The first port is on your computer; host:hostport is the destination, resolved from the server's point of view. So 127.0.0.1 on the right-hand side means the server itself, not your laptop.
-
-### Reach MySQL or MariaDB bound to 127.0.0.1
-
-ssh -N -L 13306:127.0.0.1:3306 deploy@203.0.113.10
-
-Leave that running, and in a second terminal connect to the local end:
-
-mysql -h 127.0.0.1 -P 13306 -u appuser -p
-
-Use 127.0.0.1 rather than localhost here: the MySQL client treats localhost as a request for the local Unix socket and ignores the port. To MySQL on the server, the connection arrives from 127.0.0.1, so the database user must be allowed from localhost or 127.0.0.1, not from your home IP.
-
-### Reach PostgreSQL the same way
-
-ssh -N -L 15432:127.0.0.1:5432 deploy@203.0.113.10
-psql -h 127.0.0.1 -p 15432 -U appuser appdb
-
-PostgreSQL sees a TCP connection from 127.0.0.1, so the matching host line in pg_hba.conf applies, not the local (socket) line.
-
-### Run it in the background with -N and -f
-
--N tells ssh not to run a remote command, which is what you want for a tunnel-only session. -f sends ssh to the background after you have authenticated. Add -o ExitOnForwardFailure=yes so ssh quits with an error if the port cannot be bound, rather than going to the background with no working tunnel:
-
-ssh -f -N -o ExitOnForwardFailure=yes -L 13306:127.0.0.1:3306 deploy@203.0.113.10
-
-To stop it, find the process with pgrep -af "ssh -f -N" and end it with kill.
-
-The local port is bound to loopback by default, so only your own computer can use it. The client option -g (or GatewayPorts yes in ssh_config) would let other machines on your network connect to it too; leave it off unless you mean to share the tunnel.
-
-## Remote forwarding: the SSH reverse tunnel (-R)
-
-An SSH reverse tunnel works the other way round. The server listens on a port, and connections to it are carried back to your machine and delivered to a destination you can reach from there. A typical case is showing a web app running on your laptop to the server, or reaching a machine behind NAT that can make outbound connections but accept none:
-
-ssh -N -R 8080:127.0.0.1:3000 deploy@203.0.113.10
-
-Now curl http://127.0.0.1:8080 run on the server reaches port 3000 on your laptop. By default sshd binds remote forwards to the server's loopback address only, so the internet cannot see port 8080.
-
-## Dynamic forwarding: a SOCKS proxy (-D)
-
-With -D, ssh runs a SOCKS 4 and SOCKS 5 server on your machine. Each program that uses it can ask for any destination, and the connection is opened from the server:
-
-ssh -N -D 1080 deploy@203.0.113.10
-
-Set a browser's SOCKS5 proxy to 127.0.0.1 port 1080 and its traffic leaves through the server. Only TCP is carried, not UDP. Respect the terms of the networks you connect through.
-
-## Save tunnels in ~/.ssh/config
-
-Put tunnels you use often in your client config:
-
-Host db-tunnel
-    HostName 203.0.113.10
-    User deploy
-    LocalForward 13306 127.0.0.1:3306
-    LocalForward 15432 127.0.0.1:5432
-    ServerAliveInterval 30
-    ServerAliveCountMax 3
-    ExitOnForwardFailure yes
-
-Then ssh -N db-tunnel opens both forwards. RemoteForward and DynamicForward work the same way. ServerAliveInterval 30 makes the client send a check through the encrypted channel after 30 idle seconds; after three unanswered checks it disconnects, rather than leaving a silently dead tunnel.
-
-### Keep a tunnel up with autossh
-
-For a tunnel that should restart itself after a network drop, autossh (in the Ubuntu and Debian repositories) wraps ssh and relaunches it. A common pattern is autossh -M 0 -N db-tunnel, where -M 0 turns off autossh's own monitoring port and relies on the ServerAlive settings to detect a dead link.
-
-## Server side: AllowTcpForwarding and GatewayPorts
-
-Forwarding is controlled in /etc/ssh/sshd_config, or better a drop-in under /etc/ssh/sshd_config.d/. The defaults in OpenSSH are permissive for forwarding but safe for exposure:
-
-Setting | Default | What it controls
-
-AllowTcpForwarding | yes | Whether users may forward TCP at all; also takes no, local or remote
-
-GatewayPorts | no | Whether remote forwards (-R) can listen on public addresses, not only loopback; also yes or clientspecified
-
-PermitOpen | any | Which destinations -L forwards may reach
-
-PermitListen | any | Which ports -R forwards may listen on
-
-DisableForwarding | no | Turns off all forwarding: TCP, agent, X11 and Unix sockets
-
-The security point is simple. Anyone who can log in can, by default, forward ports, so an account meant only for SFTP or backups can also be used to reach services on 127.0.0.1 or your private network. Turn forwarding off for those accounts with a Match block. Put it at the very end of /etc/ssh/sshd_config, because every line after a Match line belongs to that block until the next Match or the end of the file:
-
-Match User sftpuser
-    AllowTcpForwarding no
-    PermitTTY no
-    ForceCommand internal-sftp
-
-The OpenSSH manual notes that turning off TCP forwarding does not improve security on its own if the user still has a shell, because they can run their own forwarding tools. That is why the example also forces SFTP only; do not add ForceCommand internal-sftp to an account that needs rsync or a shell.
-
-Setting GatewayPorts yes publishes every reverse tunnel on the server's public IP, often by accident. Leave it at no; if you truly need one public forward, clientspecified with PermitListen limits the damage. Run sudo sshd -t before restarting SSH, and keep your current session open, as the Ubuntu VPS initial setup guide explains.
-
-## SSH tunnels on Windows
-
-Windows 10 (version 1809 and later) and Windows 11 include the OpenSSH client as an optional feature that is usually already installed; if ssh is not found, add it under Settings, Optional features. Once it is installed, the same ssh -N -L ... commands work in PowerShell or Windows Terminal, and the config file lives at %USERPROFILE%\.ssh\config. In PuTTY, open Connection > SSH > Tunnels, enter the source port (for example 13306) and destination (127.0.0.1:3306), choose Local, Remote or Dynamic, click Add, then save the session before you open it. Leave "Local ports accept connections from other hosts" unticked.
-
-## SSH tunnel, open firewall port or VPN?
-
-Option | Best for | Trade-off
-
-SSH tunnel | One person reaching a database or admin page now and then | Per-user and per-port; ends when the session ends
-
-Open firewall port | Public services such as HTTPS | Exposes the service to scans; avoid for databases
-
-VPN (WireGuard, OpenVPN) | Teams or many services, always on | More setup; carries UDP and whole subnets
-
-If a database must be opened to the internet, restrict it to known IPs and require TLS. For occasional admin access, a tunnel is simpler and exposes nothing new. If the tunnel itself will not connect, work through SSH connection refused: causes and fixes first, since every forward depends on a working SSH login.
-
-## Using SSH tunnels on a Bigdomainhost VPS
-
-A Bigdomainhost KVM VPS comes with full root access and Ubuntu, Debian, AlmaLinux and other Linux images, in Mumbai (BOM-1) or Delhi NCR (DEL-1). The per-instance firewall described in the networking and firewall docs denies inbound traffic except SSH on port 22 by default, so an SSH tunnel to a database on 127.0.0.1 works without opening any other port. Each server also has a private interface, and private traffic between your own servers in the same region stays on the internal network, so you can keep databases off public addresses. If an SSH change locks you out, the out-of-band console in the control panel still gets you in. For help, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
-
-## Sources
-- OpenBSD manual pages: ssh(1): OpenSSH remote login client (https://man.openbsd.org/ssh.1)
-- OpenBSD manual pages: ssh_config(5): OpenSSH client configuration (https://man.openbsd.org/ssh_config.5)
-- OpenBSD manual pages: sshd_config(5): OpenSSH daemon configuration (https://man.openbsd.org/sshd_config.5)
-- PuTTY documentation: The Tunnels panel (https://the.earth.li/~sgtatham/putty/0.85/htmldoc/Chapter4.html#config-ssh-portfwd)
-- PowerShell team on GitHub: Win32-OpenSSH wiki (https://github.com/PowerShell/Win32-OpenSSH/wiki)
-
-## Frequently asked questions
-
-What is an SSH tunnel used for?
-An SSH tunnel carries other traffic through an encrypted SSH session. The most common use is reaching a service that listens only on the server, such as MySQL or PostgreSQL on 127.0.0.1, from your own computer. It is also used to expose a local development server to a remote machine, or to browse through a server with a SOCKS proxy.
-
-How do I create an SSH tunnel to MySQL?
-Run ssh -N -L 13306:127.0.0.1:3306 user@server and leave it open. Then connect your client to host 127.0.0.1 on port 13306, not localhost, because the MySQL client treats localhost as the Unix socket. The database sees the connection coming from 127.0.0.1 on the server, so the MySQL user must be allowed from localhost or 127.0.0.1, not from your home IP.
-
-What is an SSH reverse tunnel?
-An SSH reverse tunnel uses remote forwarding, the -R option. The server listens on a port and sends connections back through the SSH session to a host and port reachable from your machine. By default the server binds that port to loopback only, so it is not public unless GatewayPorts is changed in sshd_config.
-
-Is an SSH tunnel the same as a VPN?
-No. An SSH tunnel forwards individual TCP ports, or acts as a SOCKS proxy, for one SSH session, and it carries no UDP. A VPN such as WireGuard connects whole networks, carries any IP traffic and usually stays up permanently. A tunnel suits occasional admin access; a VPN suits teams or many services.
-
-Why does my SSH tunnel keep disconnecting?
-Idle connections are often dropped by home routers or mobile networks. Add ServerAliveInterval 30 and ServerAliveCountMax 3 to the host entry in ~/.ssh/config so the client sends regular checks and closes a dead session cleanly. For a tunnel that must restart by itself, run it under autossh with -M 0 and those ServerAlive settings.
-
----
-
-# Static IP for Algo Trading in India: VPS Guide
-
-Source: https://bigdomainhost.in/guide-static-ip-algo-trading-india.html
-
-Static IP for algo trading in India: broker rules, ISP vs VPS, and setup steps
-
-Since 1 April 2026, Indian brokers accept API orders only from an IP address you have registered with them. This guide explains the rule, how a static IP from your internet provider compares with the dedicated IPv4 on a VPS, and how to whitelist it with Zerodha, Upstox, Dhan, Kotak Neo, Angel One, Fyers and ICICI Direct.
-
-Short answer: If you place orders through a broker API from your own code, NSE's retail algo rules require the orders to come from a static IP registered with your broker, with an optional secondary IP, changeable at most once a calendar week. Market data calls work from any IP. You can use a true static IP from your ISP or the dedicated IPv4 address of a VPS; a VPS also keeps the bot running when your home PC or internet is off.
-
-Not investment advice. This guide covers the IP address and server your own trading code runs from, not whether any strategy, broker or platform suits you.
-
-## Why Indian brokers ask for a static IP
-
-SEBI's circular of 4 February 2025, Safer participation of retail investors in Algorithmic trading, asked the exchanges to set standards for orders placed through broker APIs. NSE's circular NSE/INVG/67858 (5 May 2025) turned that into a rule brokers now enforce: a client who sends orders through an API must give the broker a static IP, may add a secondary IP for redundancy, and may change it no more than once a calendar week. An IP is mapped to one client at a time, or shared within a family as SEBI defines it, on a written request from the registered email or with 2FA. The framework took full effect on 1 April 2026, after SEBI's glide-path circular of 30 September 2025.
-
-In practice this means three things:
-
-- Only order calls are checked. Zerodha, Upstox, Fyers and Kotak Neo say market data, positions, holdings and similar read-only calls still work from any IP. Placing, modifying and cancelling orders from an unregistered IP is rejected.
-
-- It applies to your own code. NSE's retail algo FAQ says that when you trade through an empanelled algo provider's platform hosted at your broker, the broker's server IP is used and you do not need your own.
-
-- It is meant for people who write their own algos. NSE circular NSE/INSP/77559 (20 November 2026) says personal static IPs are only for "tech-savvy" retail investors who develop their own algos, and brokers must take an undertaking from each such client. Renting a server does not put you in that category; ask your broker whether you qualify.
-
-If you do write your own code, the question becomes practical: where will your bot run, and which address will the broker see? There are two realistic answers: a static IP from your home or office internet provider, or the dedicated IPv4 address that comes with a server in a data centre.
-
-## ISP static IP or a VPS dedicated IPv4?
-
-Both satisfy the broker, as long as the address never changes without you knowing. Fyers staff have said in the Fyers Community (checked 23 November 2026) that a home connection works only if your ISP gives you a static IP. Many home broadband plans give you an address that changes, or one shared with other customers behind carrier-grade NAT (the 100.64.0.0/10 shared address space that RFC 6598 sets aside for this purpose). So the first job is to find out which kind you have.
-
-Where your registered static IP can come from (prices as listed by each provider, checked 26 November 2026)
- | Bigdomainhost KVM VPS (dedicated IPv4) | Static IP from your home or office ISP | Cloud static or Elastic IP (AWS)
-
-Cost of the IP | Included: a dedicated IPv4 and an IPv6 /64 with every VPS, from ₹674 (US$7.66) per 30 days plus 18% GST | Depends on the ISP and plan; ask your ISP. Jio lists a public static IP on its Business Broadband Max plans but shows no price on that page | Lightsail: a static IP is included in all plans (Linux from $5 USD/mo). EC2: $0.005 USD per hour for each public IPv4, in use or idle
-
-Bot keeps running when your PC is off | Yes, the server runs in a data centre in Mumbai or Delhi NCR | Only if a PC at home stays on and online | Yes
-
-Power cut or broadband outage at home | Does not affect the server | Stops the bot until power and the line are back | Does not affect the server
-
-Risk of the address changing | Stays with the server; confirm with us before registering, and register a new one if you replace the server | Fixed only on a plan sold as a static IP; a normal plan can change on reconnect | Stays while the static or Elastic IP is kept on your account
-
-Billing | Rupees, prepaid in 30-day periods from a wallet (UPI, cards, net banking) | Rupees, with your broadband bill | Prices listed in US dollars; Indian accounts are invoiced in rupees by AWS India
-
-Help when something breaks | WhatsApp support any time, phone in IST hours | Your ISP's support | AWS support plans
-
-Bigdomainhost publishes this guide and sells the first column, so weigh that. A home static IP is perfectly valid if your PC is on all day and the line is reliable. A server is the better fit when you want the bot to keep running through power cuts, router restarts and Windows updates at home, and when you would rather not depend on one PC. For a wider comparison of providers with a static IP in India, including E2E Networks and Vultr, see our VPS for trading in India guide and the India VPS and server price index.
-
-### How to check whether your home IP is static
-
-- Open your router's status page and note the WAN IP (sometimes called Internet IP).
-
-- From a computer on the same connection, ask a public service which address it sees: curl -4 https://icanhazip.com (Windows 10 and 11 include curl.exe).
-
-- If the WAN IP is between 100.64.0.0 and 100.127.255.255, or differs from what the service shows, you are behind carrier-grade NAT and share the public address with other customers. You cannot register that address as your own.
-
-- If the two match, restart the router and check again over a few days. If the address changes, it is dynamic. Only a plan your ISP sells as a static IP stays fixed.
-
-## Find and verify your VPS's static IP
-
-On a Linux VPS, check the address on the network interface and the address the internet sees. They should be the same:
-
-# address on the server's interface
-ip -4 addr show scope global
-
-# address the outside world sees, over IPv4 and IPv6
-curl -4 https://icanhazip.com
-curl -6 https://icanhazip.com
-
-Register the IPv4 address from the first curl with your broker. On Windows Server, run curl.exe -4 https://icanhazip.com in PowerShell.
-
-### Watch out for IPv6 on a dual-stack server
-
-Our servers have both an IPv4 address and an IPv6 /64. By default, systems prefer IPv6: RFC 6724 says "The default policy table gives IPv6 addresses higher precedence than IPv4 addresses." If your broker's API hostname also has an IPv6 address, your bot's order may leave over IPv6, from an address you did not register, and be rejected. Check first:
-
-getent ahosts api.your-broker.example   # lists the host's IPv4 and IPv6 addresses
-
-You have three clean fixes:
-
-- Register both. Upstox and Dhan accept IPv4 or IPv6, so you can register your IPv4 as primary and one fixed IPv6 address from your /64 as secondary.
-
-- Prefer IPv4 for the whole server. RFC 6724, section 10.3, says an administrator can prefer IPv4 "by giving the ::ffff:0.0.0.0/96 prefix a higher precedence". On Linux with glibc, that is this line in /etc/gai.conf:
-
-precedence ::ffff:0:0/96  100
-
-- Force IPv4 in your code, for example by binding your HTTP client to the IPv4 address. This is the most explicit, but it has to be done in every script.
-
-Then confirm from the bot itself: log an icanhazip check over the same route at start-up, so you know which address your orders will come from before the market opens.
-
-## How to whitelist your static IP, broker by broker
-
-Each broker uses its own screens. These are the steps and limits each broker publishes, checked 26 November 2026 unless noted. Menus change, so follow the broker's page if it differs.
-
-Static IP rules for API orders by Indian broker (sources below)
-Broker | Where you register it | IPs | Change limit | Family sharing
-
-Zerodha (Kite Connect) | developers.kite.trade, Profile, IP Whitelist | Primary + optional secondary | Once per calendar week | Spouse, dependent children and dependent parents, through one developer account
-
-Upstox | My Apps in the developer portal, or the Update static IPs API | Primary + secondary, IPv4 or IPv6 | Once per calendar week; access tokens reset after a change | Linked family group of up to 5 (Upstox Community, Nov 2026)
-
-Dhan (DhanHQ) | DhanHQ static IP setup, or set_ip in the official Python SDK | Primary + secondary, IPv4 or IPv6 | Locked for 7 days after whitelisting | No: each person needs a unique IP
-
-Kotak Neo (Trade API) | Kotak Neo, More, Trade API, Create API Application, Add IP | Primary + optional secondary; IPv4 now | Once every 7 days, then start a new session | Up to 10 family members
-
-Angel One (SmartAPI) | Log in, Add App, enter your primary static IP | Primary + optional secondary | Not more than once a calendar week | Within a family as SEBI defines it, on written request with 2FA
-
-Fyers | Against your API app ("one app, one IP") | One per app | Not stated | Common family IP on request (Fyers Community)
-
-ICICI Direct (Breeze) | Given to ICICI Direct when you get your API key | Primary + secondary | Once per week | Not stated
-
-### Zerodha Kite Connect
-
-- Log in to the Kite Connect developer console at developers.kite.trade.
-
-- Open Profile at the top right.
-
-- Under IP Whitelist, enter your static IP, one per line (a primary and an optional secondary).
-
-- Select Update. Check the address carefully first: Zerodha notes that exchange rules allow one change per calendar week.
-
-For family members, Zerodha says to use one developer account, create separate apps, add each client ID, and confirm the declaration that the IPs are used only by you and your immediate family.
-
-### Upstox
-
-- Sign in to the Upstox developer portal and open My Apps (Manage API Apps).
-
-- Add a primary and, if you want, a secondary IP, in IPv4 or IPv6 notation.
-
-- Generate a new access token afterwards: Upstox says existing tokens are invalidated when the IPs change.
-
-Upstox also offers Get and Update static IP API endpoints, and checks the IP on place, modify and cancel order, multi-order, GTT and exit-all calls.
-
-### Dhan (DhanHQ)
-
-Set a primary and a secondary IP in the static IP setup described in the DhanHQ authentication docs, or from code with the official Python SDK, which exposes set_ip, modify_ip and get_ip:
-
-response = dhan_login.set_ip(access_token, "203.0.113.10", "PRIMARY")
-
-A whitelisted IP cannot be changed for 7 days, and Dhan requires a unique static IP per person (checked 21 November 2026).
-
-### Kotak Neo
-
-- Log in to Kotak Neo and go to More, then Trade API.
-
-- Select Create API Application if you have none.
-
-- Select Add IP and enter your primary static IP; add a secondary from the application details page if you want one.
-
-- Create the API session from the same IP that will send orders.
-
-### Angel One SmartAPI
-
-Angel One's instructions are to log in, select Add App, and enter your primary static IP, with an optional secondary for redundancy. API orders are accepted only from the registered IPs.
-
-### Fyers and ICICI Direct
-
-Fyers needs a static IP only for order placement. Its team describes the rule as "one app, one IP" in the Fyers Community (checked 23 November 2026). ICICI Direct's Breeze SDK says orders must come only from the static IP registered when you get your API key, and the primary or secondary can be updated once a week.
-
-## Run the bot on the server so it uses that IP
-
-Registering the IP is half the job; the order has to leave from it. On a Linux VPS, run the bot as a service so it starts on boot and restarts if it crashes. A minimal systemd unit:
-
-# /etc/systemd/system/tradebot.service
-[Unit]
-Description=Trading bot
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-User=trader
-WorkingDirectory=/home/trader/bot
-ExecStart=/home/trader/bot/.venv/bin/python main.py
-Restart=on-failure
-RestartSec=10
-
-[Install]
-WantedBy=multi-user.target
-
-sudo systemctl daemon-reload
-sudo systemctl enable --now tradebot
-journalctl -u tradebot -f    # follow the log
-
-Then lock the server down. The bot only makes outbound connections, so it needs no open inbound port of its own. Allow SSH only from your own address and use SSH keys; our Ubuntu VPS initial setup and SSH keys guides cover this step by step, and deploying a Python app on a VPS covers virtual environments. Keep your API secret in an environment file readable only by the bot's user, never in the code.
-
-If you run MetaTrader or another Windows program instead, use a Windows VPS, keep Network Level Authentication on and allow Remote Desktop only from your own IPs.
-
-## Running it on a Bigdomainhost VPS or dedicated server
-
-Bigdomainhost tip: Every KVM VPS comes with one dedicated IPv4 address, an IPv6 /64, reverse DNS you set yourself and free DDoS filtering, from ₹674 (US$7.66) per 30 days plus 18% GST. That IPv4 address is the one you register with your broker.
-
-For a single Python or Node.js bot, the Starter KVM VPS is enough to start: 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer for ₹674 (US$7.66) per 30 days plus GST. If you also store tick data or run several bots, the next size, with 4 vCPU, is ₹1,348 (US$15.32). Both are available in Mumbai (BOM-1) and Delhi NCR (DEL-1) at the same price, so choose by measured ping to your broker. Our latency test checks your own connection to each region.
-
-- A second address for the secondary slot. Most brokers let you register a secondary IP. An additional static IPv4 address is ₹319 (US$3.63) a month on our pricing page, or you can register the IPv6 address where your broker accepts IPv6.
-
-- Dedicated cores for heavy workloads. A VDS pins 4 dedicated cores, 16 GB RAM and 240 GB NVMe to your server from ₹3,576 (US$40.64) per 30 days plus GST, set up after an enquiry. A dedicated server, from ₹14,499 (US$164.76) a month plus GST, gives you the whole machine.
-
-- Billing you can plan around. Servers are prepaid in 30-day periods from a rupee wallet, paid by UPI, cards or net banking. There is no free trial, and an unpaid renewal suspends the server 2 days after the due date, which would stop your bot, so keep auto-renew on. How server billing works has the details.
-
-- Help in your hours. WhatsApp support any time, phone in IST hours, at +91 75994 50220.
-
-Before you register the address with your broker, message us to confirm it stays with your server. Moving a server to the other region is free, but a moved or replaced server may get a new IP, which you would then register again within your broker's weekly limit. The 99.9% uptime SLA pays service credits; it cannot undo a missed order, so make your bot handle a dropped connection safely.
-
-## Checklist before your first live order
-
-- Confirm with your broker that you are allowed your own static IP under NSE's rules.
-
-- Note the server's IPv4 from curl -4 https://icanhazip.com, and an IPv6 address if your broker takes it.
-
-- Register the IP in your broker's console and generate a fresh token or session afterwards.
-
-- Make sure orders cannot leave over an unregistered IPv6 address.
-
-- Run the bot as a service, with SSH limited to your IP and keys only.
-
-- Place a single small test order in market hours and check that it is accepted.
-
-- Write down the date you registered the IP, so you know when the weekly change window reopens.
-
-This guide was written by the Bigdomainhost team with AI assistance; broker rules and commands were checked against the linked sources on 26 November 2026, except where an earlier check date is given.
-
-## Sources
-- Securities and Exchange Board of India: Safer participation of retail investors in Algorithmic trading (4 Feb 2025) (https://www.sebi.gov.in/legal/circulars/feb-2025/safer-participation-of-retail-investors-in-algorithmic-trading_91614.html)
-- Securities and Exchange Board of India: Circular SEBI/HO/MIRSD/MIRSD-PoD/P/CIR/2025/132, glide path to 1 April 2026 (checked 23 Nov 2026) (https://www.sebi.gov.in/legal/circulars/sep-2025/extension-of-timeline-for-implementation-of-sebi-circular-dated-february-04-2025-on-safer-participation-of-retail-investors-in-algorithmic-trading-_96979.html)
-- National Stock Exchange of India: Circular NSE/INVG/67858 (5 May 2025), archived copy (checked 21 Nov 2026) (https://web.archive.org/web/20261014191203/https://nsearchives.nseindia.com/content/circulars/INVG67858.pdf)
-- National Stock Exchange of India: FAQ on Retail Algo (3 Nov 2025), archived copy (checked 23 Nov 2026) (https://web.archive.org/web/20260314230151/https://nsearchives.nseindia.com/web/sites/default/files/inline-files/FAQ_Retail%20Algo_03112025_NSE.pdf)
-- Zerodha Support: What is a static IP and how to add one to your developer account? (https://support.zerodha.com/category/trading-and-markets/general-kite/kite-api/articles/static-ip)
-- Upstox Developer API: Algo Registration & Static IP Requirement (https://upstox.com/developer/api-documentation/announcements/algo-trading-circular/)
-- Upstox Community: Can we use multiple accounts with single static IP, archived (checked 23 Nov 2026) (https://web.archive.org/web/20261126090036/https://community.upstox.com/t/can-we-use-multiple-accounts-with-single-static-ip/18482)
-- DhanHQ: API documentation: Authentication and static IP setup (checked 21 Nov 2026) (https://docs.dhanhq.co/api/v2/authentication/)
-- DhanHQ (GitHub): DhanHQ-py README: IP Management (set_ip, modify_ip, get_ip) (https://github.com/dhan-oss/DhanHQ-py)
-- Kotak Neo: Static IP Whitelisting for Retail Algo Trading (https://www.kotakneo.com/platform/kotak-neo-trade-api/static-ip-details/)
-- Angel One: What's Changing in Angel One's SmartAPI Access from April 1, 2026 (https://www.angelone.in/news/market-updates/what-s-changing-in-angel-one-s-smartapi-access-from-april-1-2026)
-- Fyers: FYERS Trading API (static IP FAQ) (https://fyers.in/products/api)
-- Fyers Community: Shared family IP, thread 22987, archived (checked 23 Nov 2026) (https://web.archive.org/web/20261127214403/https://fyers.in/community/t/shared-family-ip/22987)
-- Fyers Community: SEBI's new algo trading rules kick in on April 1, thread 12267, archived (checked 23 Nov 2026) (https://web.archive.org/web/20261126090204/https://fyers.in/community/t/sebis-new-algo-trading-rules-kick-in-on-april-1-here-is-what-changes-for-you/12267)
-- ICICI Direct (GitHub): Breeze Python SDK README, Regulatory Changes (https://github.com/Idirect-Tech/Breeze-Python-SDK)
-- IETF (RFC Editor): RFC 6598: IANA-Reserved IPv4 Prefix for Shared Address Space (100.64.0.0/10) (https://www.rfc-editor.org/rfc/rfc6598.html)
-- IETF (RFC Editor): RFC 6724: Default Address Selection for IPv6, section 10.3 (https://www.rfc-editor.org/rfc/rfc6724.html#section-10.3)
-- Linux man-pages: gai.conf(5): getaddrinfo configuration file (https://man7.org/linux/man-pages/man5/gai.conf.5.html)
-- Jio Business: Business Broadband Max (public static IP) (https://www.jio.com/business/services/connectivity/business-broadband-max/)
-- AWS: Amazon Lightsail pricing (static IP included in all plans) (https://aws.amazon.com/lightsail/pricing/)
-- AWS: Amazon VPC pricing, public IPv4 addresses (https://aws.amazon.com/vpc/pricing/)
-- AWS: Manage accounts in India (AWS India invoices in INR) (https://docs.aws.amazon.com/accounts/latest/reference/managing-accounts-india.html)
-
-## Frequently asked questions
-
-Do I need a static IP for algo trading in India?
-Only if you place orders through a broker API from code you wrote yourself. Since 1 April 2026, under SEBI's retail algo framework and NSE's standards, brokers accept API orders only from a registered static IP; market data and other read-only calls work from any IP. If you use an empanelled algo platform hosted at your broker, the broker's server IP is used and you need none.
-
-Can I use my home broadband IP for Zerodha or Upstox API orders?
-Only if your ISP sells you a true static IP. Many home plans give an address that changes, or one shared with other customers through carrier-grade NAT (100.64.0.0/10, RFC 6598), which you cannot register. Compare your router's WAN IP with what curl -4 https://icanhazip.com shows; if they differ, or the address changes after a router restart, it is not static.
-
-Does a VPS come with a static IP?
-Usually, but check the provider. Every Bigdomainhost KVM VPS includes one dedicated IPv4 address and an IPv6 /64, from Rs 674 per 30 days plus 18% GST in Mumbai or Delhi NCR; confirm with us that the address stays with your server before registering it. AWS Lightsail includes a static IP in all plans, and AWS EC2 charges $0.005 USD per hour for each public IPv4, as checked in November 2026.
-
-How often can I change my registered static IP?
-NSE's standard is no more than once a calendar week, and brokers apply it: Zerodha, Upstox and Angel One allow one change per calendar week, Kotak Neo once every 7 days, Dhan locks a whitelisted IP for 7 days, and ICICI Direct once a week. Upstox and Kotak Neo also require a new token or session after a change.
-
-Can family members share one static IP?
-It depends on the broker. Zerodha allows immediate family (spouse, dependent children, dependent parents) through one developer account; Upstox a linked family group of up to 5; Kotak Neo up to 10 family members; Angel One within a family as SEBI defines it, on written request with 2FA; Fyers a common family IP on request. Dhan requires a unique static IP per person.
-
-Why are my API orders rejected even though I registered my server's IP?
-The order is probably leaving from a different address. On a server with IPv6, the system prefers IPv6 by default (RFC 6724), so if the broker's API host has an IPv6 address your order may go out over an unregistered IPv6 address. Register the IPv6 address too where the broker allows it, or prefer IPv4 by adding 'precedence ::ffff:0:0/96 100' to /etc/gai.conf. Also generate a new token after any IP change.

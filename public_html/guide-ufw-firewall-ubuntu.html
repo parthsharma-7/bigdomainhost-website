@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UFW on Ubuntu: Set Up a Firewall Without a Lockout</title>
+<meta name="description" content="Set up UFW on Ubuntu 24.04 or 22.04 safely: allow SSH before ufw enable, read ufw status, open web ports, fix lockouts, Docker gaps and common errors.">
+<meta name="keywords" content="ufw ubuntu, ufw allow ssh, ubuntu firewall setup, ufw status, ufw enable, ufw allow openssh, ufw default deny incoming, ufw limit ssh, ufw status numbered, ufw delete rule, ufw allow port, ufw allow from ip, ufw app list, ufw dry run, ufw docker, ufw locked out ssh, ubuntu 24.04 firewall, ubuntu 22.04 ufw, uncomplicated firewall">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.in/guide-ufw-firewall-ubuntu.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.in/guide-ufw-firewall-ubuntu.html">
+<link rel="alternate" hreflang="en" href="https://bigdomainhost.in/guide-ufw-firewall-ubuntu.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.in/guide-ufw-firewall-ubuntu.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.in/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-28">
+<meta property="article:modified_time" content="2026-11-28">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="UFW on Ubuntu: Set Up a Firewall Without a Lockout">
+<meta property="og:description" content="Set up UFW on Ubuntu 24.04 or 22.04 safely: allow SSH before ufw enable, read ufw status, open web ports, fix lockouts, Docker gaps and common errors.">
+<meta property="og:url" content="https://bigdomainhost.in/guide-ufw-firewall-ubuntu.html">
+<meta property="og:image" content="https://bigdomainhost.in/assets/img/og-guide-ufw-firewall-ubuntu-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="UFW on Ubuntu: Set Up a Firewall Without a Lockout">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="UFW on Ubuntu: Set Up a Firewall Without a Lockout">
+<meta name="twitter:description" content="Set up UFW on Ubuntu 24.04 or 22.04 safely: allow SSH before ufw enable, read ufw status, open web ports, fix lockouts, Docker gaps and common errors.">
+<meta name="twitter:image" content="https://bigdomainhost.in/assets/img/og-guide-ufw-firewall-ubuntu-v3.png">
+<meta name="twitter:image:alt" content="UFW on Ubuntu: Set Up a Firewall Without a Lockout">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the theme and currency before first paint, so neither flashes.
+     Currency: the visitor's own choice if they made one; otherwise a guess from
+     the device's time zone (India: rupees, Europe: euros, elsewhere: dollars).
+     Crawlers keep the rupee default, so search engines index INR prices. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+  (function () {
+    var d = document.documentElement, c = null, z = '';
+    try { c = localStorage.getItem('currency'); } catch (e) {}
+    if (c !== 'inr' && c !== 'usd' && c !== 'eur') {
+      c = 'inr';
+      if (!/bot|crawl|spider|slurp|google|inspectiontool|lighthouse|headless|preview/i.test(navigator.userAgent || '')) {
+        try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+        if (z && !/^Asia\/(Kolkata|Calcutta)$/.test(z)) {
+          c = /^(Europe\/|Atlantic\/(Azores|Madeira|Canary)$|Asia\/(Nicosia|Famagusta)$)/.test(z) &&
+            !/^Europe\/(London|Guernsey|Jersey|Isle_of_Man|Moscow|Kirov|Volgograd|Saratov|Ulyanovsk|Astrakhan|Samara|Simferopol|Kaliningrad|Minsk|Istanbul|Gibraltar)$/.test(z)
+            ? 'eur' : 'usd';
+        }
+      }
+    }
+    if (c !== 'inr') d.setAttribute('data-currency', c);
+    // Euro prices are written by main.js; if it never runs, show the dollar ones.
+    if (c === 'eur') setTimeout(function () { d.setAttribute('data-cur-ready', ''); }, 3000);
+  })();
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=8cc590dc">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.in/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.in",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.in/",
+      "logo": "https://bigdomainhost.in/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026-09-28",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.in/#website",
+      "url": "https://bigdomainhost.in/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.in",
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.in/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.in/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "UFW firewall on Ubuntu",
+          "item": "https://bigdomainhost.in/guide-ufw-firewall-ubuntu.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How do I allow SSH in UFW?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Run sudo ufw allow OpenSSH, which uses the profile installed by Ubuntu's openssh-server package and opens port 22/tcp. If SSH listens on another port, allow that port instead, for example sudo ufw allow 2222/tcp. Add the rule before you run sudo ufw enable, then confirm it with sudo ufw status."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Will ufw enable disconnect my SSH session?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It can. Enabling UFW flushes its chains, which may drop existing connections, and the default policy then denies all incoming traffic. If an SSH rule is already in place, port 22 is open again as soon as the firewall is up. UFW warns you with a y/n prompt when you enable it over SSH."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I check if UFW is enabled?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Run sudo ufw status. It prints Status: inactive when the firewall is off and Status: active followed by your rules when it is on. sudo ufw status verbose also shows the default policies and logging level, and sudo ufw status numbered shows rule numbers for deleting."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is UFW enabled by default on Ubuntu?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. UFW is installed on Ubuntu but disabled until you run sudo ufw enable. Its installation defaults are deny incoming, deny routed and allow outgoing, and those take effect only once it is enabled. After that, UFW starts automatically at every boot."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I delete a UFW rule?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Either repeat the rule with delete in front, such as sudo ufw delete allow 80/tcp, or list rules with sudo ufw status numbered and run sudo ufw delete followed by the number. Deleting by number removes only that line, so an IPv6 copy may remain; deleting by rule text removes both."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What does ufw limit do?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "ufw limit allows connections to a port but denies an IP address that tries to open 6 or more connections within 30 seconds. It is meant to slow brute-force login attempts on SSH, for example sudo ufw limit OpenSSH. It is not a substitute for key-only SSH login."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does Docker bypass UFW?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Docker routes traffic for published container ports through its own NAT rules, before it reaches the INPUT chain that UFW filters. A port published with -p 8080:80 can therefore be reachable even when UFW denies it. Publish containers on 127.0.0.1 and expose them through a reverse proxy instead."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I get back in if UFW locked me out?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Use a console that does not depend on SSH, such as your VPS provider's web console. Log in there, add the missing rule with sudo ufw allow 22/tcp or your custom port, or run sudo ufw disable while you fix it, then enable the firewall again and test a new SSH login."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "How to set up UFW on Ubuntu without locking yourself out",
+      "description": "Set up UFW on Ubuntu 24.04 or 22.04 safely: allow SSH before ufw enable, read ufw status, open web ports, fix lockouts, Docker gaps and common errors.",
+      "url": "https://bigdomainhost.in/guide-ufw-firewall-ubuntu.html",
+      "datePublished": "2026-11-28",
+      "dateModified": "2026-11-28",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.in/guide-ufw-firewall-ubuntu.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "Firewalls: ufw (Uncomplicated Firewall)",
+          "url": "https://ubuntu.com/server/docs/how-to/security/firewalls/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Canonical (Ubuntu Server documentation)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "ufw(8), Ubuntu 24.04 LTS (noble)",
+          "url": "https://manpages.ubuntu.com/manpages/noble/man8/ufw.8.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Ubuntu Manpages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "ufw-framework(8): rules files and evaluation order",
+          "url": "https://manpages.ubuntu.com/manpages/noble/man8/ufw-framework.8.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Ubuntu Manpages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "ufw source: src/ (frontend.py, backend.py, backend_iptables.py messages and status output)",
+          "url": "https://git.launchpad.net/ufw/tree/src/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Launchpad (ufw project)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "openssh-server.ufw.profile (the OpenSSH profile)",
+          "url": "https://git.launchpad.net/ubuntu/+source/openssh/plain/debian/openssh-server.ufw.profile",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Launchpad (Ubuntu openssh package)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "sshd_config(5): Port",
+          "url": "https://manpages.ubuntu.com/manpages/noble/man5/sshd_config.5.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Ubuntu Manpages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Packet filtering and firewalls: Docker and ufw",
+          "url": "https://docs.docker.com/engine/network/packet-filtering-firewalls/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Docker Docs"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Port publishing and mapping",
+          "url": "https://docs.docker.com/engine/network/port-publishing/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Docker Docs"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Test-NetConnection cmdlet reference",
+          "url": "https://web.archive.org/web/20261114170755/https://learn.microsoft.com/en-us/powershell/module/nettcpip/test-netconnection?view=windowsserver2025-ps",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft (Internet Archive snapshot)"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.in/assets/img/og-guide-ufw-firewall-ubuntu-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" aria-label="Search the site" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch currency: rupees, dollars or euros">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">UFW firewall on Ubuntu</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>How to set up UFW on Ubuntu without locking yourself out</h1>
+    <p class="sec-lede">UFW is the simple firewall built into Ubuntu, and one wrong order of commands can cut off the SSH session you are using to set it up. This guide gives the safe sequence for Ubuntu 24.04 and 22.04, explains every SSH rule variant, how to read ufw status, how to delete rules, and how to recover if you do get locked out.</p>
+    <p class="short-answer"><strong>Short answer:</strong> To set up UFW on Ubuntu without locking yourself out, allow SSH first with sudo ufw allow OpenSSH (or your custom SSH port), then run sudo ufw enable and check sudo ufw status verbose. UFW denies all incoming connections once enabled, so test a new SSH login from a second terminal before closing your current one.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-28">28 November 2026</time> <span>·</span> 11 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>The safe order, in five commands</h2>
+<p>UFW (Uncomplicated Firewall) is the firewall tool that ships with Ubuntu. Ubuntu's server documentation calls it the default firewall configuration tool and notes that it starts out disabled. Once you enable it, the default policy denies every incoming connection, so the one thing that matters on a remote server is the order: allow SSH first, enable second, test third.</p>
+<pre><code>sudo ufw status verbose          # 1. see where you start
+sudo ufw allow OpenSSH           # 2. allow SSH (port 22/tcp) before anything else
+sudo ufw --dry-run enable        # 3. optional: preview without applying
+sudo ufw enable                  # 4. answer y to the SSH warning
+sudo ufw status verbose          # 5. confirm, then test a NEW login from a second terminal</code></pre>
+<p>Keep the session you are typing in open until a fresh login from another terminal works. Everything below explains each step, the variants (custom SSH port, SSH from one IP only, web ports, Docker) and what to do when something goes wrong. The commands are the same on Ubuntu 24.04 LTS, which ships ufw 0.36.2, and Ubuntu 22.04 LTS, which ships ufw 0.36.1.</p>
+<aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> On a Bigdomainhost <a href="vps-hosting.html">KVM VPS</a> you have full root access, and the control panel has its own firewall in front of UFW that lets only SSH on port 22 in by default, so a web port or a custom SSH port must be opened there as well as in UFW. If a UFW rule does lock you out, the out-of-band console in the control panel still gets you in, because it does not use SSH at all.</p></aside>
+
+<h2>Before you start: check how you are connected</h2>
+<p>Most lockouts happen because the rule you add does not match the port SSH is really using. Spend thirty seconds confirming three things first.</p>
+<h3>1. Which port is SSH listening on?</h3>
+<pre><code>sudo ss -tlnp | grep -E 'sshd|systemd'
+sudo sshd -T | grep -i '^port'</code></pre>
+<p>The <code>sshd_config</code> manual gives 22 as the default <code>Port</code>. If either command shows a different number, such as 2222, that is the port you must allow, not 22. The <code>OpenSSH</code> profile below only covers 22.</p>
+<h3>2. Is UFW already on?</h3>
+<pre><code>sudo ufw status verbose</code></pre>
+<p>On a fresh Ubuntu install this prints <code>Status: inactive</code>. If it prints <code>Status: active</code>, someone (or an image script) has already enabled it; read the rules before adding more.</p>
+<h3>3. Is there another firewall in front?</h3>
+<p>Cloud and VPS providers usually filter traffic before it reaches your server. A port has to be open in <strong>every</strong> layer: the provider's firewall and UFW. When a rule looks right in UFW but traffic still does not arrive, this outer layer is the first place to look.</p>
+
+<h2>Step 1: set the default policies</h2>
+<p>According to the <code>ufw(8)</code> manual, a fresh install already uses a default incoming policy of deny, a default routed (forward) policy of deny and a default outgoing policy of allow. Setting them explicitly does no harm and documents your intent:</p>
+<pre><code>sudo ufw default deny incoming
+sudo ufw default allow outgoing</code></pre>
+<p>Do not change the incoming default to <code>reject</code> or touch outgoing unless you have a reason. Denying outgoing traffic breaks <code>apt</code>, DNS and time sync until you add a rule for each.</p>
+
+<h2>Step 2: allow SSH (pick one form)</h2>
+<p>Ubuntu's <code>openssh-server</code> package installs a UFW application profile called <code>OpenSSH</code> that opens <code>22/tcp</code>. Check it is there, then use the form that fits your setup:</p>
+<pre><code>sudo ufw app list
+sudo ufw app info OpenSSH</code></pre>
+<div class="prose-table"><table>
+<caption>Ways to allow SSH in UFW</caption>
+<thead><tr><th>Situation</th><th>Command</th><th>What it opens</th></tr></thead><tbody>
+<tr><td>Standard SSH on port 22</td><td><code>sudo ufw allow OpenSSH</code></td><td>22/tcp from anywhere, IPv4 and IPv6</td></tr>
+<tr><td>Same, without the profile</td><td><code>sudo ufw allow 22/tcp</code></td><td>22/tcp from anywhere</td></tr>
+<tr><td>SSH moved to another port</td><td><code>sudo ufw allow 2222/tcp</code></td><td>Only the port you name</td></tr>
+<tr><td>Only from your office or home IP</td><td><code>sudo ufw allow proto tcp from 203.0.113.7 to any port 22</code></td><td>22/tcp from that one address</td></tr>
+<tr><td>Slow down password guessing</td><td><code>sudo ufw limit OpenSSH</code></td><td>22/tcp, but blocks an IP that opens 6 or more connections in 30 seconds</td></tr>
+</tbody></table></div>
+<p>Two cautions. First, <code>sudo ufw allow ssh</code> also works, because UFW looks service names up in <code>/etc/services</code>, but it always means port 22. Second, restricting SSH to one IP is only safe if that IP is static. Many Indian home broadband and mobile connections change address, so keep a second way in (a provider console, or a <a href="guide-bastion-host-ssh-jump.html">bastion host</a> with a fixed IP) before you narrow SSH down.</p>
+<p>The <code>limit</code> rule comes straight from the manual: UFW allows the connection normally but denies an address that tries to start 6 or more connections within 30 seconds. It helps against brute force, but it can also catch you if a deploy tool opens many SSH sessions in a burst. Key-only login, covered in <a href="guide-ssh-keys.html">our SSH keys guide</a>, does more for SSH security than any firewall rule.</p>
+
+<h2>Step 3: preview, then enable</h2>
+<p>UFW lets you add rules while it is still inactive, so the SSH rule is in place before anything is blocked. The <code>--dry-run</code> option prints the rules it would apply without changing anything:</p>
+<pre><code>sudo ufw --dry-run enable
+sudo ufw enable</code></pre>
+<p>Over SSH, <code>ufw enable</code> stops and asks:</p>
+<pre><code>Command may disrupt existing ssh connections. Proceed with operation (y|n)? y
+Firewall is active and enabled on system startup</code></pre>
+<p>The warning is real. The manual's remote-management section explains that enabling UFW flushes its chains, which may drop existing connections; with the SSH rule already added, port 22 is open again as soon as the firewall is up. Enabling also turns the firewall on at every boot. In scripts you can skip the prompt with <code>sudo ufw --force enable</code>, but only after the SSH rule has been added.</p>
+
+<h2>Step 4: test before you close anything</h2>
+<p>Leave your current session open. From your own computer, open a <strong>new</strong> terminal and log in again:</p>
+<pre><code># Linux, macOS or Windows (OpenSSH client)
+ssh -v user@203.0.113.10
+
+# If SSH is on another port
+ssh -v -p 2222 user@203.0.113.10</code></pre>
+<p>On Windows you can also test the TCP port alone in PowerShell. Microsoft's documentation for <code>Test-NetConnection</code> shows the <code>-Port</code> parameter and a <code>TcpTestSucceeded</code> result:</p>
+<pre><code>Test-NetConnection 203.0.113.10 -Port 22</code></pre>
+<p><code>TcpTestSucceeded : True</code> means the firewall layers let port 22 through. If the new login fails, fix the rule from the session you still have open. If you have already lost every session, use your provider's web console; step-by-step recovery for a refused or timed-out port 22 is in <a href="guide-ssh-connection-refused.html">SSH connection refused on port 22</a>.</p>
+
+<h2>Step 5: open only what your server needs</h2>
+<pre><code># Web server (Nginx or Apache): HTTP and HTTPS
+sudo ufw allow 80,443/tcp
+
+# Or use the profile the web server package installs
+sudo ufw allow 'Nginx Full'
+
+# A database only your app server should reach
+sudo ufw allow proto tcp from 10.10.0.5 to any port 3306
+
+# Label rules so you remember why they exist
+sudo ufw allow 8443/tcp comment 'admin panel'</code></pre>
+<p>The manual notes that when you list several ports they must be numeric, with no spaces, and a rule can hold at most 15 ports (a range counts as two). Never open a database port such as 3306 or 5432 to the whole internet; allow the one address that needs it. If your app listens on an internal port such as 3000 or 8000 behind Nginx, do not open that port at all.</p>
+
+<h2>Reading <code>ufw status</code></h2>
+<pre><code>$ sudo ufw status verbose
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), deny (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp (OpenSSH)           ALLOW IN    Anywhere
+80,443/tcp                 ALLOW IN    Anywhere
+22/tcp (OpenSSH (v6))      ALLOW IN    Anywhere (v6)
+80,443/tcp (v6)            ALLOW IN    Anywhere (v6)</code></pre>
+<ul>
+<li><strong>To</strong> is the port (and profile) on this server; <strong>From</strong> is who may connect. The manual says <code>Anywhere</code> means any address, that is <code>0.0.0.0/0</code> for IPv4 and <code>::/0</code> for IPv6.</li>
+<li><strong>(v6)</strong> rows are the IPv6 copies. UFW manages IPv6 by default, so one <code>allow</code> creates both.</li>
+<li><strong>LIMIT</strong> in the Action column marks a rate-limited rule.</li>
+<li><code>ufw status</code> only lists rules you added with the <code>ufw</code> command. Rules written into <code>/etc/ufw/before.rules</code> and similar files do not appear; <code>sudo ufw show raw</code> shows the complete firewall.</li>
+</ul>
+<p>To see which listening ports each rule affects, run <code>sudo ufw show listening</code>.</p>
+
+<h2>Deleting and reordering rules</h2>
+<p>UFW checks rules from the top and the first match wins, so put specific rules (deny one IP) before general ones (allow everyone). To see the order:</p>
+<pre><code>sudo ufw status numbered</code></pre>
+<p>Then delete by number or by repeating the rule with <code>delete</code> in front:</p>
+<pre><code>sudo ufw delete 3
+sudo ufw delete allow 80/tcp
+sudo ufw insert 1 deny from 198.51.100.23</code></pre>
+<p>Two details catch people. Deleting by number removes only that one line, so an IPv6 copy of the same rule stays behind; deleting by rule text removes both. And numbers shift after every delete, so run <code>status numbered</code> again before the next one. Before deleting anything that mentions port 22, check that another rule still allows your SSH connection.</p>
+
+<h2>Quick diagnosis table</h2>
+<div class="prose-table"><table>
+<caption>Common UFW symptoms, what they mean and the fix</caption>
+<thead><tr><th>Symptom</th><th>What it usually means</th><th>Fix</th></tr></thead><tbody>
+<tr><td>SSH hangs, then <code>Connection timed out</code> after enabling UFW</td><td>No allow rule matches your SSH port; the default deny drops packets silently</td><td>From the web console: <code>sudo ufw allow 22/tcp</code> (or your real port), or <code>sudo ufw disable</code> while you fix it</td></tr>
+<tr><td><code>Connection refused</code> straight away</td><td>The port is open in the firewall but nothing is listening, or a <code>reject</code> rule matched</td><td>Check <code>sudo ss -tlnp</code> and <code>systemctl status ssh</code>; look for <code>REJECT</code> in <code>ufw status</code></td></tr>
+<tr><td><code>ERROR: Could not find a profile matching 'OpenSSH'</code></td><td>The <code>openssh-server</code> package is not installed, or the profile name is misspelled</td><td>Run <code>sudo ufw app list</code>, or allow the port number instead: <code>sudo ufw allow 22/tcp</code></td></tr>
+<tr><td><code>Skipping adding existing rule</code></td><td>The same rule is already there</td><td>Nothing to do; check with <code>sudo ufw status</code></td></tr>
+<tr><td><code>Could not delete non-existent rule</code></td><td>The delete text does not exactly match an existing rule</td><td>Delete by number from <code>sudo ufw status numbered</code></td></tr>
+<tr><td>Rule shows <code>ALLOW</code> but the site is still unreachable</td><td>A provider firewall in front of the server blocks the port</td><td>Open the same port in the provider's firewall too</td></tr>
+<tr><td>A Docker container port is reachable even though UFW denies it</td><td>Docker sends published-port traffic through its own NAT rules before UFW's rules see it</td><td>Publish to localhost (<code>-p 127.0.0.1:8080:80</code>) and put a reverse proxy in front</td></tr>
+<tr><td><code>Status: inactive</code> after a reboot</td><td>UFW was never enabled, or someone ran <code>ufw disable</code>, which also stops it starting at boot</td><td><code>sudo ufw enable</code>; it then starts on every boot</td></tr>
+</tbody></table></div>
+
+<h2>The Docker gap</h2>
+<p>Docker's documentation is blunt: Docker and UFW are incompatible by default. When you publish a container port with <code>-p 8080:80</code>, Docker routes that traffic in the NAT table, before it reaches the INPUT chain where UFW's rules live, so UFW never gets a say. The simplest safe pattern is to publish containers only on <code>127.0.0.1</code>, which Docker's port-publishing page shows (Docker notes that before Engine 28.0, hosts on the same network segment could still reach ports published to localhost, so keep Docker current), and expose them through Nginx on 80 and 443, which UFW does control. Our guide to <a href="guide-install-docker-ubuntu.html">installing Docker on Ubuntu</a> walks through it.</p>
+
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Enabling first, allowing second.</strong> Over SSH this is the classic lockout. Always add the SSH rule, then enable.</li>
+<li><strong>Allowing 22 after moving SSH to another port.</strong> Allow the new port, confirm a login on it, and only then delete the port 22 rule.</li>
+<li><strong>Forgetting the outer firewall.</strong> UFW and the provider firewall are separate. A port must be open in both.</li>
+<li><strong>Opening a port range out of habit.</strong> Rules such as <code>allow 1:65535/tcp</code> make UFW pointless. Open single ports, and limit admin and database ports to known addresses.</li>
+<li><strong>Using <code>ufw reset</code> to tidy up.</strong> The manual says reset disables the firewall and returns it to installation defaults, which removes your SSH rule too. If you run it, add SSH back before enabling again.</li>
+<li><strong>Turning logging up to <code>high</code> or <code>full</code>.</strong> The manual warns that levels above medium produce a lot of output and can fill a disk. <code>low</code>, the default, is enough for most servers; blocked packets go to the kernel log and, on systems using rsyslog, to <code>/var/log/ufw.log</code>.</li>
+<li><strong>Blocking ping for "security".</strong> The default ruleset accepts ICMP echo requests. Leaving ping on makes network problems much easier to diagnose, and blocking it does not stop a port scan from finding open ports.</li>
+<li><strong>Expecting UFW to unblock outgoing email.</strong> UFW allows outgoing traffic by default, but a provider can still block a port upstream. On a Bigdomainhost VPS, outbound port 25 is closed at the network level, so send mail through an authenticated relay on port 587 instead; no UFW rule changes that.</li>
+</ul>
+
+<h2>If you are locked out</h2>
+<p>Get a shell that does not depend on SSH: your provider's web or serial console. Log in there, then either add the missing rule or switch the firewall off while you fix it:</p>
+<pre><code>sudo ufw status numbered
+sudo ufw allow 22/tcp      # or your custom port
+# or, temporarily:
+sudo ufw disable</code></pre>
+<p><code>ufw disable</code> unloads the firewall and stops it starting at boot, so remember to enable it again once SSH is allowed. On a Bigdomainhost VPS the console is in the control panel, next to the panel firewall, and both are covered in the <a href="docs.html">VPS documentation</a>. If you are stuck, message us on WhatsApp at +91 75994 50220 at any time, call during IST working hours, or write to support@bigdomainhost.com.</p>
+<p>The rest of a new server's hardening order (sudo user, key-only SSH, automatic updates, snapshots) is in our <a href="guide-ubuntu-vps-initial-setup.html">Ubuntu VPS initial setup guide</a>.</p>
+<p><em>This guide was written by the Bigdomainhost team with AI assistance; commands and behaviour were checked against the ufw(8) manual for Ubuntu 24.04, Ubuntu Server documentation, the ufw source code and Docker's documentation on 28 November 2026.</em></p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-28">28 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>Canonical (Ubuntu Server documentation): <a href="https://ubuntu.com/server/docs/how-to/security/firewalls/" rel="noopener">Firewalls: ufw (Uncomplicated Firewall)</a></li>
+          <li>Ubuntu Manpages: <a href="https://manpages.ubuntu.com/manpages/noble/man8/ufw.8.html" rel="noopener">ufw(8), Ubuntu 24.04 LTS (noble)</a></li>
+          <li>Ubuntu Manpages: <a href="https://manpages.ubuntu.com/manpages/noble/man8/ufw-framework.8.html" rel="noopener">ufw-framework(8): rules files and evaluation order</a></li>
+          <li>Launchpad (ufw project): <a href="https://git.launchpad.net/ufw/tree/src/" rel="noopener">ufw source: src/ (frontend.py, backend.py, backend_iptables.py messages and status output)</a></li>
+          <li>Launchpad (Ubuntu openssh package): <a href="https://git.launchpad.net/ubuntu/+source/openssh/plain/debian/openssh-server.ufw.profile" rel="noopener">openssh-server.ufw.profile (the OpenSSH profile)</a></li>
+          <li>Ubuntu Manpages: <a href="https://manpages.ubuntu.com/manpages/noble/man5/sshd_config.5.html" rel="noopener">sshd_config(5): Port</a></li>
+          <li>Docker Docs: <a href="https://docs.docker.com/engine/network/packet-filtering-firewalls/" rel="noopener">Packet filtering and firewalls: Docker and ufw</a></li>
+          <li>Docker Docs: <a href="https://docs.docker.com/engine/network/port-publishing/" rel="noopener">Port publishing and mapping</a></li>
+          <li>Microsoft (Internet Archive snapshot): <a href="https://web.archive.org/web/20261114170755/https://learn.microsoft.com/en-us/powershell/module/nettcpip/test-netconnection?view=windowsserver2025-ps" rel="noopener">Test-NetConnection cmdlet reference</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-ubuntu-vps-initial-setup.html">Ubuntu VPS initial setup: secure a new server step by step</a></li>
+          <li><a href="guide-ssh-connection-refused.html">SSH connection refused on port 22: causes and fixes</a></li>
+          <li><a href="guide-install-docker-ubuntu.html">Install Docker on Ubuntu (and close the ufw gap)</a></li>
+          <li><a href="guide-bastion-host-ssh-jump.html">What is a bastion host? SSH jump server and ProxyJump</a></li>
+          <li><a href="guide-couldnt-open-connection-to-server.html">Couldn't open connection to server: ports and firewalls</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>How do I allow SSH in UFW?</summary><p>Run sudo ufw allow OpenSSH, which uses the profile installed by Ubuntu's openssh-server package and opens port 22/tcp. If SSH listens on another port, allow that port instead, for example sudo ufw allow 2222/tcp. Add the rule before you run sudo ufw enable, then confirm it with sudo ufw status.</p></details>
+      <details><summary>Will ufw enable disconnect my SSH session?</summary><p>It can. Enabling UFW flushes its chains, which may drop existing connections, and the default policy then denies all incoming traffic. If an SSH rule is already in place, port 22 is open again as soon as the firewall is up. UFW warns you with a y/n prompt when you enable it over SSH.</p></details>
+      <details><summary>How do I check if UFW is enabled?</summary><p>Run sudo ufw status. It prints Status: inactive when the firewall is off and Status: active followed by your rules when it is on. sudo ufw status verbose also shows the default policies and logging level, and sudo ufw status numbered shows rule numbers for deleting.</p></details>
+      <details><summary>Is UFW enabled by default on Ubuntu?</summary><p>No. UFW is installed on Ubuntu but disabled until you run sudo ufw enable. Its installation defaults are deny incoming, deny routed and allow outgoing, and those take effect only once it is enabled. After that, UFW starts automatically at every boot.</p></details>
+      <details><summary>How do I delete a UFW rule?</summary><p>Either repeat the rule with delete in front, such as sudo ufw delete allow 80/tcp, or list rules with sudo ufw status numbered and run sudo ufw delete followed by the number. Deleting by number removes only that line, so an IPv6 copy may remain; deleting by rule text removes both.</p></details>
+      <details><summary>What does ufw limit do?</summary><p>ufw limit allows connections to a port but denies an IP address that tries to open 6 or more connections within 30 seconds. It is meant to slow brute-force login attempts on SSH, for example sudo ufw limit OpenSSH. It is not a substitute for key-only SSH login.</p></details>
+      <details><summary>Why does Docker bypass UFW?</summary><p>Docker routes traffic for published container ports through its own NAT rules, before it reaches the INPUT chain that UFW filters. A port published with -p 8080:80 can therefore be reachable even when UFW denies it. Publish containers on 127.0.0.1 and expose them through a reverse proxy instead.</p></details>
+      <details><summary>How do I get back in if UFW locked me out?</summary><p>Use a console that does not depend on SSH, such as your VPS provider's web console. Log in there, add the missing rule with sudo ufw allow 22/tcp or your custom port, or run sudo ufw disable while you fix it, then enable the firewall again and test a new SSH login.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Message any time · phone in IST hours</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93zm-1.29 19.5h2.04L6.49 3.24H4.3z"/></svg></a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=95ba6c97"></script>
+</body>
+</html>

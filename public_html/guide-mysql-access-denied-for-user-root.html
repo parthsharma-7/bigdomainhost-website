@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Access Denied for User 'root'@'localhost': MySQL Fix</title>
+<meta name="description" content="Fix MySQL or MariaDB ERROR 1045/1698 access denied for user &#x27;root&#x27;@&#x27;localhost&#x27; on Ubuntu 24.04, 22.04 and Windows: diagnose it, then reset root safely.">
+<meta name="keywords" content="access denied for user root localhost, access denied for user &#x27;root&#x27;@&#x27;localhost&#x27;, error 1045 mysql, error 1045 (28000), mysql access denied using password yes, using password no, error 1698 mysql, reset mysql root password, mysql forgot root password, mariadb root password, auth_socket, unix_socket, sudo mysql, skip-grant-tables, init-file, mysql root password ubuntu 24.04, mysql root password windows, phpmyadmin root access denied">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.in/guide-mysql-access-denied-for-user-root.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.in/guide-mysql-access-denied-for-user-root.html">
+<link rel="alternate" hreflang="en" href="https://bigdomainhost.in/guide-mysql-access-denied-for-user-root.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.in/guide-mysql-access-denied-for-user-root.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.in/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-28">
+<meta property="article:modified_time" content="2026-11-28">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="Access Denied for User &#x27;root&#x27;@&#x27;localhost&#x27;: MySQL Fix">
+<meta property="og:description" content="Fix MySQL or MariaDB ERROR 1045/1698 access denied for user &#x27;root&#x27;@&#x27;localhost&#x27; on Ubuntu 24.04, 22.04 and Windows: diagnose it, then reset root safely.">
+<meta property="og:url" content="https://bigdomainhost.in/guide-mysql-access-denied-for-user-root.html">
+<meta property="og:image" content="https://bigdomainhost.in/assets/img/og-guide-mysql-access-denied-for-user-root-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Access Denied for User &#x27;root&#x27;@&#x27;localhost&#x27;: MySQL Fix">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="Access Denied for User &#x27;root&#x27;@&#x27;localhost&#x27;: MySQL Fix">
+<meta name="twitter:description" content="Fix MySQL or MariaDB ERROR 1045/1698 access denied for user &#x27;root&#x27;@&#x27;localhost&#x27; on Ubuntu 24.04, 22.04 and Windows: diagnose it, then reset root safely.">
+<meta name="twitter:image" content="https://bigdomainhost.in/assets/img/og-guide-mysql-access-denied-for-user-root-v3.png">
+<meta name="twitter:image:alt" content="Access Denied for User &#x27;root&#x27;@&#x27;localhost&#x27;: MySQL Fix">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the theme and currency before first paint, so neither flashes.
+     Currency: the visitor's own choice if they made one; otherwise a guess from
+     the device's time zone (India: rupees, Europe: euros, elsewhere: dollars).
+     Crawlers keep the rupee default, so search engines index INR prices. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+  (function () {
+    var d = document.documentElement, c = null, z = '';
+    try { c = localStorage.getItem('currency'); } catch (e) {}
+    if (c !== 'inr' && c !== 'usd' && c !== 'eur') {
+      c = 'inr';
+      if (!/bot|crawl|spider|slurp|google|inspectiontool|lighthouse|headless|preview/i.test(navigator.userAgent || '')) {
+        try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+        if (z && !/^Asia\/(Kolkata|Calcutta)$/.test(z)) {
+          c = /^(Europe\/|Atlantic\/(Azores|Madeira|Canary)$|Asia\/(Nicosia|Famagusta)$)/.test(z) &&
+            !/^Europe\/(London|Guernsey|Jersey|Isle_of_Man|Moscow|Kirov|Volgograd|Saratov|Ulyanovsk|Astrakhan|Samara|Simferopol|Kaliningrad|Minsk|Istanbul|Gibraltar)$/.test(z)
+            ? 'eur' : 'usd';
+        }
+      }
+    }
+    if (c !== 'inr') d.setAttribute('data-currency', c);
+    // Euro prices are written by main.js; if it never runs, show the dollar ones.
+    if (c === 'eur') setTimeout(function () { d.setAttribute('data-cur-ready', ''); }, 3000);
+  })();
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=8cc590dc">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.in/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.in",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.in/",
+      "logo": "https://bigdomainhost.in/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026-09-28",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.in/#website",
+      "url": "https://bigdomainhost.in/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.in",
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.in/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.in/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "MySQL access denied for root",
+          "item": "https://bigdomainhost.in/guide-mysql-access-denied-for-user-root.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What does error 1045 mean in MySQL?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Error 1045 (SQLSTATE 28000) is ER_ACCESS_DENIED_ERROR: the server rejected the user name, host and password combination you sent. The message names the account it tried, such as 'root'@'localhost', and says whether a password was sent (using password: YES) or not (using password: NO)."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the difference between using password: YES and using password: NO?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "YES means the client sent a password and it did not match the account. NO means no password was sent, usually because -p was left out or a script passed an empty value. With NO, add -p and type the password at the prompt before trying anything else."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does sudo mysql work but mysql -u root -p does not?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "On Ubuntu, MySQL's root@localhost account uses the auth_socket plugin, and MariaDB's uses unix_socket. The server checks which Linux user is connecting over the socket, not a password. sudo makes you Linux root, so it matches; a password typed as another user never does."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the default MySQL root password on Ubuntu 24.04?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "There is none. Ubuntu's mysql-server package sets root@localhost to authenticate with auth_socket, so you log in with sudo mysql and no password. If you need a password login for an app or phpMyAdmin, create a separate user with a password rather than changing root."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I reset the MySQL root password if I forgot it?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Stop the service, start mysqld with --skip-grant-tables and --skip-networking, connect with mysql -u root, run FLUSH PRIVILEGES, then ALTER USER 'root'@'localhost' with the new password or auth_socket. Stop that server with a normal kill and start the service again. The --init-file method avoids running an open server."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is error 1698 access denied for user root?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Error 1698 is ER_ACCESS_DENIED_NO_PASSWORD_ERROR. On Ubuntu it usually appears when root uses socket authentication and you connect as a normal Linux user. Run sudo mysql instead, or create a separate account with a password for tools that need one."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Should I allow root to log in from any host to fix remote access denied?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Creating 'root'@'%' exposes your most powerful account to the network. Use an SSH tunnel to reach MySQL on localhost, or create a named user limited to one IP address and only the databases it needs, with the firewall open to that IP alone."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I get MySQL root access on cPanel shared hosting?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. On shared cPanel hosting you create databases and users in cPanel and manage them in phpMyAdmin; there is no MySQL root account. Access denied there usually means the wrong user name, often missing the cPanel prefix, or the wrong password in the app config."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "Access denied for user 'root'@'localhost': how to fix MySQL error 1045 and 1698",
+      "description": "Fix MySQL or MariaDB ERROR 1045/1698 access denied for user 'root'@'localhost' on Ubuntu 24.04, 22.04 and Windows: diagnose it, then reset root safely.",
+      "url": "https://bigdomainhost.in/guide-mysql-access-denied-for-user-root.html",
+      "datePublished": "2026-11-28",
+      "dateModified": "2026-11-28",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.in/guide-mysql-access-denied-for-user-root.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "B.3.2.4 Problems Connecting to MySQL (Access denied, using password YES/NO, --no-defaults)",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/problems-connecting.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MySQL 8.0 Reference Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "B.3.3.2 How to Reset the Root Password (Windows, Unix and generic)",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/resetting-permissions.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MySQL 8.0 Reference Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "MySQL 8.0 Error Reference: server errors 1045 and 1698",
+          "url": "https://dev.mysql.com/doc/mysql-errors/8.0/en/server-error-reference.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MySQL Documentation"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Access Control, Stage 1: Connection Verification (account matching, anonymous users, CURRENT_USER)",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/connection-access.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MySQL 8.0 Reference Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Socket Peer-Credential Pluggable Authentication (auth_socket)",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/socket-pluggable-authentication.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MySQL 8.0 Reference Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Specifying Account Names",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/account-names.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MySQL 8.0 Reference Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Install and configure a MySQL server",
+          "url": "https://ubuntu.com/server/docs/how-to/databases/install-mysql/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Ubuntu Server documentation"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Authentication from MariaDB 10.4",
+          "url": "https://web.archive.org/web/20250507143037/https://mariadb.com/kb/en/authentication-from-mariadb-10-4/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MariaDB Knowledge Base (Wayback Machine snapshot)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "ALTER USER",
+          "url": "https://web.archive.org/web/20250524065917/https://mariadb.com/kb/en/alter-user/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MariaDB Knowledge Base (Wayback Machine snapshot)"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.in/assets/img/og-guide-mysql-access-denied-for-user-root-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" aria-label="Search the site" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch currency: rupees, dollars or euros">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">MySQL access denied for root</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>Access denied for user 'root'@'localhost': how to fix MySQL error 1045 and 1698</h1>
+    <p class="sec-lede">You type mysql -u root -p, enter the password you are sure is right, and MySQL refuses. On a fresh Ubuntu server the cause is usually not the password at all. This guide shows how to read the error, find the real cause in a minute, and reset the root password on Ubuntu or Windows only if you actually need to.</p>
+    <p class="short-answer"><strong>Short answer:</strong> "Access denied for user 'root'@'localhost'" means MySQL or MariaDB rejected the root login, usually because root uses socket authentication (try sudo mysql), the password is wrong, or a different account matched. If the password is truly lost, restart with --skip-grant-tables or --init-file and set a new one with ALTER USER.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-28">28 November 2026</time> <span>·</span> 11 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>What the error is telling you</h2>
+<p>Every version of this error has the same shape, and each part is a clue:</p>
+<pre><code>ERROR 1045 (28000): Access denied for user 'root'@'localhost' (using password: YES)</code></pre>
+<ul>
+<li><strong>1045</strong> is MySQL's <code>ER_ACCESS_DENIED_ERROR</code>. The server received a user name and a password (or no password) and rejected them.</li>
+<li><strong>'root'@'localhost'</strong> is the account the server tried to match. A MySQL account is a user name <em>plus</em> a host, so <code>'root'@'localhost'</code> and <code>'root'@'%'</code> are two different accounts that can have different passwords.</li>
+<li><strong>using password: YES</strong> means your client sent a password and it did not match. <strong>using password: NO</strong> means no password was sent at all, usually because you left out <code>-p</code> or a script passed an empty value.</li>
+</ul>
+<p>A closely related message has no password part:</p>
+<pre><code>ERROR 1698 (28000): Access denied for user 'root'@'localhost'</code></pre>
+<p>Error 1698 is <code>ER_ACCESS_DENIED_NO_PASSWORD_ERROR</code>. On Ubuntu you usually see it when root is set up for socket authentication and you connect as an ordinary Linux user. No password will ever work in that case, because the server is not checking a password. It is checking who you are logged in as.</p>
+
+<h2>Quick diagnosis</h2>
+<p>Match what you typed and what you saw, then jump to the fix.</p>
+<div class="prose-table"><table>
+<caption>Access denied for root: symptom, cause and fix</caption>
+<thead><tr><th>What you see</th><th>Most likely cause</th><th>Fix</th></tr></thead><tbody>
+<tr><td><code>ERROR 1698</code> on a fresh Ubuntu install, with or without a password</td><td>root uses <code>auth_socket</code> (MySQL) or <code>unix_socket</code> (MariaDB)</td><td>Run <code>sudo mysql</code>; create a separate password user for apps</td></tr>
+<tr><td><code>using password: NO</code></td><td>No password sent: missing <code>-p</code>, empty variable in a script or config</td><td>Add <code>-p</code> and type the password at the prompt</td></tr>
+<tr><td><code>using password: YES</code> and you are sure the password is right</td><td>A different account matched, a password in an option file overrode yours, or shell quoting changed it</td><td>Test with <code>--no-defaults</code> and a prompted password; check which account exists</td></tr>
+<tr><td><code>using password: YES</code> and the password is lost</td><td>Forgotten or never-recorded root password</td><td>Reset it (Ubuntu or Windows steps below)</td></tr>
+<tr><td><code>'root'@'203.0.113.10'</code> or another IP in place of localhost</td><td>No root account exists for that remote host</td><td>Create a dedicated user for that host, or use an SSH tunnel</td></tr>
+<tr><td>Works with <code>sudo mysql</code>, fails with <code>-h 127.0.0.1</code></td><td>Socket authentication only works over the local socket file, not TCP</td><td>Connect without <code>-h</code>, or give the account a password</td></tr>
+<tr><td>phpMyAdmin or Workbench rejects root</td><td>root has no password on Ubuntu; it authenticates by Linux user</td><td>Create an admin user with a password and log in as that</td></tr>
+</tbody></table></div>
+<p>If you see <code>ERROR 2002</code> or <code>ERROR 2003</code> instead, the client could not connect to the server at all. That usually points to a stopped service, a wrong socket path or a firewall, not a password problem.</p>
+
+<h2>Step 1: try sudo before anything else</h2>
+<p>On Ubuntu 24.04 and 22.04 the packaged <code>mysql-server</code> creates <code>'root'@'localhost'</code> with the <code>auth_socket</code> plugin. Ubuntu's own server documentation says no password is required, because MySQL checks the Linux user instead. The MySQL manual explains how: the plugin reads the operating-system user of the process on the other end of the Unix socket, and lets you in only if that name matches the MySQL user name. So Linux root can log in as MySQL root with no password, and your normal login cannot, whatever password you type.</p>
+<p>MariaDB does the same thing with its <code>unix_socket</code> plugin. Since MariaDB 10.4, <code>root@localhost</code> is created to try <code>unix_socket</code> first and a password second, but the password is initially set to an invalid value, so only the socket route works until you set one. Ubuntu 24.04 ships MariaDB 10.11 and Ubuntu 22.04 ships 10.6, so both behave this way.</p>
+<p>Check which server you have, then log in through the socket:</p>
+<pre><code>mysql --version
+sudo mysql</code></pre>
+<p>If <code>sudo mysql</code> drops you at a <code>mysql&gt;</code> or <code>MariaDB [(none)]&gt;</code> prompt, nothing is broken. Confirm how root authenticates:</p>
+<pre><code>SHOW CREATE USER 'root'@'localhost';</code></pre>
+<p>Look for <code>IDENTIFIED WITH 'auth_socket'</code> on MySQL or <code>IDENTIFIED VIA unix_socket</code> on MariaDB. Either one means: use <code>sudo</code> for admin work and do not give apps the root account.</p>
+
+<h2>Step 2: give apps and GUI tools their own user</h2>
+<p>Most people hit this error because a web app, phpMyAdmin or MySQL Workbench is trying to log in as root with a password, and on Ubuntu root has no password to match. Leave root on socket authentication and create accounts with passwords instead. From <code>sudo mysql</code>:</p>
+<pre><code>-- one user per application, limited to its own database
+CREATE DATABASE shopdb;
+CREATE USER 'shopapp'@'localhost' IDENTIFIED BY 'Use-A-Long-Random-Password';
+GRANT ALL PRIVILEGES ON shopdb.* TO 'shopapp'@'localhost';
+
+-- optional: a full admin for phpMyAdmin or Workbench
+CREATE USER 'dbadmin'@'localhost' IDENTIFIED BY 'Another-Long-Random-Password';
+GRANT ALL PRIVILEGES ON *.* TO 'dbadmin'@'localhost' WITH GRANT OPTION;</code></pre>
+<p>On MySQL 8.0, a password account uses <code>caching_sha2_password</code>, which is the default plugin. Put the application user in your app's config (for WordPress, <code>wp-config.php</code>). If the site still shows a database error after that, our guide to <a href="guide-error-establishing-database-connection.html">Error establishing a database connection</a> covers the WordPress side.</p>
+<p>If you really want root to log in with a password, you can switch it. On MySQL:</p>
+<pre><code>ALTER USER 'root'@'localhost' IDENTIFIED WITH caching_sha2_password BY 'New-Strong-Password';</code></pre>
+<p>On MariaDB, keep the socket and add a password as a second method:</p>
+<pre><code>ALTER USER 'root'@'localhost' IDENTIFIED VIA unix_socket OR mysql_native_password USING PASSWORD('New-Strong-Password');</code></pre>
+<p>Write the password down before you leave the session. After the MySQL change, <code>sudo mysql</code> on its own no longer works; you need <code>mysql -u root -p</code>.</p>
+
+<h2>Step 3: when the password should be right but is refused</h2>
+<p>If you get <code>using password: YES</code> and you are confident about the password, check these in order.</p>
+<h3>Let the client prompt for the password</h3>
+<p>Typing the password on the command line exposes it to your shell. Characters such as <code>$</code>, <code>!</code> and <code>&amp;</code> can be expanded or cut off before MySQL sees them, so the server receives something else. Use <code>-p</code> with no value and type the password at the prompt:</p>
+<pre><code>mysql -u root -p</code></pre>
+<h3>Rule out option files</h3>
+<p>Clients read option files such as <code>/etc/mysql/my.cnf</code> and <code>~/.my.cnf</code>. The MySQL manual notes that if you get access denied even without typing a password, an option file may be supplying a wrong one. The manual suggests testing with <code>--no-defaults</code>, which stops the client reading option files. Put it first:</p>
+<pre><code>mysql --no-defaults -u root -p</code></pre>
+<p>If that works, look for a <code>password=</code> line under <code>[client]</code> or <code>[mysql]</code> in those files and fix or remove it.</p>
+<h3>Check which account actually exists</h3>
+<p>Log in through <code>sudo mysql</code> (or any working admin user) and list the accounts for that user name:</p>
+<pre><code>SELECT user, host, plugin FROM mysql.user WHERE user IN ('root', '');</code></pre>
+<p>Three things to look for:</p>
+<ul>
+<li><strong>Host mismatch.</strong> If root exists only as <code>'root'@'localhost'</code>, a connection with <code>-h 127.0.0.1</code> or from another machine does not match it.</li>
+<li><strong>Anonymous users.</strong> A row with an empty user name, for example <code>''@'localhost'</code>, can match before your named account. MySQL sorts accounts with the most specific host first and uses the first row that matches. Run <code>SELECT USER(), CURRENT_USER();</code> after logging in: if <code>CURRENT_USER()</code> shows <code>@localhost</code> with no name, you were let in as the anonymous account. <code>mysql_secure_installation</code> offers to remove anonymous users.</li>
+<li><strong>Plugin.</strong> <code>auth_socket</code> or <code>unix_socket</code> in the plugin column means the password is not checked at all. Go back to Step 1.</li>
+</ul>
+<h3>localhost is not 127.0.0.1</h3>
+<p>On Linux, a client connecting to <code>localhost</code> uses the Unix socket file. <code>--host=127.0.0.1</code> forces TCP/IP instead. Socket authentication works only over the socket file, and an account created for <code>localhost</code> may not match a TCP connection. If <code>mysql -u root -p</code> works but your app fails, compare the host setting in the app with the account's host.</p>
+
+<h2>Reset a forgotten root password on Ubuntu</h2>
+<p>If root has a password and nobody knows it, start the server with grant checks switched off, set a new password, then restart normally. The MySQL manual describes this as the generic method. With <code>--skip-grant-tables</code> anyone can connect with all privileges, so the server also turns on <code>skip_networking</code> and refuses remote connections while it runs. Do this from SSH or a server console, and do not leave it running.</p>
+<h3>MySQL 8.0</h3>
+<pre><code>sudo systemctl stop mysql
+sudo mkdir -p /var/run/mysqld
+sudo chown mysql:mysql /var/run/mysqld
+sudo -u mysql mysqld --skip-grant-tables --skip-networking &amp;
+
+# wait a few seconds for the server to start, then:
+mysql -u root</code></pre>
+<p>At the <code>mysql&gt;</code> prompt, reload the grant tables first, because account statements such as <code>ALTER USER</code> are disabled until you do:</p>
+<pre><code>FLUSH PRIVILEGES;
+-- either put root back on Ubuntu's default socket login
+ALTER USER 'root'@'localhost' IDENTIFIED WITH auth_socket;
+-- or give it a password instead
+-- ALTER USER 'root'@'localhost' IDENTIFIED WITH caching_sha2_password BY 'New-Strong-Password';
+EXIT;</code></pre>
+<p>Then stop the temporary server with a normal kill (not <code>kill -9</code>) and start the service again:</p>
+<pre><code>sudo kill $(pidof mysqld)
+sudo systemctl start mysql
+sudo mysql        # or: mysql -u root -p</code></pre>
+<h3>MariaDB 10.6 and 10.11</h3>
+<pre><code>sudo systemctl stop mariadb
+sudo mkdir -p /run/mysqld
+sudo chown mysql:mysql /run/mysqld
+sudo -u mysql mariadbd --skip-grant-tables --skip-networking &amp;
+
+# wait a few seconds for the server to start, then:
+mysql -u root</code></pre>
+<pre><code>FLUSH PRIVILEGES;
+ALTER USER 'root'@'localhost' IDENTIFIED VIA unix_socket OR mysql_native_password USING PASSWORD('New-Strong-Password');
+EXIT;</code></pre>
+<pre><code>sudo kill $(pidof mariadbd)
+sudo systemctl start mariadb</code></pre>
+<p>The MySQL manual also documents a safer variant that never opens an unauthenticated server: put the single <code>ALTER USER</code> line in a file readable only by the <code>mysql</code> user and start <code>mysqld --init-file=/path/to/file</code>. The server runs that statement at startup. Delete the file as soon as the server is up, then stop that server and start the service normally. On Ubuntu, AppArmor can stop <code>mysqld</code> reading a file outside the paths its profile allows; if the password does not change, use the steps above instead.</p>
+
+<h2>Reset the root password on Windows</h2>
+<p>On Windows the MySQL manual recommends the init-file method:</p>
+<ol>
+<li>Log on as Administrator. Open <strong>Services</strong>, find the MySQL service and stop it.</li>
+<li>Create <code>C:\mysql-init.txt</code> containing one line:
+<pre><code>ALTER USER 'root'@'localhost' IDENTIFIED BY 'New-Strong-Password';</code></pre></li>
+<li>Open Command Prompt as Administrator and start the server with the file. The backslash in the path is doubled:
+<pre><code>cd "C:\Program Files\MySQL\MySQL Server 8.0\bin"
+mysqld --defaults-file="C:\\ProgramData\\MySQL\\MySQL Server 8.0\\my.ini" --init-file=C:\\mysql-init.txt --console</code></pre>
+The right <code>--defaults-file</code> value is in the service's <strong>Path to executable</strong> field in Services. Adjust the folders for your version.</li>
+<li>When the server has started, delete <code>C:\mysql-init.txt</code>. Stop this server from a second Command Prompt in the same <code>bin</code> folder with <code>mysqladmin -u root -p shutdown</code> (using the new password), then start the service normally from Services.</li>
+<li>Log in with <code>mysql -u root -p</code> and the new password.</li>
+</ol>
+
+<h2>Access denied for root from another machine</h2>
+<p>If the error names an IP address, for example <code>'root'@'203.0.113.10'</code>, the server is reachable but has no account for root at that host. That is the safe default; do not fix it by creating <code>'root'@'%'</code>. Two better options:</p>
+<ul>
+<li><strong>Use an SSH tunnel.</strong> Keep MySQL listening on localhost only and forward a port over SSH: <code>ssh -L 3307:127.0.0.1:3306 user@your-server</code>, then point your tool at <code>127.0.0.1:3307</code> with a password account. Our <a href="guide-ssh-tunnel.html">SSH tunnel guide</a> explains the flags.</li>
+<li><strong>Create a named user for one IP.</strong> <code>CREATE USER 'report'@'203.0.113.10' IDENTIFIED BY '...';</code> with only the privileges it needs. You also need MySQL listening on a public address (<code>bind-address</code> in <code>/etc/mysql/mysql.conf.d/mysqld.cnf</code> on Ubuntu) and a firewall rule that allows port 3306 from that IP alone.</li>
+</ul>
+
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Running <code>mysql -u root -p</code> without sudo on a fresh Ubuntu server</strong> and then trying to reset a password that was never set. Try <code>sudo mysql</code> first.</li>
+<li><strong>Writing <code>'root@localhost'</code> as one quoted string.</strong> The user and host parts are quoted separately: <code>'root'@'localhost'</code>. The single-string form means a user literally called <code>root@localhost</code> on any host.</li>
+<li><strong>Forgetting <code>FLUSH PRIVILEGES</code> under <code>--skip-grant-tables</code></strong>, then wondering why <code>ALTER USER</code> fails.</li>
+<li><strong>Leaving the server in skip-grant-tables mode</strong>, or leaving an init file with the new password on disk.</li>
+<li><strong>Starting <code>mysqld</code> as Linux root.</strong> The manual warns this can leave root-owned files in the data directory that break later startups. Use <code>sudo -u mysql</code>.</li>
+<li><strong>Using root in application configs.</strong> One leaked config then exposes every database on the server. Give each app its own user.</li>
+<li><strong>Opening <code>'root'@'%'</code> to the internet</strong> to make a remote tool work. Use a tunnel or a limited user instead.</li>
+</ul>
+
+<h2>On Bigdomainhost servers</h2>
+<p>On a <a href="vps-hosting.html">Bigdomainhost KVM VPS</a> you have full root access, so every command above works as written on an Ubuntu server. If a reset goes wrong and SSH is not an option, the out-of-band console in the control panel gives you a terminal on the server. On <a href="cpanel-hosting.html">Web &amp; cPanel hosting</a> you do not get a MySQL root account: you create databases and users in cPanel and manage them in phpMyAdmin, and remote database access is off by default and enabled per IP. There, an access-denied error almost always means the app is using the wrong database user name, including the cPanel account prefix, or the wrong password.</p>
+<p>Stuck on a reset? Message us on WhatsApp at +91 75994 50220 at any time, call during IST working hours, or email support@bigdomainhost.com.</p>
+<p><em>This guide was written by the Bigdomainhost team with AI assistance. Commands and behaviour were checked against the MySQL 8.0 Reference Manual, MariaDB documentation and Ubuntu Server documentation on 28 November 2026; package versions are those listed for Ubuntu 24.04 and 22.04 on that date.</em></p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-28">28 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>MySQL 8.0 Reference Manual: <a href="https://dev.mysql.com/doc/refman/8.0/en/problems-connecting.html" rel="noopener">B.3.2.4 Problems Connecting to MySQL (Access denied, using password YES/NO, --no-defaults)</a></li>
+          <li>MySQL 8.0 Reference Manual: <a href="https://dev.mysql.com/doc/refman/8.0/en/resetting-permissions.html" rel="noopener">B.3.3.2 How to Reset the Root Password (Windows, Unix and generic)</a></li>
+          <li>MySQL Documentation: <a href="https://dev.mysql.com/doc/mysql-errors/8.0/en/server-error-reference.html" rel="noopener">MySQL 8.0 Error Reference: server errors 1045 and 1698</a></li>
+          <li>MySQL 8.0 Reference Manual: <a href="https://dev.mysql.com/doc/refman/8.0/en/connection-access.html" rel="noopener">Access Control, Stage 1: Connection Verification (account matching, anonymous users, CURRENT_USER)</a></li>
+          <li>MySQL 8.0 Reference Manual: <a href="https://dev.mysql.com/doc/refman/8.0/en/socket-pluggable-authentication.html" rel="noopener">Socket Peer-Credential Pluggable Authentication (auth_socket)</a></li>
+          <li>MySQL 8.0 Reference Manual: <a href="https://dev.mysql.com/doc/refman/8.0/en/account-names.html" rel="noopener">Specifying Account Names</a></li>
+          <li>Ubuntu Server documentation: <a href="https://ubuntu.com/server/docs/how-to/databases/install-mysql/" rel="noopener">Install and configure a MySQL server</a></li>
+          <li>MariaDB Knowledge Base (Wayback Machine snapshot): <a href="https://web.archive.org/web/20250507143037/https://mariadb.com/kb/en/authentication-from-mariadb-10-4/" rel="noopener">Authentication from MariaDB 10.4</a></li>
+          <li>MariaDB Knowledge Base (Wayback Machine snapshot): <a href="https://web.archive.org/web/20250524065917/https://mariadb.com/kb/en/alter-user/" rel="noopener">ALTER USER</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-error-establishing-database-connection.html">Error establishing a database connection: WordPress fix</a></li>
+          <li><a href="guide-fix-slow-mysql-queries.html">How to fix slow MySQL queries</a></li>
+          <li><a href="guide-ssh-tunnel.html">SSH tunnel: local, remote and dynamic port forwarding</a></li>
+          <li><a href="guide-ubuntu-vps-initial-setup.html">Ubuntu VPS initial server setup</a></li>
+          <li><a href="guide-couldnt-open-connection-to-server.html">Couldn't open connection to server: MySQL and other connection errors</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>What does error 1045 mean in MySQL?</summary><p>Error 1045 (SQLSTATE 28000) is ER_ACCESS_DENIED_ERROR: the server rejected the user name, host and password combination you sent. The message names the account it tried, such as 'root'@'localhost', and says whether a password was sent (using password: YES) or not (using password: NO).</p></details>
+      <details><summary>What is the difference between using password: YES and using password: NO?</summary><p>YES means the client sent a password and it did not match the account. NO means no password was sent, usually because -p was left out or a script passed an empty value. With NO, add -p and type the password at the prompt before trying anything else.</p></details>
+      <details><summary>Why does sudo mysql work but mysql -u root -p does not?</summary><p>On Ubuntu, MySQL's root@localhost account uses the auth_socket plugin, and MariaDB's uses unix_socket. The server checks which Linux user is connecting over the socket, not a password. sudo makes you Linux root, so it matches; a password typed as another user never does.</p></details>
+      <details><summary>What is the default MySQL root password on Ubuntu 24.04?</summary><p>There is none. Ubuntu's mysql-server package sets root@localhost to authenticate with auth_socket, so you log in with sudo mysql and no password. If you need a password login for an app or phpMyAdmin, create a separate user with a password rather than changing root.</p></details>
+      <details><summary>How do I reset the MySQL root password if I forgot it?</summary><p>Stop the service, start mysqld with --skip-grant-tables and --skip-networking, connect with mysql -u root, run FLUSH PRIVILEGES, then ALTER USER 'root'@'localhost' with the new password or auth_socket. Stop that server with a normal kill and start the service again. The --init-file method avoids running an open server.</p></details>
+      <details><summary>What is error 1698 access denied for user root?</summary><p>Error 1698 is ER_ACCESS_DENIED_NO_PASSWORD_ERROR. On Ubuntu it usually appears when root uses socket authentication and you connect as a normal Linux user. Run sudo mysql instead, or create a separate account with a password for tools that need one.</p></details>
+      <details><summary>Should I allow root to log in from any host to fix remote access denied?</summary><p>No. Creating 'root'@'%' exposes your most powerful account to the network. Use an SSH tunnel to reach MySQL on localhost, or create a named user limited to one IP address and only the databases it needs, with the firewall open to that IP alone.</p></details>
+      <details><summary>Can I get MySQL root access on cPanel shared hosting?</summary><p>No. On shared cPanel hosting you create databases and users in cPanel and manage them in phpMyAdmin; there is no MySQL root account. Access denied there usually means the wrong user name, often missing the cPanel prefix, or the wrong password in the app config.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Message any time · phone in IST hours</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93zm-1.29 19.5h2.04L6.49 3.24H4.3z"/></svg></a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=95ba6c97"></script>
+</body>
+</html>
