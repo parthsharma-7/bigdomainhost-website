@@ -45,7 +45,7 @@ function gtag(){dataLayer.push(arguments);}
 
 <meta property="og:type" content="article">
 <meta property="article:published_time" content="2026-11-16">
-<meta property="article:modified_time" content="2026-11-16">
+<meta property="article:modified_time" content="2026-11-29">
 <meta property="og:site_name" content="Bigdomainhost">
 <meta property="og:locale" content="en_IN">
 <meta property="og:title" content="NET::ERR_CERT_DATE_INVALID: causes and how to fix it">
@@ -274,6 +274,30 @@ function gtag(){dataLayer.push(arguments);}
             "@type": "Answer",
             "text": "Let's Encrypt's default certificates are valid for 90 days, and optional six-day certificates are available. Let's Encrypt has announced that the default will move to 64 days on 10 February 2027 and to 45 days on 16 February 2028, so renewal should be automated rather than done by hand."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "Is ERR_CERT_DATE_INVALID the same as NET::ERR_CERT_DATE_INVALID?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Chrome shows the code with the NET:: prefix under Your connection is not private, and people often type it without the prefix. Both describe the same warning: the site's certificate is outside its validity dates as your device sees them, and the fixes are the same."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it safe to proceed past ERR_CERT_DATE_INVALID?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not on a site where you log in or pay. Check your device clock first. If the clock is right and the site fails on every device, the certificate has expired, so wait for the owner to renew it. Chrome's help also warns that installing a certificate on your own is usually a security risk."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does ERR_CERT_DATE_INVALID appear on my phone but not on my laptop?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Start with that phone's date, time and time zone: set them automatically. Old phones can also reject current certificates because their trusted root list is out of date: Let's Encrypt lists Android 7.1.1 and iOS 10 as the minimum versions that trust its ISRG Root X1 root. Update the system and the browser."
+          }
         }
       ]
     },
@@ -283,7 +307,7 @@ function gtag(){dataLayer.push(arguments);}
       "description": "NET::ERR_CERT_DATE_INVALID means the SSL certificate has expired or your device clock is wrong. See how to tell which, and how visitors and owners fix it.",
       "url": "https://bigdomainhost.in/guide-net-err-cert-date-invalid.html",
       "datePublished": "2026-11-16",
-      "dateModified": "2026-11-16",
+      "dateModified": "2026-11-29",
       "inLanguage": "en-IN",
       "author": {
         "@id": "https://bigdomainhost.in/#organization"
@@ -486,6 +510,14 @@ function gtag(){dataLayer.push(arguments);}
 <li>Owners on a VPS: run <code>sudo certbot renew --dry-run</code>, then reload the web server. Owners on cPanel: check <strong>SSL/TLS Status</strong> for AutoSSL errors.</li>
 </ol>
 
+<h2>ERR_CERT_DATE_INVALID: is it your clock or the website?</h2>
+<p><strong>Quick answer:</strong> ERR_CERT_DATE_INVALID, which Chrome shows as NET::ERR_CERT_DATE_INVALID, is one warning however it is typed. If other HTTPS sites also fail on the same device, fix the date, time and time zone. If only one site fails on every device and network, its certificate has expired and only the site owner can renew it.</p>
+<div class="prose-table"><table><thead><tr><th>Test</th><th>Result</th><th>What it means</th></tr></thead><tbody>
+<tr><td>Open a different HTTPS site on the same device</td><td>That one fails too</td><td>Your device: clock, time zone or an outdated root certificate store</td></tr>
+<tr><td>Open the same site on another device or on mobile data</td><td>It fails there too</td><td>The site's certificate is the problem</td></tr>
+<tr><td>Read the expires-on date in the certificate details</td><td>The date is in the past and your clock is right</td><td>The certificate has expired</td></tr>
+</tbody></table></div>
+
 <h2>How to tell an expired certificate from a wrong clock</h2>
 <p>Every certificate carries two dates, <em>notBefore</em> and <em>notAfter</em>. Your browser compares them with the device clock. Compare them yourself:</p>
 <div class="prose-table"><table><thead><tr><th>What you see</th><th>Likely cause</th><th>Who fixes it</th></tr></thead><tbody>
@@ -602,6 +634,9 @@ ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;</code></pre>
       <details><summary>Can a visitor fix an expired SSL certificate?</summary><p>No. If the certificate itself has expired, only the site owner can renew it. You can confirm it by opening the site on another device or network: if it fails everywhere, the certificate is the problem. Avoid entering passwords or payment details on the site until the owner fixes it.</p></details>
       <details><summary>Why did my Let's Encrypt certificate expire when auto-renewal is set up?</summary><p>The usual reasons are a missing or disabled Certbot timer or cron job, a failed HTTP-01 challenge because port 80 is blocked or DNS has moved, or a successful renewal the web server never loaded. Run certbot renew --dry-run, check systemctl list-timers --all, and add a deploy hook that reloads Nginx or Apache.</p></details>
       <details><summary>How long is a Let's Encrypt certificate valid?</summary><p>Let's Encrypt's default certificates are valid for 90 days, and optional six-day certificates are available. Let's Encrypt has announced that the default will move to 64 days on 10 February 2027 and to 45 days on 16 February 2028, so renewal should be automated rather than done by hand.</p></details>
+      <details><summary>Is ERR_CERT_DATE_INVALID the same as NET::ERR_CERT_DATE_INVALID?</summary><p>Yes. Chrome shows the code with the NET:: prefix under Your connection is not private, and people often type it without the prefix. Both describe the same warning: the site's certificate is outside its validity dates as your device sees them, and the fixes are the same.</p></details>
+      <details><summary>Is it safe to proceed past ERR_CERT_DATE_INVALID?</summary><p>Not on a site where you log in or pay. Check your device clock first. If the clock is right and the site fails on every device, the certificate has expired, so wait for the owner to renew it. Chrome's help also warns that installing a certificate on your own is usually a security risk.</p></details>
+      <details><summary>Why does ERR_CERT_DATE_INVALID appear on my phone but not on my laptop?</summary><p>Start with that phone's date, time and time zone: set them automatically. Old phones can also reject current certificates because their trusted root list is out of date: Let's Encrypt lists Android 7.1.1 and iOS 10 as the minimum versions that trust its ISRG Root X1 root. Update the system and the browser.</p></details>
     </div>
   </section>
 
