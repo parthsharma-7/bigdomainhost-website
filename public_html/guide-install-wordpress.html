@@ -533,7 +533,7 @@ EXIT;</code></pre>
 sudo chown -R www-data:www-data /var/www/example.com
 sudo ln -s /etc/nginx/sites-available/example.com /etc/nginx/sites-enabled/
 sudo nginx -t &amp;&amp; sudo systemctl reload nginx</code></pre>
-<p><code>client_max_body_size</code> only lifts Nginx's limit; PHP's own default upload limit is 2 MB, so also raise <code>upload_max_filesize</code> and <code>post_max_size</code> in <code>/etc/php/8.3/fpm/php.ini</code> and run <code>sudo systemctl restart php8.3-fpm</code>.</p>
+<p><code>client_max_body_size</code> only lifts Nginx's limit; PHP's own default upload limit is 2 MB, so also raise <code>upload_max_filesize</code> and <code>post_max_size</code> in <code>/etc/php/8.3/fpm/php.ini</code> and run <code>sudo systemctl restart php8.3-fpm</code>. If a large import later stops with "Allowed memory size exhausted", see <a href="guide-wordpress-memory-exhausted.html">the WordPress memory exhausted guide</a>.</p>
 <p><strong>Prefer Apache?</strong> Install <code>apache2</code> instead of <code>nginx</code>, then run <code>sudo a2enmod proxy_fcgi setenvif rewrite</code> and <code>sudo a2enconf php8.3-fpm</code>. Create a virtual host in <code>/etc/apache2/sites-available/</code> with <code>DocumentRoot /var/www/example.com</code>, enable it with <code>sudo a2ensite</code>, and set <code>AllowOverride All</code> for the site directory so WordPress can write its permalink rules to <code>.htaccess</code>.</p>
 <h3>HTTPS with Certbot</h3>
 <p>Once the domain resolves to the server, get a free Let's Encrypt certificate. Certbot's own instructions use the snap package (remove any apt-installed <code>certbot</code> first with <code>sudo apt remove certbot</code>):</p>
