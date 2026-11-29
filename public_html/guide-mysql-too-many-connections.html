@@ -1,0 +1,937 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MySQL Too Many Connections (Error 1040): How to Fix</title>
+<meta name="description" content="Fix MySQL or MariaDB ERROR 1040 Too many connections: log in on the reserved slot, find the leaking app, set wait_timeout and max_connections safely.">
+<meta name="keywords" content="mysql too many connections, error 1040 too many connections, error 1040 (hy000) too many connections, mysql max_connections, mysql increase max_connections, mariadb too many connections, mysql too many connections fix, show processlist, threads_connected, max_used_connections, wait_timeout, php persistent connections mysql, connection pooling mysql, connection_admin, mysql max_user_connections, mysql connections ubuntu">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.in/guide-mysql-too-many-connections.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.in/guide-mysql-too-many-connections.html">
+<link rel="alternate" hreflang="en" href="https://bigdomainhost.in/guide-mysql-too-many-connections.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.in/guide-mysql-too-many-connections.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.in/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-30">
+<meta property="article:modified_time" content="2026-11-30">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="MySQL Too Many Connections (Error 1040): How to Fix">
+<meta property="og:description" content="Fix MySQL or MariaDB ERROR 1040 Too many connections: log in on the reserved slot, find the leaking app, set wait_timeout and max_connections safely.">
+<meta property="og:url" content="https://bigdomainhost.in/guide-mysql-too-many-connections.html">
+<meta property="og:image" content="https://bigdomainhost.in/assets/img/og-guide-mysql-too-many-connections-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MySQL Too Many Connections (Error 1040): How to Fix">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="MySQL Too Many Connections (Error 1040): How to Fix">
+<meta name="twitter:description" content="Fix MySQL or MariaDB ERROR 1040 Too many connections: log in on the reserved slot, find the leaking app, set wait_timeout and max_connections safely.">
+<meta name="twitter:image" content="https://bigdomainhost.in/assets/img/og-guide-mysql-too-many-connections-v3.png">
+<meta name="twitter:image:alt" content="MySQL Too Many Connections (Error 1040): How to Fix">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the theme and currency before first paint, so neither flashes.
+     Currency: the visitor's own choice if they made one; otherwise a guess from
+     the device's time zone (India: rupees, Europe: euros, elsewhere: dollars).
+     Crawlers keep the rupee default, so search engines index INR prices. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+  (function () {
+    var d = document.documentElement, c = null, z = '';
+    try { c = localStorage.getItem('currency'); } catch (e) {}
+    if (c !== 'inr' && c !== 'usd' && c !== 'eur') {
+      c = 'inr';
+      if (!/bot|crawl|spider|slurp|google|inspectiontool|lighthouse|headless|preview/i.test(navigator.userAgent || '')) {
+        try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+        if (z && !/^Asia\/(Kolkata|Calcutta)$/.test(z)) {
+          c = /^(Europe\/|Atlantic\/(Azores|Madeira|Canary)$|Asia\/(Nicosia|Famagusta)$)/.test(z) &&
+            !/^Europe\/(London|Guernsey|Jersey|Isle_of_Man|Moscow|Kirov|Volgograd|Saratov|Ulyanovsk|Astrakhan|Samara|Simferopol|Kaliningrad|Minsk|Istanbul|Gibraltar)$/.test(z)
+            ? 'eur' : 'usd';
+        }
+      }
+    }
+    if (c !== 'inr') d.setAttribute('data-currency', c);
+    // Euro prices are written by main.js; if it never runs, show the dollar ones.
+    if (c === 'eur') setTimeout(function () { d.setAttribute('data-cur-ready', ''); }, 3000);
+  })();
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=c62fdfe6">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.in/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.in",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.in/",
+      "logo": "https://bigdomainhost.in/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.in/#website",
+      "url": "https://bigdomainhost.in/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.in",
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.in/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.in/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "MySQL too many connections",
+          "item": "https://bigdomainhost.in/guide-mysql-too-many-connections.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What does MySQL error 1040 Too many connections mean?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It means the server already has as many open client connections as its max_connections limit allows, so it refuses the next client. The limit counts idle connections too. The default is 151 in MySQL 8.0 and MariaDB, and an admin account can still use one extra reserved slot."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the default max_connections in MySQL and MariaDB?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The default is 151 in the MySQL 8.0 manual and in the MariaDB documentation. MySQL accepts values from 1 to 100000 and MariaDB from 10 to 100000. The value can be changed at runtime with SET GLOBAL, but the effective maximum in MySQL is also capped by open_files_limit minus 810."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I log in to MySQL when it says too many connections?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Use an account with the CONNECTION_ADMIN or SUPER privilege, because the server reserves one extra connection for it. On Ubuntu, run sudo mysql as root. If that is refused too, the reserved slot is taken, so stop the application that is connecting, wait a few seconds, and log in again."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I increase max_connections permanently?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Run SET GLOBAL max_connections = 300 for an immediate change, then make it permanent. On MySQL 8.0 use SET PERSIST, or add max_connections under [mysqld] in the config file and restart the service. MariaDB has no SET PERSIST, so use the config file. Confirm with SELECT @@max_connections."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does raising max_connections use more memory?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, each connection runs its own thread with a stack, connection and result buffers, and queries allocate sort, join and read buffers when they need them. The real peak depends on what the queries do. Raise the limit in steps and watch free -h and the mysqld memory use."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the difference between max_connections and max_user_connections?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "max_connections is the server-wide limit and produces error 1040 when it is reached. max_user_connections limits each account and produces error 1203 instead. Its default is 0, which means no per-account limit, and you can also set a limit for one account with ALTER USER ... WITH MAX_USER_CONNECTIONS."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Will lowering wait_timeout fix too many connections?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It helps when the slots are held by idle connections, because the server closes a sleeping connection after wait_timeout seconds. The default is 28800 seconds. A new value applies to new connections only, and pools must recycle connections sooner than the timeout or they will report that the server has gone away."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can PHP persistent connections cause too many connections?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Each PHP worker that opens a persistent connection keeps its own, so 50 workers can hold 50 connections even when idle. The PHP manual says the database limit must be higher than the number of web workers, plus cron jobs and admin sessions. Disable persistent connections or lower the worker count."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "MySQL 'Too many connections' (ERROR 1040): find the cause and fix it",
+      "description": "Fix MySQL or MariaDB ERROR 1040 Too many connections: log in on the reserved slot, find the leaking app, set wait_timeout and max_connections safely.",
+      "url": "https://bigdomainhost.in/guide-mysql-too-many-connections.html",
+      "datePublished": "2026-11-30",
+      "dateModified": "2026-11-30",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.in/guide-mysql-too-many-connections.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "B.3.2.5 Too many connections",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/too-many-connections.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MySQL 8.0 Reference Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "7.1.12.1 Connection Interfaces (max_connections + 1, CONNECTION_ADMIN, administrative interface)",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/connection-interfaces.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MySQL 8.0 Reference Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "7.1.8 Server System Variables (max_connections, max_user_connections, wait_timeout, open_files_limit)",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/server-system-variables.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MySQL 8.0 Reference Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "7.1.10 Server Status Variables (Threads_connected, Max_used_connections)",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/server-status-variables.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MySQL 8.0 Reference Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "KILL Statement",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/kill.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MySQL 8.0 Reference Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "SHOW PROCESSLIST Statement",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/show-processlist.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MySQL 8.0 Reference Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "How MySQL Uses Memory",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/memory-use.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MySQL 8.0 Reference Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Server error reference (1040, 1203)",
+          "url": "https://dev.mysql.com/doc/mysql-errors/8.0/en/server-error-reference.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MySQL 8.0 Error Reference"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Persistent Database Connections",
+          "url": "https://www.php.net/manual/en/features.persistent-connections.php",
+          "publisher": {
+            "@type": "Organization",
+            "name": "PHP Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "mysqli persistent connections",
+          "url": "https://www.php.net/manual/en/mysqli.persistconns.php",
+          "publisher": {
+            "@type": "Organization",
+            "name": "PHP Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Server System Variables (max_connections)",
+          "url": "https://web.archive.org/web/20250610194312/https://mariadb.com/kb/en/server-system-variables/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MariaDB Knowledge Base (Wayback Machine snapshot)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Thread Pool in MariaDB (extra_port, extra_max_connections)",
+          "url": "https://web.archive.org/web/20250519143929/https://mariadb.com/kb/en/thread-pool-in-mariadb/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MariaDB Knowledge Base (Wayback Machine snapshot)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "GRANT (CONNECTION ADMIN, MAX_USER_CONNECTIONS)",
+          "url": "https://web.archive.org/web/20250606232322/https://mariadb.com/kb/en/grant/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MariaDB Knowledge Base (Wayback Machine snapshot)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Preventing MySQL Error 1040: Too Many Connections",
+          "url": "https://www.percona.com/blog/preventing-mysql-error-1040-too-many-connections/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Percona Blog"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.in/assets/img/og-guide-mysql-too-many-connections-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="apps.html"><strong>One-click apps</strong><span>WordPress, n8n and 60-odd more, ready to deploy</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" aria-label="Search the site" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch currency: rupees, dollars or euros">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">MySQL too many connections</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>MySQL 'Too many connections' (ERROR 1040): find the cause and fix it</h1>
+    <p class="sec-lede">Your site or app suddenly fails with ERROR 1040 (HY000): Too many connections. The server has run out of connection slots, and raising the number is only sometimes the right answer. This guide shows how to get in, see who holds the slots, free them, find the leak and set the limits so it stays fixed.</p>
+    <p class="short-answer"><strong>Short answer:</strong> "Too many connections" (ERROR 1040) means MySQL or MariaDB has reached max_connections (151 by default) and refuses new clients. Log in with an admin account (one extra slot is reserved), check Threads_connected and SHOW FULL PROCESSLIST, kill the idle sessions or stop the app that holds them, fix that app, then set wait_timeout and raise max_connections only after checking RAM.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-30">30 November 2026</time> <span>·</span> 13 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>What ERROR 1040 means</h2>
+<p>MySQL and MariaDB accept only a fixed number of client connections at the same time. That number is the <code>max_connections</code> system variable, and its default is 151 in the MySQL 8.0 manual and in the MariaDB documentation. When every slot is taken, the next client is refused:</p>
+<pre><code>ERROR 1040 (HY000): Too many connections</code></pre>
+<p>The MySQL error reference lists this as error 1040, <code>ER_CON_COUNT_ERROR</code>, with SQLSTATE 08004. The <code>mysql</code> client prints <code>HY000</code> in front of it, and PHP drivers show the same message with code 1040. A website on top of the database may show a different message: WordPress reports "Error establishing a database connection" (see <a href="guide-error-establishing-database-connection.html">that guide</a> for the WordPress side).</p>
+<p>The error says the slots are full. It does not say why. A connection that sits idle takes a slot exactly like one that runs a query, so the cause is one of these: the limit is too low for real traffic, an application holds connections it no longer needs, or slow queries keep slots busy for too long. Work through the steps below in order, because raising the limit before you know the cause only moves the failure later and costs memory.</p>
+
+<h2>The fix in five steps</h2>
+<ol>
+<li><strong>Get in.</strong> Log in with an admin account. The server keeps one extra slot for it.</li>
+<li><strong>Measure.</strong> Compare <code>Threads_connected</code> and <code>Max_used_connections</code> with <code>max_connections</code>.</li>
+<li><strong>Look.</strong> Run <code>SHOW FULL PROCESSLIST</code> and group the connections by user and client.</li>
+<li><strong>Free slots.</strong> Kill the sleeping connections of the guilty account, or stop the application for a minute.</li>
+<li><strong>Fix the cause.</strong> Close connections in code, stop persistent connections from multiplying, size the pool, set <code>wait_timeout</code>, and only then raise <code>max_connections</code> after checking RAM.</li>
+</ol>
+
+<h2>Step 1: get a shell when the server is full</h2>
+<p>The MySQL manual says <code>mysqld</code> permits <code>max_connections</code> + 1 client connections. The extra connection is reserved for accounts with the <code>CONNECTION_ADMIN</code> privilege (or the deprecated <code>SUPER</code> privilege), so an administrator can run <code>SHOW PROCESSLIST</code> even when every ordinary slot is taken. MariaDB reserves one connection in the same way for <code>SUPER</code> or <code>CONNECTION ADMIN</code> users.</p>
+<p>On Ubuntu, root logs in over the local socket, so this works from an SSH session:</p>
+<pre><code>sudo mysql</code></pre>
+<p>If that fails with an access error instead of error 1040, read <a href="guide-mysql-access-denied-for-user-root.html">Access denied for user 'root'@'localhost'</a> first. If it fails with <code>Too many connections</code> even for root, the one reserved slot is already in use. Something is connecting with an admin account, which is the reason application users should not hold <code>SUPER</code> or <code>CONNECTION_ADMIN</code>. In that case stop the application so its connections close, then log in:</p>
+<pre><code>systemctl list-units 'php*-fpm*' --no-pager
+sudo systemctl stop php8.3-fpm
+sudo mysql</code></pre>
+<p>Replace <code>php8.3-fpm</code> with the unit name from the first command (Ubuntu 24.04 ships PHP 8.3, Ubuntu 22.04 ships PHP 8.1). For Apache with <code>mod_php</code> stop <code>apache2</code>; for a Node or Python app stop its own service. Start it again when you have found the cause.</p>
+
+<h2>Step 2: see how close you are to the limit</h2>
+<pre><code>SHOW VARIABLES LIKE 'max_connections';
+SHOW GLOBAL STATUS WHERE Variable_name IN
+  ('Threads_connected', 'Threads_running', 'Max_used_connections',
+   'Max_used_connections_time', 'Connection_errors_max_connections');</code></pre>
+<p>What each value tells you, using the definitions in the MySQL manual:</p>
+<ul>
+<li><code>Threads_connected</code> is the number of currently open connections, idle ones included.</li>
+<li><code>Threads_running</code> is the number of threads that are not sleeping.</li>
+<li><code>Max_used_connections</code> is the highest number of simultaneous connections since the server started, and <code>Max_used_connections_time</code> says when that peak was reached.</li>
+<li><code>Connection_errors_max_connections</code> counts connections refused because the limit was reached. If it is above zero, real clients were turned away.</li>
+</ul>
+<p>The two thread counts point to different problems. A high <code>Threads_connected</code> with a low <code>Threads_running</code> means most connections are idle: look for leaks, persistent connections and long timeouts. A high <code>Threads_running</code> means connections are busy: look for slow queries and locks, and read <a href="guide-fix-slow-mysql-queries.html">how to find and fix slow MySQL queries</a>.</p>
+
+<h2>Step 3: see who is using the connections</h2>
+<p>Without the <code>PROCESS</code> privilege you see only your own threads, so run these as root or another admin. <code>SHOW FULL PROCESSLIST;</code> lists every connection (without <code>FULL</code> the <code>Info</code> column is cut at 100 characters). On a busy server a summary is easier to read:</p>
+<pre><code>SELECT user,
+       SUBSTRING_INDEX(host, ':', 1) AS client,
+       COUNT(*) AS connections,
+       SUM(command = 'Sleep') AS sleeping,
+       MAX(time) AS longest_seconds
+FROM information_schema.processlist
+GROUP BY user, client
+ORDER BY connections DESC;</code></pre>
+<p>The <code>Command</code> value is <code>Sleep</code> when a session is idle. The <code>user</code> column is the database account, which maps to one application or one website when you create a user per app, and <code>client</code> is the address it connects from (<code>localhost</code> for the local socket). On MySQL 8.0.22 and later the manual recommends the Performance Schema <code>processlist</code> table over the INFORMATION_SCHEMA one because it needs no mutex, but the query above works on both MySQL and MariaDB.</p>
+<p>To see the oldest idle sessions:</p>
+<pre><code>SELECT id, user, host, db, time
+FROM information_schema.processlist
+WHERE command = 'Sleep'
+ORDER BY time DESC
+LIMIT 20;</code></pre>
+<p>Sessions that have slept for thousands of seconds point to code that forgot to close them, or to persistent connections.</p>
+<h3>Find the process on the server that owns the connections</h3>
+<p>If the application runs on the same VPS and connects over TCP (127.0.0.1), the operating system can name it. First count the TCP clients by address, then list the client sockets with their process names:</p>
+<pre><code>sudo ss -Htn state established '( sport = :3306 )' | awk '{print $4}' | sed 's/:[0-9]*$//' | sort | uniq -c | sort -rn | head
+sudo ss -tnp state established '( dport = :3306 )'</code></pre>
+<p>The second command prints entries such as <code>users:(("php-fpm8.3",pid=1234,fd=12))</code>. Connections over the local socket file do not appear as TCP sockets; for those, rely on the <code>user</code> and <code>db</code> columns in the process list.</p>
+
+<h2>Step 4: free slots right now</h2>
+<p>With the guilty account identified, generate kill statements for its idle sessions only. Leave system accounts alone, such as <code>event_scheduler</code> or replication users.</p>
+<pre><code>SELECT CONCAT('KILL ', id, ';') AS run_this
+FROM information_schema.processlist
+WHERE command = 'Sleep' AND time &gt; 300 AND user = 'shopapp';</code></pre>
+<p>Copy the lines it prints and run them. <code>KILL CONNECTION</code> (the same as plain <code>KILL</code>) ends the session after stopping any statement it is running; <code>KILL QUERY</code> stops only the statement and leaves the session. Killing another user's session needs <code>CONNECTION_ADMIN</code> or <code>SUPER</code>. The MySQL manual also warns that killing a statement that changes non-transactional tables does not roll the changes back, and that killing a <code>REPAIR TABLE</code> or <code>OPTIMIZE TABLE</code> on a MyISAM table leaves the table corrupted. A session that was only sleeping has no running statement, but any uncommitted transaction on it is lost, and the application has to reconnect. This clears the symptom. The leak will refill the slots until you fix it.</p>
+
+<h2>Step 5: find the app that leaks connections</h2>
+<p>Match what you saw in steps 2 and 3 to one of these patterns:</p>
+<div class="prose-table"><table>
+<caption>Connection-exhaustion patterns, how they look and what to change</caption>
+<thead><tr><th>What the process list shows</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+<tr><td>Many <code>Sleep</code> sessions from one user, each with a large <code>Time</code></td><td>Code opens connections and does not close them, or persistent connections are held by idle workers</td><td>Close in a <code>finally</code> block or use a pool; turn off persistent connections; set <code>wait_timeout</code></td></tr>
+<tr><td>The count grows steadily and drops only after an application restart</td><td>Leak in a long-running process (Node, Python, Java service, queue worker)</td><td>Use one shared pool with a fixed maximum, and release connections after each use</td></tr>
+<tr><td>Connections spread across many app instances, each fine on its own</td><td>Instances &times; pool size is larger than <code>max_connections</code></td><td>Cut the pool size per instance or raise the limit to match, with RAM checked</td></tr>
+<tr><td>High <code>Threads_running</code>, statements with long <code>Time</code> and a <code>State</code> such as locked or sending data</td><td>Slow queries or lock waits keep slots busy</td><td>Slow query log, <code>EXPLAIN</code>, indexes (see the slow queries guide)</td></tr>
+<tr><td>Many short connections from the web server at the same moment</td><td>Traffic or bots hitting uncached pages, each needing a database connection</td><td>Page caching, rate limits, and a cap on PHP workers</td></tr>
+<tr><td>Dozens of identical statements started at the same minute</td><td>Cron jobs or scheduled tasks overlapping because the previous run has not finished</td><td>Guard the job with <code>flock -n /var/lock/job.lock command</code></td></tr>
+</tbody></table></div>
+
+<h3>PHP persistent connections</h3>
+<p>A normal PHP connection closes when the script ends. A persistent connection does not: PHP keeps it open and hands it to the next request served by the same worker process. The PHP manual gives the consequence. Every child process that opens a persistent connection holds its own connection, so 20 workers mean 20 connections to the server. Idle workers keep their connections, and a spike in traffic that starts many workers leaves many connections open until a worker exits or the database closes the connection. The manual's advice is to make the database's maximum connections greater than the maximum number of web request workers, plus cron jobs and administrative connections.</p>
+<p>Persistent connections are opt-in. In mysqli you add <code>p:</code> in front of the host name (<code>new mysqli("p:localhost", ...)</code>), and in PDO you set <code>PDO::ATTR_PERSISTENT</code>. Search your code and your CMS settings for those, and turn them off if the connection count tracks the number of PHP workers. To see the worker ceiling on a server using PHP-FPM:</p>
+<pre><code>grep -R "^pm.max_children" /etc/php/*/fpm/pool.d/</code></pre>
+<p>Each pool has its own <code>pm.max_children</code>, so add them up across pools. On Apache the equivalent limit is <code>MaxRequestWorkers</code>. If PHP-FPM can start more workers than the database has slots, a traffic spike can produce error 1040 even when every script closes its connection. Lowering the worker cap protects both the database and the server's RAM. Our <a href="guide-what-is-php.html">PHP guide</a> explains PHP-FPM workers.</p>
+
+<h3>Connection pooling</h3>
+<p>A pool opens a fixed number of connections once and lends them to requests, so the application cannot exceed its share. The arithmetic to check is: application instances &times; pool maximum, plus cron jobs and admin sessions, must stay below <code>max_connections</code>. Two examples with a ceiling set:</p>
+<pre><code>// Node.js, mysql2: at most 10 connections for this process
+const pool = mysql.createPool({
+  host: '127.0.0.1', user: 'shopapp', password: process.env.DB_PASS,
+  database: 'shopdb', connectionLimit: 10
+});
+const [rows] = await pool.query('SELECT 1');</code></pre>
+<pre><code># Python, SQLAlchemy: at most 5 + 5 connections, recycled before wait_timeout
+engine = create_engine(url, pool_size=5, max_overflow=5,
+                       pool_recycle=1800, pool_pre_ping=True)</code></pre>
+<p>Set the pool's recycle or lifetime value below <code>wait_timeout</code>. Otherwise the server closes an idle pooled connection first and the application hits "MySQL server has gone away" on its next query. When many separate application processes cannot share a pool, a proxy such as ProxySQL can multiplex many client connections onto fewer server connections, as Percona describes in its guide to error 1040.</p>
+
+<h2>Close idle connections with wait_timeout</h2>
+<p>MySQL's <code>wait_timeout</code> is the number of seconds the server waits for activity on a non-interactive connection before closing it. Its default is 28800 seconds, which is 8 hours, so a forgotten connection holds a slot for a whole working day. Interactive clients such as the <code>mysql</code> command line use <code>interactive_timeout</code> instead. Check and change both:</p>
+<pre><code>SHOW VARIABLES WHERE Variable_name IN ('wait_timeout', 'interactive_timeout');
+SET GLOBAL wait_timeout = 300;</code></pre>
+<p>A <code>SET GLOBAL</code> applies to connections opened after the change. Sessions that are already open keep their old value, so existing sleepers still need the <code>KILL</code> step. The value of 300 seconds is an example. Choose a number longer than any quiet gap that a pool or persistent connection relies on, then test the site. To keep it after a restart, put <code>wait_timeout = 300</code> in the <code>[mysqld]</code> section of the config file (shown below).</p>
+
+<h2>Raise max_connections the right way</h2>
+<p>Raise the limit when you have measured a real need: <code>Max_used_connections</code> reaches <code>max_connections</code> during normal busy hours and the connections are doing work. <code>max_connections</code> is dynamic, so you can change it without a restart:</p>
+<pre><code>SET GLOBAL max_connections = 300;</code></pre>
+<p>That change is lost when the server restarts. To keep it, choose one method:</p>
+<ul>
+<li><strong>MySQL 8.0:</strong> <code>SET PERSIST max_connections = 300;</code> writes it to <code>mysqld-auto.cnf</code> in the data directory. The server reads that file after all other option files, so it overrides them. If you later edit the config file and nothing changes, run <code>RESET PERSIST max_connections;</code>.</li>
+<li><strong>Config file, MySQL or MariaDB:</strong> add the setting under <code>[mysqld]</code>.
+<pre><code># MySQL on Ubuntu: /etc/mysql/mysql.conf.d/mysqld.cnf
+# MariaDB on Ubuntu: /etc/mysql/mariadb.conf.d/50-server.cnf
+[mysqld]
+max_connections = 300</code></pre>
+Then restart the service (<code>sudo systemctl restart mysql</code> or <code>sudo systemctl restart mariadb</code>). MariaDB 10.6 and 10.11 do not use <code>SET PERSIST</code>, so the file is the way to keep it there. On Windows the file is <code>my.ini</code>.</li>
+</ul>
+<p>Verify the running value, not the file:</p>
+<pre><code>SELECT @@max_connections;
+SHOW VARIABLES LIKE 'open_files_limit';</code></pre>
+<p>The second line matters because every connection needs file descriptors. The MySQL 8.0 manual says the effective maximum is the lesser of <code>open_files_limit - 810</code> and the value you set. The server asks the operating system for the largest of <code>10 + max_connections + (table_open_cache * 2)</code> and <code>max_connections * 5</code>, but it cannot get more than <code>ulimit -n</code>, or <code>LimitNOFILE</code> under systemd. If <code>open_files_limit</code> comes back small, raise the service limit with a systemd drop-in, then restart:</p>
+<pre><code>sudo systemctl edit mysql
+# in the editor that opens, add:
+[Service]
+LimitNOFILE=65535</code></pre>
+<p>Use <code>mariadb</code> in place of <code>mysql</code> for MariaDB. The manual says Linux should routinely support at least 500 to 1000 simultaneous connections, and as many as 10,000 with many gigabytes of RAM and a light workload per connection. Pick the number from your measured peak plus headroom, not from that ceiling.</p>
+
+<h2>What a higher limit costs in memory</h2>
+<p>Each connection is served by a thread with its own memory. The MySQL manual lists a thread stack (<code>thread_stack</code>), a connection buffer and a result buffer (both start at <code>net_buffer_length</code> and grow up to <code>max_allowed_packet</code> as needed), and statement-digest memory per session. On top of that, a query that scans a table allocates a read buffer, and most queries that sort allocate a sort buffer. Those buffers are allocated when a query needs them, so the real peak depends on the queries that run at the same time, not on the connection count alone.</p>
+<p>The worst case is a useful upper bound: global buffers (the InnoDB buffer pool above all) plus <code>max_connections</code> times the per-connection buffers. Look at the values on your server:</p>
+<pre><code>SELECT @@innodb_buffer_pool_size, @@thread_stack, @@net_buffer_length,
+       @@sort_buffer_size, @@join_buffer_size, @@read_buffer_size;</code></pre>
+<p>Then measure instead of guessing. Note the memory use of the server while it is busy, raise the limit in steps, and compare:</p>
+<pre><code>free -h
+ps -o rss=,comm= -C mysqld      # MariaDB: -C mariadbd</code></pre>
+<p>Leave room for the operating system, PHP and the web server on the same machine. If the server runs out of RAM, Linux swaps first and then the out-of-memory killer ends a large process, which can be <code>mysqld</code>. Check with <code>sudo journalctl -k | grep -i -E 'out of memory|oom'</code>. Our <a href="guide-how-much-ram-does-a-vps-need.html">VPS RAM sizing guide</a> shows how to budget memory between the database, PHP and the web server. The thread cache (<code>thread_cache_size</code>) also keeps the memory of idle threads allocated while they wait for reuse.</p>
+
+<h2>Stop one account from taking every slot</h2>
+<p>A single misbehaving site should not be able to lock out the others. <code>max_user_connections</code> limits simultaneous connections per account. Its global default is 0, which means no limit, and you can set a limit on one account instead:</p>
+<pre><code>ALTER USER 'shopapp'@'localhost' WITH MAX_USER_CONNECTIONS 40;</code></pre>
+<p>When an account exceeds its limit, the error is 1203 ("User ... already has more than 'max_user_connections' active connections"), not 1040. That is useful in itself: you now know which application to look at. In MariaDB, <code>max_user_connections</code> does not apply to users with <code>SUPER</code> or <code>CONNECTION ADMIN</code>. Keep the sum of the per-account limits within <code>max_connections</code> so the accounts cannot together fill the server.</p>
+
+<h2>MariaDB differences</h2>
+<ul>
+<li><strong>Default and range.</strong> <code>max_connections</code> defaults to 151, with a range of 10 to 100000, and is dynamic like in MySQL.</li>
+<li><strong>Reserved slot.</strong> One connection is reserved for a <code>SUPER</code> or <code>CONNECTION ADMIN</code> account. Check the privilege names your MariaDB version supports in its GRANT documentation. Root over <code>sudo mysql</code> already has them.</li>
+<li><strong>Separate admin port.</strong> MariaDB can listen on <code>extra_port</code> and cap that port with <code>extra_max_connections</code>, so administrators and tools can connect when all ordinary threads are busy. The MariaDB thread pool page notes that this port uses the old one-thread-per-connection handling.</li>
+<li><strong>Thread pool.</strong> On Unix, <code>thread_handling=pool-of-threads</code> enables MariaDB's thread pool, which replaces one thread per connection. It is a tuning step for servers with many active clients, and it does not remove the need to find the leak.</li>
+<li><strong>No SET PERSIST.</strong> Put permanent settings in the config file, as shown above.</li>
+<li><strong>Binary and service names.</strong> The server binary is <code>mariadbd</code> and the service is <code>mariadb</code>.</li>
+</ul>
+<p>MySQL 8.0.14 and later can also listen on a dedicated administrative network interface (an IP address and port), which the Connection Interfaces chapter of the manual describes, and which does not depend on the shared connection slots.</p>
+
+<h2>Similar errors, side by side</h2>
+<div class="prose-table"><table>
+<caption>Connection errors that look alike and what each one means</caption>
+<thead><tr><th>Error</th><th>Meaning</th><th>Where to go</th></tr></thead><tbody>
+<tr><td><code>1040 Too many connections</code></td><td>Server-wide limit <code>max_connections</code> reached</td><td>This guide</td></tr>
+<tr><td><code>1203 User ... already has more than 'max_user_connections' active connections</code></td><td>One account hit its own limit</td><td>Raise or fix that account's connections; check <code>max_user_connections</code></td></tr>
+<tr><td><code>1129 Host ... is blocked because of many connection errors</code></td><td>The host exceeded <code>max_connect_errors</code> interrupted attempts</td><td>Flush the host cache (<code>mysqladmin flush-hosts</code>), then find why connections were interrupted</td></tr>
+<tr><td><code>1045 Access denied for user</code></td><td>The server was reached but rejected the login</td><td><a href="guide-mysql-access-denied-for-user-root.html">Access denied for user root</a></td></tr>
+<tr><td><code>2002</code> or <code>2003</code> cannot connect</td><td>The client could not reach the server (stopped service, wrong socket or port, firewall)</td><td>Check the service and the port, not the limits</td></tr>
+<tr><td><code>2006 MySQL server has gone away</code></td><td>The server closed a connection the client still thought was open, for example after <code>wait_timeout</code></td><td>Recycle pooled connections before <code>wait_timeout</code></td></tr>
+</tbody></table></div>
+
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Setting <code>max_connections</code> to 5000 as the first move.</strong> Memory is allocated as connections and queries use it, so a very high limit can look fine until a busy period uses it, and then the out-of-memory killer ends <code>mysqld</code>.</li>
+<li><strong>Editing the config file and not restarting,</strong> or editing a file that <code>SET PERSIST</code> overrides. Always read the running value with <code>SELECT @@max_connections;</code>.</li>
+<li><strong>Giving the application the root account.</strong> It takes the reserved admin slot, so you cannot log in when you need to.</li>
+<li><strong>Setting <code>wait_timeout</code> very low with a pool.</strong> The pool then hands out dead connections and the app reports "server has gone away".</li>
+<li><strong>Using <code>SET GLOBAL wait_timeout</code> and expecting sleepers to disappear.</strong> It affects new connections only.</li>
+<li><strong>Pool size multiplied across instances.</strong> Ten containers with a pool of 50 want 500 connections.</li>
+<li><strong>Killing everything that sleeps.</strong> Filter by user and age, so you do not cut a connection that a replication or backup job is using.</li>
+<li><strong>Treating a raised limit as the fix.</strong> If the count climbs back to the new limit, a leak remains.</li>
+</ul>
+
+<h2>On Bigdomainhost servers</h2>
+<p>On a <a href="vps-hosting.html">Bigdomainhost KVM VPS</a> you have full root access, so every command above works as written on an Ubuntu server: you can read the process list, set <code>max_connections</code> and <code>wait_timeout</code>, and add a <code>LimitNOFILE</code> drop-in. VPS plans can be resized up with a reboot if the memory check shows you need more RAM. On <a href="cpanel-hosting.html">Web &amp; cPanel hosting</a> you do not have MySQL root access and cannot change server settings such as <code>max_connections</code>. Web &amp; cPanel plans allow 25 concurrent MySQL connections (see the fair-use limits in our <a href="docs.html#limits">docs</a>), so a "too many connections" error there points to slow queries, plugins or uncached traffic on your own site. Fix those, or move to a VPS if the site has outgrown shared limits. Free migration is included on every plan.</p>
+<aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> Check <code>max_connections</code> against your PHP worker count before a busy day, not after it. On a <a href="vps-hosting.html">Bigdomainhost KVM VPS</a> you control both the PHP-FPM <code>pm.max_children</code> value and the database limit, so you can keep workers below the connection ceiling and watch <code>Max_used_connections</code> over a week.</p></aside>
+<p>Stuck on a connection error? Message us on WhatsApp at +91 75994 50220 at any time, call during IST working hours, or email support@bigdomainhost.com.</p>
+<p><em>This guide was written by the Bigdomainhost team with AI assistance. Commands and behaviour were checked against the MySQL 8.0 Reference Manual, the MariaDB documentation and the PHP manual on 29 November 2026.</em></p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-30">30 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>MySQL 8.0 Reference Manual: <a href="https://dev.mysql.com/doc/refman/8.0/en/too-many-connections.html" rel="noopener">B.3.2.5 Too many connections</a></li>
+          <li>MySQL 8.0 Reference Manual: <a href="https://dev.mysql.com/doc/refman/8.0/en/connection-interfaces.html" rel="noopener">7.1.12.1 Connection Interfaces (max_connections + 1, CONNECTION_ADMIN, administrative interface)</a></li>
+          <li>MySQL 8.0 Reference Manual: <a href="https://dev.mysql.com/doc/refman/8.0/en/server-system-variables.html" rel="noopener">7.1.8 Server System Variables (max_connections, max_user_connections, wait_timeout, open_files_limit)</a></li>
+          <li>MySQL 8.0 Reference Manual: <a href="https://dev.mysql.com/doc/refman/8.0/en/server-status-variables.html" rel="noopener">7.1.10 Server Status Variables (Threads_connected, Max_used_connections)</a></li>
+          <li>MySQL 8.0 Reference Manual: <a href="https://dev.mysql.com/doc/refman/8.0/en/kill.html" rel="noopener">KILL Statement</a></li>
+          <li>MySQL 8.0 Reference Manual: <a href="https://dev.mysql.com/doc/refman/8.0/en/show-processlist.html" rel="noopener">SHOW PROCESSLIST Statement</a></li>
+          <li>MySQL 8.0 Reference Manual: <a href="https://dev.mysql.com/doc/refman/8.0/en/memory-use.html" rel="noopener">How MySQL Uses Memory</a></li>
+          <li>MySQL 8.0 Error Reference: <a href="https://dev.mysql.com/doc/mysql-errors/8.0/en/server-error-reference.html" rel="noopener">Server error reference (1040, 1203)</a></li>
+          <li>PHP Manual: <a href="https://www.php.net/manual/en/features.persistent-connections.php" rel="noopener">Persistent Database Connections</a></li>
+          <li>PHP Manual: <a href="https://www.php.net/manual/en/mysqli.persistconns.php" rel="noopener">mysqli persistent connections</a></li>
+          <li>MariaDB Knowledge Base (Wayback Machine snapshot): <a href="https://web.archive.org/web/20250610194312/https://mariadb.com/kb/en/server-system-variables/" rel="noopener">Server System Variables (max_connections)</a></li>
+          <li>MariaDB Knowledge Base (Wayback Machine snapshot): <a href="https://web.archive.org/web/20250519143929/https://mariadb.com/kb/en/thread-pool-in-mariadb/" rel="noopener">Thread Pool in MariaDB (extra_port, extra_max_connections)</a></li>
+          <li>MariaDB Knowledge Base (Wayback Machine snapshot): <a href="https://web.archive.org/web/20250606232322/https://mariadb.com/kb/en/grant/" rel="noopener">GRANT (CONNECTION ADMIN, MAX_USER_CONNECTIONS)</a></li>
+          <li>Percona Blog: <a href="https://www.percona.com/blog/preventing-mysql-error-1040-too-many-connections/" rel="noopener">Preventing MySQL Error 1040: Too Many Connections</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-mysql-access-denied-for-user-root.html">Access denied for user 'root'@'localhost': MySQL fix</a></li>
+          <li><a href="guide-fix-slow-mysql-queries.html">How to fix slow MySQL queries</a></li>
+          <li><a href="guide-error-establishing-database-connection.html">Error establishing a database connection: WordPress fix</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM does a VPS actually need?</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>What does MySQL error 1040 Too many connections mean?</summary><p>It means the server already has as many open client connections as its max_connections limit allows, so it refuses the next client. The limit counts idle connections too. The default is 151 in MySQL 8.0 and MariaDB, and an admin account can still use one extra reserved slot.</p></details>
+      <details><summary>What is the default max_connections in MySQL and MariaDB?</summary><p>The default is 151 in the MySQL 8.0 manual and in the MariaDB documentation. MySQL accepts values from 1 to 100000 and MariaDB from 10 to 100000. The value can be changed at runtime with SET GLOBAL, but the effective maximum in MySQL is also capped by open_files_limit minus 810.</p></details>
+      <details><summary>How do I log in to MySQL when it says too many connections?</summary><p>Use an account with the CONNECTION_ADMIN or SUPER privilege, because the server reserves one extra connection for it. On Ubuntu, run sudo mysql as root. If that is refused too, the reserved slot is taken, so stop the application that is connecting, wait a few seconds, and log in again.</p></details>
+      <details><summary>How do I increase max_connections permanently?</summary><p>Run SET GLOBAL max_connections = 300 for an immediate change, then make it permanent. On MySQL 8.0 use SET PERSIST, or add max_connections under [mysqld] in the config file and restart the service. MariaDB has no SET PERSIST, so use the config file. Confirm with SELECT @@max_connections.</p></details>
+      <details><summary>Does raising max_connections use more memory?</summary><p>Yes, each connection runs its own thread with a stack, connection and result buffers, and queries allocate sort, join and read buffers when they need them. The real peak depends on what the queries do. Raise the limit in steps and watch free -h and the mysqld memory use.</p></details>
+      <details><summary>What is the difference between max_connections and max_user_connections?</summary><p>max_connections is the server-wide limit and produces error 1040 when it is reached. max_user_connections limits each account and produces error 1203 instead. Its default is 0, which means no per-account limit, and you can also set a limit for one account with ALTER USER ... WITH MAX_USER_CONNECTIONS.</p></details>
+      <details><summary>Will lowering wait_timeout fix too many connections?</summary><p>It helps when the slots are held by idle connections, because the server closes a sleeping connection after wait_timeout seconds. The default is 28800 seconds. A new value applies to new connections only, and pools must recycle connections sooner than the timeout or they will report that the server has gone away.</p></details>
+      <details><summary>Can PHP persistent connections cause too many connections?</summary><p>Yes. Each PHP worker that opens a persistent connection keeps its own, so 50 workers can hold 50 connections even when idle. The PHP manual says the database limit must be higher than the number of web workers, plus cron jobs and admin sessions. Disable persistent connections or lower the worker count.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Message any time · phone in IST hours</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93zm-1.29 19.5h2.04L6.49 3.24H4.3z"/></svg></a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="apps.html">One-click apps</a></li>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=020d348a"></script>
+</body>
+</html>

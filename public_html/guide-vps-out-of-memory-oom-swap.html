@@ -1,0 +1,889 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VPS Out of Memory: Fix OOM Killer and Add Swap (Ubuntu)</title>
+<meta name="description" content="VPS out of memory? Read dmesg for OOM kills, see which process died and why, add a swap file on Ubuntu 24.04, set swappiness and size PHP-FPM and MySQL.">
+<meta name="keywords" content="vps out of memory, oom killer linux, add swap ubuntu, out of memory killed process, oom-killer dmesg, add swap file ubuntu 24.04, swapfile ubuntu, vm.swappiness, oom_score, oom_score_adj, journalctl out of memory, cannot allocate memory, process killed exit code 137, mysql killed oom, php-fpm pm.max_children, systemd-oomd, ubuntu 24.04 swap, vps ran out of ram">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.in/guide-vps-out-of-memory-oom-swap.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.in/guide-vps-out-of-memory-oom-swap.html">
+<link rel="alternate" hreflang="en" href="https://bigdomainhost.in/guide-vps-out-of-memory-oom-swap.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.in/guide-vps-out-of-memory-oom-swap.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.in/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-11-30">
+<meta property="article:modified_time" content="2026-11-30">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="VPS Out of Memory: Fix OOM Killer and Add Swap (Ubuntu)">
+<meta property="og:description" content="VPS out of memory? Read dmesg for OOM kills, see which process died and why, add a swap file on Ubuntu 24.04, set swappiness and size PHP-FPM and MySQL.">
+<meta property="og:url" content="https://bigdomainhost.in/guide-vps-out-of-memory-oom-swap.html">
+<meta property="og:image" content="https://bigdomainhost.in/assets/img/og-guide-vps-out-of-memory-oom-swap-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="VPS Out of Memory: Fix OOM Killer and Add Swap (Ubuntu)">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="VPS Out of Memory: Fix OOM Killer and Add Swap (Ubuntu)">
+<meta name="twitter:description" content="VPS out of memory? Read dmesg for OOM kills, see which process died and why, add a swap file on Ubuntu 24.04, set swappiness and size PHP-FPM and MySQL.">
+<meta name="twitter:image" content="https://bigdomainhost.in/assets/img/og-guide-vps-out-of-memory-oom-swap-v3.png">
+<meta name="twitter:image:alt" content="VPS Out of Memory: Fix OOM Killer and Add Swap (Ubuntu)">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the theme and currency before first paint, so neither flashes.
+     Currency: the visitor's own choice if they made one; otherwise a guess from
+     the device's time zone (India: rupees, Europe: euros, elsewhere: dollars).
+     Crawlers keep the rupee default, so search engines index INR prices. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+  (function () {
+    var d = document.documentElement, c = null, z = '';
+    try { c = localStorage.getItem('currency'); } catch (e) {}
+    if (c !== 'inr' && c !== 'usd' && c !== 'eur') {
+      c = 'inr';
+      if (!/bot|crawl|spider|slurp|google|inspectiontool|lighthouse|headless|preview/i.test(navigator.userAgent || '')) {
+        try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+        if (z && !/^Asia\/(Kolkata|Calcutta)$/.test(z)) {
+          c = /^(Europe\/|Atlantic\/(Azores|Madeira|Canary)$|Asia\/(Nicosia|Famagusta)$)/.test(z) &&
+            !/^Europe\/(London|Guernsey|Jersey|Isle_of_Man|Moscow|Kirov|Volgograd|Saratov|Ulyanovsk|Astrakhan|Samara|Simferopol|Kaliningrad|Minsk|Istanbul|Gibraltar)$/.test(z)
+            ? 'eur' : 'usd';
+        }
+      }
+    }
+    if (c !== 'inr') d.setAttribute('data-currency', c);
+    // Euro prices are written by main.js; if it never runs, show the dollar ones.
+    if (c === 'eur') setTimeout(function () { d.setAttribute('data-cur-ready', ''); }, 3000);
+  })();
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=c62fdfe6">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.in/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.in",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.in/",
+      "logo": "https://bigdomainhost.in/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.in/#website",
+      "url": "https://bigdomainhost.in/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.in",
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.in/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.in/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "VPS out of memory and swap",
+          "item": "https://bigdomainhost.in/guide-vps-out-of-memory-oom-swap.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How do I check if the OOM killer killed my process?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Run sudo dmesg -T | grep -i -E 'out of memory|killed process', or sudo journalctl -k -g 'out of memory|killed process' if the server has restarted since. A match such as Out of memory: Killed process 2154 (mysqld) names the victim and its memory use. No match means something else stopped the process."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does Linux decide which process the OOM killer ends?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Each process gets a score from 0 to 1000 in /proc/PID/oom_score, based mainly on how much memory it holds. The oom_score_adj value, from -1000 to +1000, is added to it. The highest score is killed first, so a large database can be chosen over small helper programs."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How big should a swap file be on a 2 GB VPS?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "2 GB is a practical size for a 1 to 2 GB plan. It gives idle memory somewhere to go during a spike. Do not make it much larger to avoid upgrading: swap is disk-speed memory, and a server that fills it is still undersized."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is vm.swappiness=0 the same as turning swap off?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The kernel documentation says that at 0, swapping starts only when free and file-backed pages fall below the zone's high watermark, so swap can still be used in an emergency. To disable swap, run swapoff on it and remove its line from /etc/fstab."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why was MySQL killed and not PHP-FPM?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The kernel scores each process by memory use. MySQL holds the InnoDB buffer pool as one large allocation, so it can have the single highest score, while each PHP worker is small. Many PHP workers together can still cause the shortage. Check both in the log and size both."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I disable the OOM killer on a VPS?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "You can change how it behaves, but turning it off is risky. If memory is exhausted and nothing is killed, the server can freeze or panic. The kernel offers panic_on_oom and overcommit_memory settings for this. Add swap, size your services, and lower oom_score_adj for one key service instead."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "When should I upgrade RAM instead of adding swap?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Upgrade when kills or swapping return after you have set a swap file and sized PHP-FPM and MySQL, when vmstat shows si and so above zero at normal load, or when available memory in free -h is near zero. Swap covers a spike. It cannot cover a steady load that is larger than RAM."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "VPS out of memory: read the OOM killer log, add swap and stop it happening again",
+      "description": "VPS out of memory? Read dmesg for OOM kills, see which process died and why, add a swap file on Ubuntu 24.04, set swappiness and size PHP-FPM and MySQL.",
+      "url": "https://bigdomainhost.in/guide-vps-out-of-memory-oom-swap.html",
+      "datePublished": "2026-11-30",
+      "dateModified": "2026-11-30",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.in/guide-vps-out-of-memory-oom-swap.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "Documentation for /proc/sys/vm (swappiness, overcommit_memory, panic_on_oom)",
+          "url": "https://www.kernel.org/doc/html/latest/admin-guide/sysctl/vm.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Linux kernel documentation"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "proc_pid_oom_score_adj(5): adjusting the OOM-killer score, range -1000 to +1000",
+          "url": "https://man7.org/linux/man-pages/man5/proc_pid_oom_score_adj.5.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Linux man-pages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "proc_pid_oom_score(5): the score used for OOM-killer selection",
+          "url": "https://man7.org/linux/man-pages/man5/proc_pid_oom_score.5.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Linux man-pages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "swapon(8): swap files, holes, dd and priority",
+          "url": "https://man7.org/linux/man-pages/man8/swapon.8.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Linux man-pages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "journalctl(1): --dmesg, --grep, --boot, --since",
+          "url": "https://man7.org/linux/man-pages/man1/journalctl.1.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Linux man-pages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "dmesg(1): --ctime and dmesg_restrict",
+          "url": "https://man7.org/linux/man-pages/man1/dmesg.1.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Linux man-pages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "systemd.exec(5): OOMScoreAdjust=",
+          "url": "https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "systemd documentation"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "systemd-oomd.service(8): userspace out-of-memory killer",
+          "url": "https://www.freedesktop.org/software/systemd/man/latest/systemd-oomd.service.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "systemd documentation"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "FastCGI Process Manager (FPM) configuration: pm, pm.max_children, pm.max_requests",
+          "url": "https://www.php.net/manual/en/install.fpm.configuration.php",
+          "publisher": {
+            "@type": "Organization",
+            "name": "PHP Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "How MySQL Uses Memory",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/memory-use.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MySQL 8.0 Reference Manual"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Configuring InnoDB Buffer Pool Size (dynamic resizing)",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/innodb-buffer-pool-resize.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "MySQL 8.0 Reference Manual"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.in/assets/img/og-guide-vps-out-of-memory-oom-swap-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="apps.html"><strong>One-click apps</strong><span>WordPress, n8n and 60-odd more, ready to deploy</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" aria-label="Search the site" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch currency: rupees, dollars or euros">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">VPS out of memory and swap</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>VPS out of memory: read the OOM killer log, add swap and stop it happening again</h1>
+    <p class="sec-lede">A service disappears, a site shows 502, and nothing in the app's own log explains it. On a Linux VPS the cause can be the OOM killer. This guide shows how to confirm the kill in dmesg or journalctl, find which process died and why, add a swap file on Ubuntu 24.04, tune swappiness, size PHP-FPM and MySQL, and decide when more RAM is the real answer.</p>
+    <p class="short-answer"><strong>Short answer:</strong> Confirm the kill with sudo dmesg -T | grep -i -E 'out of memory|killed process', find the biggest memory users with ps, then add a 2 GB swap file (fallocate, chmod 600, mkswap, swapon, fstab) and fix the process that grew, such as PHP-FPM pm.max_children or the MySQL buffer pool. If kills return, the plan needs more RAM.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-30">30 November 2026</time> <span>·</span> 13 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<h2>What an out-of-memory kill looks like</h2>
+<p>When a Linux server runs out of RAM and swap, the kernel's OOM killer picks one process and ends it with SIGKILL. The program gets no chance to log anything, so from the outside it just vanishes. These are the signs:</p>
+<ul>
+<li>MySQL, PHP-FPM, Node or a container stops with no error in its own log, and systemd restarts it or leaves it dead.</li>
+<li>A service exits with code <code>137</code>. That is 128 plus signal 9, which is SIGKILL. Other things can send SIGKILL too, so confirm in the kernel log.</li>
+<li>Commands fail with <code>Cannot allocate memory</code> or <code>Failed to fork</code>.</li>
+<li>The kernel log has lines such as <code>Out of memory: Killed process 2154 (mysqld)</code> or <code>invoked oom-killer</code>.</li>
+<li>SSH hangs or times out while the server thrashes. If you cannot log in, reboot from the control panel console, then read the logs once you are back in.</li>
+</ul>
+
+<h2>Quick diagnosis</h2>
+<div class="prose-table"><table>
+<caption>VPS out of memory: symptom, likely cause and first fix</caption>
+<thead><tr><th>What you see</th><th>Likely cause</th><th>First fix</th></tr></thead><tbody>
+<tr><td><code>Killed process ... (mysqld)</code> in the kernel log</td><td>MySQL holds the largest share of RAM, so it scores highest</td><td>Lower <code>innodb_buffer_pool_size</code> or cut PHP workers; add swap</td></tr>
+<tr><td><code>Killed process ... (php-fpm8.3)</code> repeated</td><td><code>pm.max_children</code> multiplied by worker size is larger than free RAM</td><td>Measure worker size, lower <code>pm.max_children</code></td></tr>
+<tr><td>Kill during <code>apt upgrade</code>, <code>npm install</code> or a build</td><td>A short spike on a small plan with no swap</td><td>Add a swap file</td></tr>
+<tr><td><code>Memory cgroup out of memory</code></td><td>A container or systemd unit hit its own memory limit</td><td>Raise that limit or reduce what the app loads</td></tr>
+<tr><td><code>swapon --show</code> prints nothing</td><td>No swap is configured</td><td>Create a swap file (steps below)</td></tr>
+<tr><td>Swap is full and <code>si</code>/<code>so</code> in <code>vmstat</code> stay above zero</td><td>The working set is larger than RAM</td><td>Tune the biggest process; if it persists, upgrade RAM</td></tr>
+<tr><td>Kills continue after tuning and swap</td><td>The plan is too small for the workload</td><td>Move to more RAM</td></tr>
+<tr><td>WordPress shows "Allowed memory size exhausted"</td><td>PHP's own memory_limit, not the server running out</td><td>See the WordPress memory guide linked below</td></tr>
+</tbody></table></div>
+<p>The last row is a different problem. PHP's <code>memory_limit</code> stops one script; the OOM killer stops a process on a server that has no memory left. Our guide to <a href="guide-wordpress-memory-exhausted.html">WordPress "Allowed memory size exhausted"</a> covers the first.</p>
+
+<h2>Step 1: confirm the OOM kill in the kernel log</h2>
+<p>Read the logs before changing anything. Reading kernel messages needs <code>sudo</code> on Ubuntu, because <code>dmesg</code> can be restricted by the kernel's <code>dmesg_restrict</code> setting.</p>
+<pre><code>sudo dmesg -T | grep -i -E 'out of memory|killed process'</code></pre>
+<p>The <code>-T</code> flag prints readable times. The dmesg manual warns those times can be inaccurate after a suspend or resume. The kernel ring buffer is cleared on reboot, so if the server restarted after the kill, ask the journal instead:</p>
+<pre><code># current boot
+sudo journalctl -k -g 'out of memory|killed process'
+
+# the boot before this one
+sudo journalctl -k -b -1 -g 'out of memory|killed process'</code></pre>
+<p><code>-k</code> limits the output to kernel messages and implies the current boot, which is why <code>-b -1</code> is needed for the previous one. <code>-g</code> filters with a regular expression and is case-insensitive when the pattern is all lowercase. Older boots are only there if the journal is stored on disk. A kill looks like this (an example, with your own numbers):</p>
+<pre><code>Out of memory: Killed process 2154 (mysqld) total-vm:2412364kB, anon-rss:812340kB, file-rss:0kB, shmem-rss:0kB, UID:110 pgtables:2100kB oom_score_adj:0</code></pre>
+<p>Read it left to right:</p>
+<ul>
+<li><strong>2154 (mysqld)</strong> is the victim, by process ID and name.</li>
+<li><strong>anon-rss</strong> is the memory the process held in RAM that cannot be dropped and re-read from a file. This is the number that got it chosen.</li>
+<li><strong>oom_score_adj:0</strong> means nobody had raised or lowered its chance of being killed.</li>
+</ul>
+<p>A line such as <code>php-fpm8.3 invoked oom-killer</code> just above it names the process that asked for memory when none was left. That process is not necessarily the one that died. The kernel chooses the victim by score, so a small process can trigger the shortage while a large one is killed.</p>
+<p>If your server also runs <code>systemd-oomd</code>, it can end whole services before the kernel does. It acts on memory pressure and works through cgroups. Check with <code>systemctl status systemd-oomd</code> and <code>sudo journalctl -u systemd-oomd</code>. If a container died, <code>docker inspect -f '{{.State.OOMKilled}}' container_name</code> prints <code>true</code> when the kernel killed it for exceeding its memory limit.</p>
+
+<h2>Step 2: find which process was killed and why</h2>
+<p>The kernel gives every process a badness score between 0 and 1000, shown in <code>/proc/PID/oom_score</code>. The proc manual says it is based mainly on memory use, and a higher score means the process is more likely to be selected. The value <code>oom_score_adj</code> is added to that score: it runs from -1000 to +1000 and you or a service manager can set it. At -1000 the process is never killed by the OOM killer.</p>
+<p>See what is using memory right now, and which processes the kernel would pick next:</p>
+<pre><code>free -h
+ps -eo pid,user,comm,rss --sort=-rss | head -10
+
+for p in /proc/[0-9]*; do
+  printf '%s %s %s\n' "$(cat $p/oom_score 2&gt;/dev/null)" "${p#/proc/}" "$(cat $p/comm 2&gt;/dev/null)"
+done | sort -rn | head -5</code></pre>
+<p><code>rss</code> in the <code>ps</code> output is in kilobytes. The loop prints score, PID and name for the five most likely victims. To read one service, <code>choom -p $(pidof -s mysqld)</code> prints its score and its adjustment value. On a web server, check the database and the PHP workers first.</p>
+<p>The main columns of <code>free -h</code>:</p>
+<ul>
+<li><strong>available</strong> is the figure to watch. It estimates what programs can still get without swapping. Low <em>free</em> alone is normal, because Linux uses spare RAM as file cache.</li>
+<li><strong>Swap used</strong> that keeps growing is a warning. A little swap in use after a spike is fine.</li>
+</ul>
+<p>To see whether the server is swapping right now, run <code>vmstat 1 5</code> and look at <code>si</code> and <code>so</code>, the amounts swapped in and out per second. Values that stay above zero mean active swapping. A short burst is normal; a steady stream means the working set does not fit.</p>
+
+<h2>Step 3: add a swap file on Ubuntu 24.04</h2>
+<p>Swap gives the kernel somewhere to move idle memory, so a spike produces a slowdown instead of a kill. It does not add working RAM: disk is far slower, and a server that swaps all day needs more memory. Our <a href="guide-ubuntu-vps-initial-setup.html">Ubuntu VPS initial setup</a> guide has the short version of this step.</p>
+<h3>Check first</h3>
+<pre><code>swapon --show
+free -h
+df -h /
+findmnt -no FSTYPE /</code></pre>
+<p>If <code>swapon --show</code> lists something, such as <code>/swap.img</code> from the Ubuntu installer, swap already exists. Decide whether it is big enough before adding a second file. The swap file takes its full size from the disk straight away, so check that <code>df -h /</code> shows room. If the disk is nearly full, see <a href="guide-no-space-left-on-device.html">No space left on device</a> first. The last command prints the filesystem type: <code>ext4</code> works with the steps below.</p>
+<h3>Create, secure and enable it</h3>
+<pre><code>sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile</code></pre>
+<ul>
+<li><code>fallocate -l 2G</code> reserves a 2 GB file. For sizing, 2 GB suits a 1 to 2 GB plan, which matches our <a href="guide-how-much-ram-does-a-vps-need.html">VPS RAM sizing guide</a>. For larger plans, 2 to 4 GB is a practical ceiling.</li>
+<li><code>chmod 600</code> lets only root read it. Swap can hold copies of whatever was in memory, including passwords and keys.</li>
+<li><code>mkswap</code> writes the swap signature. <code>swapon</code> starts using it immediately.</li>
+</ul>
+<p>The swapon manual says swap files with holes are rejected, and warns that preallocated files may count as having holes on some filesystems. It names <code>dd</code> as the most portable way to create one. If <code>swapon</code> reports "swapfile has holes", or the root filesystem is XFS or btrfs, make the file with <code>dd</code> instead:</p>
+<pre><code>sudo dd if=/dev/zero of=/swapfile bs=1M count=2048 status=progress</code></pre>
+<p>Then run the same <code>chmod</code>, <code>mkswap</code> and <code>swapon</code> lines. On btrfs a swap file also needs the nocow attribute, so follow the btrfs documentation there.</p>
+<h3>Make it survive a reboot</h3>
+<pre><code>sudo cp /etc/fstab /etc/fstab.bak
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+sudo systemctl daemon-reload</code></pre>
+<h3>Verify</h3>
+<pre><code>swapon --show
+free -h
+sudo swapoff /swapfile &amp;&amp; sudo swapon -a
+swapon --show</code></pre>
+<p><code>swapon --show</code> should list <code>/swapfile</code> with size 2G. The <code>swapoff</code> and <code>swapon -a</code> pair proves the fstab line works without a reboot. Do not run <code>swapoff</code> while the server is already short of memory, because it needs room to move the swapped pages back into RAM.</p>
+<h3>Remove it later</h3>
+<pre><code>sudo swapoff /swapfile
+sudo nano /etc/fstab      # delete the /swapfile line
+sudo rm /swapfile</code></pre>
+
+<h2>Step 4: set swappiness</h2>
+<p><code>vm.swappiness</code> tells the kernel how willing it is to use swap compared with dropping file cache. The kernel documentation gives a range of 0 to 200 and a default of 60. Lower values make swap more expensive in the kernel's eyes. A value of 0 does not turn swap off: it means swapping starts only when free memory and file-backed pages are both below the zone's high watermark.</p>
+<p>The default of 60 is a sensible starting point. If you want the kernel to keep application memory in RAM longer, for example on a database server, set a lower value such as 10 and watch the effect:</p>
+<pre><code>cat /proc/sys/vm/swappiness
+echo 'vm.swappiness=10' | sudo tee /etc/sysctl.d/99-swappiness.conf
+sudo sysctl --system
+cat /proc/sys/vm/swappiness</code></pre>
+<p>A file in <code>/etc/sysctl.d/</code> is read again at boot, so the value stays. Change one thing at a time and compare <code>vmstat 1 5</code> before and after.</p>
+
+<h2>Step 5: reduce what is using the memory</h2>
+<p>Swap postpones the kill. The lasting fix is to make the biggest consumer fit.</p>
+<h3>PHP-FPM: size pm.max_children to your RAM</h3>
+<p>Every PHP-FPM worker is a full process. If a pool allows more workers than RAM can hold, a traffic spike pushes the server into the OOM killer. The PHP manual defines <code>pm.max_children</code> as the maximum number of workers when <code>pm</code> is <code>dynamic</code> or <code>ondemand</code>. Measure the average worker first. On Ubuntu 24.04 the PHP version is 8.3 and the process is <code>php-fpm8.3</code>:</p>
+<pre><code>ps --no-headers -o rss -C php-fpm8.3 | awk '{s+=$1; n++} END {printf "%d processes, average %.0f MB\n", n, s/n/1024}'</code></pre>
+<p>The figure counts shared pages in every worker, so it slightly overstates real use. That errs on the safe side. Then work out the budget:</p>
+<pre><code>pm.max_children = RAM you can give PHP / average worker size
+# example: 2048 MB / 60 MB = 34, so set 30</code></pre>
+<p>The example numbers are illustrative. Leave RAM for the operating system, MySQL and the web server first. Edit <code>/etc/php/8.3/fpm/pool.d/www.conf</code>:</p>
+<pre><code>pm = ondemand
+pm.max_children = 30
+pm.process_idle_timeout = 10s
+pm.max_requests = 500</code></pre>
+<ul>
+<li><code>ondemand</code> starts workers only when requests arrive and ends idle ones after <code>pm.process_idle_timeout</code> (default 10s). It keeps idle memory low on a quiet site. <code>dynamic</code> keeps a set of spare workers ready.</li>
+<li><code>pm.max_requests</code> recycles each worker after that many requests. The PHP manual says this can work around memory leaks in third-party libraries. The default of 0 never recycles.</li>
+</ul>
+<p>Test and reload:</p>
+<pre><code>sudo php-fpm8.3 -t
+sudo systemctl reload php8.3-fpm</code></pre>
+<h3>MySQL and MariaDB</h3>
+<p>The InnoDB buffer pool is the biggest fixed allocation. The MySQL manual says InnoDB allocates it at startup, a recommended value is 50 to 75 percent of system memory, and a pool that is too large may cause swapping. On a server that also runs PHP and the web server, keep it well under that range. You can change it without a restart:</p>
+<pre><code>SELECT @@innodb_buffer_pool_size/1024/1024 AS mb;
+SET GLOBAL innodb_buffer_pool_size = 536870912;  -- 512 MB</code></pre>
+<p>Put the same value in <code>/etc/mysql/mysql.conf.d/mysqld.cnf</code> under <code>[mysqld]</code> so it survives a restart. Each connection also takes its own thread memory, and sorts and table scans allocate extra buffers per request, so a very high <code>max_connections</code> can raise peak use. Our <a href="guide-fix-slow-mysql-queries.html">slow MySQL queries guide</a> shows how to check whether the pool is too small before you shrink it.</p>
+<h3>Containers and other services</h3>
+<ul>
+<li><strong>Docker:</strong> set a memory limit per container so one app cannot take the whole server, for example <code>docker run --memory=1g</code>. The kill then stays inside that container.</li>
+<li><strong>systemd services:</strong> <code>sudo systemctl edit servicename</code> and add <code>[Service]</code> with <code>MemoryMax=1G</code> to cap one unit.</li>
+<li><strong>Node, Java and Python apps:</strong> reduce the worker count or heap size. A heap set equal to total RAM leaves nothing for the kernel and ends in a kill.</li>
+</ul>
+<h3>Protect one important service</h3>
+<p>You can lower a service's chance of being picked. In systemd, <code>OOMScoreAdjust=</code> accepts -1000 to 1000, and a lower value protects the unit. Check the current value first, because a package may already set one:</p>
+<pre><code>cat /proc/$(pidof -s mysqld)/oom_score_adj
+sudo systemctl edit mysql</code></pre>
+<p>In the editor that opens, add:</p>
+<pre><code>[Service]
+OOMScoreAdjust=-500</code></pre>
+<p>Save, run <code>sudo systemctl restart mysql</code>, and read <code>oom_score_adj</code> again to confirm. On MariaDB the unit is <code>mariadb</code> and the process is <code>mariadbd</code>. The kernel still has to free memory, so it kills something else instead. Use a moderate value, never -1000 for a large service, and fix the memory problem as well.</p>
+
+<h2>When to upgrade RAM instead</h2>
+<p>Tuning and swap are enough when the problem is a spike or a misconfigured pool. Move to a bigger plan when:</p>
+<ul>
+<li>kills or swap-heavy slowdowns return after you have sized PHP-FPM and MySQL;</li>
+<li><code>vmstat 1 5</code> shows <code>si</code> and <code>so</code> above zero during normal traffic, not only during a backup or an update;</li>
+<li><code>available</code> in <code>free -h</code> is close to zero at normal load;</li>
+<li><code>cat /proc/pressure/memory</code> shows a <code>some</code> line with <code>avg60</code> above zero for long stretches (pressure stall information, which kernels with PSI enabled provide);</li>
+<li>you have added a database, a cache or more sites, and the sum of their peaks is bigger than the plan.</li>
+</ul>
+<p>Our <a href="guide-how-much-ram-does-a-vps-need.html">guide to how much RAM a VPS needs</a> gives sizes by workload. A <a href="vps-hosting.html">Bigdomainhost KVM VPS</a> can be resized in place with one reboot, so you do not need to rebuild the server to add memory.</p>
+<aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> Run <code>sudo journalctl -k -g 'out of memory|killed process'</code> after every unexplained restart and keep the lines you find. They show the victim, its memory use and the time. If the same service is killed twice after you added swap and sized PHP-FPM, the plan is too small, and a resize on a <a href="vps-hosting.html">KVM VPS</a> is the fix. Its RAM is reserved for you and never oversold, so the memory you pay for is the memory the kernel sees.</p><p class="cta-row" style="margin:12px 0 0"><a href="vps-hosting.html" class="btn btn--accent">See VPS plans</a></p></aside>
+
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Treating swap as extra RAM.</strong> It buys time. A server that swaps constantly is slow, and still gets killed once swap fills.</li>
+<li><strong>Setting <code>vm.swappiness=0</code> to switch swap off.</strong> It lowers the kernel's use of swap and does not disable it. Remove swap with <code>swapoff</code> and the fstab line.</li>
+<li><strong>Making the swap file with <code>cp</code> or <code>truncate</code>.</strong> The swapon manual says files with holes are rejected.</li>
+<li><strong>Skipping <code>chmod 600</code>.</strong> A world-readable swap file can expose memory contents.</li>
+<li><strong>Forgetting the fstab line.</strong> Swap then disappears at the next reboot and the kills return.</li>
+<li><strong>Raising <code>pm.max_children</code> to fix 502 errors.</strong> More workers use more memory. Count what fits.</li>
+<li><strong>Setting <code>OOMScoreAdjust=-1000</code> on a big service.</strong> The kernel then ends other services, or the server stops responding.</li>
+<li><strong>Changing <code>vm.overcommit_memory</code> or <code>vm.panic_on_oom</code> without testing.</strong> The kernel documentation says <code>panic_on_oom=1</code> makes the kernel panic on an out-of-memory condition, and mode 2 of <code>overcommit_memory</code> applies a never-overcommit policy, so applications can fail in new ways.</li>
+<li><strong>Restarting the killed service and stopping there.</strong> A restart clears the symptom. Find the process that grew.</li>
+<li><strong>Putting swap on network storage.</strong> A swap file belongs on the server's own disk.</li>
+</ul>
+
+<h2>On Bigdomainhost servers</h2>
+<p>On a <a href="vps-hosting.html">Bigdomainhost KVM VPS</a> you have root access, so every command above works as written. Each VPS runs its own kernel, so <code>free</code>, <code>dmesg</code> and the OOM killer report on your server's memory alone. If SSH stops responding during a memory shortage, use the out-of-band console in the control panel to reboot, then read the kernel log. Need a second pair of eyes on a log? Message us on WhatsApp at +91 75994 50220 at any time, call during IST working hours, or email support@bigdomainhost.com.</p>
+<p><em>This guide was written by the Bigdomainhost team with AI assistance. Commands and behaviour were checked against the Linux kernel documentation, Linux man pages, systemd, PHP and MySQL 8.0 documentation on 29 November 2026. The commands were not run on a test server for this guide, so try them on a non-production machine first.</em></p>
+      <h2 id="sources">Sources (checked <time datetime="2026-11-30">30 November 2026</time>)</h2>
+        <ul class="sources">
+          <li>Linux kernel documentation: <a href="https://www.kernel.org/doc/html/latest/admin-guide/sysctl/vm.html" rel="noopener">Documentation for /proc/sys/vm (swappiness, overcommit_memory, panic_on_oom)</a></li>
+          <li>Linux man-pages: <a href="https://man7.org/linux/man-pages/man5/proc_pid_oom_score_adj.5.html" rel="noopener">proc_pid_oom_score_adj(5): adjusting the OOM-killer score, range -1000 to +1000</a></li>
+          <li>Linux man-pages: <a href="https://man7.org/linux/man-pages/man5/proc_pid_oom_score.5.html" rel="noopener">proc_pid_oom_score(5): the score used for OOM-killer selection</a></li>
+          <li>Linux man-pages: <a href="https://man7.org/linux/man-pages/man8/swapon.8.html" rel="noopener">swapon(8): swap files, holes, dd and priority</a></li>
+          <li>Linux man-pages: <a href="https://man7.org/linux/man-pages/man1/journalctl.1.html" rel="noopener">journalctl(1): --dmesg, --grep, --boot, --since</a></li>
+          <li>Linux man-pages: <a href="https://man7.org/linux/man-pages/man1/dmesg.1.html" rel="noopener">dmesg(1): --ctime and dmesg_restrict</a></li>
+          <li>systemd documentation: <a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html" rel="noopener">systemd.exec(5): OOMScoreAdjust=</a></li>
+          <li>systemd documentation: <a href="https://www.freedesktop.org/software/systemd/man/latest/systemd-oomd.service.html" rel="noopener">systemd-oomd.service(8): userspace out-of-memory killer</a></li>
+          <li>PHP Manual: <a href="https://www.php.net/manual/en/install.fpm.configuration.php" rel="noopener">FastCGI Process Manager (FPM) configuration: pm, pm.max_children, pm.max_requests</a></li>
+          <li>MySQL 8.0 Reference Manual: <a href="https://dev.mysql.com/doc/refman/8.0/en/memory-use.html" rel="noopener">How MySQL Uses Memory</a></li>
+          <li>MySQL 8.0 Reference Manual: <a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-buffer-pool-resize.html" rel="noopener">Configuring InnoDB Buffer Pool Size (dynamic resizing)</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM does a VPS need?</a></li>
+          <li><a href="guide-wordpress-memory-exhausted.html">WordPress "Allowed memory size exhausted": how to fix it</a></li>
+          <li><a href="guide-ubuntu-vps-initial-setup.html">Ubuntu VPS initial server setup</a></li>
+          <li><a href="guide-fix-slow-mysql-queries.html">How to fix slow MySQL queries</a></li>
+          <li><a href="guide-no-space-left-on-device.html">No space left on device: find and free disk space</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>How do I check if the OOM killer killed my process?</summary><p>Run sudo dmesg -T | grep -i -E 'out of memory|killed process', or sudo journalctl -k -g 'out of memory|killed process' if the server has restarted since. A match such as Out of memory: Killed process 2154 (mysqld) names the victim and its memory use. No match means something else stopped the process.</p></details>
+      <details><summary>How does Linux decide which process the OOM killer ends?</summary><p>Each process gets a score from 0 to 1000 in /proc/PID/oom_score, based mainly on how much memory it holds. The oom_score_adj value, from -1000 to +1000, is added to it. The highest score is killed first, so a large database can be chosen over small helper programs.</p></details>
+      <details><summary>How big should a swap file be on a 2 GB VPS?</summary><p>2 GB is a practical size for a 1 to 2 GB plan. It gives idle memory somewhere to go during a spike. Do not make it much larger to avoid upgrading: swap is disk-speed memory, and a server that fills it is still undersized.</p></details>
+      <details><summary>Is vm.swappiness=0 the same as turning swap off?</summary><p>No. The kernel documentation says that at 0, swapping starts only when free and file-backed pages fall below the zone's high watermark, so swap can still be used in an emergency. To disable swap, run swapoff on it and remove its line from /etc/fstab.</p></details>
+      <details><summary>Why was MySQL killed and not PHP-FPM?</summary><p>The kernel scores each process by memory use. MySQL holds the InnoDB buffer pool as one large allocation, so it can have the single highest score, while each PHP worker is small. Many PHP workers together can still cause the shortage. Check both in the log and size both.</p></details>
+      <details><summary>Can I disable the OOM killer on a VPS?</summary><p>You can change how it behaves, but turning it off is risky. If memory is exhausted and nothing is killed, the server can freeze or panic. The kernel offers panic_on_oom and overcommit_memory settings for this. Add swap, size your services, and lower oom_score_adj for one key service instead.</p></details>
+      <details><summary>When should I upgrade RAM instead of adding swap?</summary><p>Upgrade when kills or swapping return after you have set a swap file and sized PHP-FPM and MySQL, when vmstat shows si and so above zero at normal load, or when available memory in free -h is near zero. Swap covers a spike. It cannot cover a steady load that is larger than RAM.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Message any time · phone in IST hours</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93zm-1.29 19.5h2.04L6.49 3.24H4.3z"/></svg></a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="apps.html">One-click apps</a></li>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=020d348a"></script>
+</body>
+</html>

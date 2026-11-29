@@ -190,6 +190,8 @@ TOPICS = {
     'guide-ssh-permission-denied-publickey': ('Guide', 'Fix SSH "Permission denied (publickey)"'),
     'guide-secure-rdp-windows-vps': ('Guide', 'How to secure RDP on a Windows Server VPS'),
     'guide-wordpress-on-vps': ('Guide', 'Host WordPress on a VPS: Ubuntu 24.04 setup'),
+    'guide-vps-out-of-memory-oom-swap': ('Guide', 'VPS out of memory: OOM killer and swap'),
+    'guide-mysql-too-many-connections': ('Guide', 'MySQL Too many connections (ERROR 1040)'),
     'guide-lets-encrypt-certbot-nginx': ('Guide', "Free SSL with Let's Encrypt and Certbot on Nginx"),
     'guide-ufw-firewall-ubuntu': ('Guide', 'Set up a UFW firewall on Ubuntu'),
     'guide-mysql-access-denied-for-user-root': ('Guide', "MySQL: Access denied for user 'root'"),

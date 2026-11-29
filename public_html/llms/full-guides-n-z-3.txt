@@ -8,7 +8,7 @@ Updated: 2026-11-23
 
 Pages in this file (13):
 
-- https://bigdomainhost.in/guide-vps-india-3-year-cost.html
+- https://bigdomainhost.in/guide-vps-out-of-memory-oom-swap.html
 - https://bigdomainhost.in/guide-vps-vs-shared-hosting.html
 - https://bigdomainhost.in/guide-vultr-mumbai-alternative.html
 - https://bigdomainhost.in/guide-web-hosting-vs-web-publishing.html
@@ -22,179 +22,316 @@ Pages in this file (13):
 - https://bigdomainhost.in/guide-what-is-cpanel.html
 - https://bigdomainhost.in/guide-what-is-dns.html
 
-# Cheap VPS India: True 3-Year Cost per GB RAM
+# VPS Out of Memory: Fix OOM Killer and Add Swap (Ubuntu)
 
-Source: https://bigdomainhost.in/guide-vps-india-3-year-cost.html
+Source: https://bigdomainhost.in/guide-vps-out-of-memory-oom-swap.html
 
-Cheap VPS hosting in India: the true 3-year cost per GB of RAM
+VPS out of memory: read the OOM killer log, add swap and stop it happening again
 
-The cheapest VPS price on a plan card is rarely what you pay. We added up 36 months for twelve 4 GB VPS plans in India, counting the upfront term and the renewal price, and worked out the cost per GB of RAM. Bigdomainhost wrote this and is one of the twelve.
+A service disappears, a site shows 502, and nothing in the app's own log explains it. On a Linux VPS the cause can be the OOM killer. This guide shows how to confirm the kill in dmesg or journalctl, find which process died and why, add a swap file on Ubuntu 24.04, tune swappiness, size PHP-FPM and MySQL, and decide when more RAM is the real answer.
 
-Short answer: Bigdomainhost's Starter KVM VPS is ₹674 per 30 days plus 18% GST for 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer in Mumbai or Delhi NCR, with no upfront term and the same price at renewal: about ₹24,601 over three years, or ₹170.84 per GB of RAM a month. That is less than Hostinger KVM 1 (₹26,364 over 36 months once it renews at ₹999) and under 40% of what the US-dollar clouds charge for 4 GB (₹63,360 to ₹76,032). BigRock, DomainRacer, Webyne, YouStable and Contabo cost less over three years if you pay one to three years upfront.
+Short answer: Confirm the kill with sudo dmesg -T | grep -i -E 'out of memory|killed process', find the biggest memory users with ps, then add a 2 GB swap file (fallocate, chmod 600, mkswap, swapon, fstab) and fix the process that grew, such as PHP-FPM pm.max_children or the MySQL buffer pool. If kills return, the plan needs more RAM.
 
-## What ₹674 (US$7.66) per 30 days buys you in India
+## What an out-of-memory kill looks like
 
-Start with the money, not the plan names. Below is what one budget, the price of our Starter plan, gets you at Bigdomainhost, at Hostinger (a rupee-priced plan with an intro price) and at a global cloud with Indian regions (Vultr). Every competitor figure is from that provider's own page, as checked Nov 2026.
+When a Linux server runs out of RAM and swap, the kernel's OOM killer picks one process and ends it with SIGKILL. The program gets no chance to log anything, so from the outside it just vanishes. These are the signs:
 
-Same budget, three providers (prices excluding GST, as checked Nov 2026)
-At about ₹674 (US$7.66) per 30 days | Bigdomainhost Starter (KVM VPS) | Hostinger KVM 1 | Vultr Cloud Compute (global cloud)
+- MySQL, PHP-FPM, Node or a container stops with no error in its own log, and systemd restarts it or leaves it dead.
 
-Price | ₹674 (US$7.66) per 30 days | ₹599/mo intro price | US$5/mo (₹440) for 1 GB; the 4 GB plan is US$20/mo (₹1,760)
+- A service exits with code 137. That is 128 plus signal 9, which is SIGKILL. Other things can send SIGKILL too, so confirm in the kernel log.
 
-vCPU / RAM | 2 vCPU / 4 GB | 1 vCPU / 4 GB | 1 vCPU / 1 GB
+- Commands fail with Cannot allocate memory or Failed to fork.
 
-Disk | 40 GB NVMe | 50 GB NVMe | 25 GB SSD
+- The kernel log has lines such as Out of memory: Killed process 2154 (mysqld) or invoked oom-killer.
 
-Transfer included | 5 TB | 4 TB | 1 TB
+- SSH hangs or times out while the server thrashes. If you cannot log in, reboot from the control panel console, then read the logs once you are back in.
 
-Term to get that price | 30 days, prepaid; no longer term | 24 months paid upfront (₹14,376) | No term; monthly
+## Quick diagnosis
 
-Renewal price | Same price | ₹999/mo | List price; no intro offer
+VPS out of memory: symptom, likely cause and first fix
+What you see | Likely cause | First fix
 
-Data location | Mumbai (BOM-1) or Delhi NCR (DEL-1) | India (city not stated) | Mumbai, Delhi NCR or Bangalore
+Killed process ... (mysqld) in the kernel log | MySQL holds the largest share of RAM, so it scores highest | Lower innodb_buffer_pool_size or cut PHP workers; add swap
 
-Support | WhatsApp any time, phone in IST hours | See provider | See provider
+Killed process ... (php-fpm8.3) repeated | pm.max_children multiplied by worker size is larger than free RAM | Measure worker size, lower pm.max_children
 
-DDoS | Free DDoS filtering | See provider | See provider
+Kill during apt upgrade, npm install or a build | A short spike on a small plan with no swap | Add a swap file
 
-Billing currency | ₹, UPI, cards, net banking | Listed in ₹ (payment methods: see provider) | Listed in US$, so your rupee cost moves with the exchange rate
+Memory cgroup out of memory | A container or systemd unit hit its own memory limit | Raise that limit or reduce what the app loads
 
-36-month total, excl. GST | ₹24,601 (US$279.56) | ₹26,364 | ₹15,840 for 1 GB; ₹63,360 for 4 GB
+swapon --show prints nothing | No swap is configured | Create a swap file (steps below)
 
-Sources: Hostinger VPS pricing, Vultr public plan list and our VPS plans, all as checked 25 Nov 2026 for our Nov 2026 India VPS price index. US-dollar prices are converted at ₹88 to US$1. Our 36-month total is 36.5 periods of 30 days (three years of 365 days); Hostinger's assumes 24 months at ₹599 and then 12 months at the ₹999 renewal price.
+Swap is full and si/so in vmstat stay above zero | The working set is larger than RAM | Tune the biggest process; if it persists, upgrade RAM
 
-Where a global cloud wins
-Where a global cloud wins, it wins properly: more regions, deeper managed services, a bigger ecosystem. If you need servers on several continents under one account, or a managed database and object storage next to your VPS, buy that. This table is about price-for-hardware inside India.
+Kills continue after tuning and swap | The plan is too small for the workload | Move to more RAM
 
-See VPS plans All prices
+WordPress shows "Allowed memory size exhausted" | PHP's own memory_limit, not the server running out | See the WordPress memory guide linked below
 
-## The 36-month cost of a 4 GB VPS in India, ranked
+The last row is a different problem. PHP's memory_limit stops one script; the OOM killer stops a process on a server that has no memory left. Our guide to WordPress "Allowed memory size exhausted" covers the first.
 
-A headline price tells you what the first month costs. What you actually pay over three years depends on two more things: how long a term the headline price needs, and what the plan renews at. So we took the twelve 4 GB RAM plans in our Nov 2026 price index and added up 36 months for each, excluding GST.
+## Step 1: confirm the OOM kill in the kernel log
 
-4 GB RAM VPS plans in India: 36-month cost, excluding GST (as checked Nov 2026)
-Plan | vCPU, disk, transfer | Headline price and term | Renewal | Paid upfront for that price | 36-month total | Per GB RAM a month
+Read the logs before changing anything. Reading kernel messages needs sudo on Ubuntu, because dmesg can be restricted by the kernel's dmesg_restrict setting.
 
-Bigdomainhost Starter (our plan; 5th lowest of 12) | 2 vCPU, 40 GB NVMe, 5 TB | ₹674 (US$7.66) per 30 days; no longer term | Same price | ₹674 (US$7.66) | ₹24,601 (US$279.56) | ₹170.84 (US$1.94)
+sudo dmesg -T | grep -i -E 'out of memory|killed process'
 
-BigRock NVMe 4 | 2 vCPU, 100 GB NVMe, 2 TB | ₹429/mo on a 36-month term (₹849/mo on 1 to 6 months) | Not stated | ₹15,444 | ₹15,444 | ₹107.25
+The -T flag prints readable times. The dmesg manual warns those times can be inaccurate after a suspend or resume. The kernel ring buffer is cleared on reboot, so if the server restarted after the kill, ask the journal instead:
 
-DomainRacer IND-EX4 | 3 vCPU, 100 GB NVMe, transfer not stated (1 Gbps port) | ₹549/mo; the order link uses annual billing | "Renew at same discount price" | ₹6,588 if billed yearly, as the order link uses | ₹19,764 | ₹137.25
+# current boot
+sudo journalctl -k -g 'out of memory|killed process'
 
-Webyne Gold VPS Linux 1 | 2 vCPU, 50 GB SSD, transfer not stated (200 Mbps port) | ₹550/mo on a 1-year term, plus ₹150 setup (₹599/mo on a 1-month term) | Not stated | ₹6,750 | ₹19,950 if each year renews at ₹550 | ₹138.54
+# the boot before this one
+sudo journalctl -k -b -1 -g 'out of memory|killed process'
 
-YouStable vStart | 1 vCPU, 50 GB NVMe, 4 TB | ₹599/mo on 24 months (₹699/mo on 12 months) | "Renews at same" price | ₹14,376 | ₹21,564 | ₹149.75
+-k limits the output to kernel messages and implies the current boot, which is why -b -1 is needed for the previous one. -g filters with a regular expression and is case-insensitive when the pattern is all lowercase. Older boots are only there if the journal is stored on disk. A kill looks like this (an example, with your own numbers):
 
-MilesWeb Cloud VPS SM-L1 | 1 vCPU, 50 GB NVMe, 4 TB | ₹569/mo; the plan card does not state the term | ₹949/mo | Not stated | ₹25,044 if ₹569 covers 24 months; ₹29,604 if it covers 12 | ₹173.92 to ₹205.58
+Out of memory: Killed process 2154 (mysqld) total-vm:2412364kB, anon-rss:812340kB, file-rss:0kB, shmem-rss:0kB, UID:110 pgtables:2100kB oom_score_adj:0
 
-Hostinger KVM 1 | 1 vCPU, 50 GB NVMe, 4 TB | ₹599/mo on 24 months | ₹999/mo | ₹14,376 | ₹26,364 | ₹183.08
+Read it left to right:
 
-Cantech Business Cloud | 2 vCPU, 50 GB SSD, 1 TB | ₹1,099/mo; term not stated (the buy link uses 2-year billing) | Not stated | Not stated | ₹39,564 if the price holds | ₹274.75
+- 2154 (mysqld) is the victim, by process ID and name.
 
-Vultr Cloud Compute 4 GB | 2 vCPU, 80 GB SSD, 3 TB | US$20/mo (₹1,760); no term | List price | One month | ₹63,360 | ₹440
+- anon-rss is the memory the process held in RAM that cannot be dropped and re-read from a file. This is the number that got it chosen.
 
-AWS Lightsail $24 bundle | 2 vCPU, 80 GB SSD, 2 TB in Mumbai | US$24/mo (₹2,112); no term | List price | One month | ₹76,032 | ₹528
+- oom_score_adj:0 means nobody had raised or lowered its chance of being killed.
 
-Akamai (Linode) 4 GB | 2 vCPU, 80 GB, 4 TB | US$24/mo (₹2,112); no term | List price | One month | ₹76,032 | ₹528
+A line such as php-fpm8.3 invoked oom-killer just above it names the process that asked for memory when none was left. That process is not necessarily the one that died. The kernel chooses the victim by score, so a small process can trigger the shortage while a large one is killed.
 
-DigitalOcean Basic 4 GiB | 2 vCPU, 80 GiB SSD, 4,000 GiB | US$24/mo (₹2,112); per-second billing, capped at the monthly price | List price | Billed for use | ₹76,032 | ₹528
+If your server also runs systemd-oomd, it can end whole services before the kernel does. It acts on memory pressure and works through cgroups. Check with systemctl status systemd-oomd and sudo journalctl -u systemd-oomd. If a container died, docker inspect -f '{{.State.OOMKilled}}' container_name prints true when the kernel killed it for exceeding its memory limit.
 
-Three things stand out:
+## Step 2: find which process was killed and why
 
-- Bigdomainhost beats the plans with a renewal jump. Hostinger's ₹599 becomes ₹999 after the first 24 months, so its three-year total is ₹1,763 more than ours, and you pay ₹14,376 on day one to get it. MilesWeb's ₹569 renews at ₹949; it only works out cheaper than us over three years if that ₹569 rate covers 26 months or more, and the plan card does not say how long it covers.
+The kernel gives every process a badness score between 0 and 1000, shown in /proc/PID/oom_score. The proc manual says it is based mainly on memory use, and a higher score means the process is more likely to be selected. The value oom_score_adj is added to that score: it runs from -1000 to +1000 and you or a service manager can set it. At -1000 the process is never killed by the OOM killer.
 
-- Bigdomainhost costs under 40% of what the US-dollar clouds charge for 4 GB. Vultr, AWS Lightsail, Akamai and DigitalOcean list 4 GB plans at US$20 to US$24 a month, ₹63,360 to ₹76,032 over three years, against our ₹24,601 (US$279.56). They do give you 80 GB disks.
+See what is using memory right now, and which processes the kernel would pick next:
 
-- Four of the twelve 4 GB plans, and Contabo's 8 GB plan, cost less over three years if you commit. BigRock (₹15,444 for 36 months paid upfront), DomainRacer (₹549/mo; the order link uses annual billing; 'Renew at same discount price'), Webyne (₹550/mo on a 1-year term), YouStable (₹599/mo, 24 months upfront, same price at renewal) and Contabo (below) all cost less over 36 months. That is real money, and if you are sure you will need the server for that long, they are worth a look.
+free -h
+ps -eo pid,user,comm,rss --sort=-rss | head -10
 
-What our total buys that theirs does not: you pay one 30-day period at a time, ₹674 (US$7.66) plus 18% GST, with nothing paid upfront beyond that, and you can stop after any period, and the server sits in a named city, Mumbai or Delhi NCR, with 5 TB of transfer, the most of any 4 GB plan above where transfer is stated.
+for p in /proc/[0-9]*; do
+  printf '%s %s %s\n' "$(cat $p/oom_score 2>/dev/null)" "${p#/proc/}" "$(cat $p/comm 2>/dev/null)"
+done | sort -rn | head -5
 
-Bigdomainhost tip: Our 4 vCPU / 8 GB Standard plan is ₹1,348 (US$15.32) per 30 days, exactly twice the Starter, so the price per GB of RAM does not change as you grow: about ₹49,202 (US$559.11) over three years. When you move up, the upgrade is charged pro rata.
-Order a KVM VPS
+rss in the ps output is in kilobytes. The loop prints score, PID and name for the five most likely victims. To read one service, choom -p $(pidof -s mysqld) prints its score and its adjustment value. On a web server, check the database and the PHP workers first.
 
-## Price per GB of RAM
+The main columns of free -h:
 
-RAM is usually the first thing a small server runs out of, which makes price per GB of RAM a fair single number for comparing VPS plans (our guide to how much RAM a VPS needs explains why). Divided over 36 months, a 4 GB plan in India cost from ₹107.25 per GB a month (BigRock, on a 36-month term) to ₹528 (the US$24 clouds). Ours is ₹170.84 (US$1.94).
+- available is the figure to watch. It estimates what programs can still get without swapping. Low free alone is normal, because Linux uses spare RAM as file cache.
 
-The lowest per-GB price in the whole index is not a 4 GB plan. Contabo's Cloud VPS 4 has 4 vCPU and 8 GB RAM for ₹423 a month (€4.40) on a 24-month term, which is about ₹52.88 per GB a month, and Contabo's India page says that price already includes VAT. It uses a 100 GB SSD and a 200 Mbit/s port, lists traffic as unlimited with conditions, and charges a setup fee on monthly contracts. If maximum RAM for the money is all you need and a 24-month euro-priced contract suits you, Contabo wins this measure clearly.
+- Swap used that keeps growing is a warning. A little swap in use after a spike is fine.
 
-## Renewal, upfront terms and billing currency
+To see whether the server is swapping right now, run vmstat 1 5 and look at si and so, the amounts swapped in and out per second. Values that stay above zero mean active swapping. A short burst is normal; a steady stream means the working set does not fit.
 
-Three billing details change the real cost more than the headline price does:
+## Step 3: add a swap file on Ubuntu 24.04
 
-- The upfront term. Hostinger's and YouStable's ₹599 prices need 24 months paid upfront (₹14,376), and BigRock's ₹429 needs 36 months. That is cash out of your business on day one, and the money is committed even if the project ends in month four. Bigdomainhost servers are prepaid one 30-day period at a time from a rupee wallet, as explained in how we bill cloud servers. You can renew ahead for up to 12 periods, but there is no discount for doing so.
+Swap gives the kernel somewhere to move idle memory, so a spike produces a slowdown instead of a kill. It does not add working RAM: disk is far slower, and a server that swaps all day needs more memory. Our Ubuntu VPS initial setup guide has the short version of this step.
 
-- The renewal price. A ₹599 plan that renews at ₹999 is a ₹999 plan from year three. Our price at renewal is the price you signed up at, and there is no setup fee. DomainRacer and YouStable also state that they renew at the same price; BigRock, Webyne and Cantech do not state a renewal price on the pages we checked.
+### Check first
 
-- The currency. Vultr, AWS Lightsail, Akamai and DigitalOcean list prices in US dollars and Contabo in euros. Your rupee cost then depends on the exchange rate on each charge, and your bank may add a foreign-transaction fee, so check your card's terms. Bigdomainhost bills in rupees and takes UPI, cards, net banking, wallets and bank transfer.
+swapon --show
+free -h
+df -h /
+findmnt -no FSTYPE /
 
-GST: our prices exclude 18% GST, which takes the Starter to ₹795.32 (US$9.04) per 30 days. The other rupee prices in the tables also exclude GST where the provider says so, and we have assumed so where it does not; the ranking does not change when 18% is added to every plan.
+If swapon --show lists something, such as /swap.img from the Ubuntu installer, swap already exists. Decide whether it is big enough before adding a second file. The swap file takes its full size from the disk straight away, so check that df -h / shows room. If the disk is nearly full, see No space left on device first. The last command prints the filesystem type: ext4 works with the steps below.
 
-## Locations and latency to Indian users
+### Create, secure and enable it
 
-Every plan in the tables has an Indian location, but not every page says which city. Hostinger, MilesWeb, BigRock and Contabo say "India" without naming a city on the pages we checked. Bigdomainhost runs in Mumbai (BOM-1) and Delhi NCR (DEL-1), and you choose the region when you order. That matters when your users or your broker sit in one part of the country: a server in the same city answers sooner than one on the other side of India, and much sooner than one in Singapore or Europe. Measure it from your own connection with our latency test. For trading, see VPS for algo trading in India.
+sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
 
-## Support
+- fallocate -l 2G reserves a 2 GB file. For sizing, 2 GB suits a 1 to 2 GB plan, which matches our VPS RAM sizing guide. For larger plans, 2 to 4 GB is a practical ceiling.
 
-An unmanaged cheap VPS still breaks at awkward hours. Bigdomainhost support is on WhatsApp any time and by phone in IST hours, in Hindi or English, on +91 75994 50220, with email at support@bigdomainhost.com. We have not listed support hours for the other providers: check each provider's own page, because a support promise is only worth what the provider itself states.
+- chmod 600 lets only root read it. Swap can hold copies of whatever was in memory, including passwords and keys.
 
-## Who should pick which
+- mkswap writes the swap signature. swapon starts using it immediately.
 
-- Pick Bigdomainhost if you are in India, want to pay in rupees by UPI, want a server in Mumbai or Delhi NCR with 5 TB of transfer and free DDoS filtering, and would rather not pay one to three years upfront. Starter is ₹674 (US$7.66) per 30 days; see the VPS plans or every price.
+The swapon manual says swap files with holes are rejected, and warns that preallocated files may count as having holes on some filesystems. It names dd as the most portable way to create one. If swapon reports "swapfile has holes", or the root filesystem is XFS or btrfs, make the file with dd instead:
 
-- Pick BigRock, DomainRacer, Webyne or YouStable if the lowest three-year total is what matters most and you are happy to pay a year or more upfront.
+sudo dd if=/dev/zero of=/swapfile bs=1M count=2048 status=progress
 
-- Pick Contabo if you want the most RAM per rupee and can sign a 24-month contract priced in euros.
+Then run the same chmod, mkswap and swapon lines. On btrfs a swap file also needs the nocow attribute, so follow the btrfs documentation there.
 
-- Pick a global cloud (Vultr, AWS Lightsail, Akamai, DigitalOcean) if you need several countries under one account, per-second or hourly billing, or managed services next to the server.
+### Make it survive a reboot
 
-### When another provider is the better pick
+sudo cp /etc/fstab /etc/fstab.bak
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+sudo systemctl daemon-reload
 
-Be straight with yourself about the job. If your users are in Europe or the US, buy a server there; India-only regions are our whole offer. If you need a managed database, Kubernetes or object storage from the same account, a global cloud does that and we do not sell those. And if you know the project will run for three years and want the lowest total, BigRock's 36-month price is about ₹9,000 less than ours over that time. For a broader comparison by use case, see best VPS hosting in India.
+### Verify
 
-See VPS plans and order Ask on WhatsApp
+swapon --show
+free -h
+sudo swapoff /swapfile && sudo swapon -a
+swapon --show
 
-## How we compared
+swapon --show should list /swapfile with size 2G. The swapoff and swapon -a pair proves the fstab line works without a reboot. Do not run swapoff while the server is already short of memory, because it needs room to move the swapped pages back into RAM.
 
-Method, and who wrote this
-Bigdomainhost wrote this guide and sells the KVM VPS plans in it, so read it knowing that. Bigdomainhost (bigdomainhost.in, formerly bigdomainhost.com) is not connected with the US company Big Domain Host LLC. Competitor plans and prices come from our Nov 2026 India VPS and server price index, where every row links to the provider's own pricing page, checked on 25 November 2026; we re-checked MilesWeb's plan card on 26 November 2026 and it still did not state a term. The 36-month total is the headline price for the term it needs, then the stated renewal price; where no renewal price is stated, we assume the headline price continues and say so. Our own total uses 36.5 thirty-day periods. US-dollar prices are converted at ₹88 to US$1. Intro coupons and sale codes were not applied. Prices change often, so confirm on each provider's site before you buy.
+### Remove it later
 
-Bigdomainhost wrote this guide and sells the VPS plans linked here. Our prices are as listed on 26 November 2026; competitor prices are as checked Nov 2026.
+sudo swapoff /swapfile
+sudo nano /etc/fstab      # delete the /swapfile line
+sudo rm /swapfile
+
+## Step 4: set swappiness
+
+vm.swappiness tells the kernel how willing it is to use swap compared with dropping file cache. The kernel documentation gives a range of 0 to 200 and a default of 60. Lower values make swap more expensive in the kernel's eyes. A value of 0 does not turn swap off: it means swapping starts only when free memory and file-backed pages are both below the zone's high watermark.
+
+The default of 60 is a sensible starting point. If you want the kernel to keep application memory in RAM longer, for example on a database server, set a lower value such as 10 and watch the effect:
+
+cat /proc/sys/vm/swappiness
+echo 'vm.swappiness=10' | sudo tee /etc/sysctl.d/99-swappiness.conf
+sudo sysctl --system
+cat /proc/sys/vm/swappiness
+
+A file in /etc/sysctl.d/ is read again at boot, so the value stays. Change one thing at a time and compare vmstat 1 5 before and after.
+
+## Step 5: reduce what is using the memory
+
+Swap postpones the kill. The lasting fix is to make the biggest consumer fit.
+
+### PHP-FPM: size pm.max_children to your RAM
+
+Every PHP-FPM worker is a full process. If a pool allows more workers than RAM can hold, a traffic spike pushes the server into the OOM killer. The PHP manual defines pm.max_children as the maximum number of workers when pm is dynamic or ondemand. Measure the average worker first. On Ubuntu 24.04 the PHP version is 8.3 and the process is php-fpm8.3:
+
+ps --no-headers -o rss -C php-fpm8.3 | awk '{s+=$1; n++} END {printf "%d processes, average %.0f MB\n", n, s/n/1024}'
+
+The figure counts shared pages in every worker, so it slightly overstates real use. That errs on the safe side. Then work out the budget:
+
+pm.max_children = RAM you can give PHP / average worker size
+# example: 2048 MB / 60 MB = 34, so set 30
+
+The example numbers are illustrative. Leave RAM for the operating system, MySQL and the web server first. Edit /etc/php/8.3/fpm/pool.d/www.conf:
+
+pm = ondemand
+pm.max_children = 30
+pm.process_idle_timeout = 10s
+pm.max_requests = 500
+
+- ondemand starts workers only when requests arrive and ends idle ones after pm.process_idle_timeout (default 10s). It keeps idle memory low on a quiet site. dynamic keeps a set of spare workers ready.
+
+- pm.max_requests recycles each worker after that many requests. The PHP manual says this can work around memory leaks in third-party libraries. The default of 0 never recycles.
+
+Test and reload:
+
+sudo php-fpm8.3 -t
+sudo systemctl reload php8.3-fpm
+
+### MySQL and MariaDB
+
+The InnoDB buffer pool is the biggest fixed allocation. The MySQL manual says InnoDB allocates it at startup, a recommended value is 50 to 75 percent of system memory, and a pool that is too large may cause swapping. On a server that also runs PHP and the web server, keep it well under that range. You can change it without a restart:
+
+SELECT @@innodb_buffer_pool_size/1024/1024 AS mb;
+SET GLOBAL innodb_buffer_pool_size = 536870912;  -- 512 MB
+
+Put the same value in /etc/mysql/mysql.conf.d/mysqld.cnf under [mysqld] so it survives a restart. Each connection also takes its own thread memory, and sorts and table scans allocate extra buffers per request, so a very high max_connections can raise peak use. Our slow MySQL queries guide shows how to check whether the pool is too small before you shrink it.
+
+### Containers and other services
+
+- Docker: set a memory limit per container so one app cannot take the whole server, for example docker run --memory=1g. The kill then stays inside that container.
+
+- systemd services: sudo systemctl edit servicename and add [Service] with MemoryMax=1G to cap one unit.
+
+- Node, Java and Python apps: reduce the worker count or heap size. A heap set equal to total RAM leaves nothing for the kernel and ends in a kill.
+
+### Protect one important service
+
+You can lower a service's chance of being picked. In systemd, OOMScoreAdjust= accepts -1000 to 1000, and a lower value protects the unit. Check the current value first, because a package may already set one:
+
+cat /proc/$(pidof -s mysqld)/oom_score_adj
+sudo systemctl edit mysql
+
+In the editor that opens, add:
+
+[Service]
+OOMScoreAdjust=-500
+
+Save, run sudo systemctl restart mysql, and read oom_score_adj again to confirm. On MariaDB the unit is mariadb and the process is mariadbd. The kernel still has to free memory, so it kills something else instead. Use a moderate value, never -1000 for a large service, and fix the memory problem as well.
+
+## When to upgrade RAM instead
+
+Tuning and swap are enough when the problem is a spike or a misconfigured pool. Move to a bigger plan when:
+
+- kills or swap-heavy slowdowns return after you have sized PHP-FPM and MySQL;
+
+- vmstat 1 5 shows si and so above zero during normal traffic, not only during a backup or an update;
+
+- available in free -h is close to zero at normal load;
+
+- cat /proc/pressure/memory shows a some line with avg60 above zero for long stretches (pressure stall information, which kernels with PSI enabled provide);
+
+- you have added a database, a cache or more sites, and the sum of their peaks is bigger than the plan.
+
+Our guide to how much RAM a VPS needs gives sizes by workload. A Bigdomainhost KVM VPS can be resized in place with one reboot, so you do not need to rebuild the server to add memory.
+
+Bigdomainhost tip: Run sudo journalctl -k -g 'out of memory|killed process' after every unexplained restart and keep the lines you find. They show the victim, its memory use and the time. If the same service is killed twice after you added swap and sized PHP-FPM, the plan is too small, and a resize on a KVM VPS is the fix. Its RAM is reserved for you and never oversold, so the memory you pay for is the memory the kernel sees.
+See VPS plans
+
+## Common mistakes
+
+- Treating swap as extra RAM. It buys time. A server that swaps constantly is slow, and still gets killed once swap fills.
+
+- Setting vm.swappiness=0 to switch swap off. It lowers the kernel's use of swap and does not disable it. Remove swap with swapoff and the fstab line.
+
+- Making the swap file with cp or truncate. The swapon manual says files with holes are rejected.
+
+- Skipping chmod 600. A world-readable swap file can expose memory contents.
+
+- Forgetting the fstab line. Swap then disappears at the next reboot and the kills return.
+
+- Raising pm.max_children to fix 502 errors. More workers use more memory. Count what fits.
+
+- Setting OOMScoreAdjust=-1000 on a big service. The kernel then ends other services, or the server stops responding.
+
+- Changing vm.overcommit_memory or vm.panic_on_oom without testing. The kernel documentation says panic_on_oom=1 makes the kernel panic on an out-of-memory condition, and mode 2 of overcommit_memory applies a never-overcommit policy, so applications can fail in new ways.
+
+- Restarting the killed service and stopping there. A restart clears the symptom. Find the process that grew.
+
+- Putting swap on network storage. A swap file belongs on the server's own disk.
+
+## On Bigdomainhost servers
+
+On a Bigdomainhost KVM VPS you have root access, so every command above works as written. Each VPS runs its own kernel, so free, dmesg and the OOM killer report on your server's memory alone. If SSH stops responding during a memory shortage, use the out-of-band console in the control panel to reboot, then read the kernel log. Need a second pair of eyes on a log? Message us on WhatsApp at +91 75994 50220 at any time, call during IST working hours, or email support@bigdomainhost.com.
+
+This guide was written by the Bigdomainhost team with AI assistance. Commands and behaviour were checked against the Linux kernel documentation, Linux man pages, systemd, PHP and MySQL 8.0 documentation on 29 November 2026. The commands were not run on a test server for this guide, so try them on a non-production machine first.
 
 ## Sources
-- Bigdomainhost: India VPS and server price index, November 2026 (data checked 25 Nov 2026) (https://bigdomainhost.in/india-vps-server-price-index.html)
-- Hostinger: VPS hosting (India pricing) (https://www.hostinger.com/in/vps-hosting)
-- MilesWeb: VPS hosting (https://www.milesweb.in/hosting/vps-hosting/)
-- YouStable: VPS hosting India (https://www.youstable.com/vps-hosting/india/)
-- BigRock: Self-managed VPS hosting (https://web.archive.org/web/20260801130314/https://www.bigrock.in/self-managed-vps-hosting)
-- DomainRacer: VPS hosting (https://www.domainracer.com/vps-hosting/)
-- Webyne: VPS server India (https://webyne.com/vps-server-india)
-- Cantech: VPS hosting (https://www.cantech.in/vps-hosting/)
-- Contabo: India location page (https://contabo.com/en/locations/india/)
-- Vultr: Public plan list (Cloud Compute) (https://api.vultr.com/v2/plans?type=vc2)
-- Amazon Web Services: Amazon Lightsail pricing (https://aws.amazon.com/lightsail/pricing/)
-- Akamai: Cloud computing pricing (shared CPU) (https://www.akamai.com/cloud/pricing/cpu)
-- DigitalOcean: Droplet pricing (https://www.digitalocean.com/pricing/droplets)
+- Linux kernel documentation: Documentation for /proc/sys/vm (swappiness, overcommit_memory, panic_on_oom) (https://www.kernel.org/doc/html/latest/admin-guide/sysctl/vm.html)
+- Linux man-pages: proc_pid_oom_score_adj(5): adjusting the OOM-killer score, range -1000 to +1000 (https://man7.org/linux/man-pages/man5/proc_pid_oom_score_adj.5.html)
+- Linux man-pages: proc_pid_oom_score(5): the score used for OOM-killer selection (https://man7.org/linux/man-pages/man5/proc_pid_oom_score.5.html)
+- Linux man-pages: swapon(8): swap files, holes, dd and priority (https://man7.org/linux/man-pages/man8/swapon.8.html)
+- Linux man-pages: journalctl(1): --dmesg, --grep, --boot, --since (https://man7.org/linux/man-pages/man1/journalctl.1.html)
+- Linux man-pages: dmesg(1): --ctime and dmesg_restrict (https://man7.org/linux/man-pages/man1/dmesg.1.html)
+- systemd documentation: systemd.exec(5): OOMScoreAdjust= (https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html)
+- systemd documentation: systemd-oomd.service(8): userspace out-of-memory killer (https://www.freedesktop.org/software/systemd/man/latest/systemd-oomd.service.html)
+- PHP Manual: FastCGI Process Manager (FPM) configuration: pm, pm.max_children, pm.max_requests (https://www.php.net/manual/en/install.fpm.configuration.php)
+- MySQL 8.0 Reference Manual: How MySQL Uses Memory (https://dev.mysql.com/doc/refman/8.0/en/memory-use.html)
+- MySQL 8.0 Reference Manual: Configuring InnoDB Buffer Pool Size (dynamic resizing) (https://dev.mysql.com/doc/refman/8.0/en/innodb-buffer-pool-resize.html)
 
 ## Frequently asked questions
 
-What is the cheapest VPS hosting in India over three years?
-Of the twelve 4 GB RAM VPS plans we checked in November 2026, BigRock NVMe 4 had the lowest 36-month total at ₹15,444, but only on a 36-month term paid upfront. Contabo's Cloud VPS 4 gives 8 GB RAM for ₹423 a month on a 24-month term. With no upfront term, Bigdomainhost's Starter costs about ₹24,601 over three years at ₹674 per 30 days.
+How do I check if the OOM killer killed my process?
+Run sudo dmesg -T | grep -i -E 'out of memory|killed process', or sudo journalctl -k -g 'out of memory|killed process' if the server has restarted since. A match such as Out of memory: Killed process 2154 (mysqld) names the victim and its memory use. No match means something else stopped the process.
 
-How much does a 4 GB VPS cost in India per month?
-As checked in November 2026, rupee-priced 4 GB VPS plans in India were listed from ₹429 to ₹1,099 a month before GST, and US-dollar clouds from US$20 to US$24 (₹1,760 to ₹2,112). Bigdomainhost's Starter is ₹674 per 30 days plus 18% GST, with 2 vCPU, 40 GB NVMe and 5 TB of transfer.
+How does Linux decide which process the OOM killer ends?
+Each process gets a score from 0 to 1000 in /proc/PID/oom_score, based mainly on how much memory it holds. The oom_score_adj value, from -1000 to +1000, is added to it. The highest score is killed first, so a large database can be chosen over small helper programs.
 
-Why does the renewal price matter more than the intro price?
-Because you pay it for longer. Hostinger KVM 1 is ₹599 a month for 24 months paid upfront, then ₹999 a month, so 36 months cost ₹26,364. Bigdomainhost's Starter renews at the same ₹674 per 30 days, so three years cost about ₹24,601, even though its headline price is higher.
+How big should a swap file be on a 2 GB VPS?
+2 GB is a practical size for a 1 to 2 GB plan. It gives idle memory somewhere to go during a spike. Do not make it much larger to avoid upgrading: swap is disk-speed memory, and a server that fills it is still undersized.
 
-Is Bigdomainhost the cheapest VPS in India?
-No. Over 36 months it ranked fifth of twelve 4 GB plans we checked in November 2026; BigRock, DomainRacer, Webyne and YouStable cost less if you pay one to three years upfront. It is cheaper than Hostinger after its renewal jump and than every US-dollar cloud we checked, and you pay only ₹674 plus GST per 30 days at a time.
+Is vm.swappiness=0 the same as turning swap off?
+No. The kernel documentation says that at 0, swapping starts only when free and file-backed pages fall below the zone's high watermark, so swap can still be used in an emergency. To disable swap, run swapoff on it and remove its line from /etc/fstab.
 
-What is price per GB of RAM for a VPS?
-It is the monthly cost of a plan divided by its RAM in GB, averaged over the time you keep it. Over 36 months, 4 GB VPS plans in India cost from ₹107.25 to ₹528 per GB a month as checked in November 2026. Bigdomainhost's Starter and Standard plans both work out to ₹170.84 per GB a month.
+Why was MySQL killed and not PHP-FPM?
+The kernel scores each process by memory use. MySQL holds the InnoDB buffer pool as one large allocation, so it can have the single highest score, while each PHP worker is small. Many PHP workers together can still cause the shortage. Check both in the log and size both.
 
-Can I pay for a VPS in India monthly without a long contract?
-Yes. Bigdomainhost bills KVM VPS servers in 30-day periods, prepaid from a rupee wallet you top up by UPI, card, net banking or bank transfer, with no setup fee and the same price at renewal. The unused part of a period is not refunded if you delete the server early.
+Can I disable the OOM killer on a VPS?
+You can change how it behaves, but turning it off is risky. If memory is exhausted and nothing is killed, the server can freeze or panic. The kernel offers panic_on_oom and overcommit_memory settings for this. Add swap, size your services, and lower oom_score_adj for one key service instead.
+
+When should I upgrade RAM instead of adding swap?
+Upgrade when kills or swapping return after you have set a swap file and sized PHP-FPM and MySQL, when vmstat shows si and so above zero at normal load, or when available memory in free -h is near zero. Swap covers a spike. It cannot cover a steady load that is larger than RAM.
 
 ---
 

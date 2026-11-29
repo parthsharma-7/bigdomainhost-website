@@ -8,7 +8,6 @@ Updated: 2026-11-23
 
 Pages in this file (10):
 
-- https://bigdomainhost.in/guide-install-wordpress.html
 - https://bigdomainhost.in/guide-kvm-vs-qemu.html
 - https://bigdomainhost.in/guide-lets-encrypt-certbot-nginx.html
 - https://bigdomainhost.in/guide-linux-dedicated-server.html
@@ -18,202 +17,7 @@ Pages in this file (10):
 - https://bigdomainhost.in/guide-milesweb-vps-alternative.html
 - https://bigdomainhost.in/guide-minecraft-server-ram.html
 - https://bigdomainhost.in/guide-mysql-access-denied-for-user-root.html
-
-# How to install WordPress on cPanel or an Ubuntu VPS
-
-Source: https://bigdomainhost.in/guide-install-wordpress.html
-
-Installing WordPress on cPanel hosting or an Ubuntu VPS, step by step
-
-There are two common ways to get WordPress running: a cPanel hosting account or your own Ubuntu server. This guide covers both with exact steps and commands, then shows how to turn the fresh install into a working website.
-
-Short answer: How to install WordPress depends on your hosting. On cPanel, use Softaculous if available, or create a MySQL database and user, upload WordPress to public_html and run the installer. On an Ubuntu 24.04 VPS, install Nginx or Apache, PHP-FPM and MariaDB, add HTTPS with Certbot, then run wp core download, wp config create and wp core install.
-
-## How to install WordPress: the two routes
-
-How to install WordPress depends on where your site will live. On cPanel hosting you either use the Softaculous one-click installer, if your host provides it, or do a manual install: create a MySQL database and user, upload the files and run the web installer. On a VPS you build the stack yourself (web server, PHP-FPM and MariaDB or MySQL) and then install WordPress with the browser installer or WP-CLI. Both routes end at the same dashboard, and both take well under an hour.
-
-WordPress currently recommends PHP 8.3 or newer and MariaDB 10.11 or newer (or MySQL 8.4 or newer), plus HTTPS. Ubuntu 24.04 ships PHP 8.3 and MariaDB 10.11, so its stock packages meet that.
-
-## Quick checklist
-
-- Point your domain's DNS at the hosting account or server.
-
-- Create an empty database and a database user with all privileges on it.
-
-- Put the WordPress files in the web root (or let Softaculous or WP-CLI do it).
-
-- Fill in wp-config.php with the database name, user, password and host.
-
-- Run the installer and create an admin user with a strong password.
-
-- Switch on HTTPS, then set permalinks, timezone and basic security.
-
-## How to install WordPress on cPanel
-
-### One-click: Softaculous
-
-If your cPanel has a Softaculous icon, open it, choose WordPress and click Install. Set the protocol to https:// (once the domain's SSL certificate is active), pick the domain, and leave In Directory empty so the site loads at the root rather than at /wp. Enter the site name, an admin username that is not admin, a strong password and your email, then click Install. Softaculous creates the database, user and wp-config.php for you and shows links to the site and its admin area when it finishes.
-
-### Manual install in cPanel
-
-- In MySQL Databases (or the MySQL Database Wizard), create a database, then a user, and add the user to the database with All Privileges. cPanel prefixes both names with your account name, for example acct_wp. Note the full names.
-
-- Download the latest zip from wordpress.org, upload it in File Manager to public_html and extract it. Move the contents of the wordpress folder up into public_html and delete the empty folder and the zip.
-
-- Open your domain in a browser. WordPress finds no wp-config.php and offers to create one; enter the database name, username and password, keep the host as localhost, and keep the table prefix or change wp_ to something unique.
-
-- Click Run the installation, fill in the site title, admin username, password and email, and submit.
-
-If you see "Error establishing a database connection" at this point, one of the four values is wrong; this database connection guide walks through each check.
-
-## How to install WordPress on Ubuntu 24.04 (Nginx, PHP-FPM, MariaDB)
-
-Start from a secured server with a sudo user and a firewall that allows ports 80 and 443, as set out in Ubuntu VPS initial setup. Then install the stack:
-
-sudo apt update
-sudo apt install nginx mariadb-server php8.3-fpm php8.3-mysql php8.3-curl \
-  php8.3-gd php8.3-intl php8.3-mbstring php8.3-xml php8.3-zip php-imagick
-sudo mariadb-secure-installation
-
-### Create the database and user
-
-sudo mariadb
-CREATE DATABASE wordpress DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'wpuser'@'localhost' IDENTIFIED BY 'use-a-long-random-password';
-GRANT ALL PRIVILEGES ON wordpress.* TO 'wpuser'@'localhost';
-EXIT;
-
-### Nginx server block
-
-Create /etc/nginx/sites-available/example.com:
-
-server {
-    listen 80;
-    server_name example.com www.example.com;
-    root /var/www/example.com;
-    index index.php index.html;
-    client_max_body_size 64M;
-
-    location / {
-        try_files $uri $uri/ /index.php?$args;
-    }
-
-    location ~ \.php$ {
-        include snippets/fastcgi-php.conf;
-        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
-    }
-}
-
-sudo mkdir -p /var/www/example.com
-sudo chown -R www-data:www-data /var/www/example.com
-sudo ln -s /etc/nginx/sites-available/example.com /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
-
-client_max_body_size only lifts Nginx's limit; PHP's own default upload limit is 2 MB, so also raise upload_max_filesize and post_max_size in /etc/php/8.3/fpm/php.ini and run sudo systemctl restart php8.3-fpm.
-
-Prefer Apache? Install apache2 instead of nginx, then run sudo a2enmod proxy_fcgi setenvif rewrite and sudo a2enconf php8.3-fpm. Create a virtual host in /etc/apache2/sites-available/ with DocumentRoot /var/www/example.com, enable it with sudo a2ensite, and set AllowOverride All for the site directory so WordPress can write its permalink rules to .htaccess.
-
-### HTTPS with Certbot
-
-Once the domain resolves to the server, get a free Let's Encrypt certificate. Certbot's own instructions use the snap package (remove any apt-installed certbot first with sudo apt remove certbot):
-
-sudo snap install --classic certbot
-sudo ln -s /snap/bin/certbot /usr/local/bin/certbot
-sudo certbot --nginx -d example.com -d www.example.com
-sudo certbot renew --dry-run
-
-Use --apache instead of --nginx on Apache. Doing this before the install means WordPress records an https:// address from the start.
-
-## How to install WordPress with WP-CLI
-
-For a WP-CLI install, WordPress needs just three commands in place of the browser installer. Install it first:
-
-curl -O https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
-php wp-cli.phar --info
-chmod +x wp-cli.phar
-sudo mv wp-cli.phar /usr/local/bin/wp
-
-Run the WordPress commands as www-data so the files get the right owner. --prompt asks for passwords interactively, which keeps them out of your shell history:
-
-cd /var/www/example.com
-sudo -u www-data wp core download
-sudo -u www-data wp config create --dbname=wordpress --dbuser=wpuser --prompt=dbpass
-sudo -u www-data wp core install --url=https://example.com --title="My Site" \
-  --admin_user=siteowner --admin_email=you@example.com --prompt=admin_password
-
-wp config create also fills in fresh security keys and salts. If you prefer the browser, skip the last two commands and open your domain instead.
-
-### File permissions
-
-The WordPress hardening guide uses 755 for directories and 644 for files, with wp-config.php tighter at 440 or 400:
-
-sudo find /var/www/example.com -type d -exec chmod 755 {} \;
-sudo find /var/www/example.com -type f -exec chmod 644 {} \;
-sudo chmod 440 /var/www/example.com/wp-config.php
-
-## First settings after you install WordPress
-
-On a VPS, run the wp commands below from the web root as sudo -u www-data wp ...; WP-CLI refuses to run as root unless you add --allow-root, which is best avoided.
-
-- Permalinks: Settings, Permalinks, choose Post name, or run wp rewrite structure '/%postname%/'.
-
-- Timezone: Settings, General, choose Kolkata, or run wp option update timezone_string Asia/Kolkata.
-
-- Default content: delete the "Hello world!" post, "Sample Page" and the sample comment. On a fresh install, wp post delete 1 2 --force and wp comment delete 1 --force do it.
-
-- Security basics: a unique admin username and strong password, two-factor login, only the plugins you use, automatic updates on, and define( 'DISALLOW_FILE_EDIT', true ); in wp-config.php to turn off the dashboard code editor.
-
-- Backups: confirm they run before you add content.
-
-## How to create a WordPress website after installing
-
-Installing gives you an empty site. Here is how to make a WordPress website that people can use:
-
-- Pick a theme. Appearance, Themes, Add New Theme. A lightweight block theme is the simplest start; the Site Editor then lets you change the header, footer and colours without code.
-
-- Create the core pages. Pages, Add New Page: Home, About, Services or Products, and Contact, plus a privacy policy.
-
-- Set the home page. Settings, Reading, choose "A static page" and select Home.
-
-- Build the menu in the Site Editor (Navigation) or under Appearance, Menus on classic themes.
-
-- Add only essential plugins: a contact form, an SEO plugin and a cache plugin suited to your server. If one misbehaves, see WordPress plugin not working.
-
-- Untick Discourage search engines under Settings, Reading when you are ready to launch.
-
-## Installing WordPress on Bigdomainhost
-
-On Bigdomainhost WordPress hosting you can skip the install: WordPress comes pre-installed and hardened, with LiteSpeed Cache already configured, on LiteSpeed servers in Mumbai (BOM-1). You get full cPanel, daily backups, and one-click staging on the Advanced plan and above. On Web & cPanel hosting you can use the Softaculous one-click installer or the manual cPanel route above, with PHP 5.6 to 8.4 selectable per domain and a free SSL certificate for every domain. Moving an existing site is free on both.
-
-For the VPS route, a Bigdomainhost KVM VPS offers Ubuntu 24.04, lets you add your SSH key at order time, and includes an out-of-band console in the control panel if a firewall change locks you out. Servers are in Mumbai (BOM-1) and Delhi NCR (DEL-1). For help, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
-
-## Sources
-- WordPress Developer Resources: How to install WordPress (https://developer.wordpress.org/advanced-administration/before-install/howto-install/)
-- WordPress.org: Requirements (https://wordpress.org/about/requirements/)
-- WP-CLI Handbook: Installing WP-CLI (https://make.wordpress.org/cli/handbook/guides/installing/)
-- WordPress Developer Resources: wp core install (https://developer.wordpress.org/cli/commands/core/install/)
-- Softaculous: Install a script (https://www.softaculous.com/docs/enduser/install-a-script/)
-- WordPress Developer Resources: Hardening WordPress (https://developer.wordpress.org/advanced-administration/security/hardening/)
-
-## Frequently asked questions
-
-How do I install WordPress on cPanel?
-Open Softaculous in cPanel if your host provides it, choose WordPress, set the domain and admin details and click Install. Without it, create a MySQL database and user in cPanel, upload and extract WordPress into public_html, then open your domain and enter the database details when the installer asks.
-
-How do I install WordPress on Ubuntu?
-On Ubuntu 24.04, install Nginx or Apache, PHP 8.3 FPM with the usual extensions, and MariaDB. Create a database and user, add a server block pointing at your web root, get a certificate with Certbot, then download WordPress and run the installer in a browser or with WP-CLI.
-
-How do I install WordPress with WP-CLI?
-Install the wp-cli.phar file as /usr/local/bin/wp, then from the web root run wp core download, wp config create with your database name and user, and wp core install with the site URL, title, admin username and admin email. Use the --prompt option so passwords are not saved in shell history.
-
-How do I create a WordPress website after installing it?
-Choose a theme under Appearance, Themes, then create the main pages such as Home, About, Services and Contact. Set Home as the static front page under Settings, Reading, build the navigation menu, add a few essential plugins, and untick Discourage search engines when you are ready to launch.
-
-Why does WordPress show a database connection error after install?
-The values in wp-config.php do not match the database. Check DB_NAME, DB_USER, DB_PASSWORD and DB_HOST, remembering that cPanel adds your account name as a prefix to database and user names. Also confirm the user was added to the database with all privileges and the database server is running.
-
----
+- https://bigdomainhost.in/guide-mysql-too-many-connections.html
 
 # KVM vs QEMU: What a KVM VPS Really Means
 
@@ -2118,3 +1922,331 @@ No. Creating 'root'@'%' exposes your most powerful account to the network. Use a
 
 Can I get MySQL root access on cPanel shared hosting?
 No. On shared cPanel hosting you create databases and users in cPanel and manage them in phpMyAdmin; there is no MySQL root account. Access denied there usually means the wrong user name, often missing the cPanel prefix, or the wrong password in the app config.
+
+---
+
+# MySQL Too Many Connections (Error 1040): How to Fix
+
+Source: https://bigdomainhost.in/guide-mysql-too-many-connections.html
+
+MySQL 'Too many connections' (ERROR 1040): find the cause and fix it
+
+Your site or app suddenly fails with ERROR 1040 (HY000): Too many connections. The server has run out of connection slots, and raising the number is only sometimes the right answer. This guide shows how to get in, see who holds the slots, free them, find the leak and set the limits so it stays fixed.
+
+Short answer: "Too many connections" (ERROR 1040) means MySQL or MariaDB has reached max_connections (151 by default) and refuses new clients. Log in with an admin account (one extra slot is reserved), check Threads_connected and SHOW FULL PROCESSLIST, kill the idle sessions or stop the app that holds them, fix that app, then set wait_timeout and raise max_connections only after checking RAM.
+
+## What ERROR 1040 means
+
+MySQL and MariaDB accept only a fixed number of client connections at the same time. That number is the max_connections system variable, and its default is 151 in the MySQL 8.0 manual and in the MariaDB documentation. When every slot is taken, the next client is refused:
+
+ERROR 1040 (HY000): Too many connections
+
+The MySQL error reference lists this as error 1040, ER_CON_COUNT_ERROR, with SQLSTATE 08004. The mysql client prints HY000 in front of it, and PHP drivers show the same message with code 1040. A website on top of the database may show a different message: WordPress reports "Error establishing a database connection" (see that guide for the WordPress side).
+
+The error says the slots are full. It does not say why. A connection that sits idle takes a slot exactly like one that runs a query, so the cause is one of these: the limit is too low for real traffic, an application holds connections it no longer needs, or slow queries keep slots busy for too long. Work through the steps below in order, because raising the limit before you know the cause only moves the failure later and costs memory.
+
+## The fix in five steps
+
+- Get in. Log in with an admin account. The server keeps one extra slot for it.
+
+- Measure. Compare Threads_connected and Max_used_connections with max_connections.
+
+- Look. Run SHOW FULL PROCESSLIST and group the connections by user and client.
+
+- Free slots. Kill the sleeping connections of the guilty account, or stop the application for a minute.
+
+- Fix the cause. Close connections in code, stop persistent connections from multiplying, size the pool, set wait_timeout, and only then raise max_connections after checking RAM.
+
+## Step 1: get a shell when the server is full
+
+The MySQL manual says mysqld permits max_connections + 1 client connections. The extra connection is reserved for accounts with the CONNECTION_ADMIN privilege (or the deprecated SUPER privilege), so an administrator can run SHOW PROCESSLIST even when every ordinary slot is taken. MariaDB reserves one connection in the same way for SUPER or CONNECTION ADMIN users.
+
+On Ubuntu, root logs in over the local socket, so this works from an SSH session:
+
+sudo mysql
+
+If that fails with an access error instead of error 1040, read Access denied for user 'root'@'localhost' first. If it fails with Too many connections even for root, the one reserved slot is already in use. Something is connecting with an admin account, which is the reason application users should not hold SUPER or CONNECTION_ADMIN. In that case stop the application so its connections close, then log in:
+
+systemctl list-units 'php*-fpm*' --no-pager
+sudo systemctl stop php8.3-fpm
+sudo mysql
+
+Replace php8.3-fpm with the unit name from the first command (Ubuntu 24.04 ships PHP 8.3, Ubuntu 22.04 ships PHP 8.1). For Apache with mod_php stop apache2; for a Node or Python app stop its own service. Start it again when you have found the cause.
+
+## Step 2: see how close you are to the limit
+
+SHOW VARIABLES LIKE 'max_connections';
+SHOW GLOBAL STATUS WHERE Variable_name IN
+  ('Threads_connected', 'Threads_running', 'Max_used_connections',
+   'Max_used_connections_time', 'Connection_errors_max_connections');
+
+What each value tells you, using the definitions in the MySQL manual:
+
+- Threads_connected is the number of currently open connections, idle ones included.
+
+- Threads_running is the number of threads that are not sleeping.
+
+- Max_used_connections is the highest number of simultaneous connections since the server started, and Max_used_connections_time says when that peak was reached.
+
+- Connection_errors_max_connections counts connections refused because the limit was reached. If it is above zero, real clients were turned away.
+
+The two thread counts point to different problems. A high Threads_connected with a low Threads_running means most connections are idle: look for leaks, persistent connections and long timeouts. A high Threads_running means connections are busy: look for slow queries and locks, and read how to find and fix slow MySQL queries.
+
+## Step 3: see who is using the connections
+
+Without the PROCESS privilege you see only your own threads, so run these as root or another admin. SHOW FULL PROCESSLIST; lists every connection (without FULL the Info column is cut at 100 characters). On a busy server a summary is easier to read:
+
+SELECT user,
+       SUBSTRING_INDEX(host, ':', 1) AS client,
+       COUNT(*) AS connections,
+       SUM(command = 'Sleep') AS sleeping,
+       MAX(time) AS longest_seconds
+FROM information_schema.processlist
+GROUP BY user, client
+ORDER BY connections DESC;
+
+The Command value is Sleep when a session is idle. The user column is the database account, which maps to one application or one website when you create a user per app, and client is the address it connects from (localhost for the local socket). On MySQL 8.0.22 and later the manual recommends the Performance Schema processlist table over the INFORMATION_SCHEMA one because it needs no mutex, but the query above works on both MySQL and MariaDB.
+
+To see the oldest idle sessions:
+
+SELECT id, user, host, db, time
+FROM information_schema.processlist
+WHERE command = 'Sleep'
+ORDER BY time DESC
+LIMIT 20;
+
+Sessions that have slept for thousands of seconds point to code that forgot to close them, or to persistent connections.
+
+### Find the process on the server that owns the connections
+
+If the application runs on the same VPS and connects over TCP (127.0.0.1), the operating system can name it. First count the TCP clients by address, then list the client sockets with their process names:
+
+sudo ss -Htn state established '( sport = :3306 )' | awk '{print $4}' | sed 's/:[0-9]*$//' | sort | uniq -c | sort -rn | head
+sudo ss -tnp state established '( dport = :3306 )'
+
+The second command prints entries such as users:(("php-fpm8.3",pid=1234,fd=12)). Connections over the local socket file do not appear as TCP sockets; for those, rely on the user and db columns in the process list.
+
+## Step 4: free slots right now
+
+With the guilty account identified, generate kill statements for its idle sessions only. Leave system accounts alone, such as event_scheduler or replication users.
+
+SELECT CONCAT('KILL ', id, ';') AS run_this
+FROM information_schema.processlist
+WHERE command = 'Sleep' AND time > 300 AND user = 'shopapp';
+
+Copy the lines it prints and run them. KILL CONNECTION (the same as plain KILL) ends the session after stopping any statement it is running; KILL QUERY stops only the statement and leaves the session. Killing another user's session needs CONNECTION_ADMIN or SUPER. The MySQL manual also warns that killing a statement that changes non-transactional tables does not roll the changes back, and that killing a REPAIR TABLE or OPTIMIZE TABLE on a MyISAM table leaves the table corrupted. A session that was only sleeping has no running statement, but any uncommitted transaction on it is lost, and the application has to reconnect. This clears the symptom. The leak will refill the slots until you fix it.
+
+## Step 5: find the app that leaks connections
+
+Match what you saw in steps 2 and 3 to one of these patterns:
+
+Connection-exhaustion patterns, how they look and what to change
+What the process list shows | Likely cause | Fix
+
+Many Sleep sessions from one user, each with a large Time | Code opens connections and does not close them, or persistent connections are held by idle workers | Close in a finally block or use a pool; turn off persistent connections; set wait_timeout
+
+The count grows steadily and drops only after an application restart | Leak in a long-running process (Node, Python, Java service, queue worker) | Use one shared pool with a fixed maximum, and release connections after each use
+
+Connections spread across many app instances, each fine on its own | Instances × pool size is larger than max_connections | Cut the pool size per instance or raise the limit to match, with RAM checked
+
+High Threads_running, statements with long Time and a State such as locked or sending data | Slow queries or lock waits keep slots busy | Slow query log, EXPLAIN, indexes (see the slow queries guide)
+
+Many short connections from the web server at the same moment | Traffic or bots hitting uncached pages, each needing a database connection | Page caching, rate limits, and a cap on PHP workers
+
+Dozens of identical statements started at the same minute | Cron jobs or scheduled tasks overlapping because the previous run has not finished | Guard the job with flock -n /var/lock/job.lock command
+
+### PHP persistent connections
+
+A normal PHP connection closes when the script ends. A persistent connection does not: PHP keeps it open and hands it to the next request served by the same worker process. The PHP manual gives the consequence. Every child process that opens a persistent connection holds its own connection, so 20 workers mean 20 connections to the server. Idle workers keep their connections, and a spike in traffic that starts many workers leaves many connections open until a worker exits or the database closes the connection. The manual's advice is to make the database's maximum connections greater than the maximum number of web request workers, plus cron jobs and administrative connections.
+
+Persistent connections are opt-in. In mysqli you add p: in front of the host name (new mysqli("p:localhost", ...)), and in PDO you set PDO::ATTR_PERSISTENT. Search your code and your CMS settings for those, and turn them off if the connection count tracks the number of PHP workers. To see the worker ceiling on a server using PHP-FPM:
+
+grep -R "^pm.max_children" /etc/php/*/fpm/pool.d/
+
+Each pool has its own pm.max_children, so add them up across pools. On Apache the equivalent limit is MaxRequestWorkers. If PHP-FPM can start more workers than the database has slots, a traffic spike can produce error 1040 even when every script closes its connection. Lowering the worker cap protects both the database and the server's RAM. Our PHP guide explains PHP-FPM workers.
+
+### Connection pooling
+
+A pool opens a fixed number of connections once and lends them to requests, so the application cannot exceed its share. The arithmetic to check is: application instances × pool maximum, plus cron jobs and admin sessions, must stay below max_connections. Two examples with a ceiling set:
+
+// Node.js, mysql2: at most 10 connections for this process
+const pool = mysql.createPool({
+  host: '127.0.0.1', user: 'shopapp', password: process.env.DB_PASS,
+  database: 'shopdb', connectionLimit: 10
+});
+const [rows] = await pool.query('SELECT 1');
+
+# Python, SQLAlchemy: at most 5 + 5 connections, recycled before wait_timeout
+engine = create_engine(url, pool_size=5, max_overflow=5,
+                       pool_recycle=1800, pool_pre_ping=True)
+
+Set the pool's recycle or lifetime value below wait_timeout. Otherwise the server closes an idle pooled connection first and the application hits "MySQL server has gone away" on its next query. When many separate application processes cannot share a pool, a proxy such as ProxySQL can multiplex many client connections onto fewer server connections, as Percona describes in its guide to error 1040.
+
+## Close idle connections with wait_timeout
+
+MySQL's wait_timeout is the number of seconds the server waits for activity on a non-interactive connection before closing it. Its default is 28800 seconds, which is 8 hours, so a forgotten connection holds a slot for a whole working day. Interactive clients such as the mysql command line use interactive_timeout instead. Check and change both:
+
+SHOW VARIABLES WHERE Variable_name IN ('wait_timeout', 'interactive_timeout');
+SET GLOBAL wait_timeout = 300;
+
+A SET GLOBAL applies to connections opened after the change. Sessions that are already open keep their old value, so existing sleepers still need the KILL step. The value of 300 seconds is an example. Choose a number longer than any quiet gap that a pool or persistent connection relies on, then test the site. To keep it after a restart, put wait_timeout = 300 in the [mysqld] section of the config file (shown below).
+
+## Raise max_connections the right way
+
+Raise the limit when you have measured a real need: Max_used_connections reaches max_connections during normal busy hours and the connections are doing work. max_connections is dynamic, so you can change it without a restart:
+
+SET GLOBAL max_connections = 300;
+
+That change is lost when the server restarts. To keep it, choose one method:
+
+- MySQL 8.0: SET PERSIST max_connections = 300; writes it to mysqld-auto.cnf in the data directory. The server reads that file after all other option files, so it overrides them. If you later edit the config file and nothing changes, run RESET PERSIST max_connections;.
+
+- Config file, MySQL or MariaDB: add the setting under [mysqld].
+
+# MySQL on Ubuntu: /etc/mysql/mysql.conf.d/mysqld.cnf
+# MariaDB on Ubuntu: /etc/mysql/mariadb.conf.d/50-server.cnf
+[mysqld]
+max_connections = 300
+
+Then restart the service (sudo systemctl restart mysql or sudo systemctl restart mariadb). MariaDB 10.6 and 10.11 do not use SET PERSIST, so the file is the way to keep it there. On Windows the file is my.ini.
+
+Verify the running value, not the file:
+
+SELECT @@max_connections;
+SHOW VARIABLES LIKE 'open_files_limit';
+
+The second line matters because every connection needs file descriptors. The MySQL 8.0 manual says the effective maximum is the lesser of open_files_limit - 810 and the value you set. The server asks the operating system for the largest of 10 + max_connections + (table_open_cache * 2) and max_connections * 5, but it cannot get more than ulimit -n, or LimitNOFILE under systemd. If open_files_limit comes back small, raise the service limit with a systemd drop-in, then restart:
+
+sudo systemctl edit mysql
+# in the editor that opens, add:
+[Service]
+LimitNOFILE=65535
+
+Use mariadb in place of mysql for MariaDB. The manual says Linux should routinely support at least 500 to 1000 simultaneous connections, and as many as 10,000 with many gigabytes of RAM and a light workload per connection. Pick the number from your measured peak plus headroom, not from that ceiling.
+
+## What a higher limit costs in memory
+
+Each connection is served by a thread with its own memory. The MySQL manual lists a thread stack (thread_stack), a connection buffer and a result buffer (both start at net_buffer_length and grow up to max_allowed_packet as needed), and statement-digest memory per session. On top of that, a query that scans a table allocates a read buffer, and most queries that sort allocate a sort buffer. Those buffers are allocated when a query needs them, so the real peak depends on the queries that run at the same time, not on the connection count alone.
+
+The worst case is a useful upper bound: global buffers (the InnoDB buffer pool above all) plus max_connections times the per-connection buffers. Look at the values on your server:
+
+SELECT @@innodb_buffer_pool_size, @@thread_stack, @@net_buffer_length,
+       @@sort_buffer_size, @@join_buffer_size, @@read_buffer_size;
+
+Then measure instead of guessing. Note the memory use of the server while it is busy, raise the limit in steps, and compare:
+
+free -h
+ps -o rss=,comm= -C mysqld      # MariaDB: -C mariadbd
+
+Leave room for the operating system, PHP and the web server on the same machine. If the server runs out of RAM, Linux swaps first and then the out-of-memory killer ends a large process, which can be mysqld. Check with sudo journalctl -k | grep -i -E 'out of memory|oom'. Our VPS RAM sizing guide shows how to budget memory between the database, PHP and the web server. The thread cache (thread_cache_size) also keeps the memory of idle threads allocated while they wait for reuse.
+
+## Stop one account from taking every slot
+
+A single misbehaving site should not be able to lock out the others. max_user_connections limits simultaneous connections per account. Its global default is 0, which means no limit, and you can set a limit on one account instead:
+
+ALTER USER 'shopapp'@'localhost' WITH MAX_USER_CONNECTIONS 40;
+
+When an account exceeds its limit, the error is 1203 ("User ... already has more than 'max_user_connections' active connections"), not 1040. That is useful in itself: you now know which application to look at. In MariaDB, max_user_connections does not apply to users with SUPER or CONNECTION ADMIN. Keep the sum of the per-account limits within max_connections so the accounts cannot together fill the server.
+
+## MariaDB differences
+
+- Default and range. max_connections defaults to 151, with a range of 10 to 100000, and is dynamic like in MySQL.
+
+- Reserved slot. One connection is reserved for a SUPER or CONNECTION ADMIN account. Check the privilege names your MariaDB version supports in its GRANT documentation. Root over sudo mysql already has them.
+
+- Separate admin port. MariaDB can listen on extra_port and cap that port with extra_max_connections, so administrators and tools can connect when all ordinary threads are busy. The MariaDB thread pool page notes that this port uses the old one-thread-per-connection handling.
+
+- Thread pool. On Unix, thread_handling=pool-of-threads enables MariaDB's thread pool, which replaces one thread per connection. It is a tuning step for servers with many active clients, and it does not remove the need to find the leak.
+
+- No SET PERSIST. Put permanent settings in the config file, as shown above.
+
+- Binary and service names. The server binary is mariadbd and the service is mariadb.
+
+MySQL 8.0.14 and later can also listen on a dedicated administrative network interface (an IP address and port), which the Connection Interfaces chapter of the manual describes, and which does not depend on the shared connection slots.
+
+## Similar errors, side by side
+
+Connection errors that look alike and what each one means
+Error | Meaning | Where to go
+
+1040 Too many connections | Server-wide limit max_connections reached | This guide
+
+1203 User ... already has more than 'max_user_connections' active connections | One account hit its own limit | Raise or fix that account's connections; check max_user_connections
+
+1129 Host ... is blocked because of many connection errors | The host exceeded max_connect_errors interrupted attempts | Flush the host cache (mysqladmin flush-hosts), then find why connections were interrupted
+
+1045 Access denied for user | The server was reached but rejected the login | Access denied for user root
+
+2002 or 2003 cannot connect | The client could not reach the server (stopped service, wrong socket or port, firewall) | Check the service and the port, not the limits
+
+2006 MySQL server has gone away | The server closed a connection the client still thought was open, for example after wait_timeout | Recycle pooled connections before wait_timeout
+
+## Common mistakes
+
+- Setting max_connections to 5000 as the first move. Memory is allocated as connections and queries use it, so a very high limit can look fine until a busy period uses it, and then the out-of-memory killer ends mysqld.
+
+- Editing the config file and not restarting, or editing a file that SET PERSIST overrides. Always read the running value with SELECT @@max_connections;.
+
+- Giving the application the root account. It takes the reserved admin slot, so you cannot log in when you need to.
+
+- Setting wait_timeout very low with a pool. The pool then hands out dead connections and the app reports "server has gone away".
+
+- Using SET GLOBAL wait_timeout and expecting sleepers to disappear. It affects new connections only.
+
+- Pool size multiplied across instances. Ten containers with a pool of 50 want 500 connections.
+
+- Killing everything that sleeps. Filter by user and age, so you do not cut a connection that a replication or backup job is using.
+
+- Treating a raised limit as the fix. If the count climbs back to the new limit, a leak remains.
+
+## On Bigdomainhost servers
+
+On a Bigdomainhost KVM VPS you have full root access, so every command above works as written on an Ubuntu server: you can read the process list, set max_connections and wait_timeout, and add a LimitNOFILE drop-in. VPS plans can be resized up with a reboot if the memory check shows you need more RAM. On Web & cPanel hosting you do not have MySQL root access and cannot change server settings such as max_connections. Web & cPanel plans allow 25 concurrent MySQL connections (see the fair-use limits in our docs), so a "too many connections" error there points to slow queries, plugins or uncached traffic on your own site. Fix those, or move to a VPS if the site has outgrown shared limits. Free migration is included on every plan.
+
+Bigdomainhost tip: Check max_connections against your PHP worker count before a busy day, not after it. On a Bigdomainhost KVM VPS you control both the PHP-FPM pm.max_children value and the database limit, so you can keep workers below the connection ceiling and watch Max_used_connections over a week.
+
+Stuck on a connection error? Message us on WhatsApp at +91 75994 50220 at any time, call during IST working hours, or email support@bigdomainhost.com.
+
+This guide was written by the Bigdomainhost team with AI assistance. Commands and behaviour were checked against the MySQL 8.0 Reference Manual, the MariaDB documentation and the PHP manual on 29 November 2026.
+
+## Sources
+- MySQL 8.0 Reference Manual: B.3.2.5 Too many connections (https://dev.mysql.com/doc/refman/8.0/en/too-many-connections.html)
+- MySQL 8.0 Reference Manual: 7.1.12.1 Connection Interfaces (max_connections + 1, CONNECTION_ADMIN, administrative interface) (https://dev.mysql.com/doc/refman/8.0/en/connection-interfaces.html)
+- MySQL 8.0 Reference Manual: 7.1.8 Server System Variables (max_connections, max_user_connections, wait_timeout, open_files_limit) (https://dev.mysql.com/doc/refman/8.0/en/server-system-variables.html)
+- MySQL 8.0 Reference Manual: 7.1.10 Server Status Variables (Threads_connected, Max_used_connections) (https://dev.mysql.com/doc/refman/8.0/en/server-status-variables.html)
+- MySQL 8.0 Reference Manual: KILL Statement (https://dev.mysql.com/doc/refman/8.0/en/kill.html)
+- MySQL 8.0 Reference Manual: SHOW PROCESSLIST Statement (https://dev.mysql.com/doc/refman/8.0/en/show-processlist.html)
+- MySQL 8.0 Reference Manual: How MySQL Uses Memory (https://dev.mysql.com/doc/refman/8.0/en/memory-use.html)
+- MySQL 8.0 Error Reference: Server error reference (1040, 1203) (https://dev.mysql.com/doc/mysql-errors/8.0/en/server-error-reference.html)
+- PHP Manual: Persistent Database Connections (https://www.php.net/manual/en/features.persistent-connections.php)
+- PHP Manual: mysqli persistent connections (https://www.php.net/manual/en/mysqli.persistconns.php)
+- MariaDB Knowledge Base (Wayback Machine snapshot): Server System Variables (max_connections) (https://web.archive.org/web/20250610194312/https://mariadb.com/kb/en/server-system-variables/)
+- MariaDB Knowledge Base (Wayback Machine snapshot): Thread Pool in MariaDB (extra_port, extra_max_connections) (https://web.archive.org/web/20250519143929/https://mariadb.com/kb/en/thread-pool-in-mariadb/)
+- MariaDB Knowledge Base (Wayback Machine snapshot): GRANT (CONNECTION ADMIN, MAX_USER_CONNECTIONS) (https://web.archive.org/web/20250606232322/https://mariadb.com/kb/en/grant/)
+- Percona Blog: Preventing MySQL Error 1040: Too Many Connections (https://www.percona.com/blog/preventing-mysql-error-1040-too-many-connections/)
+
+## Frequently asked questions
+
+What does MySQL error 1040 Too many connections mean?
+It means the server already has as many open client connections as its max_connections limit allows, so it refuses the next client. The limit counts idle connections too. The default is 151 in MySQL 8.0 and MariaDB, and an admin account can still use one extra reserved slot.
+
+What is the default max_connections in MySQL and MariaDB?
+The default is 151 in the MySQL 8.0 manual and in the MariaDB documentation. MySQL accepts values from 1 to 100000 and MariaDB from 10 to 100000. The value can be changed at runtime with SET GLOBAL, but the effective maximum in MySQL is also capped by open_files_limit minus 810.
+
+How do I log in to MySQL when it says too many connections?
+Use an account with the CONNECTION_ADMIN or SUPER privilege, because the server reserves one extra connection for it. On Ubuntu, run sudo mysql as root. If that is refused too, the reserved slot is taken, so stop the application that is connecting, wait a few seconds, and log in again.
+
+How do I increase max_connections permanently?
+Run SET GLOBAL max_connections = 300 for an immediate change, then make it permanent. On MySQL 8.0 use SET PERSIST, or add max_connections under [mysqld] in the config file and restart the service. MariaDB has no SET PERSIST, so use the config file. Confirm with SELECT @@max_connections.
+
+Does raising max_connections use more memory?
+Yes, each connection runs its own thread with a stack, connection and result buffers, and queries allocate sort, join and read buffers when they need them. The real peak depends on what the queries do. Raise the limit in steps and watch free -h and the mysqld memory use.
+
+What is the difference between max_connections and max_user_connections?
+max_connections is the server-wide limit and produces error 1040 when it is reached. max_user_connections limits each account and produces error 1203 instead. Its default is 0, which means no per-account limit, and you can also set a limit for one account with ALTER USER ... WITH MAX_USER_CONNECTIONS.
+
+Will lowering wait_timeout fix too many connections?
+It helps when the slots are held by idle connections, because the server closes a sleeping connection after wait_timeout seconds. The default is 28800 seconds. A new value applies to new connections only, and pools must recycle connections sooner than the timeout or they will report that the server has gone away.
+
+Can PHP persistent connections cause too many connections?
+Yes. Each PHP worker that opens a persistent connection keeps its own, so 50 workers can hold 50 connections even when idle. The PHP manual says the database limit must be higher than the number of web workers, plus cron jobs and admin sessions. Disable persistent connections or lower the worker count.
