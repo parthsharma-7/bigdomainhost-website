@@ -1,0 +1,832 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DNS Propagation Time: How Long It Takes and How to Check</title>
+<meta name="description" content="DNS propagation time depends on the TTL: record changes take up to the old TTL, nameserver changes up to 48 hours. Check it with dig and online tools.">
+<meta name="keywords" content="dns propagation time, how long does dns propagation take, check dns propagation, dns propagation checker, dns propagation 48 hours, dns propagation tool, how to check dns propagation, nameserver change propagation time, dns ttl, lower ttl before migration, dig @8.8.8.8, dig +trace, dig +nssearch, whatsmydns, dnschecker, negative caching, nxdomain after dns change, flush google dns cache">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.in/guide-dns-propagation-time.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.in/guide-dns-propagation-time.html">
+<link rel="alternate" hreflang="en" href="https://bigdomainhost.in/guide-dns-propagation-time.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.in/guide-dns-propagation-time.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.in/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-12-01">
+<meta property="article:modified_time" content="2026-12-01">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="DNS Propagation Time: How Long It Takes and How to Check">
+<meta property="og:description" content="DNS propagation time depends on the TTL: record changes take up to the old TTL, nameserver changes up to 48 hours. Check it with dig and online tools.">
+<meta property="og:url" content="https://bigdomainhost.in/guide-dns-propagation-time.html">
+<meta property="og:image" content="https://bigdomainhost.in/assets/img/og-guide-dns-propagation-time-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="DNS Propagation Time: How Long It Takes and How to Check">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="DNS Propagation Time: How Long It Takes and How to Check">
+<meta name="twitter:description" content="DNS propagation time depends on the TTL: record changes take up to the old TTL, nameserver changes up to 48 hours. Check it with dig and online tools.">
+<meta name="twitter:image" content="https://bigdomainhost.in/assets/img/og-guide-dns-propagation-time-v3.png">
+<meta name="twitter:image:alt" content="DNS Propagation Time: How Long It Takes and How to Check">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the theme and currency before first paint, so neither flashes.
+     Currency: the visitor's own choice if they made one; otherwise a guess from
+     the device's time zone (India: rupees, Europe: euros, elsewhere: dollars).
+     Crawlers keep the rupee default, so search engines index INR prices. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+  (function () {
+    var d = document.documentElement, c = null, z = '';
+    try { c = localStorage.getItem('currency'); } catch (e) {}
+    if (c !== 'inr' && c !== 'usd' && c !== 'eur') {
+      c = 'inr';
+      if (!/bot|crawl|spider|slurp|google|inspectiontool|lighthouse|headless|preview/i.test(navigator.userAgent || '')) {
+        try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+        if (z && !/^Asia\/(Kolkata|Calcutta)$/.test(z)) {
+          c = /^(Europe\/|Atlantic\/(Azores|Madeira|Canary)$|Asia\/(Nicosia|Famagusta)$)/.test(z) &&
+            !/^Europe\/(London|Guernsey|Jersey|Isle_of_Man|Moscow|Kirov|Volgograd|Saratov|Ulyanovsk|Astrakhan|Samara|Simferopol|Kaliningrad|Minsk|Istanbul|Gibraltar)$/.test(z)
+            ? 'eur' : 'usd';
+        }
+      }
+    }
+    if (c !== 'inr') d.setAttribute('data-currency', c);
+    // Euro prices are written by main.js; if it never runs, show the dollar ones.
+    if (c === 'eur') setTimeout(function () { d.setAttribute('data-cur-ready', ''); }, 3000);
+  })();
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=c62fdfe6">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.in/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.in",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.in/",
+      "logo": "https://bigdomainhost.in/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.in/#website",
+      "url": "https://bigdomainhost.in/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.in",
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.in/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.in/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "DNS propagation time",
+          "item": "https://bigdomainhost.in/guide-dns-propagation-time.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is 48 hours the real limit for DNS propagation?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It is a conservative ceiling. Record changes take as long as the old TTL, which is minutes to hours when the TTL is short. Nameserver changes depend on the registry's delegation TTL (900 seconds for .in domains when we checked on 29 November 2026), registrar processing and the NS TTL at your old DNS host, so two days is a safe planning ceiling and the change is often visible much sooner."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does changing nameservers take longer than changing an A record?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Plan for it to. An A record change is limited by the TTL you set on that record. A nameserver change is limited by the delegation TTL set by the registry, which you cannot shorten, plus registrar processing, so allow a longer window."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What TTL should I set before moving a website?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Set 300 seconds on every record that will change, then wait at least as long as the old TTL before you switch. Raise it to 3600 or higher once the site has been stable for a day."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why do online DNS checkers disagree with my own computer?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A checker asks the resolvers it has chosen, while your computer asks your router or ISP resolver and keeps its own cache. Run dig against 8.8.8.8 and 1.1.1.1 and flush your device cache to compare like for like."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I purge Google or Cloudflare DNS caches to speed things up?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, for those two services only. Google has a Flush Cache tool at dns.google/cache and Cloudflare has a Purge Cache tool at one.one.one.one/purge-cache/. Your visitors' ISP resolvers cannot be purged by you."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What does the number in dig output next to the record mean?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Asked from a resolver, it is the seconds left before that resolver discards its cached copy. Asked from an authoritative server, it is the full TTL you configured."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Will email stop working while MX records propagate?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Mail can reach either server until resolvers expire the old MX record. Lower the MX TTL first and keep the old mailbox receiving mail for longer than the old TTL after the change."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Should I raise the TTL again after the move?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. RFC 1034 describes lowering the TTL before a change and raising it afterwards. A longer TTL means fewer queries to your nameservers, so go back to 3600 or higher once the new setup is stable."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "How long does DNS propagation take? Time by change type and how to check it",
+      "description": "DNS propagation time depends on the TTL: record changes take up to the old TTL, nameserver changes up to 48 hours. Check it with dig and online tools.",
+      "url": "https://bigdomainhost.in/guide-dns-propagation-time.html",
+      "datePublished": "2026-12-01",
+      "dateModified": "2026-12-01",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.in/guide-dns-propagation-time.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "RFC 1034: Domain Names, Concepts and Facilities",
+          "url": "https://www.rfc-editor.org/rfc/rfc1034.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "IETF (RFC Editor)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "RFC 1035: Domain Names, Implementation and Specification (TTL and SOA fields)",
+          "url": "https://www.rfc-editor.org/rfc/rfc1035.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "IETF (RFC Editor)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "RFC 2308: Negative Caching of DNS Queries",
+          "url": "https://www.rfc-editor.org/rfc/rfc2308.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "IETF (RFC Editor)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "dig(1) manual: +trace, +nssearch, +short, @server",
+          "url": "https://linux.die.net/man/1/dig",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Linux man pages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Resolve-DnsName (DnsClient module)",
+          "url": "https://learn.microsoft.com/en-us/powershell/module/dnsclient/resolve-dnsname",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "ipconfig command reference (/flushdns, /displaydns)",
+          "url": "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Flush Cache",
+          "url": "https://developers.google.com/speed/public-dns/cache",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Google Public DNS"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Purge Cache",
+          "url": "https://one.one.one.one/purge-cache/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Cloudflare 1.1.1.1"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Check DNS propagation",
+          "url": "https://docs.netlify.com/manage/domains/troubleshooting/check-dns-propagation/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Netlify Docs"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.in/assets/img/og-guide-dns-propagation-time-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="apps.html"><strong>One-click apps</strong><span>WordPress, n8n and 60-odd more, ready to deploy</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, on our servers</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" aria-label="Search the site" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch currency: rupees, dollars or euros">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">DNS propagation time</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>How long does DNS propagation take? Time by change type and how to check it</h1>
+    <p class="sec-lede">You changed a record or a nameserver and the old site still loads. This guide gives the wait for each kind of change, explains the TTLs and caches behind it, and shows how to check progress with dig, specific public resolvers and online checkers. It also covers lowering the TTL before a move so the next one is quick.</p>
+    <p class="short-answer"><strong>Short answer:</strong> A record changes (A, AAAA, CNAME, MX, TXT) take as long as the old record's TTL, from 5 minutes for a 300 second TTL to 24 hours for 86400. Nameserver changes should be planned as up to 48 hours. Check the authoritative servers first with dig, then public resolvers and an online checker.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-12-01">1 December 2026</time> <span>·</span> 11 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<p>"DNS propagation" describes caches expiring. When you change a record, the authoritative nameserver has the new answer straight away. Every resolver that cached the old answer keeps serving it until the old TTL runs out, then asks again and gets the new one. So the wait depends on what you changed and what TTL the old record carried.</p>
+<aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> On Bigdomainhost <a href="cpanel-hosting.html">Web &amp; cPanel hosting</a>, migration is free, and domains pointed at ns1.bigdomainhost.com and ns2.bigdomainhost.com get DNS management in the client area at no charge. Lower your TTL a day before you point the domain, and WhatsApp support is available any time on +91 75994 50220 if the move does not behave as expected.</p><p class="cta-row" style="margin:12px 0 0"><a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a></p></aside>
+
+<h2>How long each kind of DNS change takes</h2>
+<p>Find your change in the table. The wait is a ceiling set by a TTL, so it can be shorter, and it is shortest when the old TTL was short.</p>
+<div class="prose-table"><table>
+<caption>DNS propagation time by type of change</caption>
+<thead><tr><th>What you changed</th><th>What sets the wait</th><th>Longest wait to plan for</th></tr></thead><tbody>
+<tr><td>A, AAAA, CNAME, MX or TXT record</td><td>The TTL the old record had when a resolver cached it</td><td>The old TTL: 300 s is 5 minutes, 3600 s is 1 hour, 86400 s is 24 hours</td></tr>
+<tr><td>Nameservers at the registrar</td><td>Registry processing, then the TTL on the delegation (NS) records held by the registry</td><td>Plan for up to 48 hours as a conservative ceiling: the .in registry's own delegation TTL is 900 seconds, but registrar processing and the NS TTL your old DNS host publishes can add to it</td></tr>
+<tr><td>A record that did not exist before</td><td>Negative caching: the SOA record's TTL and MINIMUM field, whichever is smaller (RFC 2308)</td><td>That value; an SOA minimum of 1800 s means up to 30 minutes of "no such name"</td></tr>
+<tr><td>Zone on secondary DNS servers that poll the primary</td><td>The SOA REFRESH interval (RFC 1034 and 1035)</td><td>Refresh interval plus TTL</td></tr>
+<tr><td>Your own computer, browser or router</td><td>Their local caches, which have their own lifetimes</td><td>Cleared by a flush; see <a href="guide-clear-dns-cache.html">how to clear the DNS cache</a></td></tr>
+</tbody></table></div>
+<p>The "24 to 48 hours" figure repeated in many articles is a conservative ceiling. A record change with a short old TTL is limited by that TTL, which can be minutes. Treat 48 hours as the planning number for nameserver moves and your own TTL as the number for everything else.</p>
+
+<h2>What is actually happening during propagation</h2>
+<p>RFC 1034 describes the mechanism: each record carries a TTL, a count of seconds that tells a resolver how long it may keep the record in its cache. The zone administrator sets it. Resolvers convert the TTL to an expiry time and discard the record afterwards. RFC 1035 defines the field as a 32-bit number of seconds, and a TTL of zero means the record should not be cached.</p>
+<p>A lookup passes through several caches:</p>
+<ol>
+<li>The browser and operating system on the visitor's device.</li>
+<li>The router, or the recursive resolver of their ISP, company or a public service such as Google Public DNS (8.8.8.8) or Cloudflare (1.1.1.1).</li>
+<li>The authoritative nameservers for your domain, which hold the real records and have no cache delay.</li>
+</ol>
+<p>Each resolver cached the record at a different moment, so each one expires at a different moment. That is why one friend sees the new site and another still sees the old one. For the basics of resolvers and records, read <a href="guide-what-is-dns.html">What is DNS?</a></p>
+<p>You can see the countdown. Ask a public resolver for the record twice, a minute apart:</p>
+<pre><code>dig @8.8.8.8 example.com A +noall +answer</code></pre>
+<pre><code>example.com.    287    IN    A    203.0.113.10</code></pre>
+<p>The second column is the TTL remaining in that resolver's cache, in seconds. Asked again later it shows a smaller number, and when it reaches zero the resolver fetches a fresh copy. A large public resolver can answer from several cache servers, so the number may jump between queries. The authoritative server shows the full TTL you configured.</p>
+
+<h2>Record change or nameserver change?</h2>
+<p>These two changes behave differently and are easy to confuse.</p>
+<p><strong>A record change</strong> (A, AAAA, CNAME, MX, TXT) is made in the zone at your DNS host. The authoritative servers answer with the new value immediately. Only cached copies lag, and they lag by at most the old TTL.</p>
+<p><strong>A nameserver change</strong> is made at your registrar. The registrar passes it to the registry for the TLD (for .in, the National Internet Exchange of India manages the registry), and the registry publishes the new delegation. Resolvers that already cached the old NS records keep asking the old nameservers until those records expire. The registry sets the delegation TTL, so you cannot shorten it by editing your own zone, and the old DNS host's own NS records can be cached too. On 29 November 2026 we queried a .in registry server (ns1.registry.in) for three .in domains and the delegation came back with a TTL of 900 seconds, which is 15 minutes. Registry TTLs differ by TLD and registrars add processing time, so keep two days as the conservative planning figure.</p>
+<p>The rule for a nameserver move: the old and the new DNS provider must return identical records for the whole window. Visitors reach whichever provider their resolver still knows about, and both must send them to a working site.</p>
+
+<h2>How to check DNS propagation with dig</h2>
+<p>Work from the source outward. If the authoritative answer is wrong, no waiting will fix it.</p>
+<h3>1. Ask the authoritative nameservers</h3>
+<pre><code>dig NS example.com +short
+dig +nssearch example.com
+dig @ns1.your-dns-host.example example.com A +noall +answer</code></pre>
+<p>The first command lists the nameservers your resolver currently knows. The second finds the authoritative servers for the zone and prints the SOA record each one holds, with its serial number (the dig manual describes +nssearch this way). All serials should match; a lower serial on one server means that server has not loaded your latest change, and your DNS host must fix it. The third asks one server directly, so it shows exactly what you published.</p>
+<h3>2. Ask several public resolvers</h3>
+<pre><code>for r in 8.8.8.8 1.1.1.1 9.9.9.9 208.67.222.222; do
+  echo "== $r"
+  dig @$r example.com A +noall +answer
+done</code></pre>
+<p>These are Google Public DNS, Cloudflare, Quad9 and OpenDNS. A resolver that returns the new IP has expired the old record. One that still returns the old IP will do so until the TTL in its answer counts down to zero.</p>
+<p>On Windows, the same check works with nslookup or PowerShell:</p>
+<pre><code>nslookup -type=A example.com 8.8.8.8
+foreach ($s in '8.8.8.8','1.1.1.1','9.9.9.9') { "== $s"; Resolve-DnsName example.com -Type A -Server $s -DnsOnly }</code></pre>
+<h3>3. Trace the delegation after a nameserver change</h3>
+<pre><code>dig +trace example.com NS</code></pre>
+<p>With +trace, dig starts at the root servers and follows each delegation, printing the answer from every server it asks. The last step shows which nameservers the registry currently lists for your domain.</p>
+<h3>4. Use an online propagation checker</h3>
+<p>Online propagation checkers query resolvers in several countries and show the result for each. Google's <a href="https://toolbox.googleapps.com/apps/dig/" rel="noopener">Dig tool</a> is an official option: it runs a single lookup from Google's side, and the <a href="https://developers.google.com/speed/public-dns/cache" rel="noopener">Google Public DNS cache page</a> and <a href="https://one.one.one.one/purge-cache/" rel="noopener">Cloudflare purge page</a> let you see and refresh what those resolvers hold. They answer the question "has this change reached other networks?" without asking you to run commands. Two cautions:</p>
+<ul>
+<li>A checker queries the resolvers it has chosen, and your customer's resolver may not be among them. Mixed results are normal while TTLs run down, and a full set of green ticks does not prove your own ISP has updated.</li>
+<li>Pick the right record type. A checker set to A does not show a stale AAAA or MX record.</li>
+</ul>
+<h3>5. Check your own device last</h3>
+<p>If the checkers and dig all show the new IP but your browser shows the old site, the cache is local. Flush it with the steps in <a href="guide-clear-dns-cache.html">ipconfig /flushdns and other ways to clear DNS cache</a>, check the hosts file for an old entry, and test in a private window. A browser with secure DNS (DNS over HTTPS) turned on asks its own resolver, so it can differ from your operating system; see <a href="guide-private-dns-doh.html">Private DNS, DoH and DoT</a>.</p>
+
+<h2>Reading what you see</h2>
+<div class="prose-table"><table>
+<caption>What the lookup results mean</caption>
+<thead><tr><th>Result</th><th>Meaning</th><th>What to do</th></tr></thead><tbody>
+<tr><td>Authoritative server shows the old value</td><td>The change was not saved at the DNS host that actually serves the zone</td><td>Compare <code>dig NS example.com +short</code> with the DNS host where you edited the record</td></tr>
+<tr><td>Authoritative servers disagree on the SOA serial</td><td>A secondary server has not synced</td><td>Ask your DNS provider; waiting longer will not change a server that has stopped syncing</td></tr>
+<tr><td>Authoritative is correct, some resolvers old</td><td>Normal cache expiry</td><td>Wait for the TTL shown in their answers to reach zero</td></tr>
+<tr><td>Authoritative is correct, every resolver old after the old TTL has passed</td><td>A second record is involved: a duplicate A record, an AAAA record, or a CNAME chain</td><td>Run <code>dig example.com AAAA</code> and <code>dig www.example.com</code>, and remove stale entries</td></tr>
+<tr><td>NXDOMAIN or "no such name" on a new record</td><td>A resolver cached the missing name before you created it</td><td>Wait for the negative TTL (SOA minimum); see <a href="guide-dns-probe-finished-nxdomain.html">DNS_PROBE_FINISHED_NXDOMAIN</a></td></tr>
+<tr><td>Resolvers return the new IP but the site shows the old page</td><td>The DNS has propagated; a CDN, browser cache or the old server is answering</td><td>Check which server responds with <code>curl -I https://example.com</code> and clear caches</td></tr>
+</tbody></table></div>
+
+<h2>Can you speed propagation up?</h2>
+<p>You can speed up some caches and not others.</p>
+<ul>
+<li><strong>Your own device:</strong> flush the operating system and browser caches. This affects only you.</li>
+<li><strong>Google Public DNS:</strong> Google provides a Flush Cache tool at dns.google/cache. After a registrar or DNS host change, its page says to flush the main domain first, then the specific hostname that is returning a stale answer.</li>
+<li><strong>Cloudflare 1.1.1.1:</strong> Cloudflare has a Purge Cache tool at one.one.one.one/purge-cache/. Enter the domain, pick a record type and submit.</li>
+<li><strong>Your visitors' ISP resolvers:</strong> you cannot purge them. They expire on their own TTL, which is why lowering the TTL before the change is the dependable method.</li>
+</ul>
+<p>Flushing a public resolver changes nothing at the authoritative server, and it affects only that resolver's users.</p>
+
+<h2>How to lower the TTL before a move</h2>
+<p>RFC 1034 describes this practice: before an anticipated change, an administrator can reduce the TTL to limit inconsistency, then raise it afterwards. A short TTL costs a few extra DNS queries and gives you a fast cutover.</p>
+<div class="prose-table"><table>
+<caption>TTL timeline for moving a site to a new server</caption>
+<thead><tr><th>When</th><th>Action</th></tr></thead><tbody>
+<tr><td>At least one old TTL before the move</td><td>Check the current TTL: <code>dig @ns1.your-dns-host.example example.com A +noall +answer</code>. Set 300 on every record that will change: A, AAAA, www, and MX if mail moves</td></tr>
+<tr><td>Wait</td><td>Wait at least as long as the old TTL. If it was 86400, wait 24 hours. Resolvers that cached the record just before you lowered it hold the long TTL until it runs out</td></tr>
+<tr><td>Before switching</td><td>Test the new server without touching DNS: <code>curl -I --resolve example.com:443:203.0.113.10 https://example.com/</code> sends the request to the new IP while keeping the real hostname</td></tr>
+<tr><td>Switch</td><td>Change the records. Check the authoritative server first, then the public resolvers</td></tr>
+<tr><td>After the switch</td><td>Keep the old server running, and keep the old mailbox receiving mail if MX changed, for longer than the old TTL. Late resolvers still send visitors and mail there</td></tr>
+<tr><td>Once stable for a day</td><td>Raise the TTL back to 3600 or higher</td></tr>
+</tbody></table></div>
+<p>The full copy-test-switch sequence for websites is in <a href="guide-migrate-website-to-new-host.html">how to migrate a website to a new host</a>, and the A-record steps for a VPS are in <a href="guide-point-domain-to-vps.html">pointing a domain to a VPS</a>.</p>
+<p>For a nameserver move, the TTL you control is not the one that matters, so prepare differently:</p>
+<ol>
+<li>Recreate every record at the new DNS provider before anything changes: A, AAAA, CNAME, MX, TXT (SPF, DKIM, DMARC) and any SRV or CAA records.</li>
+<li>Compare the two providers with <code>dig @old-ns example.com A +noall +answer</code> and <code>dig @new-ns example.com A +noall +answer</code> for each name.</li>
+<li>If the domain has DNSSEC, check the DS record at the registrar. A DS record that no longer matches the new provider's keys makes validating resolvers reject the domain. Remove it before the change and add the new one afterwards if the new provider signs the zone.</li>
+<li>Change the nameservers at the registrar.</li>
+<li>Keep the old zone live for at least 48 hours, then retire it.</li>
+</ol>
+
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Lowering the TTL at the same time as the change.</strong> Resolvers already hold the old, long TTL. The shorter value helps only after the old one has expired.</li>
+<li><strong>Editing the zone at the wrong DNS host.</strong> The registrar, the web host and a CDN can each offer a DNS editor. Only the one that matches <code>dig NS</code> is live.</li>
+<li><strong>Leaving an old AAAA record.</strong> IPv6-capable visitors reach the old server while IPv4 visitors reach the new one.</li>
+<li><strong>Switching off the old server immediately.</strong> Cached resolvers still send traffic there until the TTL ends.</li>
+<li><strong>Judging from a single checker location.</strong> Read the authoritative answer first, then several resolvers.</li>
+<li><strong>Re-saving the record repeatedly</strong> in the hope of forcing an update. A save changes the authoritative zone only, and no resolver cache is touched.</li>
+<li><strong>Forgetting mail.</strong> A changed MX record has the same cache delay as a web record, so new mail can arrive at either server for a while.</li>
+</ul>
+
+<h2>When it still has not changed</h2>
+<p>If the authoritative nameservers show the new value and more than the old TTL has passed, work through this list in order:</p>
+<ol>
+<li>Confirm the nameservers at the registrar match the DNS host where you edited (<code>dig NS example.com +short</code>).</li>
+<li>Check the record for typos, a missing trailing dot in a CNAME target, or a CNAME on the root domain, which DNS does not allow.</li>
+<li>Check AAAA, www and wildcard records for leftovers.</li>
+<li>Check whether a CDN or proxy is in front, since it may serve its own cached copy of the page.</li>
+<li>Try another network, such as mobile data, to rule out your local resolver.</li>
+</ol>
+<p>If you are still stuck, message us on WhatsApp at +91 75994 50220 at any time, call during IST working hours, or email support@bigdomainhost.com, and send the output of <code>dig NS</code> and <code>dig +nssearch</code> for your domain.</p>
+<p><em>This guide was written by the Bigdomainhost team with AI assistance. Commands and behaviour were checked against the RFCs, the dig manual, Microsoft Learn and the Google and Cloudflare resolver pages on 29 November 2026.</em></p>
+      <h2 id="sources">Sources (checked <time datetime="2026-12-01">1 December 2026</time>)</h2>
+        <ul class="sources">
+          <li>IETF (RFC Editor): <a href="https://www.rfc-editor.org/rfc/rfc1034.html" rel="noopener">RFC 1034: Domain Names, Concepts and Facilities</a></li>
+          <li>IETF (RFC Editor): <a href="https://www.rfc-editor.org/rfc/rfc1035.html" rel="noopener">RFC 1035: Domain Names, Implementation and Specification (TTL and SOA fields)</a></li>
+          <li>IETF (RFC Editor): <a href="https://www.rfc-editor.org/rfc/rfc2308.html" rel="noopener">RFC 2308: Negative Caching of DNS Queries</a></li>
+          <li>Linux man pages: <a href="https://linux.die.net/man/1/dig" rel="noopener">dig(1) manual: +trace, +nssearch, +short, @server</a></li>
+          <li>Microsoft Learn: <a href="https://learn.microsoft.com/en-us/powershell/module/dnsclient/resolve-dnsname" rel="noopener">Resolve-DnsName (DnsClient module)</a></li>
+          <li>Microsoft Learn: <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig" rel="noopener">ipconfig command reference (/flushdns, /displaydns)</a></li>
+          <li>Google Public DNS: <a href="https://developers.google.com/speed/public-dns/cache" rel="noopener">Flush Cache</a></li>
+          <li>Cloudflare 1.1.1.1: <a href="https://one.one.one.one/purge-cache/" rel="noopener">Purge Cache</a></li>
+          <li>Netlify Docs: <a href="https://docs.netlify.com/manage/domains/troubleshooting/check-dns-propagation/" rel="noopener">Check DNS propagation</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-best-dns-india.html">Best DNS for India: fastest public resolvers compared</a></li>
+          <li><a href="guide-err-name-not-resolved.html">ERR_NAME_NOT_RESOLVED: causes and fixes</a></li>
+          <li><a href="guide-this-site-cant-be-reached.html">This site can't be reached: what to check</a></li>
+          <li><a href="docs.html#nameservers">Bigdomainhost nameservers and DNS records reference</a></li>
+          <li><a href="guide-point-domain-to-vps.html">Point a domain to a VPS: A records, DNS checks and SSL</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>Is 48 hours the real limit for DNS propagation?</summary><p>It is a conservative ceiling. Record changes take as long as the old TTL, which is minutes to hours when the TTL is short. Nameserver changes depend on the registry's delegation TTL (900 seconds for .in domains when we checked on 29 November 2026), registrar processing and the NS TTL at your old DNS host, so two days is a safe planning ceiling and the change is often visible much sooner.</p></details>
+      <details><summary>Does changing nameservers take longer than changing an A record?</summary><p>Plan for it to. An A record change is limited by the TTL you set on that record. A nameserver change is limited by the delegation TTL set by the registry, which you cannot shorten, plus registrar processing, so allow a longer window.</p></details>
+      <details><summary>What TTL should I set before moving a website?</summary><p>Set 300 seconds on every record that will change, then wait at least as long as the old TTL before you switch. Raise it to 3600 or higher once the site has been stable for a day.</p></details>
+      <details><summary>Why do online DNS checkers disagree with my own computer?</summary><p>A checker asks the resolvers it has chosen, while your computer asks your router or ISP resolver and keeps its own cache. Run dig against 8.8.8.8 and 1.1.1.1 and flush your device cache to compare like for like.</p></details>
+      <details><summary>Can I purge Google or Cloudflare DNS caches to speed things up?</summary><p>Yes, for those two services only. Google has a Flush Cache tool at dns.google/cache and Cloudflare has a Purge Cache tool at one.one.one.one/purge-cache/. Your visitors' ISP resolvers cannot be purged by you.</p></details>
+      <details><summary>What does the number in dig output next to the record mean?</summary><p>Asked from a resolver, it is the seconds left before that resolver discards its cached copy. Asked from an authoritative server, it is the full TTL you configured.</p></details>
+      <details><summary>Will email stop working while MX records propagate?</summary><p>Mail can reach either server until resolvers expire the old MX record. Lower the MX TTL first and keep the old mailbox receiving mail for longer than the old TTL after the change.</p></details>
+      <details><summary>Should I raise the TTL again after the move?</summary><p>Yes. RFC 1034 describes lowering the TTL before a change and raising it afterwards. A longer TTL means fewer queries to your nameservers, so go back to 3600 or higher once the new setup is stable.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Message any time · phone in IST hours</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93zm-1.29 19.5h2.04L6.49 3.24H4.3z"/></svg></a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="apps.html">One-click apps</a></li>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=00541093"></script>
+</body>
+</html>

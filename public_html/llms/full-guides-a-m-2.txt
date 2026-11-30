@@ -6,7 +6,7 @@
 
 Updated: 2026-11-23
 
-Pages in this file (13):
+Pages in this file (12):
 
 - https://bigdomainhost.in/guide-cloudflare-521-522-error.html
 - https://bigdomainhost.in/guide-com-vs-in-domain.html
@@ -17,10 +17,9 @@ Pages in this file (13):
 - https://bigdomainhost.in/guide-deploy-nodejs-app-vps.html
 - https://bigdomainhost.in/guide-deploy-python-app-vps.html
 - https://bigdomainhost.in/guide-digitalocean-bangalore-alternative.html
+- https://bigdomainhost.in/guide-dns-propagation-time.html
 - https://bigdomainhost.in/guide-domain-vs-hosting.html
 - https://bigdomainhost.in/guide-dpdp-act-data-localisation-hosting.html
-- https://bigdomainhost.in/guide-e2e-networks-alternative.html
-- https://bigdomainhost.in/guide-email-port-numbers.html
 
 # Cloudflare Error 521, 522 and 523: Causes and Fixes
 
@@ -1984,6 +1983,253 @@ Choose DigitalOcean if you need per-second billing for short-lived servers, mana
 
 ---
 
+# DNS Propagation Time: How Long It Takes and How to Check
+
+Source: https://bigdomainhost.in/guide-dns-propagation-time.html
+
+How long does DNS propagation take? Time by change type and how to check it
+
+You changed a record or a nameserver and the old site still loads. This guide gives the wait for each kind of change, explains the TTLs and caches behind it, and shows how to check progress with dig, specific public resolvers and online checkers. It also covers lowering the TTL before a move so the next one is quick.
+
+Short answer: A record changes (A, AAAA, CNAME, MX, TXT) take as long as the old record's TTL, from 5 minutes for a 300 second TTL to 24 hours for 86400. Nameserver changes should be planned as up to 48 hours. Check the authoritative servers first with dig, then public resolvers and an online checker.
+
+"DNS propagation" describes caches expiring. When you change a record, the authoritative nameserver has the new answer straight away. Every resolver that cached the old answer keeps serving it until the old TTL runs out, then asks again and gets the new one. So the wait depends on what you changed and what TTL the old record carried.
+
+Bigdomainhost tip: On Bigdomainhost Web & cPanel hosting, migration is free, and domains pointed at ns1.bigdomainhost.com and ns2.bigdomainhost.com get DNS management in the client area at no charge. Lower your TTL a day before you point the domain, and WhatsApp support is available any time on +91 75994 50220 if the move does not behave as expected.
+See cPanel hosting
+
+## How long each kind of DNS change takes
+
+Find your change in the table. The wait is a ceiling set by a TTL, so it can be shorter, and it is shortest when the old TTL was short.
+
+DNS propagation time by type of change
+What you changed | What sets the wait | Longest wait to plan for
+
+A, AAAA, CNAME, MX or TXT record | The TTL the old record had when a resolver cached it | The old TTL: 300 s is 5 minutes, 3600 s is 1 hour, 86400 s is 24 hours
+
+Nameservers at the registrar | Registry processing, then the TTL on the delegation (NS) records held by the registry | Plan for up to 48 hours as a conservative ceiling: the .in registry's own delegation TTL is 900 seconds, but registrar processing and the NS TTL your old DNS host publishes can add to it
+
+A record that did not exist before | Negative caching: the SOA record's TTL and MINIMUM field, whichever is smaller (RFC 2308) | That value; an SOA minimum of 1800 s means up to 30 minutes of "no such name"
+
+Zone on secondary DNS servers that poll the primary | The SOA REFRESH interval (RFC 1034 and 1035) | Refresh interval plus TTL
+
+Your own computer, browser or router | Their local caches, which have their own lifetimes | Cleared by a flush; see how to clear the DNS cache
+
+The "24 to 48 hours" figure repeated in many articles is a conservative ceiling. A record change with a short old TTL is limited by that TTL, which can be minutes. Treat 48 hours as the planning number for nameserver moves and your own TTL as the number for everything else.
+
+## What is actually happening during propagation
+
+RFC 1034 describes the mechanism: each record carries a TTL, a count of seconds that tells a resolver how long it may keep the record in its cache. The zone administrator sets it. Resolvers convert the TTL to an expiry time and discard the record afterwards. RFC 1035 defines the field as a 32-bit number of seconds, and a TTL of zero means the record should not be cached.
+
+A lookup passes through several caches:
+
+- The browser and operating system on the visitor's device.
+
+- The router, or the recursive resolver of their ISP, company or a public service such as Google Public DNS (8.8.8.8) or Cloudflare (1.1.1.1).
+
+- The authoritative nameservers for your domain, which hold the real records and have no cache delay.
+
+Each resolver cached the record at a different moment, so each one expires at a different moment. That is why one friend sees the new site and another still sees the old one. For the basics of resolvers and records, read What is DNS?
+
+You can see the countdown. Ask a public resolver for the record twice, a minute apart:
+
+dig @8.8.8.8 example.com A +noall +answer
+
+example.com.    287    IN    A    203.0.113.10
+
+The second column is the TTL remaining in that resolver's cache, in seconds. Asked again later it shows a smaller number, and when it reaches zero the resolver fetches a fresh copy. A large public resolver can answer from several cache servers, so the number may jump between queries. The authoritative server shows the full TTL you configured.
+
+## Record change or nameserver change?
+
+These two changes behave differently and are easy to confuse.
+
+A record change (A, AAAA, CNAME, MX, TXT) is made in the zone at your DNS host. The authoritative servers answer with the new value immediately. Only cached copies lag, and they lag by at most the old TTL.
+
+A nameserver change is made at your registrar. The registrar passes it to the registry for the TLD (for .in, the National Internet Exchange of India manages the registry), and the registry publishes the new delegation. Resolvers that already cached the old NS records keep asking the old nameservers until those records expire. The registry sets the delegation TTL, so you cannot shorten it by editing your own zone, and the old DNS host's own NS records can be cached too. On 29 November 2026 we queried a .in registry server (ns1.registry.in) for three .in domains and the delegation came back with a TTL of 900 seconds, which is 15 minutes. Registry TTLs differ by TLD and registrars add processing time, so keep two days as the conservative planning figure.
+
+The rule for a nameserver move: the old and the new DNS provider must return identical records for the whole window. Visitors reach whichever provider their resolver still knows about, and both must send them to a working site.
+
+## How to check DNS propagation with dig
+
+Work from the source outward. If the authoritative answer is wrong, no waiting will fix it.
+
+### 1. Ask the authoritative nameservers
+
+dig NS example.com +short
+dig +nssearch example.com
+dig @ns1.your-dns-host.example example.com A +noall +answer
+
+The first command lists the nameservers your resolver currently knows. The second finds the authoritative servers for the zone and prints the SOA record each one holds, with its serial number (the dig manual describes +nssearch this way). All serials should match; a lower serial on one server means that server has not loaded your latest change, and your DNS host must fix it. The third asks one server directly, so it shows exactly what you published.
+
+### 2. Ask several public resolvers
+
+for r in 8.8.8.8 1.1.1.1 9.9.9.9 208.67.222.222; do
+  echo "== $r"
+  dig @$r example.com A +noall +answer
+done
+
+These are Google Public DNS, Cloudflare, Quad9 and OpenDNS. A resolver that returns the new IP has expired the old record. One that still returns the old IP will do so until the TTL in its answer counts down to zero.
+
+On Windows, the same check works with nslookup or PowerShell:
+
+nslookup -type=A example.com 8.8.8.8
+foreach ($s in '8.8.8.8','1.1.1.1','9.9.9.9') { "== $s"; Resolve-DnsName example.com -Type A -Server $s -DnsOnly }
+
+### 3. Trace the delegation after a nameserver change
+
+dig +trace example.com NS
+
+With +trace, dig starts at the root servers and follows each delegation, printing the answer from every server it asks. The last step shows which nameservers the registry currently lists for your domain.
+
+### 4. Use an online propagation checker
+
+Online propagation checkers query resolvers in several countries and show the result for each. Google's Dig tool is an official option: it runs a single lookup from Google's side, and the Google Public DNS cache page and Cloudflare purge page let you see and refresh what those resolvers hold. They answer the question "has this change reached other networks?" without asking you to run commands. Two cautions:
+
+- A checker queries the resolvers it has chosen, and your customer's resolver may not be among them. Mixed results are normal while TTLs run down, and a full set of green ticks does not prove your own ISP has updated.
+
+- Pick the right record type. A checker set to A does not show a stale AAAA or MX record.
+
+### 5. Check your own device last
+
+If the checkers and dig all show the new IP but your browser shows the old site, the cache is local. Flush it with the steps in ipconfig /flushdns and other ways to clear DNS cache, check the hosts file for an old entry, and test in a private window. A browser with secure DNS (DNS over HTTPS) turned on asks its own resolver, so it can differ from your operating system; see Private DNS, DoH and DoT.
+
+## Reading what you see
+
+What the lookup results mean
+Result | Meaning | What to do
+
+Authoritative server shows the old value | The change was not saved at the DNS host that actually serves the zone | Compare dig NS example.com +short with the DNS host where you edited the record
+
+Authoritative servers disagree on the SOA serial | A secondary server has not synced | Ask your DNS provider; waiting longer will not change a server that has stopped syncing
+
+Authoritative is correct, some resolvers old | Normal cache expiry | Wait for the TTL shown in their answers to reach zero
+
+Authoritative is correct, every resolver old after the old TTL has passed | A second record is involved: a duplicate A record, an AAAA record, or a CNAME chain | Run dig example.com AAAA and dig www.example.com, and remove stale entries
+
+NXDOMAIN or "no such name" on a new record | A resolver cached the missing name before you created it | Wait for the negative TTL (SOA minimum); see DNS_PROBE_FINISHED_NXDOMAIN
+
+Resolvers return the new IP but the site shows the old page | The DNS has propagated; a CDN, browser cache or the old server is answering | Check which server responds with curl -I https://example.com and clear caches
+
+## Can you speed propagation up?
+
+You can speed up some caches and not others.
+
+- Your own device: flush the operating system and browser caches. This affects only you.
+
+- Google Public DNS: Google provides a Flush Cache tool at dns.google/cache. After a registrar or DNS host change, its page says to flush the main domain first, then the specific hostname that is returning a stale answer.
+
+- Cloudflare 1.1.1.1: Cloudflare has a Purge Cache tool at one.one.one.one/purge-cache/. Enter the domain, pick a record type and submit.
+
+- Your visitors' ISP resolvers: you cannot purge them. They expire on their own TTL, which is why lowering the TTL before the change is the dependable method.
+
+Flushing a public resolver changes nothing at the authoritative server, and it affects only that resolver's users.
+
+## How to lower the TTL before a move
+
+RFC 1034 describes this practice: before an anticipated change, an administrator can reduce the TTL to limit inconsistency, then raise it afterwards. A short TTL costs a few extra DNS queries and gives you a fast cutover.
+
+TTL timeline for moving a site to a new server
+When | Action
+
+At least one old TTL before the move | Check the current TTL: dig @ns1.your-dns-host.example example.com A +noall +answer. Set 300 on every record that will change: A, AAAA, www, and MX if mail moves
+
+Wait | Wait at least as long as the old TTL. If it was 86400, wait 24 hours. Resolvers that cached the record just before you lowered it hold the long TTL until it runs out
+
+Before switching | Test the new server without touching DNS: curl -I --resolve example.com:443:203.0.113.10 https://example.com/ sends the request to the new IP while keeping the real hostname
+
+Switch | Change the records. Check the authoritative server first, then the public resolvers
+
+After the switch | Keep the old server running, and keep the old mailbox receiving mail if MX changed, for longer than the old TTL. Late resolvers still send visitors and mail there
+
+Once stable for a day | Raise the TTL back to 3600 or higher
+
+The full copy-test-switch sequence for websites is in how to migrate a website to a new host, and the A-record steps for a VPS are in pointing a domain to a VPS.
+
+For a nameserver move, the TTL you control is not the one that matters, so prepare differently:
+
+- Recreate every record at the new DNS provider before anything changes: A, AAAA, CNAME, MX, TXT (SPF, DKIM, DMARC) and any SRV or CAA records.
+
+- Compare the two providers with dig @old-ns example.com A +noall +answer and dig @new-ns example.com A +noall +answer for each name.
+
+- If the domain has DNSSEC, check the DS record at the registrar. A DS record that no longer matches the new provider's keys makes validating resolvers reject the domain. Remove it before the change and add the new one afterwards if the new provider signs the zone.
+
+- Change the nameservers at the registrar.
+
+- Keep the old zone live for at least 48 hours, then retire it.
+
+## Common mistakes
+
+- Lowering the TTL at the same time as the change. Resolvers already hold the old, long TTL. The shorter value helps only after the old one has expired.
+
+- Editing the zone at the wrong DNS host. The registrar, the web host and a CDN can each offer a DNS editor. Only the one that matches dig NS is live.
+
+- Leaving an old AAAA record. IPv6-capable visitors reach the old server while IPv4 visitors reach the new one.
+
+- Switching off the old server immediately. Cached resolvers still send traffic there until the TTL ends.
+
+- Judging from a single checker location. Read the authoritative answer first, then several resolvers.
+
+- Re-saving the record repeatedly in the hope of forcing an update. A save changes the authoritative zone only, and no resolver cache is touched.
+
+- Forgetting mail. A changed MX record has the same cache delay as a web record, so new mail can arrive at either server for a while.
+
+## When it still has not changed
+
+If the authoritative nameservers show the new value and more than the old TTL has passed, work through this list in order:
+
+- Confirm the nameservers at the registrar match the DNS host where you edited (dig NS example.com +short).
+
+- Check the record for typos, a missing trailing dot in a CNAME target, or a CNAME on the root domain, which DNS does not allow.
+
+- Check AAAA, www and wildcard records for leftovers.
+
+- Check whether a CDN or proxy is in front, since it may serve its own cached copy of the page.
+
+- Try another network, such as mobile data, to rule out your local resolver.
+
+If you are still stuck, message us on WhatsApp at +91 75994 50220 at any time, call during IST working hours, or email support@bigdomainhost.com, and send the output of dig NS and dig +nssearch for your domain.
+
+This guide was written by the Bigdomainhost team with AI assistance. Commands and behaviour were checked against the RFCs, the dig manual, Microsoft Learn and the Google and Cloudflare resolver pages on 29 November 2026.
+
+## Sources
+- IETF (RFC Editor): RFC 1034: Domain Names, Concepts and Facilities (https://www.rfc-editor.org/rfc/rfc1034.html)
+- IETF (RFC Editor): RFC 1035: Domain Names, Implementation and Specification (TTL and SOA fields) (https://www.rfc-editor.org/rfc/rfc1035.html)
+- IETF (RFC Editor): RFC 2308: Negative Caching of DNS Queries (https://www.rfc-editor.org/rfc/rfc2308.html)
+- Linux man pages: dig(1) manual: +trace, +nssearch, +short, @server (https://linux.die.net/man/1/dig)
+- Microsoft Learn: Resolve-DnsName (DnsClient module) (https://learn.microsoft.com/en-us/powershell/module/dnsclient/resolve-dnsname)
+- Microsoft Learn: ipconfig command reference (/flushdns, /displaydns) (https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig)
+- Google Public DNS: Flush Cache (https://developers.google.com/speed/public-dns/cache)
+- Cloudflare 1.1.1.1: Purge Cache (https://one.one.one.one/purge-cache/)
+- Netlify Docs: Check DNS propagation (https://docs.netlify.com/manage/domains/troubleshooting/check-dns-propagation/)
+
+## Frequently asked questions
+
+Is 48 hours the real limit for DNS propagation?
+It is a conservative ceiling. Record changes take as long as the old TTL, which is minutes to hours when the TTL is short. Nameserver changes depend on the registry's delegation TTL (900 seconds for .in domains when we checked on 29 November 2026), registrar processing and the NS TTL at your old DNS host, so two days is a safe planning ceiling and the change is often visible much sooner.
+
+Does changing nameservers take longer than changing an A record?
+Plan for it to. An A record change is limited by the TTL you set on that record. A nameserver change is limited by the delegation TTL set by the registry, which you cannot shorten, plus registrar processing, so allow a longer window.
+
+What TTL should I set before moving a website?
+Set 300 seconds on every record that will change, then wait at least as long as the old TTL before you switch. Raise it to 3600 or higher once the site has been stable for a day.
+
+Why do online DNS checkers disagree with my own computer?
+A checker asks the resolvers it has chosen, while your computer asks your router or ISP resolver and keeps its own cache. Run dig against 8.8.8.8 and 1.1.1.1 and flush your device cache to compare like for like.
+
+Can I purge Google or Cloudflare DNS caches to speed things up?
+Yes, for those two services only. Google has a Flush Cache tool at dns.google/cache and Cloudflare has a Purge Cache tool at one.one.one.one/purge-cache/. Your visitors' ISP resolvers cannot be purged by you.
+
+What does the number in dig output next to the record mean?
+Asked from a resolver, it is the seconds left before that resolver discards its cached copy. Asked from an authoritative server, it is the full TTL you configured.
+
+Will email stop working while MX records propagate?
+Mail can reach either server until resolvers expire the old MX record. Lower the MX TTL first and keep the old mailbox receiving mail for longer than the old TTL after the change.
+
+Should I raise the TTL again after the move?
+Yes. RFC 1034 describes lowering the TTL before a change and raising it afterwards. A longer TTL means fewer queries to your nameservers, so go back to 3600 or higher once the new setup is stable.
+
+---
+
 # What is hosting and domain? Domain vs hosting explained
 
 Source: https://bigdomainhost.in/guide-domain-vs-hosting.html
@@ -2292,321 +2538,3 @@ It is the RBI circular of 6 April 2018 requiring payment system providers to sto
 
 How fast must a data breach be reported under the DPDP Rules?
 Under Rule 7, you must inform affected people and the Data Protection Board without delay, then send the Board a detailed report within 72 hours, or longer if it allows on written request. Separately, CERT-In's 2022 Directions require listed cyber incidents to be reported to CERT-In within 6 hours.
-
----
-
-# E2E Networks Alternative: Flat-Priced Cloud Servers in India
-
-Source: https://bigdomainhost.in/guide-e2e-networks-alternative.html
-
-E2E Networks alternative: why teams switch to Bigdomainhost
-
-Looking for an E2E Networks alternative? Both are Indian providers with servers in India. Bigdomainhost sells the whole server for one flat price per 30 days, with NVMe, a dedicated IPv4 address and 5 TB of transfer included, and engineers on WhatsApp. E2E meters compute by the hour and, on its entry nodes, sets up disk and public IP separately. Prices below were checked on 27 November 2026.
-
-Short answer: Bigdomainhost's Starter cloud server gives 2 vCPU, 4 GB RAM, 40 GB NVMe, a dedicated IPv4 address and 5 TB of transfer in Mumbai or Delhi NCR for ₹674 per 30 days plus 18% GST, one flat price. E2E Networks' entry E1LC-2.6GB node is ₹4.48 an hour for 2 vCPU and 6 GB, with root storage priced on its own and no public IPv4 by default (checked 27 November 2026).
-
-E2E Networks is a listed Indian cloud company, and on either provider your data stays in India. The difference is how you pay and who you talk to. E2E bills compute by the hour and, on its entry E1 nodes, sets up the disk and the public IP address as separate pieces. Bigdomainhost sells the whole server for one flat price per 30 days, with NVMe storage, a dedicated IPv4 address and 5 TB of transfer included, and engineers on WhatsApp. If you want a server for a website, an app or an API and a bill you can predict, here is why it is worth switching.
-
-Bigdomainhost tip: Moving from E2E? Keep the E2E node running, deploy the new server (a Linux server is usually ready in under 60 seconds), copy your files and database, then lower your DNS TTL and switch. Our guide to migrating a website to a new host walks through it, and you can message us on WhatsApp at any time.
-Deploy a VPS All prices
-
-## Why people switch to Bigdomainhost from E2E Networks
-
-- One price for the whole server. Starter is ₹674 (US$7.66) per 30 days for 2 vCPU, 4 GB RAM, 40 GB NVMe, a dedicated IPv4 address, an IPv6 /64 and 5 TB of transfer. On an E2E E1 node, root storage is configured and priced on its own, and there is no public IPv4 until you attach a reserved IP.
-
-- A bill you can predict. You prepay 30 days at a time from a rupee wallet, with no setup fee, and the plan renews at the same price. No meter running by the hour.
-
-- A person on WhatsApp. WhatsApp support any time and phone in IST hours on +91 75994 50220, in Hindi or English, answered by the engineers who run the servers. E2E asks you to raise a ticket first and keeps its phone line for urgent follow-up.
-
-- More server for the money at the dedicated-core level. Our VDS 4 gives 4 dedicated cores, 16 GB RAM and 240 GB NVMe for ₹3,576 (US$40.64) per 30 days, against 8 GB and 100 GB on E2E's C3.8GB at ₹3,422 a month.
-
-- Mumbai or Delhi NCR, same price. Both are Tier III facilities, with free DDoS filtering on every plan and a 99.9% uptime SLA.
-
-- Pay the Indian way. Top up by UPI, RuPay, Visa or Mastercard through Razorpay.
-
-Ready to move? Deploy a Starter server for ₹674 (US$7.66) per 30 days in Mumbai or Delhi NCR, or see every plan and price.
-
-## E2E Networks vs Bigdomainhost: the entry server
-
-E2E's smallest Linux CPU node on its pricing page is the E1LC-2.6GB. Our smallest server is Starter. Here they are side by side, as listed on 27 November 2026, before 18% GST.
-
-Entry Linux server, Bigdomainhost Starter vs E2E E1LC-2.6GB (checked 27 November 2026, prices before GST)
- | Bigdomainhost Starter | E2E Networks E1LC-2.6GB
-
-Price as listed | ₹674 (US$7.66) per 30 days, for the whole server ✓ | ₹4.48 an hour, and ₹894.02 in the rate card's "Price / month" column (730 hours at the hourly rate would be ₹3,270, so check the portal for the figure you will be billed); root storage and a reserved IP are extra
-
-vCPU / RAM | 2 vCPU / 4 GB | 2 vCPU / 6 GB
-
-Disk | 40 GB NVMe included ✓ | Root storage configured and priced on its own, from 75 GB (150 GB default)
-
-Public IP | Dedicated IPv4 and an IPv6 /64 included ✓ | No public IPv4 by default; the node starts with a private IP and you attach a reserved IP
-
-Data transfer | 5 TB per 30-day period | E2E's policy FAQ says it does not currently charge for data transfer
-
-Billing | Prepaid 30-day periods, same price at renewal ✓ | Hourly, no minimum commitment; 1, 3, 6 and 12-month terms
-
-Support | WhatsApp any time, phone in IST hours ✓ | Tickets in MyAccount; phone for urgent follow-up on an open ticket
-
-DDoS | Free DDoS filtering | Not stated on the pricing page
-
-Regions | Mumbai (BOM-1) or Delhi NCR (DEL-1) | Delhi NCR and Chennai
-
-E1 gives you more RAM on paper. What it does not give you is a single number: the hourly rate covers CPU and memory, and the disk and the public address are set up on top. Our Starter price already includes the disk, the IPv4 address and the transfer, so the figure on the pricing page is what you pay each period, plus GST.
-
-Order Starter for ₹674 (US$7.66) See all VPS plans
-
-## Dedicated cores: E2E C3 vs Bigdomainhost VDS
-
-E2E describes its C3 series as dedicated vCPU plans for web servers, APIs and build farms, with NVMe storage in the price. The fair comparison on our side is a VDS, where whole physical cores are pinned to your server and never shared.
-
-4-core dedicated CPU server, as listed 27 November 2026 (prices before GST)
- | Bigdomainhost VDS 4 | E2E Networks C3.8GB
-
-Listed price | ₹3,576 (US$40.64) per 30 days | ₹3,422 a month (₹4.70 an hour); ₹32,848 for 12 months
-
-CPU | 4 dedicated physical cores | 4 vCPU, dedicated
-
-RAM | 16 GB ✓ | 8 GB
-
-NVMe disk | 240 GB ✓ | 100 GB
-
-Transfer | 10 TB per 30-day period | No data-transfer charge, per E2E's policy FAQ
-
-How to order | By enquiry | Online
-
-For ₹154 more, VDS 4 has twice the RAM and 2.4 times the disk. If your load is bursty rather than flat out, you may not need dedicated cores at all: our Standard plan gives 4 vCPU, 8 GB RAM and 80 GB NVMe for ₹1,348 (US$15.32) per 30 days, on fair-share vCPU. Our VDS vs VPS guide explains how to tell which you need, and you can enquire about VDS 4 or order Standard online.
-
-## Hourly metering vs a flat 30-day price
-
-E2E bills compute by the hour with no minimum commitment, and offers 1, 3, 6 and 12-month terms at lower rates. That suits short tests and machines you switch on and off.
-
-Most websites and apps run all month, and for those a flat price is simpler. Bigdomainhost servers are prepaid in 30-day periods from a rupee wallet. There is no setup fee, no upfront term, and the plan renews at the same price. Cancel any time: cancelling stops the next renewal and the server runs to the end of the paid 30 days. If you go over the included transfer, traffic keeps flowing and overage is billed at ₹150 per TB on the next invoice. There is no free trial, and servers are not covered by the 7-day money-back guarantee, so the most you commit to is one period. Read how we bill cloud servers for the detail.
-
-## Where your data sits
-
-Both providers keep your server in India. E2E's pricing page lists Delhi NCR and Chennai. Bigdomainhost runs in Mumbai (BOM-1) and Delhi NCR (DEL-1), both Tier III facilities, at the same price in both. If your users are in the west, Mumbai is the shorter hop; for the north, Delhi NCR. Measure from your own connection with our latency test, and see both locations.
-
-## Support you can message
-
-E2E's documentation says the quickest way to get help is a ticket in MyAccount, with its phone line meant for urgent follow-up on an open ticket, and its policy FAQ describes basic platform support. At Bigdomainhost you can message the engineers who run the servers on WhatsApp at any time, call +91 75994 50220 in IST hours, in Hindi or English, or email support@bigdomainhost.com. Our 99.9% uptime SLA sets out what we commit to.
-
-## Where E2E still wins
-
-E2E is the better fit if you need GPUs, hourly billing for short-lived machines, very large nodes, a Chennai region or its storage and Kubernetes services. For a steady website, app or API in India with one flat price and a human on WhatsApp, Bigdomainhost is built for you.
-
-## Which Bigdomainhost server fits you
-
-Bigdomainhost servers for different needs
-If you need | Pick | Why
-
-A small server for a website, app or API | Starter | 2 vCPU, 4 GB RAM, 40 GB NVMe, IPv4 and 5 TB for ₹674 (US$7.66) per 30 days
-
-More CPU and memory for a busier app or database | Standard | 4 vCPU, 8 GB RAM, 80 GB NVMe and 5 TB for ₹1,348 (US$15.32) per 30 days; resize in place from Starter
-
-Steady CPU that is never shared, like a C3 node | VDS 4 | 4 dedicated cores, 16 GB RAM, 240 GB NVMe and 10 TB for ₹3,576 (US$40.64) per 30 days; ordered by enquiry
-
-Windows Server over Remote Desktop | Windows VPS | Windows Server with the licence included, in Mumbai or Delhi NCR; ordered by enquiry
-
-Deploy Starter for ₹674 (US$7.66) Ask about VDS
-
-## How we compared
-
-Method and disclosure
-Bigdomainhost wrote this page and sells the plans it recommends. E2E Networks figures are on-demand Linux list prices in rupees, before GST, from E2E's pricing page and rate card, its node-family and support documentation and its policy FAQ, checked on 27 November 2026; the 730-hour figure and the differences are our arithmetic. E2E lists its prices in rupees, so no currency conversion was needed. Bigdomainhost (bigdomainhost.in) is not connected with the US company Big Domain Host LLC. Prices change, so confirm on each provider's site before you buy.
-
-## Sources
-- E2E Networks: Cloud pricing: E1 and C3 CPU plans, billing and regions (https://www.e2enetworks.com/pricing)
-- E2E Networks: Full rate card in Markdown (billing notes, CPU series, regions) (https://www.e2enetworks.com/pricing.md)
-- E2E Networks: Machine-readable pricing feed (hourly, monthly and 12-month CPU prices) (https://www.e2enetworks.com/pricing.json)
-- E2E Networks: Node families: E1 root storage and public IP, C3 bundled disk (https://docs.e2enetworks.com/myaccount/node/concepts/node-families/)
-- E2E Networks: Policy FAQ: data transfer and platform support (https://www.e2enetworks.com/policies/policy-faq)
-- E2E Networks: How to raise a support ticket (tickets, phone and email) (https://docs.e2enetworks.com/myaccount/account/how-to/raise-a-support-ticket/)
-
-## Frequently asked questions
-
-What is a good E2E Networks alternative in India?
-Bigdomainhost is an Indian alternative with servers in Mumbai and Delhi NCR. Its Starter cloud server gives 2 vCPU, 4 GB RAM, 40 GB NVMe, a dedicated IPv4 address and 5 TB of transfer for ₹674 per 30 days plus 18% GST, one flat price that renews unchanged, with WhatsApp support any time and phone support in IST hours.
-
-How much does an E2E Networks cloud node cost?
-As checked on 27 November 2026, E2E's entry E1LC-2.6GB node (2 vCPU, 6 GB RAM) is ₹4.48 an hour before GST, and its C3.8GB (4 dedicated vCPU, 8 GB, 100 GB NVMe) is ₹3,422 a month. On E1 nodes, root storage is configured and priced on its own and there is no public IPv4 by default.
-
-Does E2E Networks charge for data transfer?
-E2E's policy FAQ says it does not currently charge for data transfer to and from machine instances. Bigdomainhost includes 5 TB per 30-day period on VPS plans and 10 TB on VDS plans; above that, traffic keeps flowing and overage is billed at ₹150 per TB on the next invoice.
-
-Is Bigdomainhost billed by the hour like E2E Cloud?
-No. Bigdomainhost servers are prepaid in 30-day periods from a rupee wallet, with no setup fee and the same price at renewal. Cancelling stops the next renewal. There is no free trial and servers are not covered by the 7-day money-back guarantee, so the most you commit to is one 30-day period.
-
-Which is better for dedicated CPU, E2E C3 or a Bigdomainhost VDS?
-At about the same monthly price, Bigdomainhost's VDS 4 gives 4 dedicated physical cores, 16 GB RAM, 240 GB NVMe and 10 TB of transfer for ₹3,576 per 30 days, while E2E's C3.8GB gives 4 dedicated vCPU, 8 GB RAM and 100 GB NVMe for ₹3,422 a month. VDS is ordered by enquiry.
-
-Where are E2E Networks and Bigdomainhost servers located?
-Both keep servers in India. E2E's pricing page lists Delhi NCR and Chennai. Bigdomainhost runs in Tier III facilities in Mumbai (BOM-1) and Delhi NCR (DEL-1), at the same price in both, and you choose the region when you order.
-
-How do I get support at Bigdomainhost compared with E2E?
-E2E's documentation asks customers to raise a ticket in MyAccount first, with its phone line for urgent follow-up on an open ticket. Bigdomainhost answers on WhatsApp at any time and by phone on +91 75994 50220 in IST hours, in Hindi or English, plus email at support@bigdomainhost.com.
-
----
-
-# SMTP, IMAP & POP3 Port Numbers: 587, 465, 993, 995
-
-Source: https://bigdomainhost.in/guide-email-port-numbers.html
-
-Home  Guides  SMTP port numbers, plus IMAP and POP3
-
-Guide
-
-SMTP port numbers, plus IMAP and POP3
-
-The SMTP port number first, because that is what most people are looking for, then the IMAP and POP3 ports for incoming mail. Here is what each port does, which to put in your mail client, and why port 25 is closed on virtually every hosting provider in the world.
-
-Short answer: Outgoing: SMTP submission on port 587 with STARTTLS or port 465 with implicit TLS, with authentication on. Incoming: IMAP on 993 with SSL/TLS, or POP3 on 995 if you must use POP3. Do not use 110 or unencrypted 143, and never point a mail client at port 25, which is blocked nearly everywhere.
-
-28 September 2026 · Updated 15 November 2026 · 5 min read · Bigdomainhost
-
-## SMTP port number: the four you will see
-
-SMTP port | What it is for | Encryption | Use it in a mail client? |
-
-587 | Submission: your client or app sending mail | STARTTLS | Yes — the default choice |
-
-465 | Submission, encrypted from the first byte | Implicit TLS | Yes — equally fine |
-
-25 | Relay: mail servers delivering to each other | Opportunistic | No — blocked nearly everywhere |
-
-2525 | Unofficial fallback some mail providers offer | Usually STARTTLS | Only if your provider tells you to |
-
-If you only need the SMTP port number for an email client, a contact form or a WordPress SMTP plugin, use 587 with STARTTLS and authentication. Port 465 does the same job with the connection encrypted from the start, and RFC 8314 now prefers it, so if 587 is blocked on the network you are on, switch to 465 before trying anything else.
-
-Port 25 is the original SMTP port, but today it is only for server-to-server delivery. Outbound port 25 is blocked by default on our servers, as it is on almost every host and on many home broadband and mobile networks; inbound 25 stays open so other servers can deliver to you. On a VPS or dedicated server it can be opened once we have talked about what you are running. The reasoning is in why port 25 is closed by default.
-
-Port 2525 is not a standard port at all. A few mail-sending services listen on it as a workaround for networks that block the usual ones. Use it only when your provider's own settings list it.
-
-## Every email port number: SMTP, IMAP and POP3
-
-Protocol | Port | Encryption | Use it? |
-
-IMAP | 993 | SSL/TLS | Yes — this is the one |
-
-IMAP | 143 | None, or STARTTLS | Only with STARTTLS enforced |
-
-POP3 | 995 | SSL/TLS | Yes, if you must use POP3 |
-
-POP3 | 110 | None | No |
-
-SMTP submission | 587 | STARTTLS | Yes |
-
-SMTP submission | 465 | Implicit TLS | Yes, equally fine |
-
-SMTP relay | 25 | Opportunistic | No — blocked nearly everywhere |
-
-## Incoming: IMAP or POP3
-
-IMAP keeps mail on the server and synchronises. Read something on your phone and it is read on your laptop; make a folder in one place and it exists in both. This is what you want, and it is the only sane choice once more than one device is involved.
-
-POP3 downloads mail to one machine and, by default, deletes the server copy. It made sense when storage was expensive and connections were metered. Today its main effect is losing your mail archive along with the laptop it was on.
-
-Use IMAP on 993 unless you have a specific reason not to.
-
-## Outgoing: 587 or 465
-
-Both are for submission — your mail client handing a message to your provider's server. The difference is only how encryption starts:
-
-- 587 / STARTTLS. Connect in plain text, then upgrade to TLS. Long the default, and supported everywhere.
-
-- 465 / implicit TLS. The connection is encrypted from the first byte. Deprecated in 1998, brought back in 2018, and supported everywhere.
-
-Either is fine. Pick 587 unless something tells you otherwise; if one is being blocked on the network you are on, try the other.
-
-## Why port 25 is closed
-
-Port 25 is how mail servers talk to each other. It is also how essentially all spam has been sent since the 1990s, because a compromised machine with an open port 25 is a free relay.
-
-So it is blocked — by us, by every serious host, and by most home and mobile ISPs in India. That is not a limitation to work around; it is the thing keeping your domain's reputation intact.
-
-Your mail client should never need it. If a client or an application is configured for port 25, change it to 587 and give it authentication. If something genuinely needs to relay on 25, talk to us on +91 75994 50220 and we will find the right answer, which is usually a dedicated IP and an authenticated relay rather than an open port.
-
-## Settings that work
-
-# Incoming
-Server:    mail.yourdomain.com
-Port:      993
-Security:  SSL/TLS
-Username:  you@yourdomain.com     # the FULL address
-
-# Outgoing
-Server:    mail.yourdomain.com
-Port:      587
-Security:  STARTTLS
-Auth:      Yes, same username and password
-
-Two things account for most failed setups: using just you instead of you@yourdomain.com as the username, and leaving "outgoing server requires authentication" unticked. Both produce errors that do not say what is actually wrong.
-
-## Still not connecting
-
-- Test from a mobile hotspot. If it works there, your office network or ISP is blocking the port — that is the single most common cause.
-
-- Check the certificate hostname. If mail.yourdomain.com throws a certificate warning, the certificate is issued for the server's own hostname. Use the hostname we give you instead.
-
-- Try the other submission port. 465 if 587 fails, and vice versa.
-
-- Confirm the password. Mail clients cache old passwords and fail quietly for days after a change.
-
-Mailboxes on your own domain are included on every Web & cPanel hosting plan. Call +91 75994 50220 and we will set the first device up with you.
-
-## Sources (checked 13 November 2026)
-
-- IETF / RFC Editor: RFC 8314: Cleartext Considered Obsolete: Use of Transport Layer Security (TLS) for Email Submission and Access (January 2018)
-
-- IETF / RFC Editor: RFC 6409: Message Submission for Mail (November 2011)
-
-## Further reading
-
-- Why port 25 is closed by default
-
-- What is cPanel, and do you need it?
-
-- How to migrate a website to a new host without downtime
-
-- Web & cPanel hosting in India
-
-Answers
-
-## Frequently asked questions
-
-Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
-
-**What is the SMTP port number?**
-
-587 with STARTTLS, or 465 with implicit TLS, for sending mail from a client or application, always with authentication. Port 25 is for server-to-server relay and is blocked outbound on almost every host. Port 2525 is an unofficial fallback that only some mail providers offer.
-
-**What is the IMAP port number?**
-
-993 with SSL/TLS. Port 143 starts unencrypted and should only be used with STARTTLS enforced. Otherwise anything sent over it, including your password, can cross the network in plain text.
-
-**What is the POP3 port number?**
-
-995 with SSL/TLS. Port 110 is the unencrypted version and should be avoided for the same reason.
-
-**Should I use SMTP port 587 or 465?**
-
-Either works. Both are standard for mail submission: RFC 8314 (2018) prefers 465 with implicit TLS, and 587 with STARTTLS is just as widely supported. Use whichever your client or host recommends.
-
-**Why is port 25 blocked?**
-
-Because it is the port spam is sent on. Almost every hosting provider and home ISP blocks outbound port 25 to stop a compromised machine turning into a spam relay. Use 587 to send mail; 25 is for server-to-server delivery, not for your mail client.
-
-**IMAP or POP3?**
-
-IMAP, in almost every case. It keeps mail on the server so every device sees the same inbox and folders. POP3 downloads and usually deletes, which loses you the mail the moment a laptop does.
-
-**My mail client will not connect — what do I check?**
-
-In order: the port and encryption pair, whether the username is the full email address rather than just the part before the @, whether the outgoing server needs authentication (it does), and whether your ISP is blocking the port. Test from a mobile hotspot to rule the last one out.
-
-## Support that picks up the phone.
-
-In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
-
-## Want this done for you?
-
-Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainhost.com.
