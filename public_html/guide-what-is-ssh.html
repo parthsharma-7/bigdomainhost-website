@@ -290,6 +290,30 @@ function gtag(){dataLayer.push(arguments);}
             "@type": "Answer",
             "text": "Both give you a remote command line, but Telnet sends everything, passwords included, as plain text that anyone on the network path can read. SSH encrypts the whole session and verifies the server's identity first. Telnet should not be used for logging in to servers over the internet."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the difference between SSH and RDP?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "SSH gives you an encrypted command line (plus file transfer and tunnels) and is the normal way to manage Linux servers, on TCP port 22 by default. RDP is Microsoft's Remote Desktop Protocol, which shows you a full graphical Windows desktop, on TCP port 3389 by default."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I connect to a server with SSH for the first time?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Open a terminal and run ssh username@server-ip, for example ssh root@203.0.113.10. Check the fingerprint prompt and type yes, then enter your password or let your SSH key log you in. If you see Permission denied (publickey), the server is not accepting your key."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does SSH work on Windows?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Current versions of Windows include the OpenSSH client, so you can run the ssh command in PowerShell or Command Prompt. Graphical clients such as PuTTY also work."
+          }
         }
       ]
     },
@@ -524,6 +548,8 @@ function gtag(){dataLayer.push(arguments);}
   <section class="section">
     <article class="prose reveal">
 
+<aside class="bdh-callout" aria-label="Quick answer"><p><strong>Quick answer:</strong> SSH is a way to log in to a remote server over an encrypted connection, on TCP port 22 by default. To connect for the first time, open a terminal and run <code>ssh username@server-ip</code>, check the fingerprint prompt, type <code>yes</code>, then enter your password or use your key. Unlike Telnet, SSH encrypts everything; unlike RDP, it gives you a command line rather than a desktop.</p></aside>
+
 <h2>What is SSH?</h2>
 <p>SSH is a protocol for secure remote login and other secure network services over a network you do not trust, such as the internet. That is close to how RFC 4251, the document that defines the SSH architecture, describes it. In practice it means you can sit at a laptop in Pune, type one command, and get a terminal on a Linux server in Mumbai, with everything you type and everything the server prints encrypted on the way.</p>
 <p>Before SSH, remote login tools such as Telnet and rlogin sent everything, passwords included, as plain text. Anyone on the path between you and the server could read it. SSH replaced them by wrapping the whole session in encryption and by making the server prove who it is before you send a password.</p>
@@ -559,6 +585,30 @@ function gtag(){dataLayer.push(arguments);}
 <h2>SSH port 22</h2>
 <p>An SSH server normally listens on <strong>TCP port 22</strong>. RFC 4253 says so directly and notes that the port is registered with IANA. In OpenSSH the setting is <code>Port</code> in <code>/etc/ssh/sshd_config</code>, and the manual gives 22 as the default.</p>
 <p>You can move SSH to another port, and some people do to cut down the noise of automated login attempts in their logs. It is not a security control on its own: scanners find SSH on any port within minutes. Key-only login and a firewall do the real work. If you move the port, open the new one in your firewall first, then connect with <code>ssh -p 2222 user@host</code>. When a connection fails before any password prompt, the cause is almost always at this level; our guide to <a href="guide-ssh-connection-refused.html">SSH connection refused on port 22</a> covers the checks. For the other ports a hosting account uses, see <a href="guide-cpanel-port-numbers.html">cPanel port numbers</a>.</p>
+
+<h2>SSH vs Telnet vs RDP, and how to connect the first time</h2>
+<p>People often meet SSH while choosing between remote access tools, so here is how the three compare. All three let you control another computer over a network, but they differ in what you get and how well they protect you.</p>
+<div class="prose-table"><table>
+<caption>SSH compared with Telnet and RDP</caption>
+<thead><tr><th></th><th>SSH</th><th>Telnet</th><th>RDP</th></tr></thead><tbody>
+<tr><th>What you get</th><td>A command line, file transfer, tunnels</td><td>A command line only</td><td>A full graphical Windows desktop</td></tr>
+<tr><th>Default port</th><td>TCP 22</td><td>TCP 23</td><td>TCP 3389</td></tr>
+<tr><th>Encrypted</th><td>Yes, the whole session</td><td>No, plain text</td><td>Yes, in current versions</td></tr>
+<tr><th>Typical server</th><td>Linux and other Unix-like systems</td><td>Old equipment; not for internet use</td><td>Windows</td></tr>
+</tbody></table></div>
+<p>In short: use SSH for Linux servers, and RDP when you need a Windows desktop. Avoid Telnet for anything reachable from the internet, because it sends your password unprotected.</p>
+<h3>Connecting for the first time</h3>
+<ol>
+<li>Get three details from your provider: the server's IP address, the user name (often <code>root</code> on a new VPS) and either a password or your key.</li>
+<li>Open a terminal. On Linux and Mac use Terminal; on current Windows use PowerShell or Command Prompt, which include the OpenSSH client.</li>
+<li>Run the command, replacing the example values:</li>
+</ol>
+<pre><code>ssh root@203.0.113.10</code></pre>
+<ol start="4">
+<li>At the fingerprint prompt, compare the fingerprint as described in the next section and type <code>yes</code>.</li>
+<li>Enter the password, or let your key log you in. When the prompt changes to the server's name, you are connected.</li>
+</ol>
+<p>If the server answers <code>Permission denied (publickey)</code>, see <a href="guide-ssh-permission-denied-publickey.html">how to fix SSH Permission denied (publickey)</a>.</p>
 
 <h2>Host keys and the first-connection fingerprint prompt</h2>
 <p>Every SSH server has at least one <strong>host key</strong>, a key pair created when <code>sshd</code> is installed. It identifies the server, the way a passport identifies a person. The first time you connect, your client has never seen that key before, so OpenSSH stops and asks:</p>
@@ -641,6 +691,9 @@ Are you sure you want to continue connecting (yes/no/[fingerprint])?</code></pre
       <details><summary>Is SSH key login safer than a password?</summary><p>Yes, in most cases. A password can be guessed by bots or captured on a compromised server, while an SSH key cannot realistically be guessed and the private half never leaves your device. The usual practice is to set up a key, test it, then disable password login on the server.</p></details>
       <details><summary>What is the difference between SSH and SFTP?</summary><p>SSH is the secure protocol and connection; SFTP is a file transfer protocol that runs inside an SSH connection as a subsystem. SFTP uses the same port, the same login and the same keys as SSH, so any account that can log in over SSH can usually transfer files with SFTP too.</p></details>
       <details><summary>What is the difference between SSH and Telnet?</summary><p>Both give you a remote command line, but Telnet sends everything, passwords included, as plain text that anyone on the network path can read. SSH encrypts the whole session and verifies the server's identity first. Telnet should not be used for logging in to servers over the internet.</p></details>
+      <details><summary>What is the difference between SSH and RDP?</summary><p>SSH gives you an encrypted command line (plus file transfer and tunnels) and is the normal way to manage Linux servers, on TCP port 22 by default. RDP is Microsoft's Remote Desktop Protocol, which shows you a full graphical Windows desktop, on TCP port 3389 by default.</p></details>
+      <details><summary>How do I connect to a server with SSH for the first time?</summary><p>Open a terminal and run ssh username@server-ip, for example ssh root@203.0.113.10. Check the fingerprint prompt and type yes, then enter your password or let your SSH key log you in. If you see Permission denied (publickey), the server is not accepting your key.</p></details>
+      <details><summary>Does SSH work on Windows?</summary><p>Yes. Current versions of Windows include the OpenSSH client, so you can run the ssh command in PowerShell or Command Prompt. Graphical clients such as PuTTY also work.</p></details>
     </div>
   </section>
 

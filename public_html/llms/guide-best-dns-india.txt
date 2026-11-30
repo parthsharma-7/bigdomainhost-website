@@ -17,6 +17,18 @@ Bigdomainhost tip: A fast resolver helps you look sites up; for your own website
 
 28 September 2026 · Updated 26 November 2026 · 6 min read · Bigdomainhost
 
+Quick answer: which public DNS for India? For most people Cloudflare, Google or Quad9 will do. In our own test from a Mumbai data centre all three answered in 3 to 5 ms at the median. Pick the one that is consistently fastest on your own connection, then set it on your router or device. Private DNS (DoH and DoT) hostnames are shown too, for phones.
+
+Public DNS compared: addresses, Private DNS hostname and our Mumbai median (26 Nov 2026)
+
+| Resolver | IPv4 addresses | Private DNS hostname | Median from Mumbai | Pick it if |
+| --- | --- | --- | --- | --- |
+| Cloudflare | 1.1.1.1, 1.0.0.1 | one.one.one.one | 3 ms | You want a resolver with a strong published privacy stance |
+| Google Public DNS | 8.8.8.8, 8.8.4.4 | dns.google | 4 ms | You want a very reliable default |
+| Quad9 | 9.9.9.9, 149.112.112.112 | dns.quad9.net | 5 ms | You want known malicious domains blocked |
+
+The medians come from our data-centre test further down, not from a home or mobile line, so use them as a starting point and confirm on your own connection.
+
 ## What a resolver actually does
 
 Type a domain, and before your browser can request anything it has to turn that name into an IP address. That lookup goes to a resolver — by default, one your ISP runs.
@@ -92,6 +104,28 @@ Look at consistency, not the single best figure. A resolver that answers in 12 m
 | Over about 60 ms, or very uneven | The resolver is far away or overloaded | Switch to the fastest one you measured |
 
 These bands are rules of thumb from the typical figures above, not a standard. Browser-based DNS speed test pages can only time lookups through the resolver your device already uses, so they cannot compare resolvers the way `dig` or `Resolve-DnsName` can.
+
+## Test DNS speed from India on your own connection, step by step
+
+The result that matters is the one from your own line, because your ISP, city and the hour of day all change it. This takes about ten minutes and needs only a laptop.
+
+1. Note your current resolver. On Windows run `ipconfig /all` and read the DNS Servers line. On Linux with systemd run `resolvectl status`. Keep it as the baseline to compare against.
+2. Clear your own cache first. Old answers on your device make results look better than they are; see how to clear the DNS cache.
+3. Query several domains, not one. Include Indian sites you actually visit as well as global ones:
+  ```
+  # Linux or macOS: three resolvers, three domains, one try each
+  for dns in 1.1.1.1 8.8.8.8 9.9.9.9; do
+    for d in google.com wikipedia.org gov.in; do
+      echo -n "$dns $d  "
+      dig @$dns $d +tries=1 +noall +stats | grep "Query time"
+    done
+  done
+  ```
+4. Repeat at two different hours. Run it once in the daytime and once in the evening peak, and write the figures down.
+5. Test Wi-Fi and mobile data separately. A phone on mobile data uses your carrier's network. If you want to compare resolvers on a mobile connection, share the phone's hotspot with a laptop and run the same commands there.
+6. Choose the consistent winner, then follow the steps below to change the DNS server on your router or device, and run the test again to confirm the change helped.
+
+If two resolvers are close, prefer the one with the fewer slow outliers. The resolver addresses used above are the ones published by Cloudflare, Google and Quad9.
 
 ## How much does it actually matter?
 
@@ -184,6 +218,15 @@ A: Log into the router, find WAN or Internet settings, and set the primary and s
 
 Q: How do I change my DNS server?
 A: On Windows 11, open Settings, Network & internet, your adapter, then Edit next to DNS server assignment and choose Manual. On Android 9 or later, set Private DNS to one.one.one.one or dns.google. On iPhone, tap the i next to your Wi-Fi network, then Configure DNS and Manual. On a router, change the DNS fields under WAN or Internet.
+
+Q: Is Cloudflare or Google DNS faster in India?
+A: In our 26 November 2026 test from a Mumbai data centre, Cloudflare (1.1.1.1) had a median query time of 3 ms and Google (8.8.8.8) 4 ms, so both answered quickly. That is a data-centre network, not a home or mobile connection, so run the same test on your own line before choosing.
+
+Q: How can I test DNS speed from India?
+A: Use dig on Linux or macOS, or Resolve-DnsName in PowerShell on Windows, to query the same few domains against each resolver, several times and at the hour you normally use the internet. Compare the consistent winner, not the single fastest result, then set that resolver on your router or device.
+
+Q: Does changing DNS apply on mobile data too?
+A: It depends on the device. Android Private DNS applies on mobile data as well as Wi-Fi from Android 9. On iPhone, the manual DNS setting applies only to that Wi-Fi network, so mobile data keeps using your carrier's resolver unless you install the provider's app or an encrypted-DNS profile.
 
 ## Support that picks up the phone.
 

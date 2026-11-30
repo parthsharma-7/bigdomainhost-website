@@ -274,6 +274,30 @@ function gtag(){dataLayer.push(arguments);}
             "@type": "Answer",
             "text": "Use 2083. cPanel strongly recommends the SSL ports because the non-SSL ports can expose login details, and server administrators can limit 2082, 2086 and 2095 to SSL-only logins in WHM's Tweak Settings."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the default cPanel port?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The default cPanel port is 2083 over SSL, with 2082 as the non-SSL port. The default WHM port is 2087 over SSL, with 2086 as the non-SSL port, and Webmail uses 2096 over SSL and 2095 without."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which cPanel ports should I open in a firewall?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "On a server you run yourself, allow the SSL ports 2083, 2087 and 2096 inbound, along with 22, 53, 80 and 443, plus 2078 and 2080 if users need Web Disk or calendars. Port 2089 must also be allowed outbound for cPanel licensing. On shared hosting the provider manages the firewall, so you do not need to open anything."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is port 2083 the same as port 443?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Port 443 serves websites over HTTPS, while port 2083 serves the cPanel login. A service subdomain such as cpanel.example.com reaches the same cPanel over port 443, which helps on networks that block 2083."
+          }
         }
       ]
     },
@@ -455,6 +479,8 @@ function gtag(){dataLayer.push(arguments);}
   <section class="section">
     <article class="prose reveal">
 
+        <p class="short-answer"><strong>Quick answer, the default cPanel ports:</strong> 2083 (cPanel, SSL) and 2082 (non-SSL); 2087 (WHM, SSL) and 2086 (non-SSL); 2096 (Webmail, SSL) and 2095 (non-SSL). To log in to cPanel, open https://yourdomain.com:2083. In a firewall, allow the SSL ports 2083, 2087 and 2096.</p>
+
         <h2>cPanel, WHM and Webmail ports at a glance</h2>
         <p>Every cPanel &amp; WHM server answers on the same set of ports. Each interface has an SSL port and an older non-SSL one, and all of them take inbound TCP connections. These are the numbers in cPanel's own firewall documentation:</p>
         <div class="prose-table"><table>
@@ -482,6 +508,10 @@ function gtag(){dataLayer.push(arguments);}
         <h2>Port 2096 and 2095: the Webmail ports</h2>
         <p>Webmail on a cPanel server answers on port 2096 over SSL and 2095 without. This is the browser login for reading mail on a cPanel email account. You can also reach it at webmail.example.com or example.com/webmail.</p>
         <p>Webmail ports are not the same as mail ports. If you are setting up a phone or desktop mail app, you need the <a href="guide-what-is-smtp.html">SMTP</a>, IMAP and POP3 ports (such as 465, 587, 993 and 995) instead. Those are covered in our <a href="guide-email-port-numbers.html">email port numbers guide</a>.</p>
+
+        <h2>What is the default cPanel port, and how do you check it is open?</h2>
+        <p>The default cPanel port is 2083, the SSL port, and the default port for WHM is 2087. The non-SSL ports, 2082 and 2086, are the same services without encryption. These are the numbers in cPanel's own firewall documentation, and they are the same on every cPanel &amp; WHM server.</p>
+        <p>To see whether a port is reachable from your own computer, try to open it directly. Visiting https://yourdomain.com:2083 in a browser is the simplest test. If you prefer the command line, <code>curl -I https://yourdomain.com:2083</code> works on most systems, and on Windows PowerShell <code>Test-NetConnection yourdomain.com -Port 2083</code> reports whether the connection succeeds. A timeout usually means a firewall is dropping the traffic, while a "connection refused" message usually means nothing is listening on that port or the server is rejecting it. Our guides to <a href="guide-err-connection-timed-out.html">ERR_CONNECTION_TIMED_OUT</a> and <a href="guide-err-connection-refused.html">ERR_CONNECTION_REFUSED</a> explain each case. If the timeout only happens on one network, use the service subdomain described below instead.</p>
 
         <h2>Why use the SSL ports, not 2082, 2086 and 2095</h2>
         <p>cPanel strongly recommends the SSL versions of every service, because the non-SSL ones can expose your login details. On a café, hotel or shared office connection, a password sent to port 2082 crosses the network unencrypted.</p>
@@ -571,6 +601,9 @@ function gtag(){dataLayer.push(arguments);}
       <details><summary>What is port 2096 used for?</summary><p>Port 2096 is the secure Webmail port on a cPanel server, and 2095 is its non-SSL version. It is for reading mail in a browser. Mail apps on a phone or computer use the SMTP, IMAP and POP3 ports instead.</p></details>
       <details><summary>Why can't I open cPanel on port 2083 from my office network?</summary><p>Many office and public networks only allow standard web ports such as 80 and 443, so a connection to 2083 times out. Use the service subdomain instead, such as cpanel.example.com, which serves cPanel over the standard ports.</p></details>
       <details><summary>Should I use port 2082 or 2083?</summary><p>Use 2083. cPanel strongly recommends the SSL ports because the non-SSL ports can expose login details, and server administrators can limit 2082, 2086 and 2095 to SSL-only logins in WHM's Tweak Settings.</p></details>
+      <details><summary>What is the default cPanel port?</summary><p>The default cPanel port is 2083 over SSL, with 2082 as the non-SSL port. The default WHM port is 2087 over SSL, with 2086 as the non-SSL port, and Webmail uses 2096 over SSL and 2095 without.</p></details>
+      <details><summary>Which cPanel ports should I open in a firewall?</summary><p>On a server you run yourself, allow the SSL ports 2083, 2087 and 2096 inbound, along with 22, 53, 80 and 443, plus 2078 and 2080 if users need Web Disk or calendars. Port 2089 must also be allowed outbound for cPanel licensing. On shared hosting the provider manages the firewall, so you do not need to open anything.</p></details>
+      <details><summary>Is port 2083 the same as port 443?</summary><p>No. Port 443 serves websites over HTTPS, while port 2083 serves the cPanel login. A service subdomain such as cpanel.example.com reaches the same cPanel over port 443, which helps on networks that block 2083.</p></details>
     </div>
   </section>
 
