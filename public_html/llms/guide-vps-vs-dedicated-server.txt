@@ -1,0 +1,148 @@
+# VPS vs Dedicated Server: Which One Do You Need?
+
+Source: https://bigdomainhost.in/guide-vps-vs-dedicated-server.html
+Updated: 2026-12-01
+
+> VPS vs dedicated server explained: how each works, isolation, control, cost and when to move up, with the VDS as the middle option. Prices from our own pages.
+
+Plain-text copy of this page for AI assistants and other tools, generated from its HTML. Prices are the Indian-rupee prices shown on the page; if this copy and the page ever differ, the page is current. Index of the site: https://bigdomainhost.in/llms.txt
+
+# VPS vs dedicated server: which one do you need?
+
+A VPS, a VDS and a dedicated server all give you root access, and the difference is how much hardware you share. This guide gives a quick answer by situation, explains how each works, compares isolation, control and cost using our own published prices, and says when to move up and how.
+
+Short answer: Choose a VPS for websites, apps and small databases: it is the cheapest and fits most workloads. Choose a VDS when the CPU is busy for hours and you want pinned physical cores. Choose a dedicated server when you need a whole machine's RAM, disks or cores, or a licence or compliance rule tied to hardware.
+
+1 December 2026 · 10 min read · Bigdomainhost
+
+A VPS is a virtual machine on a shared host. A dedicated server is a whole physical machine rented to you alone. In between sits a VDS, a virtual machine whose CPU cores are pinned to you. For most websites, apps and databases a VPS is enough, and you should move up only when a measurable problem appears: CPU steal that does not go away, disk or memory demands beyond one virtual machine, or a licence or compliance rule tied to hardware.
+
+Bigdomainhost tip: Not sure which tier fits? Tell us the workload on WhatsApp at +91 75994 50220 any time, or call in IST working hours. We will say honestly which one fits, including when the answer is the cheaper one.
+
+## Quick answer: which one for your situation
+
+VPS, VDS or dedicated server by situation
+
+| Your situation | Start with | Why |
+| --- | --- | --- |
+| One or a few WordPress, Laravel or Node sites; staging; a bot or small API | VPS | Web requests are short and bursty, which suits shared CPU scheduling |
+| Busy store with the database on the same server | Larger VPS plan first | Add RAM before changing tier, and check CPU steal before paying more |
+| CPU busy for hours: builds, video encoding, game server tick loop, long reports | VDS | Whole physical cores are pinned to you, so the CPU is there every minute |
+| Steady high CPU and you want predictable run times, but not a whole machine | VDS | It costs less than bare metal and removes the shared-core wait |
+| Needs the RAM and disk IOPS of one whole machine, many drives, 64 cores | Dedicated server | Nothing is virtualised, and the hardware is yours |
+| Licence tied to physical cores, or a compliance rule asking for single-tenant hardware | Dedicated server | A virtual machine may not satisfy these; check the licence or rule text |
+| GPU workload | GPU server, on enquiry | Quoted per build; see the dedicated servers page |
+
+If you are still deciding between shared hosting and a VPS, read VPS vs shared hosting first. For what a VPS is in the first place, see What is a VPS?
+
+## How each one works
+
+### VPS: a virtual machine sharing a host
+
+A hypervisor splits one physical server into several virtual machines. On Linux the usual hypervisor is KVM, Kernel-based Virtual Machine, which the Linux kernel documentation describes as an interface to the processor's hardware virtualisation support. Each guest boots its own kernel and sees its own virtual hardware, which is why you can install any operating system, run Docker natively and load kernel modules. On our KVM VPS the RAM is reserved for your server and the vCPUs are fair-share: the hypervisor schedules them onto physical cores that other servers also use.
+
+### VDS: the middle option
+
+A VDS is the same kind of KVM virtual machine, but physical cores are pinned to it. In libvirt this is CPU pinning: the `vcpupin` setting names the host CPUs a guest vCPU may run on. Nobody else is scheduled on those cores. L3 cache, memory bandwidth, disks and network are still shared on the host, so a VDS is steadier than a VPS but is not a dedicated server. The full comparison is in VDS vs VPS.
+
+### Dedicated server: the whole machine
+
+One physical machine, one customer, no hypervisor in the way. You get the CPU, RAM, disks and network port, plus out-of-band management (IPMI) to power-cycle the machine or mount an ISO yourself. On our platform the servers sit in partner data centres in Mumbai and Delhi NCR.
+
+## Performance and isolation
+
+Isolation is the real difference between the three, and it is easiest to read as a list of what is shared with other customers:
+
+What is shared with other customers
+
+| Resource | VPS | VDS | Dedicated |
+| --- | --- | --- | --- |
+| CPU cores | Shared, fair-share | Pinned to you | All yours |
+| RAM | Reserved for you (ours is never oversold) | Reserved for you | All yours |
+| L3 cache, memory bandwidth | Shared | Shared | All yours |
+| Disks | Host NVMe, shared | Host NVMe, shared | Your own drives |
+| Kernel | Your own | Your own | Your own, on bare metal |
+
+This guide quotes no benchmark numbers, because results depend on the workload and the neighbours. Measure on your own server instead. On Linux, `vmstat 5` shows CPU steal in the `st` column: time your virtual CPU was ready to run but waited while the hypervisor served another machine. Occasional small values are normal on a VPS. Steal that stays high during your busy hours is the sign that a VDS may help. If steal is near zero and the server is still slow, the cause is something else (memory, disk, a slow query), and a bigger tier will not fix it. See VPS out of memory, OOM and swap for the memory side.
+
+## Control and management
+
+On all three you have full root or Administrator access. A VPS and a VDS are created and rebuilt from the control panel in minutes, and you can take a snapshot before a risky change. A dedicated server is installed for you before handover and changed through IPMI or by asking us, so changes are slower but reach the hardware: RAID layout, which drives, your own ISO, a private VLAN between several machines. Linux dedicated servers are unmanaged by default; managed administration is available as an add-on (see dedicated server management).
+
+Operating systems: Linux images (Ubuntu, Debian, AlmaLinux, Rocky and others) are available on all three. For Windows, the licence is included in the price on VPS and VDS plans (see Windows VPS). On a dedicated server the Windows Server licence is included for the first 180 days, after which you bring your own licence key; see Windows dedicated server.
+
+## Cost
+
+These are our published prices per 30-day period, paid in advance, each plus 18% GST. The VPS and VDS plans listed on our pages have no setup fee, and the price at renewal is the same. There is no free trial or free tier.
+
+Bigdomainhost prices as published on our own pages (checked 1 December 2026)
+
+| Plan | CPU | RAM | Storage | Per 30 days, + 18% GST |
+| --- | --- | --- | --- | --- |
+| KVM VPS Starter | 2 vCPU (fair-share) | 4 GB | 40 GB NVMe | ₹674 |
+| KVM VPS Standard | 4 vCPU (fair-share) | 8 GB | 80 GB NVMe | ₹1,348 |
+| VDS 4 | 4 dedicated cores | 16 GB | 240 GB NVMe | ₹3,576 |
+| VDS 8 | 8 dedicated cores | 32 GB | 400 GB NVMe | ₹6,908 |
+| DS-Entry (dedicated) | 8 cores / 16 threads | 32 GB | 2 x 960 GB NVMe | ₹14,499 |
+
+The larger VPS plans and the other dedicated models are on the VPS and dedicated servers pages; GPU servers are quoted per build. VPS plans can be ordered online; VDS and dedicated servers are ordered by enquiry. Servers are prepaid in 30-day periods from a wallet.
+
+How to read the jump: a VPS to a VDS adds pinned cores for a few thousand rupees a month, while a dedicated server is a larger step again. We do not list other providers' prices here, because plan sizes and billing terms differ too much to compare by headline price. When you compare any two providers, compare the same CPU type, RAM, disks and bandwidth, the billing period, how GST is shown and what happens at renewal. Our 3-year VPS cost guide shows how to total it.
+
+## When to move up
+
+- VPS to a bigger VPS: memory is the constraint (swap in use, OOM kills) or the disk is full. Resize in place with a reboot; nothing is reinstalled.
+- VPS to VDS: CPU steal is regularly high in your busy hours, the job keeps a core flat out for long stretches, or run times vary from day to day for no reason in your code.
+- VDS to dedicated: you need more RAM, disks or cores than the VDS sizes offer, a specific CPU feature, a licence tied to physical cores, or single-tenant hardware for compliance.
+- Do not move up just because the site is slow, before checking the cause. A slow query, no caching or an under-sized PHP worker pool costs you on any tier. See MySQL too many connections for one common case.
+
+## Migration path between tiers
+
+1. Lower the DNS TTL a day before the move so the switch is quick; see DNS propagation time.
+2. Snapshot or back up the old server.
+3. Build the new server with the same operating system family, copy files with `rsync` and move databases with a dump and import.
+4. Test by pointing your local hosts file at the new IP before changing DNS.
+5. Switch DNS, watch the logs on both servers, and keep the old one for a few days before cancelling.
+
+Moving between our own VPS plans is a resize rather than a migration. Free migration is included on every plan.
+
+## On Bigdomainhost servers
+
+Every VPS and VDS plan is a KVM virtual machine with reserved RAM and NVMe, full root or Administrator access, a dedicated IPv4 address, an IPv6 /64 and free DDoS filtering. Dedicated servers come with IPMI access, unmetered transfer and a 4-hour hardware replacement commitment, as stated on that page. Servers run in partner data centres in Mumbai and Delhi NCR. Phone support is in IST working hours and WhatsApp is available at any time on +91 75994 50220. Servers are not covered by the 7-day money-back guarantee.
+
+This guide was written by the Bigdomainhost team with AI assistance. KVM and CPU pinning descriptions were checked against the Linux kernel documentation, the KVM project site and the libvirt documentation on 1 December 2026; prices were checked against our own pages the same day.
+
+## Sources (checked 1 December 2026)
+
+- The Linux Kernel documentation: KVM API and virtualisation overview
+- KVM project: Linux KVM main page
+- libvirt: Domain XML format: CPU tuning (vcpupin)
+- The Linux Kernel documentation: The /proc Filesystem (steal: involuntary wait)
+- man7.org: vmstat(8), Linux manual page
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+Q: What is the main difference between a VPS and a dedicated server?
+A: A VPS is a virtual machine that shares one physical host with other customers, with its own kernel and reserved RAM but fair-share CPU. A dedicated server is a whole physical machine rented to one customer, with nothing virtualised and nothing shared.
+
+Q: Is a VDS the same as a dedicated server?
+A: No. A VDS is a virtual machine whose CPU cores are pinned to you, so the CPU is not shared. L3 cache, memory bandwidth, disks and network are still shared on the host. A dedicated server gives you the entire machine.
+
+Q: When do I need a dedicated server instead of a VPS?
+A: Usually when you need more RAM, disks or cores than one virtual machine offers, a specific CPU feature, a licence tied to physical cores, or hardware-level isolation for compliance. If none of these apply, a VPS or VDS normally costs less and does the job.
+
+Q: How much do a VPS, a VDS and a dedicated server cost at Bigdomainhost?
+A: KVM VPS starts at 674 rupees per 30 days, VDS 4 is 3,576 rupees and DS-Entry dedicated is 14,499 rupees, each plus 18% GST, prepaid in 30-day periods. Current prices for every plan are on the VPS, VDS and dedicated servers pages. There is no free trial.
+
+Q: Can I upgrade from a VPS to a dedicated server later?
+A: Yes. Resizing within VPS plans needs only a reboot. Moving to a VDS or dedicated server is a migration: lower the DNS TTL, copy files and databases, test on the new server, then switch DNS. Free migration is included on every plan.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
+## Need cPanel or WHM with the ports already sorted?
+
+Web & cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel & WHM pre-installed. Call +91 75994 50220 or email support@bigdomainhost.com.
