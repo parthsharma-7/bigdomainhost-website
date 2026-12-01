@@ -193,6 +193,7 @@ TOPICS = {
     'guide-vps-out-of-memory-oom-swap': ('Guide', 'VPS out of memory: OOM killer and swap'),
     'guide-mysql-too-many-connections': ('Guide', 'MySQL Too many connections (ERROR 1040)'),
     'guide-dns-propagation-time': ('Guide', 'DNS propagation time: how long it takes'),
+    'guide-vps-vs-dedicated-server': ('Guide', 'VPS vs dedicated server: which to choose'),
     'guide-lets-encrypt-certbot-nginx': ('Guide', "Free SSL with Let's Encrypt and Certbot on Nginx"),
     'guide-ufw-firewall-ubuntu': ('Guide', 'Set up a UFW firewall on Ubuntu'),
     'guide-mysql-access-denied-for-user-root': ('Guide', "MySQL: Access denied for user 'root'"),
