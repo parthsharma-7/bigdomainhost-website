@@ -45,7 +45,7 @@ function gtag(){dataLayer.push(arguments);}
 
 <meta property="og:type" content="article">
 <meta property="article:published_time" content="2026-11-26">
-<meta property="article:modified_time" content="2026-11-26">
+<meta property="article:modified_time" content="2026-12-02">
 <meta property="og:site_name" content="Bigdomainhost">
 <meta property="og:locale" content="en_IN">
 <meta property="og:title" content="Windows Server Licensing and Setup on a Dedicated Server">
@@ -282,6 +282,30 @@ function gtag(){dataLayer.push(arguments);}
             "@type": "Answer",
             "text": "Yes, but Express uses at most 4 cores and 1,410 MB of buffer pool memory, and caps each database at 10 GB in SQL Server 2022 or 50 GB in SQL Server 2025. On a dedicated server you will usually want Standard edition to use the hardware you are paying for."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "How many core licences does Windows Server need?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Every physical core must be licensed, with a minimum of 8 core licences per processor and 16 per server. A single-processor server with 8 cores therefore needs 16 core licences, and a server with 64 cores needs 64. The same counting applies to Standard and Datacenter; Datacenter adds unlimited virtual machines."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What happens after the 180-day Windows licence on a Bigdomainhost dedicated server?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Windows Server is installed, activated and licensed by Bigdomainhost for the first 180 days. After that you activate it with your own licence key, using slmgr /ipk with the key and then slmgr /ato from an elevated command prompt, and check the result with slmgr /xpr. RDS CALs and SQL Server are always licensed separately."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do Remote Desktop users need both a Windows Server CAL and an RDS CAL?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. A person working in a Remote Desktop session on Windows Server needs a Windows Server CAL to access the server and an RDS CAL for the session itself, each per user or per device. Up to two administrators can connect for management without RDS CALs."
+          }
         }
       ]
     },
@@ -291,7 +315,7 @@ function gtag(){dataLayer.push(arguments);}
       "description": "Windows Server 2019 vs 2022 on a dedicated server: core and RDS CAL licensing, RDP hardening, IIS and SQL Server setup, and when a Windows VDS is enough.",
       "url": "https://bigdomainhost.in/guide-windows-server-licensing-setup.html",
       "datePublished": "2026-11-26",
-      "dateModified": "2026-11-26",
+      "dateModified": "2026-12-02",
       "inLanguage": "en-IN",
       "author": {
         "@id": "https://bigdomainhost.in/#organization"
@@ -649,6 +673,31 @@ slmgr /xpr</code></pre>
 </tbody></table></div>
 <p>A Microsoft Q&amp;A answer (a community reply, not official documentation) says that by default Windows Server 2022 Standard allows two concurrent RDP connections, and that more simultaneous users need the Remote Desktop Services role, a licence server and RDS CALs. One or two administrators is simple; a whole office is a licensing project, which is why our <a href="guide-tally-multi-user.html">Tally multi-user guide</a> covers the Microsoft side as well as Tally's.</p>
 
+<h2 id="how-licensing-works">How does Windows Server licensing work?</h2>
+<p class="short-answer"><strong>Short answer:</strong> Windows Server Standard and Datacenter are licensed per physical core: every core counts, with at least 8 core licences per processor and 16 per server. Each user or device that uses the server also needs a Windows Server CAL, and anyone working in Remote Desktop sessions beyond basic administration needs an RDS CAL of the same version or newer.</p>
+<p>Count the licences for a rented Windows server in this order:</p>
+<ol>
+<li><strong>Count the physical cores.</strong> License every core, rounding up to 8 per processor and 16 per server. An 8-core server such as DS-Entry needs 16 core licences, whether it has one processor or two.</li>
+<li><strong>Pick the edition.</strong> Standard covers the Hyper-V host plus 2 virtual machines; Datacenter covers unlimited VMs on the same server.</li>
+<li><strong>Add Windows Server CALs.</strong> One per user or one per device that accesses the server.</li>
+<li><strong>Add RDS CALs if people work over Remote Desktop.</strong> Up to two administrators can connect without them. For more, add the Remote Desktop Services role, a licence server and one RDS CAL per user or device; Microsoft allows a 120-day grace period while you set this up.</li>
+<li><strong>License the applications.</strong> SQL Server, Tally and other software are licensed by their own vendors.</li>
+<li><strong>From day 181 on a Bigdomainhost server, use your own key.</strong> The Windows Server licence is included for the first 180 days; after that, enter your key and activate it from an elevated command prompt.</li>
+</ol>
+<pre><code>slmgr /ipk XXXXX-XXXXX-XXXXX-XXXXX-XXXXX
+slmgr /ato
+slmgr /xpr</code></pre>
+<div class="prose-table"><table>
+<caption>Worked example: a 10-person accounts team using Tally over RDP on DS-Entry (8 cores)</caption>
+<thead><tr><th>Licence</th><th>How many</th><th>Who provides it</th></tr></thead><tbody>
+<tr><td>Windows Server Standard core licences</td><td>16</td><td>Bigdomainhost for the first 180 days, then your own key</td></tr>
+<tr><td>Windows Server user CALs</td><td>10</td><td>Confirm with us when you enquire</td></tr>
+<tr><td>RDS user CALs, same version as the server or newer</td><td>10</td><td>Licensed separately</td></tr>
+<tr><td>Tally multi-user licence</td><td>1</td><td>Your own, from Tally</td></tr>
+<tr><td>SQL Server, if used</td><td>Per core, or per server plus CALs</td><td>Licensed separately</td></tr>
+</tbody></table></div>
+<p>If that RDS bill looks large for the work involved, a <a href="vds-hosting.html">Windows VDS</a> or our managed <a href="tally-on-cloud.html">Tally on Cloud</a> may cost less; the comparison is further down. Licence counts for Tally itself are in our <a href="guide-tally-multi-user.html">Tally multi-user guide</a>, and the editions are explained in <a href="guide-what-is-windows-server.html">what Windows Server is</a>.</p>
+
 <h2 id="setup">Setting up a Windows dedicated server: first-day checklist</h2>
 <p>On our servers Windows is installed, activated and RDP-ready at handover, and you get the IP, the Administrator credentials and the IPMI details by email. These are the first steps after you log in.</p>
 <h3>1. Connect over RDP</h3>
@@ -756,6 +805,9 @@ Restart-Computer</code></pre>
       <details><summary>Should I choose Windows Server 2019 or 2022?</summary><p>Choose Windows Server 2022 for a new server unless your software vendor supports only 2019. Both are in extended support, but 2022 gets security updates until October 2031, against January 2029 for 2019.</p></details>
       <details><summary>Is a Windows VDS enough instead of a dedicated server?</summary><p>For many offices, yes. A Bigdomainhost Windows VDS 8 has 8 dedicated cores and 32 GB RAM for ₹9,199 per 30 days plus GST, with the licence included. Choose bare metal for a busy SQL Server database, software licensed by physical core, your own Hyper-V VMs or a single-tenancy requirement.</p></details>
       <details><summary>Can I run SQL Server Express on a Windows dedicated server?</summary><p>Yes, but Express uses at most 4 cores and 1,410 MB of buffer pool memory, and caps each database at 10 GB in SQL Server 2022 or 50 GB in SQL Server 2025. On a dedicated server you will usually want Standard edition to use the hardware you are paying for.</p></details>
+      <details><summary>How many core licences does Windows Server need?</summary><p>Every physical core must be licensed, with a minimum of 8 core licences per processor and 16 per server. A single-processor server with 8 cores therefore needs 16 core licences, and a server with 64 cores needs 64. The same counting applies to Standard and Datacenter; Datacenter adds unlimited virtual machines.</p></details>
+      <details><summary>What happens after the 180-day Windows licence on a Bigdomainhost dedicated server?</summary><p>Windows Server is installed, activated and licensed by Bigdomainhost for the first 180 days. After that you activate it with your own licence key, using slmgr /ipk with the key and then slmgr /ato from an elevated command prompt, and check the result with slmgr /xpr. RDS CALs and SQL Server are always licensed separately.</p></details>
+      <details><summary>Do Remote Desktop users need both a Windows Server CAL and an RDS CAL?</summary><p>Yes. A person working in a Remote Desktop session on Windows Server needs a Windows Server CAL to access the server and an RDS CAL for the session itself, each per user or per device. Up to two administrators can connect for management without RDS CALs.</p></details>
     </div>
   </section>
 

@@ -45,7 +45,7 @@ function gtag(){dataLayer.push(arguments);}
 
 <meta property="og:type" content="article">
 <meta property="article:published_time" content="2026-11-18">
-<meta property="article:modified_time" content="2026-11-18">
+<meta property="article:modified_time" content="2026-12-02">
 <meta property="og:site_name" content="Bigdomainhost">
 <meta property="og:locale" content="en_IN">
 <meta property="og:title" content="ERR_CONNECTION_TIMED_OUT: what it means and how to fix it">
@@ -282,6 +282,30 @@ function gtag(){dataLayer.push(arguments);}
             "@type": "Answer",
             "text": "With the Cloudflare proxy on, visitors connect to Cloudflare, and Cloudflare connects to your server. If your server or firewall does not answer Cloudflare in time, Cloudflare shows error 522. Make sure the origin is up and that your firewall allows Cloudflare's IP ranges on ports 80 and 443."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I check if a port is blocked on Windows?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Open PowerShell and run Test-NetConnection followed by the domain or IP and -Port 443, for example Test-NetConnection example.in -Port 443. TcpTestSucceeded : True means the port answers from your PC. False means something on the path, your firewall, a proxy, the network or the server's firewall, is not letting the connection through."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does ERR_CONNECTION_TIMED_OUT happen only on my iPhone?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Something on the phone is changing the route the request takes. The usual causes are iCloud Private Relay, a VPN or content-blocking app, or a manual proxy on that Wi-Fi network. Turn them off one at a time and reload. If it still fails, use Reset Network Settings, which also forgets saved Wi-Fi passwords."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does my local dev server time out when I open it from my phone?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A timeout from another device on the same Wi-Fi usually means Windows Defender Firewall or another host firewall is silently dropping inbound connections to that port, often because the Wi-Fi is set as a Public network. Allow the port for your private network and make sure the server listens on 0.0.0.0. If it only listens on 127.0.0.1, other devices are refused or cannot connect at all."
+          }
         }
       ]
     },
@@ -291,7 +315,7 @@ function gtag(){dataLayer.push(arguments);}
       "description": "ERR_CONNECTION_TIMED_OUT means the server never replied. Fix it as a visitor (network, proxy, DNS) or as a site owner (firewall DROP rules, overload, routes).",
       "url": "https://bigdomainhost.in/guide-err-connection-timed-out.html",
       "datePublished": "2026-11-18",
-      "dateModified": "2026-11-18",
+      "dateModified": "2026-12-02",
       "inLanguage": "en-IN",
       "author": {
         "@id": "https://bigdomainhost.in/#organization"
@@ -511,6 +535,27 @@ chrome://net-internals/#dns</code></pre>
 <p>Antivirus suites with a "web shield" or their own firewall can silently drop connections. Pause it for a minute to test, then update it rather than leaving it off. On Windows, also open <code>C:\Windows\System32\drivers\etc\hosts</code> in Notepad as administrator: a line that maps the site to an old IP address overrides DNS completely. On a Mac the file is <code>/etc/hosts</code>.</p>
 <h3>6. Consider a network-level block</h3>
 <p>Offices, colleges and public Wi-Fi often filter sites, and Indian ISPs are sometimes required to block specific URLs. A block may show a notice page, but it can also look like a plain timeout. If the site loads on mobile data but never on one particular network, ask that network's administrator or ISP.</p>
+<h2 id="fix-by-device">How to fix ERR_CONNECTION_TIMED_OUT on Windows 10/11, Mac, Android and iPhone</h2>
+<p class="short-answer"><strong>Short answer:</strong> First open the site on mobile data. If only one device fails, test the port from that device: on Windows run <code>Test-NetConnection</code> with <code>-Port 443</code>, on a Mac run <code>nc -vz</code>. Then remove proxies, VPNs and iCloud Private Relay, flush DNS, check the hosts file and reset the network settings.</p>
+<div class="prose-table"><table><thead><tr><th>Device</th><th>Test from that device</th><th>Fix to try</th></tr></thead><tbody>
+<tr><td>Windows 10 and 11</td><td>PowerShell: <code>Test-NetConnection example.in -Port 443</code>. <code>TcpTestSucceeded : False</code> means the connection is not getting through from this PC</td><td>Proxy off, flush DNS, reset Winsock and TCP/IP (steps below), check the hosts file</td></tr>
+<tr><td>macOS</td><td>Terminal: <code>nc -vz -G 5 example.in 443</code></td><td>Turn off proxies and VPN apps, flush DNS, check <code>/etc/hosts</code>, remove content filter apps you do not use</td></tr>
+<tr><td>Linux</td><td><code>curl -v --connect-timeout 10 https://example.in/</code></td><td>Check <code>env | grep -i proxy</code> and <code>resolvectl status</code> for a dead proxy or DNS server</td></tr>
+<tr><td>Android</td><td>Same page in another browser, then on mobile data</td><td>Turn off VPN apps, set Private DNS to Automatic, then Settings &gt; System &gt; Reset options &gt; Reset Wi-Fi, mobile &amp; Bluetooth</td></tr>
+<tr><td>iPhone and iPad</td><td>Same page on mobile data with Wi-Fi off</td><td>Settings &gt; Wi-Fi &gt; (i) &gt; Configure Proxy: Off; turn off iCloud Private Relay and VPN; then Settings &gt; General &gt; Transfer or Reset iPhone &gt; Reset &gt; Reset Network Settings</td></tr>
+</tbody></table></div>
+<p>Menu names vary a little between Android makers and iOS versions. On Windows, work through these in order and test the site after each:</p>
+<ol>
+<li><strong>Test the port.</strong> In PowerShell, run <code>Test-NetConnection example.in -Port 443</code>. If <code>TcpTestSucceeded</code> is <code>True</code>, the network path works and the fault is inside the browser: try Incognito and disable extensions. If it is <code>False</code> here but the site works on your phone, continue.</li>
+<li><strong>Check the hosts file</strong> for an old entry: <code>findstr /i "example.in" C:\Windows\System32\drivers\etc\hosts</code>. Any line it prints overrides DNS; remove it in Notepad run as administrator.</li>
+<li><strong>Reset DNS, Winsock and TCP/IP.</strong> In Command Prompt as administrator, run the commands below, then restart the PC:
+<pre><code>ipconfig /flushdns
+netsh winsock reset
+netsh int ip reset</code></pre></li>
+<li><strong>Look for an outbound block in Windows Defender Firewall.</strong> In PowerShell as administrator: <code>Get-NetFirewallRule -Direction Outbound -Action Block -Enabled True | Format-Table DisplayName</code>. A rule naming your browser, or one added by security software, can silently drop the connection.</li>
+<li><strong>Try another DNS resolver</strong> if lookups are slow or stale; our <a href="guide-best-dns-india.html">DNS resolver guide for India</a> compares the common choices. If the error changes to "refused", follow the <a href="guide-err-connection-refused.html">connection refused guide</a>; if it changes to "unreachable", see <a href="guide-err-address-unreachable.html">ERR_ADDRESS_UNREACHABLE</a>.</li>
+</ol>
+
 <h2>If you run the website</h2>
 <p>Start from outside the server, then work inwards. Replace <code>example.in</code> and <code>203.0.113.10</code> with your domain and server IP.</p>
 <h3>Confirm what the outside world sees</h3>
@@ -586,6 +631,9 @@ sudo iptables -L -n -v --line-numbers</code></pre>
       <details><summary>Why does a site time out only on my Wi-Fi?</summary><p>Something on that network is blocking or losing the traffic: a router that needs restarting, a proxy or DNS setting, security software, or a filter applied by the office, college or ISP. Restart the router, flush DNS, turn off any VPN or proxy, and if it still fails only on that network, contact its administrator or ISP.</p></details>
       <details><summary>How do I fix ERR_CONNECTION_TIMED_OUT on my own server?</summary><p>Check that the domain points to the right IP, then test from outside with nc -vz -w 5 yourdomain 443. If it times out, allow TCP ports 80 and 443 in the host firewall such as ufw and in any cloud or provider firewall in front of the server, check fail2ban for banned visitor IPs, and confirm the server is not overloaded.</p></details>
       <details><summary>Why do I see Cloudflare error 522 instead?</summary><p>With the Cloudflare proxy on, visitors connect to Cloudflare, and Cloudflare connects to your server. If your server or firewall does not answer Cloudflare in time, Cloudflare shows error 522. Make sure the origin is up and that your firewall allows Cloudflare's IP ranges on ports 80 and 443.</p></details>
+      <details><summary>How do I check if a port is blocked on Windows?</summary><p>Open PowerShell and run Test-NetConnection followed by the domain or IP and -Port 443, for example Test-NetConnection example.in -Port 443. TcpTestSucceeded : True means the port answers from your PC. False means something on the path, your firewall, a proxy, the network or the server's firewall, is not letting the connection through.</p></details>
+      <details><summary>Why does ERR_CONNECTION_TIMED_OUT happen only on my iPhone?</summary><p>Something on the phone is changing the route the request takes. The usual causes are iCloud Private Relay, a VPN or content-blocking app, or a manual proxy on that Wi-Fi network. Turn them off one at a time and reload. If it still fails, use Reset Network Settings, which also forgets saved Wi-Fi passwords.</p></details>
+      <details><summary>Why does my local dev server time out when I open it from my phone?</summary><p>A timeout from another device on the same Wi-Fi usually means Windows Defender Firewall or another host firewall is silently dropping inbound connections to that port, often because the Wi-Fi is set as a Public network. Allow the port for your private network and make sure the server listens on 0.0.0.0. If it only listens on 127.0.0.1, other devices are refused or cannot connect at all.</p></details>
     </div>
   </section>
 

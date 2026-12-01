@@ -45,7 +45,7 @@ function gtag(){dataLayer.push(arguments);}
 
 <meta property="og:type" content="article">
 <meta property="article:published_time" content="2026-11-27">
-<meta property="article:modified_time" content="2026-11-27">
+<meta property="article:modified_time" content="2026-12-02">
 <meta property="og:site_name" content="Bigdomainhost">
 <meta property="og:locale" content="en_IN">
 <meta property="og:title" content="Hetzner Alternative in India: Mumbai and Delhi NCR VPS">
@@ -290,6 +290,30 @@ function gtag(){dataLayer.push(arguments);}
             "@type": "Answer",
             "text": "There is no free trial. VPS plans are prepaid 30 days at a time from a rupee wallet, with no setup fee and no upfront term, and cancelling stops the next renewal. Servers are not covered by the 7-day money-back guarantee, which applies only to Web and cPanel, WordPress and reseller hosting, so the most you commit to is one 30-day period."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I migrate from Hetzner to a server in India?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Deploy a VPS in Mumbai or Delhi NCR that matches your Hetzner plan, copy files with rsync and databases with mysqldump or pg_dump while Hetzner keeps running, test on the new IP, lower your DNS TTL to 300 seconds, then switch the A record. Delete the Hetzner server a few days later, once traffic has moved and you have a final backup."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is migration from Hetzner to Bigdomainhost free?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Migration is free on every Bigdomainhost plan. Send us the Hetzner server's access details and our team copies your sites and databases to the new VPS while the Hetzner server keeps running, and you choose when to switch DNS."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Will moving from Hetzner to India cause downtime?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Usually not, if you keep the Hetzner server running until DNS has switched. Lower the TTL a day ahead, test the new server through your hosts file, and do a final database sync just before you change the A record. A database that changes every second may need a short pause in writes during that final sync."
+          }
         }
       ]
     },
@@ -299,7 +323,7 @@ function gtag(){dataLayer.push(arguments);}
       "description": "Hetzner has no India region; its nearest is Singapore at €26.99 for 2 vCPU, 4 GB, 1 TB. Bigdomainhost: ₹674 per 30 days + GST, 5 TB, Mumbai or Delhi NCR.",
       "url": "https://bigdomainhost.in/guide-hetzner-alternative-india.html",
       "datePublished": "2026-11-27",
-      "dateModified": "2026-11-27",
+      "dateModified": "2026-12-02",
       "inLanguage": "en-IN",
       "author": {
         "@id": "https://bigdomainhost.in/#organization"
@@ -576,6 +600,20 @@ function gtag(){dataLayer.push(arguments);}
 </tbody></table></div>
 <p class="cta-row"><a href="https://cloud.bigdomainhost.com/servers/deploy?type=vps&amp;plan=1" class="btn btn--accent">Deploy a Starter VPS</a> <a href="enquiry.html" class="btn btn--ghost">Enquire about VDS</a></p>
 
+<h2 id="move-from-hetzner">How to move from Hetzner to a VPS in India</h2>
+<p class="short-answer"><strong>Short answer:</strong> Deploy a Bigdomainhost VPS in Mumbai or Delhi NCR the size of your Hetzner server, copy files and databases while Hetzner keeps serving, test on the new IP, lower your DNS TTL, switch the A record, then delete the Hetzner server once traffic has moved. Migration is free on every plan, and our team can do the copy for you.</p>
+<ol>
+<li><strong>Match the size.</strong> A CPX22 or smaller moves to Starter (2 vCPU, 4 GB RAM, 40 GB NVMe, <span data-cur="inr" data-cloud="plan-price" data-plan-type="vps" data-plan-cpu="2">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="plan-price-usd" data-plan-type="vps" data-plan-cpu="2">$7.66</span><span class="cur-sep">)</span></span> per 30 days); a CPX32 moves to Standard (4 vCPU, 8 GB RAM, 80 GB NVMe, <span data-cur="inr" data-cloud="plan-price" data-plan-type="vps" data-plan-cpu="4">₹1,348</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="plan-price-usd" data-plan-type="vps" data-plan-cpu="4">$15.32</span><span class="cur-sep">)</span></span> per 30 days). Our disks are smaller at the same RAM, so run <code>df -h</code> on the Hetzner server and check the space you actually use first.</li>
+<li><strong>Deploy in the region nearest your users.</strong> Mumbai (BOM-1) and Delhi NCR (DEL-1) cost the same; our <a href="latency-test.html">latency test</a> shows which is closer to you. Do the first-boot work from our <a href="guide-ubuntu-vps-initial-setup.html">Ubuntu VPS initial setup</a> guide.</li>
+<li><strong>Lower the DNS TTL a day ahead.</strong> Set the TTL on your A record, and any AAAA record, to 300 seconds, so the switch reaches visitors quickly. <a href="guide-dns-propagation-time.html">How long DNS propagation takes</a> explains why.</li>
+<li><strong>Copy data while Hetzner keeps running.</strong> Use <code>rsync</code> over SSH for files and <code>mysqldump</code> or <code>pg_dump</code> for databases, or send us the server's access details and our team does the copy as part of free migration.</li>
+<li><strong>Test on the new IP.</strong> Point the domain at the new server in your own computer's hosts file and check the site, logins, forms and scheduled jobs before anyone else sees it.</li>
+<li><strong>Switch DNS.</strong> Do a final sync of anything that changed, especially the database, then point the A record at the new server's IP. If the domain has an AAAA record for the Hetzner IPv6 address, update or remove it too, or IPv6 visitors keep reaching the old server.</li>
+<li><strong>Delete the Hetzner server after a few days.</strong> Keep a final backup first. Hetzner bills by the hour up to the monthly price, so the server's charges stop once it is deleted; delete any volumes, snapshots or floating IPs you no longer need as well, because Hetzner bills those separately.</li>
+</ol>
+<pre><code>rsync -aHAX --info=progress2 root@OLD_HETZNER_IP:/var/www/ /var/www/</code></pre>
+<p>The full checklist, including mail and SSL, is in our guide to <a href="guide-migrate-website-to-new-host.html">migrating a website to a new host</a>.</p>
+
 <h2 id="how-we-compared">How we compared</h2>
 <div class="callout"><b>Method and disclosure</b>
 <p>Bigdomainhost (bigdomainhost.in) wrote this page and sells the plans it recommends; we are not connected with the US company Big Domain Host LLC. Hetzner figures are the public list prices, excluding VAT, on Hetzner's Regular Performance and Cost-Optimized pages and its docs, checked on 27 November 2026, and converted at the European Central Bank reference rate of 26 November 2026, ₹101.46 to €1. Rupee conversions, totals and ratios are our arithmetic. Our prices exclude 18% GST. Latency figures are the typical ranges published on our locations page. Prices change, so confirm on each provider's site before you buy.</p>
@@ -620,6 +658,9 @@ function gtag(){dataLayer.push(arguments);}
       <details><summary>Can I pay Hetzner in rupees or by UPI?</summary><p>No. Hetzner accounts are billed in euros or US dollars, chosen at sign-up and fixed after that, and its payment page lists Visa, Mastercard, AMEX and UnionPay cards, SEPA for euro accounts, bank transfer and PayPal; UPI and RuPay are not listed. Bigdomainhost prices in rupees and takes UPI, RuPay, Visa and Mastercard through Razorpay.</p></details>
       <details><summary>How much does extra traffic cost on Hetzner Singapore?</summary><p>Hetzner's shared-vCPU CPX plans in Singapore include 0.5 TB to 5 TB of traffic (its dedicated-vCPU CCX plans there include up to 8 TB), and its plan page lists €7.40, excluding VAT, for each additional TB there, about ₹751, against €1.00 in its EU locations (checked 27 November 2026). Bigdomainhost includes 5 TB on every VPS plan and bills overage at ₹150 per TB.</p></details>
       <details><summary>Does Bigdomainhost have a free trial or refund on VPS?</summary><p>There is no free trial. VPS plans are prepaid 30 days at a time from a rupee wallet, with no setup fee and no upfront term, and cancelling stops the next renewal. Servers are not covered by the 7-day money-back guarantee, which applies only to Web and cPanel, WordPress and reseller hosting, so the most you commit to is one 30-day period.</p></details>
+      <details><summary>How do I migrate from Hetzner to a server in India?</summary><p>Deploy a VPS in Mumbai or Delhi NCR that matches your Hetzner plan, copy files with rsync and databases with mysqldump or pg_dump while Hetzner keeps running, test on the new IP, lower your DNS TTL to 300 seconds, then switch the A record. Delete the Hetzner server a few days later, once traffic has moved and you have a final backup.</p></details>
+      <details><summary>Is migration from Hetzner to Bigdomainhost free?</summary><p>Yes. Migration is free on every Bigdomainhost plan. Send us the Hetzner server's access details and our team copies your sites and databases to the new VPS while the Hetzner server keeps running, and you choose when to switch DNS.</p></details>
+      <details><summary>Will moving from Hetzner to India cause downtime?</summary><p>Usually not, if you keep the Hetzner server running until DNS has switched. Lower the TTL a day ahead, test the new server through your hosts file, and do a final database sync just before you change the A record. A database that changes every second may need a short pause in writes during that final sync.</p></details>
     </div>
   </section>
 

@@ -45,7 +45,7 @@ function gtag(){dataLayer.push(arguments);}
 
 <meta property="og:type" content="article">
 <meta property="article:published_time" content="2026-11-23">
-<meta property="article:modified_time" content="2026-11-23">
+<meta property="article:modified_time" content="2026-12-02">
 <meta property="og:site_name" content="Bigdomainhost">
 <meta property="og:locale" content="en_IN">
 <meta property="og:title" content="n8n self-hosted on a VPS in India: Docker, HTTPS, backups">
@@ -282,6 +282,30 @@ function gtag(){dataLayer.push(arguments);}
             "@type": "Answer",
             "text": "Saved credentials cannot be decrypted, so every API key and login in your workflows has to be entered again. Keep N8N_ENCRYPTION_KEY or the config file from the .n8n folder in a safe place, separate from the server."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "How much does it cost to self-host n8n in India?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The n8n Community edition is free, so you pay for the server and a domain you already own. A Bigdomainhost Starter VPS with 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer in Mumbai or Delhi NCR is ₹674 per 30 days plus 18% GST, with no setup fee. Snapshots at ₹5 per GB a month and off-server backups are optional."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which VPS plan should I choose for n8n?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Start with Starter (2 vCPU, 4 GB RAM), which meets n8n's guidance for its Docker Compose stack, for one team running its own automations on SQLite or Postgres. Move to Standard (4 vCPU, 8 GB RAM) when you add Redis and queue-mode workers on the same server or process large files. You can resize in place without rebuilding."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I install n8n with one click on Bigdomainhost?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. n8n is one of the one-click app images on Bigdomainhost KVM VPS plans: choose it instead of an operating system when you deploy. Afterwards, check that the webhook URL, the Asia/Kolkata timezone and a fixed encryption key are set, as this guide describes."
+          }
         }
       ]
     },
@@ -291,7 +315,7 @@ function gtag(){dataLayer.push(arguments);}
       "description": "Self-host n8n on an Indian VPS: RAM sizing, SQLite vs Postgres, Docker Compose with Caddy HTTPS, webhook URL, Asia/Kolkata timezone, backups and queue mode.",
       "url": "https://bigdomainhost.in/guide-n8n-self-host-vps-india.html",
       "datePublished": "2026-11-23",
-      "dateModified": "2026-11-23",
+      "dateModified": "2026-12-02",
       "inLanguage": "en-IN",
       "author": {
         "@id": "https://bigdomainhost.in/#organization"
@@ -669,6 +693,22 @@ docker compose up -d</code></pre>
 <li><strong>"JavaScript heap out of memory" in the logs.</strong> Process data in smaller batches, use sub-workflows, or add RAM. n8n's memory guide explains each option.</li>
 </ul>
 
+<h2 id="cost">How much does it cost to self-host n8n in India?</h2>
+<p class="short-answer"><strong>Short answer:</strong> Self-hosted n8n costs only the server and a domain, because the Community edition is free under the Sustainable Use License. On a Bigdomainhost Starter VPS (2 vCPU, 4 GB RAM, 40 GB NVMe, 5 TB transfer) in Mumbai or Delhi NCR, that is <span data-cur="inr" data-cloud="plan-price" data-plan-type="vps" data-plan-cpu="2">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="plan-price-usd" data-plan-type="vps" data-plan-cpu="2">$7.66</span><span class="cur-sep">)</span></span> per 30 days plus 18% GST, with no setup fee. Snapshots and backups are optional extras.</p>
+<div class="prose-table"><table>
+<caption>Monthly cost of self-hosting n8n on a Bigdomainhost VPS, prices before 18% GST</caption>
+<thead><tr><th>Item</th><th>Cost</th><th>Notes</th></tr></thead><tbody>
+<tr><td>n8n Community edition</td><td>₹0</td><td>Sustainable Use License; features such as SSO need a paid Business or Enterprise licence key</td></tr>
+<tr><td>Starter VPS: 2 vCPU, 4 GB RAM, 40 GB NVMe, 5 TB</td><td><span data-cur="inr" data-cloud="plan-price" data-plan-type="vps" data-plan-cpu="2">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="plan-price-usd" data-plan-type="vps" data-plan-cpu="2">$7.66</span><span class="cur-sep">)</span></span> per 30 days</td><td>Meets n8n's 4 GB and 2 vCPU guidance for the Compose stack with the Assistant code sandbox</td></tr>
+<tr><td>Standard VPS: 4 vCPU, 8 GB RAM, 80 GB NVMe, 5 TB</td><td><span data-cur="inr" data-cloud="plan-price" data-plan-type="vps" data-plan-cpu="4">₹1,348</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="plan-price-usd" data-plan-type="vps" data-plan-cpu="4">$15.32</span><span class="cur-sep">)</span></span> per 30 days</td><td>For Postgres, Redis and queue-mode workers on one server, or workflows that handle large files</td></tr>
+<tr><td>Docker, Caddy, PostgreSQL, Redis</td><td>₹0</td><td>Free software installed on the VPS</td></tr>
+<tr><td>Snapshots</td><td>₹5 per GB a month, optional</td><td>Take one before each n8n upgrade</td></tr>
+<tr><td>Scheduled off-server backups</td><td>Add-on, optional</td><td>Or copy the <code>n8n_data</code> volume off the server yourself, as above</td></tr>
+<tr><td>Domain or subdomain</td><td>One you already own</td><td>Needed for HTTPS and public webhook URLs</td></tr>
+<tr><td>Setup fee</td><td>None</td><td>Prepaid 30 days at a time, same price at renewal</td></tr>
+</tbody></table></div>
+<p>Start on Starter, watch <code>docker stats</code> for a week, and resize in place to Standard if memory stays high; our guide to <a href="guide-how-much-ram-does-a-vps-need.html">how much RAM a VPS needs</a> shows how to read the numbers. Current prices for every size are on the <a href="vps-hosting.html">KVM VPS page</a>, and n8n is also available as a <a href="apps.html">one-click app image</a> if you would rather skip the Compose steps.</p>
+
 <h2>Running n8n on Bigdomainhost</h2>
 <p>A Bigdomainhost <a href="vps-hosting.html">KVM VPS</a> runs Docker natively with full root access, on servers in Mumbai (BOM-1) or Delhi NCR (DEL-1). The entry Linux plan has 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer, and the current price is on the VPS page. Servers are prepaid in 30-day periods, snapshots are available, and there is no free trial. Support is on WhatsApp at +91 75994 50220 at any time and by phone in IST working hours. If you would rather skip the Compose steps, n8n is also one of our <a href="apps.html">one-click app images</a>: choose it in place of an operating system when you deploy, then check the webhook URL, timezone and encryption key settings described above.</p>
 <aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> Add your SSH key when you order a <a href="vps-hosting.html">Bigdomainhost KVM VPS</a>, and take a snapshot before each n8n upgrade. If a new version breaks a workflow, you can roll the server back instead of rebuilding it.</p><p class="cta-row" style="margin:12px 0 0"><a href="vps-hosting.html" class="btn btn--accent">Run n8n on a VPS</a></p></aside>
@@ -715,6 +755,9 @@ docker compose up -d</code></pre>
       <details><summary>Why does my n8n webhook URL show localhost?</summary><p>n8n builds the URL from its internal host and port unless you tell it the public address. Set N8N_WEBHOOK_URL to your https address (WEBHOOK_URL on versions before 2.30.0) and N8N_PROXY_HOPS to 1, then recreate the container.</p></details>
       <details><summary>Should I use SQLite or Postgres for self-hosted n8n?</summary><p>SQLite is the default and fine for testing and small personal setups. n8n recommends PostgreSQL for production, and queue mode does not support SQLite. If several people will build workflows, start on Postgres.</p></details>
       <details><summary>What happens if I lose the n8n encryption key?</summary><p>Saved credentials cannot be decrypted, so every API key and login in your workflows has to be entered again. Keep N8N_ENCRYPTION_KEY or the config file from the .n8n folder in a safe place, separate from the server.</p></details>
+      <details><summary>How much does it cost to self-host n8n in India?</summary><p>The n8n Community edition is free, so you pay for the server and a domain you already own. A Bigdomainhost Starter VPS with 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer in Mumbai or Delhi NCR is ₹674 per 30 days plus 18% GST, with no setup fee. Snapshots at ₹5 per GB a month and off-server backups are optional.</p></details>
+      <details><summary>Which VPS plan should I choose for n8n?</summary><p>Start with Starter (2 vCPU, 4 GB RAM), which meets n8n's guidance for its Docker Compose stack, for one team running its own automations on SQLite or Postgres. Move to Standard (4 vCPU, 8 GB RAM) when you add Redis and queue-mode workers on the same server or process large files. You can resize in place without rebuilding.</p></details>
+      <details><summary>Can I install n8n with one click on Bigdomainhost?</summary><p>Yes. n8n is one of the one-click app images on Bigdomainhost KVM VPS plans: choose it instead of an operating system when you deploy. Afterwards, check that the webhook URL, the Asia/Kolkata timezone and a fixed encryption key are set, as this guide describes.</p></details>
     </div>
   </section>
 

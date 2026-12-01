@@ -45,7 +45,7 @@ function gtag(){dataLayer.push(arguments);}
 
 <meta property="og:type" content="article">
 <meta property="article:published_time" content="2026-11-18">
-<meta property="article:modified_time" content="2026-11-18">
+<meta property="article:modified_time" content="2026-12-02">
 <meta property="og:site_name" content="Bigdomainhost">
 <meta property="og:locale" content="en_IN">
 <meta property="og:title" content="ERR_NETWORK_CHANGED: what it means and how to fix it">
@@ -282,6 +282,30 @@ function gtag(){dataLayer.push(arguments);}
             "@type": "Answer",
             "text": "Phones switch between Wi-Fi and mobile data automatically when Wi-Fi looks weak, and move between 4G, 5G and no signal as you travel. Each switch gives the phone a new address. Turn off automatic switching to mobile data in Wi-Fi settings, pause VPN or ad-blocking apps, and reload."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "What is error -21 in Chrome?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "-21 is Chromium's internal number for ERR_NETWORK_CHANGED, described as \"The network changed\" in its net_error_list.h file. You may see it as net::ERR_NETWORK_CHANGED in DevTools, in an app's logs or in Android WebView apps, which use the same networking code."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I find which adapter causes ERR_NETWORK_CHANGED on Windows?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Open PowerShell and run Get-WinEvent on the Microsoft-Windows-NetworkProfile/Operational log, then look for events 10000 and 10001 at the time of the error. Also run Get-NetAdapter before and after the error. A vEthernet, VPN or VirtualBox adapter that changed status at that moment is usually the trigger."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I see network changes on a Mac?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Open Terminal and run route -n monitor, then browse until the error appears. Lines such as RTM_NEWADDR or RTM_DELADDR show addresses being added or removed. If they mention en0, your Wi-Fi changed; if they mention a utun interface, a VPN or similar app is the cause. Press Ctrl+C to stop."
+          }
         }
       ]
     },
@@ -291,7 +315,7 @@ function gtag(){dataLayer.push(arguments);}
       "description": "ERR_NETWORK_CHANGED means your connection changed mid-load: Wi-Fi to mobile data, a VPN, IPv6 or a virtual adapter. Fixes for Windows, Android and Mac.",
       "url": "https://bigdomainhost.in/guide-err-network-changed.html",
       "datePublished": "2026-11-18",
-      "dateModified": "2026-11-18",
+      "dateModified": "2026-12-02",
       "inLanguage": "en-IN",
       "author": {
         "@id": "https://bigdomainhost.in/#organization"
@@ -533,6 +557,24 @@ Restart the computer afterwards.</li>
 </ol>
 <h3>6. Restart and update the router</h3>
 <p>Power the router off for 30 seconds. If you have a mesh system, check whether you are being passed between nodes at the edge of their range. Update the router firmware where possible. If the router keeps rebooting on its own, that is a fault for your ISP or the router maker.</p>
+<h2 id="find-the-cause">How to find what keeps changing your network (ERR_NETWORK_CHANGED keeps coming back)</h2>
+<p class="short-answer"><strong>Short answer:</strong> If ERR_NETWORK_CHANGED keeps returning, leave a network monitor running while you browse and see what changes at the moment the error appears. On Windows, read the NetworkProfile and WLAN event logs in PowerShell; on a Mac run <code>route -n monitor</code>; on Linux run <code>ip monitor</code>. The adapter or address that changes at that second is your cause.</p>
+<div class="prose-table"><table><thead><tr><th>System</th><th>Command to run</th><th>What to look for</th></tr></thead><tbody>
+<tr><td>Windows 10 and 11 (PowerShell)</td><td><code>Get-WinEvent -LogName Microsoft-Windows-NetworkProfile/Operational -MaxEvents 20 | Format-Table TimeCreated, Id, Message -Wrap</code></td><td>Event 10000 (connected) and 10001 (disconnected) at the time of the error, and which network or adapter name they mention</td></tr>
+<tr><td>Windows Wi-Fi drops</td><td><code>Get-WinEvent -LogName Microsoft-Windows-WLAN-AutoConfig/Operational -MaxEvents 50 | Where-Object Id -in 8001,8003 | Format-Table TimeCreated, Id -AutoSize</code></td><td>8003 (disconnected) followed by 8001 (connected) means the Wi-Fi itself dropped: signal, power saving or the router</td></tr>
+<tr><td>Windows adapters</td><td><code>Get-NetAdapter | Sort-Object Name | Format-Table Name, InterfaceDescription, Status</code></td><td>Run it before and after the error. A <em>vEthernet</em>, VPN (TAP, WireGuard) or VirtualBox adapter that has changed status is the trigger</td></tr>
+<tr><td>macOS (Terminal)</td><td><code>route -n monitor</code>, and <code>scutil --nwi</code> for the active interfaces</td><td>Bursts of <code>RTM_NEWADDR</code>, <code>RTM_DELADDR</code> or route changes on <code>en0</code> (Wi-Fi) or a <code>utun</code> interface (VPN) when the error appears</td></tr>
+<tr><td>Linux</td><td><code>ip monitor address route link</code>, or <code>journalctl -fu NetworkManager</code></td><td>Addresses being deleted and re-added, often temporary IPv6 addresses, or a VPN interface going up and down</td></tr>
+<tr><td>Chrome on any system</td><td><code>chrome://net-export</code>, record until the error appears, then open the file in the NetLog viewer</td><td>Network-change events at the same second as the failed request</td></tr>
+</tbody></table></div>
+<ol>
+<li><strong>Start the monitor</strong> for your system from the table and leave the window open.</li>
+<li><strong>Browse normally</strong> until ERR_NETWORK_CHANGED appears, and note the exact time from the clock.</li>
+<li><strong>Find the matching line.</strong> A change on a <code>vEthernet</code> or WSL adapter points to Hyper-V, WSL 2 or Docker; a <code>utun</code>, TAP or WireGuard interface points to the VPN; a new address on your normal Wi-Fi or Ethernet adapter points to the router, DHCP or IPv6 churn.</li>
+<li><strong>Apply the matching fix</strong> from the visitor steps above: disable the adapter, change the VPN setting, stop adapter power saving or restart the router.</li>
+<li><strong>If nothing changes on your device</strong> at that moment but one site still fails, read the exact error code again. A <a href="guide-connection-reset.html">connection reset</a> or <a href="guide-err-connection-timed-out.html">timed out</a> error is a different problem and can point to the server.</li>
+</ol>
+
 <h2>If you run the website</h2>
 <p>ERR_NETWORK_CHANGED is generated by the visitor's browser when their own network changes, so a web server cannot cause it directly. What a host can do is keep pages quick: our <a href="latency-test.html">latency test</a> measures the round trip from your browser to the Bigdomainhost Mumbai server. If one visitor reports it, the fixes above are for them. If many visitors report "connection errors", confirm what they are actually seeing, because a different error such as <a href="guide-connection-reset.html">ERR_CONNECTION_RESET</a> or <a href="guide-err-connection-timed-out.html">ERR_CONNECTION_TIMED_OUT</a> does point to the server.</p>
 <h3>Check the site from outside</h3>
@@ -607,6 +649,9 @@ awk '$9 == 499 {print $7}' /var/log/nginx/access.log | sort | uniq -c | sort -rn
       <details><summary>Does a VPN cause ERR_NETWORK_CHANGED?</summary><p>Yes, often. Connecting or disconnecting a VPN changes your default route and adds or removes a virtual adapter, which Chrome treats as a network change. A VPN with an unstable tunnel that reconnects every few minutes will cause the error repeatedly. Update the app, try another protocol, or test with the VPN off.</p></details>
       <details><summary>Should I disable IPv6 to fix ERR_NETWORK_CHANGED?</summary><p>Only as a test. If unticking IPv6 on your adapter stops the errors, your router or ISP is changing IPv6 addresses or prefixes too often. Report it to the ISP or update the router firmware, then turn IPv6 back on, because many connections in India, including on Jio and Airtel, use it.</p></details>
       <details><summary>Why does ERR_NETWORK_CHANGED happen on my phone?</summary><p>Phones switch between Wi-Fi and mobile data automatically when Wi-Fi looks weak, and move between 4G, 5G and no signal as you travel. Each switch gives the phone a new address. Turn off automatic switching to mobile data in Wi-Fi settings, pause VPN or ad-blocking apps, and reload.</p></details>
+      <details><summary>What is error -21 in Chrome?</summary><p>-21 is Chromium's internal number for ERR_NETWORK_CHANGED, described as "The network changed" in its net_error_list.h file. You may see it as net::ERR_NETWORK_CHANGED in DevTools, in an app's logs or in Android WebView apps, which use the same networking code.</p></details>
+      <details><summary>How do I find which adapter causes ERR_NETWORK_CHANGED on Windows?</summary><p>Open PowerShell and run Get-WinEvent on the Microsoft-Windows-NetworkProfile/Operational log, then look for events 10000 and 10001 at the time of the error. Also run Get-NetAdapter before and after the error. A vEthernet, VPN or VirtualBox adapter that changed status at that moment is usually the trigger.</p></details>
+      <details><summary>How do I see network changes on a Mac?</summary><p>Open Terminal and run route -n monitor, then browse until the error appears. Lines such as RTM_NEWADDR or RTM_DELADDR show addresses being added or removed. If they mention en0, your Wi-Fi changed; if they mention a utun interface, a VPN or similar app is the cause. Press Ctrl+C to stop.</p></details>
     </div>
   </section>
 

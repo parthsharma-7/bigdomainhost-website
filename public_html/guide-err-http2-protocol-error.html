@@ -45,7 +45,7 @@ function gtag(){dataLayer.push(arguments);}
 
 <meta property="og:type" content="article">
 <meta property="article:published_time" content="2026-11-18">
-<meta property="article:modified_time" content="2026-11-18">
+<meta property="article:modified_time" content="2026-12-02">
 <meta property="og:site_name" content="Bigdomainhost">
 <meta property="og:locale" content="en_IN">
 <meta property="og:title" content="ERR_HTTP2_PROTOCOL_ERROR: what it means and how to fix it">
@@ -282,6 +282,30 @@ function gtag(){dataLayer.push(arguments);}
             "@type": "Answer",
             "text": "Only as a short test. Turning HTTP/2 off confirms that the problem is specific to HTTP/2, but it hides the real fault and can make the site slower. Find and fix the bad header, truncated response or proxy setting, then switch HTTP/2 back on."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "What does net::ERR_HTTP2_PROTOCOL_ERROR 200 (OK) mean?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It means the server sent a 200 status and headers, but the response body did not complete cleanly over HTTP/2. The stream was cut, reset or cancelled part way, usually because the body was shorter than its Content-Length, a proxy could not buffer a large response, or the backend failed mid-response. Check disk space and the web server error log."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is error code -337 in Chrome?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "-337 is Chromium's internal number for ERR_HTTP2_PROTOCOL_ERROR, listed in its net_error_list.h file. Chrome, Edge, Brave and Opera all report it when an HTTP/2 response breaks the protocol rules or a stream is reset with an error code."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What does \"HTTP/2 stream 1 was not closed cleanly: PROTOCOL_ERROR (err 1)\" mean in curl?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It means the server or a proxy in front of it reset stream 1 with HTTP/2 error code 1, PROTOCOL_ERROR, before the response finished. curl usually exits with code 92. Check the response headers for anything HTTP/2 forbids and compare the body size with Content-Length; then repeat with curl --http1.1 to confirm the fault is HTTP/2 specific."
+          }
         }
       ]
     },
@@ -291,7 +315,7 @@ function gtag(){dataLayer.push(arguments);}
       "description": "ERR_HTTP2_PROTOCOL_ERROR means Chrome got an HTTP/2 response that breaks the rules. Fixes for visitors, plus server checks for headers, nginx and proxies.",
       "url": "https://bigdomainhost.in/guide-err-http2-protocol-error.html",
       "datePublished": "2026-11-18",
-      "dateModified": "2026-11-18",
+      "dateModified": "2026-12-02",
       "inLanguage": "en-IN",
       "author": {
         "@id": "https://bigdomainhost.in/#organization"
@@ -477,6 +501,30 @@ function gtag(){dataLayer.push(arguments);}
 <p>HTTP/2, defined in RFC 9113, sends each request and response as a numbered <em>stream</em> of binary frames over one shared connection. Either side can kill a single stream with an <code>RST_STREAM</code> frame, or end the whole connection with a <code>GOAWAY</code> frame. When Chrome sees a malformed response, or gets one of those frames with an error code, it abandons the request and shows this error. Edge, Brave and Opera use the same Chromium networking code and show the same text.</p>
 <p>The important point: <strong>the error is usually caused by the server, a proxy or CDN in front of it, or software on the visitor's device that rewrites HTTPS traffic</strong>. Chrome is simply the strictest party in the chain and the one that reports it.</p>
 
+<h2 id="error-codes">ERR_HTTP2_PROTOCOL_ERROR meaning by error code (and why DevTools shows 200 OK)</h2>
+<p class="short-answer"><strong>Short answer:</strong> ERR_HTTP2_PROTOCOL_ERROR is Chromium net error -337. When DevTools shows <code>net::ERR_HTTP2_PROTOCOL_ERROR 200 (OK)</code>, the status line and headers arrived but the body never finished: the stream was cut, reset or cancelled part way. The HTTP/2 error code that curl or nghttp prints tells you which layer broke.</p>
+<div class="prose-table"><table><thead><tr><th>HTTP/2 code</th><th>Name</th><th>What it usually points to</th></tr></thead><tbody>
+<tr><td><code>0x1</code></td><td><code>PROTOCOL_ERROR</code></td><td>A malformed response: a forbidden or uppercase header, or a body shorter than its <code>Content-Length</code>. Check steps 2 and 3 below.</td></tr>
+<tr><td><code>0x2</code></td><td><code>INTERNAL_ERROR</code></td><td>The server or proxy failed while sending, for example a crashed backend or nginx unable to write a proxy temp file. Read the error log.</td></tr>
+<tr><td><code>0x3</code></td><td><code>FLOW_CONTROL_ERROR</code></td><td>A flow-control bug in the server, proxy or a device that intercepts HTTPS. Update that software.</td></tr>
+<tr><td><code>0x6</code></td><td><code>FRAME_SIZE_ERROR</code></td><td>A frame larger than the other side allowed, usually an intercepting antivirus or proxy, or an HTTP/2 library bug.</td></tr>
+<tr><td><code>0x7</code></td><td><code>REFUSED_STREAM</code></td><td>The server refused the request before processing it, often at a concurrency limit or during a reload. Safe to retry. Chrome reports this one as <code>ERR_HTTP2_SERVER_REFUSED_STREAM</code>, not -337, so you will mostly see it in curl or nghttp.</td></tr>
+<tr><td><code>0x8</code></td><td><code>CANCEL</code></td><td>The stream was abandoned, often because the upstream behind the proxy gave up mid-response.</td></tr>
+<tr><td><code>0x9</code></td><td><code>COMPRESSION_ERROR</code></td><td>Header compression (HPACK) state broke. Usually a middlebox or a bug, not your content.</td></tr>
+<tr><td><code>0xb</code></td><td><code>ENHANCE_YOUR_CALM</code></td><td>The server, CDN or WAF decided the client was sending too much and is rate limiting it.</td></tr>
+<tr><td><code>0xd</code></td><td><code>HTTP_1_1_REQUIRED</code></td><td>The server needs HTTP/1.1 for this request, for example IIS with Windows (NTLM) authentication. Chrome normally retries such a request over HTTP/1.1 (<code>ERR_HTTP_1_1_REQUIRED</code>) rather than showing this error.</td></tr>
+</tbody></table></div>
+<p>To find the code for your failing URL:</p>
+<ol>
+<li><strong>Confirm the request really used HTTP/2.</strong> In Chrome DevTools, open the Network tab, right-click a column header and enable <em>Protocol</em>. The failed row should show <code>h2</code>. If it shows <code>h3</code>, follow the <a href="guide-err-quic-protocol-error.html">QUIC protocol error guide</a> instead.</li>
+<li><strong>Get curl's verdict and exit code.</strong> Exit code 92 means a stream error in the HTTP/2 framing layer, and the last lines of the verbose output name the code:
+<pre><code>curl --http2 -sS -o /dev/null -w "%{http_version} %{http_code}\n" https://example.com/failing/page; echo "exit $?"
+curl --http2 -v -o /dev/null https://example.com/failing/page 2>&amp;1 | tail -n 5</code></pre></li>
+<li><strong>See who sent the reset.</strong> <code>nghttp</code> prints every frame; a received <code>RST_STREAM</code> or <code>GOAWAY</code> carries the code from the table:
+<pre><code>nghttp -nv https://example.com/failing/page | grep -E "RST_STREAM|GOAWAY" -A 2</code></pre></li>
+<li><strong>Match the code, then check the matching layer.</strong> <code>PROTOCOL_ERROR</code> after a <code>200</code> nearly always means a truncated body, so check disk space (<a href="guide-no-space-left-on-device.html">no space left on device</a>) and proxy temp files first. <code>INTERNAL_ERROR</code> points to the server or backend; if the backend fails before any headers are sent, the same fault shows up as a <a href="guide-502-bad-gateway.html">502 Bad Gateway</a> instead.</li>
+</ol>
+
 <h2>Common causes at a glance</h2>
 <div class="prose-table"><table><thead><tr><th>Cause</th><th>Side</th><th>Typical sign</th></tr></thead><tbody>
 <tr><td>Antivirus or firewall scanning HTTPS</td><td>Visitor</td><td>Many sites fail on one computer only</td></tr>
@@ -597,6 +645,9 @@ ls -ld /var/lib/nginx /var/lib/nginx/proxy</code></pre>
       <details><summary>Can antivirus cause ERR_HTTP2_PROTOCOL_ERROR?</summary><p>Yes. Antivirus features that scan HTTPS traffic decrypt and re-encrypt every connection, and faulty HTTP/2 handling in them is a common cause. Pause the HTTPS or web scanning feature briefly to test. If that fixes it, update the antivirus or add an exception for the site rather than leaving protection off.</p></details>
       <details><summary>How do I fix ERR_HTTP2_PROTOCOL_ERROR on nginx?</summary><p>Run curl --http2 -v against the failing URL and read the error. Then check that the application does not send uppercase or connection-specific headers such as Connection or Transfer-Encoding, that responses are not shorter than their Content-Length, that nginx can write its proxy temp files, and that large_client_header_buffers is big enough for your cookies.</p></details>
       <details><summary>Should I disable HTTP/2 to fix the error?</summary><p>Only as a short test. Turning HTTP/2 off confirms that the problem is specific to HTTP/2, but it hides the real fault and can make the site slower. Find and fix the bad header, truncated response or proxy setting, then switch HTTP/2 back on.</p></details>
+      <details><summary>What does net::ERR_HTTP2_PROTOCOL_ERROR 200 (OK) mean?</summary><p>It means the server sent a 200 status and headers, but the response body did not complete cleanly over HTTP/2. The stream was cut, reset or cancelled part way, usually because the body was shorter than its Content-Length, a proxy could not buffer a large response, or the backend failed mid-response. Check disk space and the web server error log.</p></details>
+      <details><summary>What is error code -337 in Chrome?</summary><p>-337 is Chromium's internal number for ERR_HTTP2_PROTOCOL_ERROR, listed in its net_error_list.h file. Chrome, Edge, Brave and Opera all report it when an HTTP/2 response breaks the protocol rules or a stream is reset with an error code.</p></details>
+      <details><summary>What does "HTTP/2 stream 1 was not closed cleanly: PROTOCOL_ERROR (err 1)" mean in curl?</summary><p>It means the server or a proxy in front of it reset stream 1 with HTTP/2 error code 1, PROTOCOL_ERROR, before the response finished. curl usually exits with code 92. Check the response headers for anything HTTP/2 forbids and compare the body size with Content-Length; then repeat with curl --http1.1 to confirm the fault is HTTP/2 specific.</p></details>
     </div>
   </section>
 
