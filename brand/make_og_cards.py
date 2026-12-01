@@ -194,6 +194,8 @@ TOPICS = {
     'guide-mysql-too-many-connections': ('Guide', 'MySQL Too many connections (ERROR 1040)'),
     'guide-dns-propagation-time': ('Guide', 'DNS propagation time: how long it takes'),
     'guide-vps-vs-dedicated-server': ('Guide', 'VPS vs dedicated server: which to choose'),
+    'guide-free-rdp-free-windows-vps': ('Guide', 'Free RDP and free Windows VPS: what is real'),
+    'guide-email-going-to-spam-spf-dkim-dmarc': ('Guide', 'Email going to spam? Fix SPF, DKIM and DMARC'),
     'guide-lets-encrypt-certbot-nginx': ('Guide', "Free SSL with Let's Encrypt and Certbot on Nginx"),
     'guide-ufw-firewall-ubuntu': ('Guide', 'Set up a UFW firewall on Ubuntu'),
     'guide-mysql-access-denied-for-user-root': ('Guide', "MySQL: Access denied for user 'root'"),
