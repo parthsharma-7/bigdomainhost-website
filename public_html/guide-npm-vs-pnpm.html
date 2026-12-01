@@ -46,7 +46,7 @@ function gtag(){dataLayer.push(arguments);}
 
 <meta property="og:type" content="article">
 <meta property="article:published_time" content="2026-11-21">
-<meta property="article:modified_time" content="2026-11-21">
+<meta property="article:modified_time" content="2026-12-02">
 <meta property="og:site_name" content="Bigdomainhost">
 <meta property="og:locale" content="en_IN">
 <meta property="og:title" content="npm vs pnpm: differences, commands and how to switch">
@@ -283,6 +283,30 @@ function gtag(){dataLayer.push(arguments);}
             "@type": "Answer",
             "text": "Yarn Classic installs a flat node_modules much like npm. Modern Yarn defaults to Plug'n'Play, which removes node_modules and uses a loader file instead. pnpm keeps a node_modules folder but builds it from links into a shared store, which keeps it compatible with most Node.js tooling."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the main difference between npm and pnpm?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Storage. npm copies every dependency into each project's node_modules folder. pnpm keeps one copy of each package version in a shared store on your disk and links it into projects, which saves space and makes the layout stricter, so code cannot import packages that are not in package.json. Both use the same registry and package.json."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is pnpm faster than npm?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Usually on repeat installs, because packages already in pnpm's store are linked instead of downloaded and unpacked again. On a fresh machine or CI runner with an empty cache both tools must download everything, so the gap is smaller. Results depend on the project, disk and network, so test on your own repository."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does pnpm use the same packages as npm?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. pnpm installs from the same npm registry and reads the same package.json, so packages published to npm install with it, though a few tools need adjusting for its symlinked layout. What differs is the folder layout on disk, the lockfile, which is pnpm-lock.yaml instead of package-lock.json, and a few command names such as pnpm add and pnpm dlx."
+          }
         }
       ]
     },
@@ -292,7 +316,7 @@ function gtag(){dataLayer.push(arguments);}
       "description": "npm vs pnpm compared: how each stores packages, disk use, strictness, lockfiles, workspaces, a command table, installing pnpm and migrating with pnpm import.",
       "url": "https://bigdomainhost.in/guide-npm-vs-pnpm.html",
       "datePublished": "2026-11-21",
-      "dateModified": "2026-11-21",
+      "dateModified": "2026-12-02",
       "inLanguage": "en-IN",
       "author": {
         "@id": "https://bigdomainhost.in/#organization"
@@ -482,6 +506,29 @@ function gtag(){dataLayer.push(arguments);}
   <section class="section">
     <article class="prose reveal">
 
+<h2 id="differences">pnpm vs npm differences at a glance</h2>
+<p class="short-answer"><strong>Short answer:</strong> The main pnpm vs npm differences are storage, strictness and commands. npm ships with Node.js and copies packages into each project's node_modules. pnpm is installed separately, keeps one copy of each package version in a shared store and links it in, and blocks imports of undeclared packages. Both use the same registry and package.json.</p>
+<div class="prose-table"><table><thead><tr><th>Difference</th><th>npm</th><th>pnpm</th></tr></thead><tbody>
+<tr><td>Comes with Node.js</td><td>Yes</td><td>No: <code>npm install -g pnpm@latest</code> or pnpm's standalone script</td></tr>
+<tr><td><code>node_modules</code> layout</td><td>Hoisted and flat by default</td><td>Direct dependencies are symlinks into <code>node_modules/.pnpm</code></td></tr>
+<tr><td>Disk use</td><td>A full copy in every project</td><td>One copy per package version in a shared store, linked into projects</td></tr>
+<tr><td>Importing a package not in <code>package.json</code></td><td>Often works by accident through hoisting</td><td>Fails with "Cannot find module" in your own code</td></tr>
+<tr><td>Lockfile</td><td><code>package-lock.json</code></td><td><code>pnpm-lock.yaml</code></td></tr>
+<tr><td>Workspaces</td><td><code>workspaces</code> array in <code>package.json</code></td><td><code>pnpm-workspace.yaml</code>, with <code>--filter</code> and <code>-r</code></td></tr>
+<tr><td>Add a package</td><td><code>npm install express</code></td><td><code>pnpm add express</code></td></tr>
+<tr><td>Run a package without installing</td><td><code>npx</code></td><td><code>pnpm dlx</code> (also <code>pnx</code>)</td></tr>
+<tr><td>Clean install in CI</td><td><code>npm ci</code></td><td><code>pnpm install --frozen-lockfile</code></td></tr>
+<tr><td>Clear the cache or store</td><td><code>npm cache clean --force</code></td><td><code>pnpm store prune</code></td></tr>
+</tbody></table></div>
+<h3>Which one to pick</h3>
+<ol>
+<li><strong>One or two small projects, or a platform that only supports npm:</strong> stay with npm. It is already installed and every tutorial assumes it.</li>
+<li><strong>Many projects on one disk, or a monorepo:</strong> pnpm, because disk use grows with distinct package versions instead of with every project.</li>
+<li><strong>You want undeclared imports caught early:</strong> pnpm, or npm with <code>--install-strategy=linked</code>.</li>
+<li><strong>Trying pnpm on an existing project:</strong> run <code>pnpm import</code> to build <code>pnpm-lock.yaml</code> from your npm lockfile, then follow the <a href="#how-to-migrate-from-npm-to-pnpm">migration steps</a> below.</li>
+</ol>
+<p>For reclaiming disk space while you stay on npm, see <a href="guide-npm-cache-clean.html">how to clear the npm cache</a>, and to run either tool on a server, see <a href="guide-deploy-nodejs-app-vps.html">deploying a Node.js app on a VPS</a>.</p>
+
 <h2>npm vs pnpm in short</h2>
 <p>npm is the package manager that comes with Node.js, and it copies every dependency into each project's <code>node_modules</code> folder. pnpm is a separate package manager that keeps one copy of every package version in a shared store on your disk and links it into each project, which saves space and usually makes installs faster. pnpm is also stricter by default: your code can only import packages that are listed in <code>package.json</code>.</p>
 <p>Both use the same registry, the same <code>package.json</code> and the same packages. The differences are in how files are laid out on disk, how strict the layout is, and the command names.</p>
@@ -557,7 +604,7 @@ pnpm --version</code></pre>
 <p>The same page also offers a standalone install script for Linux, macOS and Windows that does not need Node.js at all. On Windows, pnpm's own docs currently recommend the npm method, because Windows Defender sometimes blocks the standalone executable. To update later, run <code>pnpm self-update</code>. On a Bigdomainhost <a href="vps-hosting.html">KVM VPS</a> you have full root access, so either install method works on the server.</p>
 <p><strong>What about Corepack?</strong> Older tutorials tell you to run <code>corepack enable</code>. Corepack was distributed with Node.js from 14.19.0 up to, but not including, Node.js 25, so on newer Node.js versions it is no longer bundled. pnpm's installation page no longer lists it, and its CI guide advises against using it. Prefer the methods above.</p>
 
-<h2>How to migrate from npm to pnpm</h2>
+<h2 id="how-to-migrate-from-npm-to-pnpm">How to migrate from npm to pnpm</h2>
 <ol>
 <li>Commit your work so you can go back.</li>
 <li>Install pnpm.</li>
@@ -623,6 +670,9 @@ pnpm --version</code></pre>
       <details><summary>How do I switch from npm to pnpm?</summary><p>Install pnpm, then run pnpm import in the project to generate pnpm-lock.yaml from your existing package-lock.json. Delete node_modules, run pnpm install, and test the build. Finally remove package-lock.json and update your scripts and CI to call pnpm.</p></details>
       <details><summary>What is the pnpm equivalent of npx and npm ci?</summary><p>For npx, use pnpm dlx to run a package without installing it, or pnpm exec to run a binary that is already in the project. For npm ci, use pnpm install --frozen-lockfile. Current pnpm documentation also lists the shorter pnx and pnpm ci commands.</p></details>
       <details><summary>pnpm vs Yarn: what is the difference?</summary><p>Yarn Classic installs a flat node_modules much like npm. Modern Yarn defaults to Plug'n'Play, which removes node_modules and uses a loader file instead. pnpm keeps a node_modules folder but builds it from links into a shared store, which keeps it compatible with most Node.js tooling.</p></details>
+      <details><summary>What is the main difference between npm and pnpm?</summary><p>Storage. npm copies every dependency into each project's node_modules folder. pnpm keeps one copy of each package version in a shared store on your disk and links it into projects, which saves space and makes the layout stricter, so code cannot import packages that are not in package.json. Both use the same registry and package.json.</p></details>
+      <details><summary>Is pnpm faster than npm?</summary><p>Usually on repeat installs, because packages already in pnpm's store are linked instead of downloaded and unpacked again. On a fresh machine or CI runner with an empty cache both tools must download everything, so the gap is smaller. Results depend on the project, disk and network, so test on your own repository.</p></details>
+      <details><summary>Does pnpm use the same packages as npm?</summary><p>Yes. pnpm installs from the same npm registry and reads the same package.json, so packages published to npm install with it, though a few tools need adjusting for its symlinked layout. What differs is the folder layout on disk, the lockfile, which is pnpm-lock.yaml instead of package-lock.json, and a few command names such as pnpm add and pnpm dlx.</p></details>
     </div>
   </section>
 
@@ -757,6 +807,6 @@ pnpm --version</code></pre>
   <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
 </div>
 
-<script type="module" src="assets/js/main.min.js?v=2c1ebe3d"></script>
+<script type="module" src="assets/js/main.min.js?v=61735815"></script>
 </body>
 </html>

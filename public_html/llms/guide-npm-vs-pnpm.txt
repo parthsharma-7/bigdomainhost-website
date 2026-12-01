@@ -1,7 +1,7 @@
 # npm vs pnpm: differences, commands and how to switch
 
 Source: https://bigdomainhost.in/guide-npm-vs-pnpm.html
-Updated: 2026-11-21
+Updated: 2026-12-02
 
 > npm vs pnpm compared: how each stores packages, disk use, strictness, lockfiles, workspaces, a command table, installing pnpm and migrating with pnpm import.
 
@@ -16,6 +16,32 @@ Short answer: npm vs pnpm comes down to storage and strictness. npm copies every
 Bigdomainhost tip: Shared cPanel plans are built for PHP, so to run a Node.js app with npm or pnpm you need a server you control. A Bigdomainhost KVM VPS gives you full root access, reserved RAM and NVMe storage in Mumbai or Delhi NCR.
 
 21 November 2026 · 9 min read · Bigdomainhost
+
+## pnpm vs npm differences at a glance
+
+Short answer: The main pnpm vs npm differences are storage, strictness and commands. npm ships with Node.js and copies packages into each project's node_modules. pnpm is installed separately, keeps one copy of each package version in a shared store and links it in, and blocks imports of undeclared packages. Both use the same registry and package.json.
+
+| Difference | npm | pnpm |
+| --- | --- | --- |
+| Comes with Node.js | Yes | No: `npm install -g pnpm@latest` or pnpm's standalone script |
+| `node_modules` layout | Hoisted and flat by default | Direct dependencies are symlinks into `node_modules/.pnpm` |
+| Disk use | A full copy in every project | One copy per package version in a shared store, linked into projects |
+| Importing a package not in `package.json` | Often works by accident through hoisting | Fails with "Cannot find module" in your own code |
+| Lockfile | `package-lock.json` | `pnpm-lock.yaml` |
+| Workspaces | `workspaces` array in `package.json` | `pnpm-workspace.yaml`, with `--filter` and `-r` |
+| Add a package | `npm install express` | `pnpm add express` |
+| Run a package without installing | `npx` | `pnpm dlx` (also `pnx`) |
+| Clean install in CI | `npm ci` | `pnpm install --frozen-lockfile` |
+| Clear the cache or store | `npm cache clean --force` | `pnpm store prune` |
+
+### Which one to pick
+
+1. One or two small projects, or a platform that only supports npm: stay with npm. It is already installed and every tutorial assumes it.
+2. Many projects on one disk, or a monorepo: pnpm, because disk use grows with distinct package versions instead of with every project.
+3. You want undeclared imports caught early: pnpm, or npm with `--install-strategy=linked`.
+4. Trying pnpm on an existing project: run `pnpm import` to build `pnpm-lock.yaml` from your npm lockfile, then follow the migration steps below.
+
+For reclaiming disk space while you stay on npm, see how to clear the npm cache, and to run either tool on a server, see deploying a Node.js app on a VPS.
 
 ## npm vs pnpm in short
 
@@ -184,6 +210,15 @@ A: For npx, use pnpm dlx to run a package without installing it, or pnpm exec to
 
 Q: pnpm vs Yarn: what is the difference?
 A: Yarn Classic installs a flat node_modules much like npm. Modern Yarn defaults to Plug'n'Play, which removes node_modules and uses a loader file instead. pnpm keeps a node_modules folder but builds it from links into a shared store, which keeps it compatible with most Node.js tooling.
+
+Q: What is the main difference between npm and pnpm?
+A: Storage. npm copies every dependency into each project's node_modules folder. pnpm keeps one copy of each package version in a shared store on your disk and links it into projects, which saves space and makes the layout stricter, so code cannot import packages that are not in package.json. Both use the same registry and package.json.
+
+Q: Is pnpm faster than npm?
+A: Usually on repeat installs, because packages already in pnpm's store are linked instead of downloaded and unpacked again. On a fresh machine or CI runner with an empty cache both tools must download everything, so the gap is smaller. Results depend on the project, disk and network, so test on your own repository.
+
+Q: Does pnpm use the same packages as npm?
+A: Yes. pnpm installs from the same npm registry and reads the same package.json, so packages published to npm install with it, though a few tools need adjusting for its symlinked layout. What differs is the folder layout on disk, the lockfile, which is pnpm-lock.yaml instead of package-lock.json, and a few command names such as pnpm add and pnpm dlx.
 
 ## Support that picks up the phone.
 

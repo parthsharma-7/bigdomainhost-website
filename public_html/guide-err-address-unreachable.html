@@ -45,7 +45,7 @@ function gtag(){dataLayer.push(arguments);}
 
 <meta property="og:type" content="article">
 <meta property="article:published_time" content="2026-11-18">
-<meta property="article:modified_time" content="2026-11-18">
+<meta property="article:modified_time" content="2026-12-02">
 <meta property="og:site_name" content="Bigdomainhost">
 <meta property="og:locale" content="en_IN">
 <meta property="og:title" content="ERR_ADDRESS_UNREACHABLE: what it means and how to fix it">
@@ -282,6 +282,30 @@ function gtag(){dataLayer.push(arguments);}
             "@type": "Answer",
             "text": "Recent macOS versions require each app to be given Local Network permission before it can reach devices such as routers and NAS boxes. Open System Settings, Privacy and Security, Local Network, switch Google Chrome on, then quit and reopen Chrome."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "What is error code -109 in Chrome?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "-109 is Chromium's internal number for ERR_ADDRESS_UNREACHABLE, listed in its net_error_list.h file. It appears when the browser has an IP address but the operating system has no route to it, or a router replies that the host or network is unreachable. Edge, Brave and Android WebView apps use the same code."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can a VPN or proxy cause ERR_ADDRESS_UNREACHABLE on a phone?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A VPN often does. Many VPN apps send all traffic through the tunnel or block local network access, so addresses such as 192.168.1.1 become unreachable. Disconnect it, turn off Always-on VPN or Block connections without VPN, or enable the app's LAN access option. A broken proxy more often shows a proxy error, but remove any proxy you did not set up."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does ping work but Chrome shows ERR_ADDRESS_UNREACHABLE?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Ping and the browser do not always take the same path. On a Mac, Chrome may lack Local Network permission while command-line tools such as ping are usually not affected. A VPN may route only some apps, or a firewall may allow ping but reject ports 80 and 443 with an ICMP host-prohibited or admin-prohibited reply. Test the port with Test-NetConnection on Windows or curl elsewhere."
+          }
         }
       ]
     },
@@ -291,7 +315,7 @@ function gtag(){dataLayer.push(arguments);}
       "description": "ERR_ADDRESS_UNREACHABLE means there is no network route to the IP. Fix it for router pages, LAN devices, VPNs and IPv6, as a visitor or site owner.",
       "url": "https://bigdomainhost.in/guide-err-address-unreachable.html",
       "datePublished": "2026-11-18",
-      "dateModified": "2026-11-18",
+      "dateModified": "2026-12-02",
       "inLanguage": "en-IN",
       "author": {
         "@id": "https://bigdomainhost.in/#organization"
@@ -472,6 +496,29 @@ function gtag(){dataLayer.push(arguments);}
   <section class="section">
     <article class="prose reveal">
 
+<h2 id="fix-by-device">ERR_ADDRESS_UNREACHABLE fix by device (Chrome error -109)</h2>
+<p class="short-answer"><strong>Short answer:</strong> ERR_ADDRESS_UNREACHABLE (Chrome net error -109) means your device has no route to that IP address. To fix it, join the same Wi-Fi as the device, turn off mobile data and any VPN, open the real gateway shown by ipconfig or your phone's Wi-Fi details, and allow Chrome Local Network access on Mac or iPhone.</p>
+<div class="prose-table"><table><thead><tr><th>Device</th><th>Check first</th><th>Command or setting</th></tr></thead><tbody>
+<tr><td>Windows</td><td>Your real gateway, and whether a route to the address exists</td><td><code>ipconfig</code> (Default Gateway), <code>route print</code>, then in PowerShell <code>Test-NetConnection 192.168.1.1 -Port 80</code></td></tr>
+<tr><td>macOS</td><td>Chrome's Local Network permission, then the route</td><td>System Settings &gt; Privacy &amp; Security &gt; Local Network &gt; Google Chrome on; <code>route -n get 192.168.1.1</code></td></tr>
+<tr><td>Linux</td><td>The route the kernel would use (IPv4 and IPv6)</td><td><code>ip route get 192.168.1.1</code>, <code>ip -6 route show default</code>; "Network is unreachable" means no route</td></tr>
+<tr><td>Android phone</td><td>Same Wi-Fi as the device, mobile data off, no VPN</td><td>Settings &gt; Network &amp; internet &gt; VPN (turn off Always-on VPN), Private DNS &gt; Automatic</td></tr>
+<tr><td>iPhone or iPad</td><td>Chrome's Local Network permission</td><td>Settings &gt; Privacy &amp; Security &gt; Local Network &gt; Chrome on</td></tr>
+<tr><td>Android app with a WebView (developers)</td><td>Which machine the address points at</td><td>Inside the app, <code>localhost</code> is the phone itself. On the Android emulator, <code>10.0.2.2</code> reaches your development computer; on a real phone, use the computer's LAN IP on the same Wi-Fi</td></tr>
+</tbody></table></div>
+<p>If the address is public and the error appears on every network, skip to the <a href="#if-you-run-the-website">site owner checks</a> further down this page.</p>
+<h3>Chrome network error codes near -109</h3>
+<p>Chromium numbers its network errors. The number tells you which stage failed, which is often enough to pick the right guide:</p>
+<div class="prose-table"><table><thead><tr><th>Code</th><th>Error</th><th>Stage that failed</th></tr></thead><tbody>
+<tr><td>-21</td><td><a href="guide-err-network-changed.html">ERR_NETWORK_CHANGED</a></td><td>The device switched network mid-request</td></tr>
+<tr><td>-102</td><td><a href="guide-err-connection-refused.html">ERR_CONNECTION_REFUSED</a></td><td>The host answered and rejected the connection</td></tr>
+<tr><td>-105</td><td><a href="guide-err-name-not-resolved.html">ERR_NAME_NOT_RESOLVED</a></td><td>DNS lookup, before any connection</td></tr>
+<tr><td>-106</td><td>ERR_INTERNET_DISCONNECTED</td><td>The device has no network connection at all</td></tr>
+<tr><td>-108</td><td>ERR_ADDRESS_INVALID</td><td>The IP address or port itself is not valid</td></tr>
+<tr><td>-109</td><td>ERR_ADDRESS_UNREACHABLE</td><td>No route to a valid IP address</td></tr>
+<tr><td>-118</td><td><a href="guide-err-connection-timed-out.html">ERR_CONNECTION_TIMED_OUT</a></td><td>No reply before Chrome gave up</td></tr>
+</tbody></table></div>
+
 <h2>What ERR_ADDRESS_UNREACHABLE means</h2>
 <p>ERR_ADDRESS_UNREACHABLE (error -109 in Chrome, Edge and other Chromium browsers) means your device could not find a network route to the IP address it was trying to reach. Chromium's own error list describes it as an unreachable IP address, which usually means there is no route to the specified host or network. The page is shown as "This site can't be reached" with <code>ERR_ADDRESS_UNREACHABLE</code> underneath. In Android apps that use a WebView, and in developer consoles, the same failure appears as <code>net::ERR_ADDRESS_UNREACHABLE</code>.</p>
 <p>The important detail is that the name lookup already worked, or you typed an IP address directly. The browser had an address, tried to send packets to it, and either your own operating system had no route for that address, or a router along the way sent back an ICMP "destination unreachable" message. That makes this error different from a refusal or a timeout:</p>
@@ -528,7 +575,7 @@ sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
 <p>On Android, toggling aeroplane mode on and off clears the network state. If you use Private DNS (Settings &gt; Network &amp; internet &gt; Private DNS), try "Automatic" to rule it out. Our <a href="guide-best-dns-india.html">guide to DNS resolvers in India</a> compares the public options.</p>
 <h3>8. Check proxies and security software</h3>
 <p>On Windows, check Settings &gt; Network &amp; internet &gt; Proxy and turn off any manual proxy you did not set up. Briefly pause third-party firewalls or antivirus "network protection" to test, then update them rather than leaving them off.</p>
-<h2>If you run the website</h2>
+<h2 id="if-you-run-the-website">If you run the website</h2>
 <p>If visitors on several networks report ERR_ADDRESS_UNREACHABLE, the problem is usually one of the following. Run the checks from a machine outside your server's network.</p>
 <h3>Check the DNS records point to a public address</h3>
 <pre><code>dig +short A example.in
@@ -607,6 +654,9 @@ sudo ufw status verbose</code></pre>
       <details><summary>Can IPv6 cause ERR_ADDRESS_UNREACHABLE?</summary><p>Yes. If your network hands out IPv6 addresses without working IPv6 routing, or a website publishes an AAAA record its server cannot actually serve, connections over IPv6 can fail with this error. Compare ping -4 and ping -6, or curl -4 and curl -6, to see which path is broken.</p></details>
       <details><summary>Is ERR_ADDRESS_UNREACHABLE a problem with the website?</summary><p>Usually not. Most cases are on the visitor's side: wrong network, a VPN or a private address. If the site fails from several different networks and from an external checker, then the owner should check the DNS records, IPv6 setup, server routing and firewall rules.</p></details>
       <details><summary>Why does Chrome on my Mac show this error but Safari works?</summary><p>Recent macOS versions require each app to be given Local Network permission before it can reach devices such as routers and NAS boxes. Open System Settings, Privacy and Security, Local Network, switch Google Chrome on, then quit and reopen Chrome.</p></details>
+      <details><summary>What is error code -109 in Chrome?</summary><p>-109 is Chromium's internal number for ERR_ADDRESS_UNREACHABLE, listed in its net_error_list.h file. It appears when the browser has an IP address but the operating system has no route to it, or a router replies that the host or network is unreachable. Edge, Brave and Android WebView apps use the same code.</p></details>
+      <details><summary>Can a VPN or proxy cause ERR_ADDRESS_UNREACHABLE on a phone?</summary><p>A VPN often does. Many VPN apps send all traffic through the tunnel or block local network access, so addresses such as 192.168.1.1 become unreachable. Disconnect it, turn off Always-on VPN or Block connections without VPN, or enable the app's LAN access option. A broken proxy more often shows a proxy error, but remove any proxy you did not set up.</p></details>
+      <details><summary>Why does ping work but Chrome shows ERR_ADDRESS_UNREACHABLE?</summary><p>Ping and the browser do not always take the same path. On a Mac, Chrome may lack Local Network permission while command-line tools such as ping are usually not affected. A VPN may route only some apps, or a firewall may allow ping but reject ports 80 and 443 with an ICMP host-prohibited or admin-prohibited reply. Test the port with Test-NetConnection on Windows or curl elsewhere.</p></details>
     </div>
   </section>
 
@@ -741,6 +791,6 @@ sudo ufw status verbose</code></pre>
   <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
 </div>
 
-<script type="module" src="assets/js/main.min.js?v=2c1ebe3d"></script>
+<script type="module" src="assets/js/main.min.js?v=61735815"></script>
 </body>
 </html>
