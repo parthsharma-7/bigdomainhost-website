@@ -45,7 +45,7 @@ function gtag(){dataLayer.push(arguments);}
 
 <meta property="og:type" content="article">
 <meta property="article:published_time" content="2026-11-15">
-<meta property="article:modified_time" content="2026-11-15">
+<meta property="article:modified_time" content="2026-12-02">
 <meta property="og:site_name" content="Bigdomainhost">
 <meta property="og:locale" content="en_IN">
 <meta property="og:title" content="DNS_PROBE_FINISHED_NXDOMAIN: Causes and How to Fix It">
@@ -274,6 +274,30 @@ function gtag(){dataLayer.push(arguments);}
             "@type": "Answer",
             "text": "No. Renewal, clientHold or serverHold status, nameserver settings and DNSSEC are all controlled at the registrar where the domain is registered. Bigdomainhost does not sell domains; once the domain is active and pointed correctly, hosting only needs the right A, AAAA or CNAME records for your server."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I fix DNS_PROBE_FINISHED_NXDOMAIN on Android?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Check the spelling, then turn airplane mode on and off to clear the phone's DNS cache. Open Settings, Network and internet, Private DNS, and set it to Off or Automatic to rule out a filtering provider, or to dns.google or one.one.one.one. Disconnect any VPN. If the site still fails on mobile data too, the domain itself is the likely problem."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the difference between DNS_PROBE_FINISHED_NXDOMAIN and ERR_NAME_NOT_RESOLVED?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Both mean the name lookup returned no address. ERR_NAME_NOT_RESOLVED is the general code. DNS_PROBE_FINISHED_NXDOMAIN appears when Chrome runs its own follow-up DNS check, finds your resolver working, and concludes that the name itself does not exist. So the NXDOMAIN version points more firmly at the domain or a typo than at your connection."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does DNS_PROBE_FINISHED_NXDOMAIN appear on only one website?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "If other sites load, your internet and DNS are working and the problem is that one name. It may be mistyped, the domain may have expired or been put on hold, the www or subdomain record may be missing, or your resolver may still hold a cached NXDOMAIN from before a fix. Try the same address on mobile data to tell which."
+          }
         }
       ]
     },
@@ -283,7 +307,7 @@ function gtag(){dataLayer.push(arguments);}
       "description": "DNS_PROBE_FINISHED_NXDOMAIN means DNS says the domain does not exist. Fix it as a visitor or site owner, and check it with dig, nslookup and whois.",
       "url": "https://bigdomainhost.in/guide-dns-probe-finished-nxdomain.html",
       "datePublished": "2026-11-15",
-      "dateModified": "2026-11-15",
+      "dateModified": "2026-12-02",
       "inLanguage": "en-IN",
       "author": {
         "@id": "https://bigdomainhost.in/#organization"
@@ -488,6 +512,16 @@ function gtag(){dataLayer.push(arguments);}
 <tr><td>Fails everywhere, <code>status: SERVFAIL</code></td><td>Owner</td><td>DNSSEC or broken nameservers</td></tr>
 </tbody></table></div>
 
+<h2>How to fix DNS_PROBE_FINISHED_NXDOMAIN on Windows, Mac, Android and iPhone</h2>
+<p class="short-answer"><strong>Short answer:</strong> To fix DNS_PROBE_FINISHED_NXDOMAIN on your own device, flush the DNS cache, turn any VPN off, and switch to a public resolver such as 1.1.1.1 or 8.8.8.8. The exact steps differ by device, as the table below shows. If the error appears on every device and network, the domain or its DNS records need fixing by the owner.</p>
+<div class="prose-table"><table><thead><tr><th>Device</th><th>Clear the DNS cache</th><th>Change the DNS resolver</th></tr></thead><tbody>
+<tr><td>Windows 10 and 11</td><td>Run <code>ipconfig /flushdns</code> in Command Prompt</td><td>Windows 11: Settings &gt; Network &amp; internet &gt; your Wi-Fi or Ethernet &gt; Hardware properties &gt; DNS server assignment &gt; Edit</td></tr>
+<tr><td>macOS</td><td>Run <code>sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder</code> in Terminal</td><td>System Settings &gt; Network &gt; your connection &gt; Details &gt; DNS</td></tr>
+<tr><td>Android</td><td>Turn airplane mode on and off, or restart the phone</td><td>Settings &gt; Network &amp; internet &gt; Private DNS (the name and place vary by brand): set it to Off or Automatic to test, or to a hostname such as <code>dns.google</code> or <code>one.one.one.one</code></td></tr>
+<tr><td>iPhone and iPad</td><td>Turn airplane mode on and off, or restart the device</td><td>Settings &gt; Wi-Fi &gt; the (i) next to your network &gt; Configure DNS &gt; Manual</td></tr>
+<tr><td>Chrome on a computer</td><td>Open <code>chrome://net-internals/#dns</code> and click Clear host cache</td><td>Settings &gt; Privacy and security &gt; Security &gt; Use secure DNS</td></tr>
+</tbody></table></div>
+<p>Full commands for every system are in <a href="guide-clear-dns-cache.html">how to clear the DNS cache</a>, and Android's Private DNS setting is explained in <a href="guide-private-dns-doh.html">what Private DNS is</a>. If a filtering Private DNS provider is set, it can answer NXDOMAIN for names it blocks, so turning it off is a quick test.</p>
 <h2>Fixes on the visitor side</h2>
 <h3>Typos and stale cache</h3>
 <p>A mistyped domain is the most common cause and the only one where NXDOMAIN is the correct answer. If the address is right, the next suspect is a cached negative answer. Resolvers remember an NXDOMAIN for a time set by the domain's SOA record (RFC 2308 uses the lower of the SOA's own TTL and its MINIMUM field), so a site that was broken an hour ago can still look broken after the owner has fixed it.</p>
@@ -591,6 +625,9 @@ dig example.in A @1.1.1.1 +cd</code></pre>
       <details><summary>Why does my site still show NXDOMAIN after I fixed the DNS?</summary><p>Resolvers cache negative answers. RFC 2308 sets that time from the SOA record, using the lower of its TTL and its MINIMUM field, so an NXDOMAIN cached before your fix can linger until it expires. Flush local caches, test against the authoritative nameserver directly, and use a public resolver's cache flush tool if one is offered.</p></details>
       <details><summary>What is the difference between NXDOMAIN and SERVFAIL?</summary><p>NXDOMAIN is a definite answer from the authoritative servers that the name does not exist. SERVFAIL means the resolver could not obtain a usable answer, commonly because DNSSEC validation failed or the nameservers did not respond. Running dig with and without +cd shows whether DNSSEC is the cause.</p></details>
       <details><summary>Can my web host fix an expired domain?</summary><p>No. Renewal, clientHold or serverHold status, nameserver settings and DNSSEC are all controlled at the registrar where the domain is registered. Bigdomainhost does not sell domains; once the domain is active and pointed correctly, hosting only needs the right A, AAAA or CNAME records for your server.</p></details>
+      <details><summary>How do I fix DNS_PROBE_FINISHED_NXDOMAIN on Android?</summary><p>Check the spelling, then turn airplane mode on and off to clear the phone's DNS cache. Open Settings, Network and internet, Private DNS, and set it to Off or Automatic to rule out a filtering provider, or to dns.google or one.one.one.one. Disconnect any VPN. If the site still fails on mobile data too, the domain itself is the likely problem.</p></details>
+      <details><summary>What is the difference between DNS_PROBE_FINISHED_NXDOMAIN and ERR_NAME_NOT_RESOLVED?</summary><p>Both mean the name lookup returned no address. ERR_NAME_NOT_RESOLVED is the general code. DNS_PROBE_FINISHED_NXDOMAIN appears when Chrome runs its own follow-up DNS check, finds your resolver working, and concludes that the name itself does not exist. So the NXDOMAIN version points more firmly at the domain or a typo than at your connection.</p></details>
+      <details><summary>Why does DNS_PROBE_FINISHED_NXDOMAIN appear on only one website?</summary><p>If other sites load, your internet and DNS are working and the problem is that one name. It may be mistyped, the domain may have expired or been put on hold, the www or subdomain record may be missing, or your resolver may still hold a cached NXDOMAIN from before a fix. Try the same address on mobile data to tell which.</p></details>
     </div>
   </section>
 

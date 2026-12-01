@@ -45,7 +45,7 @@ function gtag(){dataLayer.push(arguments);}
 
 <meta property="og:type" content="article">
 <meta property="article:published_time" content="2026-11-15">
-<meta property="article:modified_time" content="2026-11-15">
+<meta property="article:modified_time" content="2026-12-02">
 <meta property="og:site_name" content="Bigdomainhost">
 <meta property="og:locale" content="en_IN">
 <meta property="og:title" content="ERR_TOO_MANY_REDIRECTS: causes and fixes for redirect loops">
@@ -274,6 +274,30 @@ function gtag(){dataLayer.push(arguments);}
             "@type": "Answer",
             "text": "Run curl -sSIL --max-redirs 10 followed by the URL. curl prints each response's status and Location header, so you can see the exact hop where the address flips, for example from https back to http or from www to the bare domain. An online redirect checker shows the same chain without a terminal."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "How many redirects before Chrome shows ERR_TOO_MANY_REDIRECTS?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Chrome follows up to 20 redirects for one request. Chromium sets this limit at 20, matching the Fetch standard, which returns a network error once the redirect count reaches twenty. A real redirect loop never ends, so the browser hits that limit within a moment and shows the error instead of the page."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does a redirect loop hurt SEO?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, while it lasts. Google says its crawlers follow up to 10 redirect hops by default, and a loop never reaches a page that returns content, so Google cannot crawl or index that URL. Fix the loop, confirm with curl that the chain ends in a 200 response, then ask Search Console to recrawl the page."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does the redirect loop continue after I fixed the rule?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A permanent 301 redirect can be cached by the browser, by a page-cache plugin and by a CDN such as Cloudflare, so the old loop keeps being served. Purge the server and CDN caches, then test in a private window or with curl, which keeps no cache. If curl shows a clean chain, the remaining loop is only in your browser."
+          }
         }
       ]
     },
@@ -283,7 +307,7 @@ function gtag(){dataLayer.push(arguments);}
       "description": "ERR_TOO_MANY_REDIRECTS is a redirect loop. Visitors: clear the site's cookies. Owners: fix Cloudflare Flexible SSL, clashing .htaccess or WordPress URLs.",
       "url": "https://bigdomainhost.in/guide-err-too-many-redirects.html",
       "datePublished": "2026-11-15",
-      "dateModified": "2026-11-15",
+      "dateModified": "2026-12-02",
       "inLanguage": "en-IN",
       "author": {
         "@id": "https://bigdomainhost.in/#organization"
@@ -508,6 +532,17 @@ Location: https://example.in/
 curl: (47) Maximum (10) redirects followed</code></pre>
 <p>The pattern tells you the cause. HTTPS sending you back to HTTP points at a CMS URL setting or a server rule written for plain HTTP. <code>www</code> and the bare domain swapping means two host rules disagree. A <code>server: cloudflare</code> header on every hop means the request passes through Cloudflare, so check its SSL mode first. An online redirect checker shows the same chain if you have no terminal, but curl also lets you add <code>-H "Cookie: ..."</code> to reproduce cookie-based loops.</p>
 
+<h2>What causes ERR_TOO_MANY_REDIRECTS? Loop patterns at a glance</h2>
+<p class="short-answer"><strong>Short answer:</strong> ERR_TOO_MANY_REDIRECTS is caused by two settings that disagree about a page's correct address, so each one redirects the browser back to the other. The usual pairs are Cloudflare Flexible SSL against a server HTTPS rule, www against non-www rules, and a WordPress Site Address that does not match the server. Trace the loop with curl, then remove one side.</p>
+<div class="prose-table"><table><thead><tr><th>What the curl trace shows</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+<tr><td>HTTP and HTTPS alternate, with <code>server: cloudflare</code> on every hop</td><td>Cloudflare Flexible SSL plus an HTTPS redirect on the server</td><td>Install a certificate on the origin, set Full (strict), keep one HTTPS redirect</td></tr>
+<tr><td>HTTPS redirects back to HTTP with no proxy in front</td><td>WordPress Site Address or a server rule still set to <code>http://</code></td><td>Set <code>WP_HOME</code> and <code>WP_SITEURL</code> to the HTTPS address; delete the HTTP rule</td></tr>
+<tr><td><code>www</code> and the bare domain swap on each hop</td><td>Two host rules disagree, for example <code>.htaccess</code> and a cPanel redirect</td><td>Choose one canonical host and redirect to it in a single hop</td></tr>
+<tr><td>Loop only on some paths, or an <code>x-redirect-by</code> header</td><td>A redirect, SSL or language plugin</td><td>Disable plugins one at a time, then purge caches</td></tr>
+<tr><td>Loop only in your browser; a private window works</td><td>A stale or blocked cookie</td><td>Delete that site's cookies and site data</td></tr>
+<tr><td>Loop continues after the rule is fixed</td><td>A cached 301 in the page cache, CDN or browser</td><td>Purge the server and CDN cache; retest in a private window</td></tr>
+</tbody></table></div>
+<p>Full (strict) needs a valid certificate on your server, and a free Let's Encrypt certificate is enough; our <a href="guide-free-vs-paid-ssl.html">free vs paid SSL guide</a> explains when a paid one is worth it. Loops often appear straight after a move between hosts, so check these rules as part of the <a href="guide-migrate-website-to-new-host.html">migration checklist</a>.</p>
 <h2>Cause 1: Cloudflare Flexible SSL with an HTTPS redirect on the server</h2>
 <p>In Flexible mode Cloudflare serves HTTPS to the visitor but connects to your server over plain HTTP. Your server sees an HTTP request, applies its "force HTTPS" rule and replies with a redirect to HTTPS. The browser asks for HTTPS again, Cloudflare fetches over HTTP again, and the loop never ends. On Bigdomainhost <a href="wordpress-hosting.html">WordPress hosting</a> a free certificate is issued for your domain, so Full (strict) is available from the start.</p>
 <p>The fix:</p>
@@ -588,6 +623,8 @@ define( 'WP_SITEURL', 'https://example.in' );</code></pre>
           <li>nginx.org: <a href="https://nginx.org/en/docs/http/converting_rewrite_rules.html" rel="noopener">Converting rewrite rules</a></li>
           <li>WordPress Developer Resources: <a href="https://developer.wordpress.org/advanced-administration/security/https/" rel="noopener">HTTPS (Advanced Administration)</a></li>
           <li>cPanel Docs: <a href="https://docs.cpanel.net/cpanel/domains/domains/" rel="noopener">Domains</a></li>
+          <li>Chromium: <a href="https://github.com/chromium/chromium/blob/main/net/url_request/url_request.h" rel="noopener">net/url_request/url_request.h (kMaxRedirects)</a>, checked 2 December 2026</li>
+          <li>Google Search Central: <a href="https://developers.google.com/search/docs/crawling-indexing/http-network-errors" rel="noopener">How HTTP status codes, and network and DNS errors affect Google Search</a>, checked 2 December 2026</li>
         </ul>
       <h2>How Bigdomainhost can help</h2>
       <p>Most redirect loops come from two layers both trying to force HTTPS. On Bigdomainhost <a href="wordpress-hosting.html">WordPress hosting</a> the HTTPS redirect is already set once at the server, a free Let's Encrypt certificate is issued for each domain so Cloudflare's Full (strict) mode works, and the site runs on LiteSpeed with LSCache in Mumbai. We move your existing site free. If a loop still appears, send your curl output to an engineer on WhatsApp at any time, or call in IST hours.</p>
@@ -622,6 +659,9 @@ define( 'WP_SITEURL', 'https://example.in' );</code></pre>
       <details><summary>How do I fix too many redirects in WordPress without dashboard access?</summary><p>Set WP_HOME and WP_SITEURL in wp-config.php to your exact canonical address, such as https://example.in. If that does not help, rename the wp-content/plugins folder to deactivate all plugins, purge caches and test again, then re-enable plugins one at a time to find the one issuing the conflicting redirect.</p></details>
       <details><summary>Can clearing cookies fix a redirect loop?</summary><p>Sometimes. If the loop depends on a cookie, such as a stale login session or a language choice that was stored wrongly, clearing that site's cookies breaks the cycle. If the loop comes from server rules, CDN settings or WordPress URLs, clearing cookies changes nothing and the owner has to correct the configuration.</p></details>
       <details><summary>How can I see where a redirect loop starts?</summary><p>Run curl -sSIL --max-redirs 10 followed by the URL. curl prints each response's status and Location header, so you can see the exact hop where the address flips, for example from https back to http or from www to the bare domain. An online redirect checker shows the same chain without a terminal.</p></details>
+      <details><summary>How many redirects before Chrome shows ERR_TOO_MANY_REDIRECTS?</summary><p>Chrome follows up to 20 redirects for one request. Chromium sets this limit at 20, matching the Fetch standard, which returns a network error once the redirect count reaches twenty. A real redirect loop never ends, so the browser hits that limit within a moment and shows the error instead of the page.</p></details>
+      <details><summary>Does a redirect loop hurt SEO?</summary><p>Yes, while it lasts. Google says its crawlers follow up to 10 redirect hops by default, and a loop never reaches a page that returns content, so Google cannot crawl or index that URL. Fix the loop, confirm with curl that the chain ends in a 200 response, then ask Search Console to recrawl the page.</p></details>
+      <details><summary>Why does the redirect loop continue after I fixed the rule?</summary><p>A permanent 301 redirect can be cached by the browser, by a page-cache plugin and by a CDN such as Cloudflare, so the old loop keeps being served. Purge the server and CDN caches, then test in a private window or with curl, which keeps no cache. If curl shows a clean chain, the remaining loop is only in your browser.</p></details>
     </div>
   </section>
 

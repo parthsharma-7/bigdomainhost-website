@@ -45,7 +45,7 @@ function gtag(){dataLayer.push(arguments);}
 
 <meta property="og:type" content="article">
 <meta property="article:published_time" content="2026-11-15">
-<meta property="article:modified_time" content="2026-11-15">
+<meta property="article:modified_time" content="2026-12-02">
 <meta property="og:site_name" content="Bigdomainhost">
 <meta property="og:locale" content="en_IN">
 <meta property="og:title" content="ERR_CONNECTION_REFUSED: causes and how to fix it">
@@ -274,6 +274,30 @@ function gtag(){dataLayer.push(arguments);}
             "@type": "Answer",
             "text": "With the Cloudflare proxy on, visitors connect to Cloudflare, which then connects to your server. When your origin refuses that connection, Cloudflare shows error 521. Check that the web server is running, that your firewall allows Cloudflare's IP ranges, and that the origin listens on port 443 for Full SSL modes or 80 for Flexible."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "What does ERR_CONNECTION_REFUSED mean?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It means your browser reached the server's IP address and asked to open a connection on a port, usually 80 or 443, and the server refused it straight away. Nothing was listening on that port, or a firewall rejected the request. Chrome reports it as error -102 with the message \"refused to connect\"."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can clearing the browser cache fix ERR_CONNECTION_REFUSED?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Clearing cached images and files rarely helps, because the refusal happens before any page is downloaded. What can help is clearing Chrome's host cache at chrome://net-internals/#dns and flushing the operating system's DNS cache, when a site has moved servers and your device still connects to the old IP address."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why is the site refused on my network but working for other people?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Either something on your side is interfering, such as a proxy, VPN or security software, or the server has blocked your IP address. Tools such as fail2ban can block an address after repeated failed logins, and a rule that rejects rather than drops the traffic shows up as a refused connection. Only the site owner can lift that block."
+          }
         }
       ]
     },
@@ -283,7 +307,7 @@ function gtag(){dataLayer.push(arguments);}
       "description": "ERR_CONNECTION_REFUSED means nothing accepted the connection on the port. Fix it on your side (URL, proxy, DNS) or on the server (service, port, firewall).",
       "url": "https://bigdomainhost.in/guide-err-connection-refused.html",
       "datePublished": "2026-11-15",
-      "dateModified": "2026-11-15",
+      "dateModified": "2026-12-02",
       "inLanguage": "en-IN",
       "author": {
         "@id": "https://bigdomainhost.in/#organization"
@@ -485,6 +509,19 @@ function gtag(){dataLayer.push(arguments);}
 <li>Flush your DNS cache so you are not connecting to an old IP address.</li>
 <li>If you run the site: confirm the web server is running and listening on the right port, and that <a href="guide-ufw-firewall-ubuntu.html">the firewall allows ports 80 and 443</a>.</li>
 </ol>
+<h2>ERR_CONNECTION_REFUSED causes and fixes at a glance</h2>
+<p class="short-answer"><strong>Short answer:</strong> ERR_CONNECTION_REFUSED is Chrome error -102: your browser reached the server's IP address, but nothing accepted a connection on that port. If the site loads on mobile data, the cause is usually your URL, proxy, VPN, security software or DNS cache. If it fails everywhere, the site owner must restart the web server or open the port.</p>
+<div class="prose-table"><table><thead><tr><th>Cause</th><th>How to confirm it</th><th>Fix</th><th>Who fixes it</th></tr></thead><tbody>
+<tr><td>Wrong port or scheme in the URL</td><td>The address has a port such as <code>:8080</code>, or uses <code>http://</code> where the site only serves <code>https://</code></td><td>Remove the port; try the other scheme</td><td>Visitor</td></tr>
+<tr><td>Proxy or VPN that is not running</td><td>Every site is refused, not just one</td><td>Switch off the manual proxy; disconnect the VPN</td><td>Visitor</td></tr>
+<tr><td>Antivirus web shield</td><td>The site loads while the shield is paused</td><td>Update or reinstall the security software</td><td>Visitor</td></tr>
+<tr><td>Stale DNS pointing at an old server</td><td>The site moved recently and loads on mobile data</td><td><a href="guide-clear-dns-cache.html">Flush the DNS cache</a> and Chrome's host cache</td><td>Visitor</td></tr>
+<tr><td>Your IP blocked by an intrusion-prevention tool such as fail2ban</td><td>Refused on your network only, after failed logins</td><td>Ask the owner to unban the IP</td><td>Site owner</td></tr>
+<tr><td>Web server stopped or crashed</td><td><code>systemctl status nginx</code> shows <code>inactive</code> or <code>failed</code></td><td>Test the config, then restart the service</td><td>Site owner</td></tr>
+<tr><td>Listening on the wrong port or only on 127.0.0.1</td><td><code>sudo ss -tlnp</code> has no public <code>:80</code> or <code>:443</code> line</td><td>Fix the <code>listen</code> or <code>Listen</code> directive</td><td>Site owner</td></tr>
+<tr><td>Firewall rule that rejects the port</td><td><code>sudo ufw status verbose</code> or the provider firewall lacks 80 and 443</td><td><a href="guide-ufw-firewall-ubuntu.html">Allow ports 80 and 443</a> (and keep SSH open)</td><td>Site owner</td></tr>
+</tbody></table></div>
+<p>The same logic applies to other services: if SSH rather than the website is refused, see <a href="guide-ssh-connection-refused.html">SSH "Connection refused" on port 22</a>.</p>
 <h2>Refused vs timed out vs reset</h2>
 <p>Three Chrome errors look alike but point to different faults. Chromium's own error list describes them as a refused connection attempt, a timed-out connection attempt, and a connection reset that corresponds to a TCP RST.</p>
 <div class="prose-table"><table><thead><tr><th>Error</th><th>What happened</th><th>Usual cause</th></tr></thead><tbody><tr><td>ERR_CONNECTION_REFUSED</td><td>The server replied at once with a refusal</td><td>Web server stopped, wrong port, or a firewall set to reject</td></tr><tr><td>ERR_CONNECTION_TIMED_OUT</td><td>No reply at all before the browser gave up</td><td>Firewall silently dropping packets, wrong IP, server or network down</td></tr><tr><td>ERR_CONNECTION_RESET</td><td>A connection opened, then was cut mid-way</td><td>Crashing application, TLS problem, or a middlebox interfering</td></tr></tbody></table></div>
@@ -587,6 +624,9 @@ curl -v --resolve example.in:443:203.0.113.10 https://example.in/</code></pre>
       <details><summary>Why does localhost refuse to connect?</summary><p>Your development server is either not running, has crashed, or is listening on a different port from the one in your URL. Check the terminal where you started it for the address it printed. In Docker, an app bound to 127.0.0.1 inside the container cannot be reached from the host; bind to 0.0.0.0 and publish the port.</p></details>
       <details><summary>How do I check which ports my Linux server is listening on?</summary><p>Run sudo ss -tlnp. It lists listening TCP sockets with numeric ports and the process that owns each one. Look for nginx, apache2, httpd, litespeed or openlitespeed on 0.0.0.0:80 and 0.0.0.0:443, or [::]:80 and [::]:443 for IPv6. A 127.0.0.1 address means only the server itself can connect.</p></details>
       <details><summary>Why do I see Cloudflare error 521 instead of connection refused?</summary><p>With the Cloudflare proxy on, visitors connect to Cloudflare, which then connects to your server. When your origin refuses that connection, Cloudflare shows error 521. Check that the web server is running, that your firewall allows Cloudflare's IP ranges, and that the origin listens on port 443 for Full SSL modes or 80 for Flexible.</p></details>
+      <details><summary>What does ERR_CONNECTION_REFUSED mean?</summary><p>It means your browser reached the server's IP address and asked to open a connection on a port, usually 80 or 443, and the server refused it straight away. Nothing was listening on that port, or a firewall rejected the request. Chrome reports it as error -102 with the message "refused to connect".</p></details>
+      <details><summary>Can clearing the browser cache fix ERR_CONNECTION_REFUSED?</summary><p>Clearing cached images and files rarely helps, because the refusal happens before any page is downloaded. What can help is clearing Chrome's host cache at chrome://net-internals/#dns and flushing the operating system's DNS cache, when a site has moved servers and your device still connects to the old IP address.</p></details>
+      <details><summary>Why is the site refused on my network but working for other people?</summary><p>Either something on your side is interfering, such as a proxy, VPN or security software, or the server has blocked your IP address. Tools such as fail2ban can block an address after repeated failed logins, and a rule that rejects rather than drops the traffic shows up as a refused connection. Only the site owner can lift that block.</p></details>
     </div>
   </section>
 
