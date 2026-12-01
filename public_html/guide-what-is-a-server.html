@@ -46,7 +46,7 @@ function gtag(){dataLayer.push(arguments);}
 
 <meta property="og:type" content="article">
 <meta property="article:published_time" content="2026-11-26">
-<meta property="article:modified_time" content="2026-11-26">
+<meta property="article:modified_time" content="2026-12-02">
 <meta property="og:site_name" content="Bigdomainhost">
 <meta property="og:locale" content="en_IN">
 <meta property="og:title" content="What Is a Server? Client-Server Model and Server Types">
@@ -291,6 +291,30 @@ function gtag(){dataLayer.push(arguments);}
             "@type": "Answer",
             "text": "At Bigdomainhost, a Linux KVM VPS starts at ₹674 per 30-day period, a VDS with 4 dedicated cores is ₹3,576 per 30 days (by enquiry), and a bare metal dedicated server starts at ₹14,499 a month, all before 18% GST. Shared cPanel hosting, which is an account on a server rather than a whole server, starts at ₹49 a month."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "How does a server handle many users at once?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Server software runs requests in parallel. Some programs start a separate process or thread for each connection; others, such as Nginx, use an event loop that handles many connections in a few worker processes. When the CPU, RAM or connection limit runs out, new requests have to wait or fail."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can one server host more than one website?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. One web server can host many sites on a single IP address. The browser sends the domain name in the HTTP Host header, and for HTTPS in the TLS Server Name Indication (SNI) field, so the server knows which site's files and certificate to use. This is how shared hosting puts many sites on one machine."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does a server need the internet to work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. A server only needs a network its clients can reach. An office file server or a TallyPrime server can serve PCs on the local network alone. It needs a public IP address and an internet connection only when clients outside that network, such as website visitors, must reach it."
+          }
         }
       ]
     },
@@ -300,7 +324,7 @@ function gtag(){dataLayer.push(arguments);}
       "description": "What is a server? The client-server model, types of servers (web, database, mail, file, DNS, game), physical vs virtual servers, and how to choose one.",
       "url": "https://bigdomainhost.in/guide-what-is-a-server.html",
       "datePublished": "2026-11-26",
-      "dateModified": "2026-11-26",
+      "dateModified": "2026-12-02",
       "inLanguage": "en-IN",
       "author": {
         "@id": "https://bigdomainhost.in/#organization"
@@ -578,6 +602,20 @@ function gtag(){dataLayer.push(arguments);}
 <tr><th>Serves</th><td>One person</td><td>Many clients at the same time</td></tr>
 </tbody></table></div>
 
+<h2>How does a server work?</h2>
+<p>A server works in a loop: it starts, listens on a port, accepts a connection, does the work the request asks for, sends the reply and waits for the next one. The table follows one request to a web server; a database, mail or game server runs the same loop with its own protocol.</p>
+<div class="prose-table"><table>
+<caption>How a server handles one request, step by step</caption>
+<thead><tr><th>Step</th><th>What the server does</th><th>Example: a web server</th></tr></thead><tbody>
+<tr><th>1. Start and listen</th><td>The server program starts with the machine and opens its port on the server's IP address</td><td>Nginx listens on TCP 80 and 443</td></tr>
+<tr><th>2. Accept the connection</th><td>The operating system completes the TCP handshake and hands the new connection to the program</td><td>A browser connects to the server's IP address on port 443</td></tr>
+<tr><th>3. Check the request</th><td>It sets up encryption and, where the service needs it, checks a login, key or permission</td><td>A TLS handshake; an SSH or database server would also ask for credentials</td></tr>
+<tr><th>4. Do the work</th><td>It reads files, runs application code or queries a database</td><td>An image is read from disk; a WordPress page is built by PHP from MySQL</td></tr>
+<tr><th>5. Reply</th><td>It sends the response in the same protocol</td><td>HTTP 200 with the page, or 404 if the file does not exist</td></tr>
+<tr><th>6. Log and wait</th><td>It records the request and keeps listening, usually serving many clients at once</td><td>A line is added to the access log; keep-alive lets the browser reuse the connection</td></tr>
+</tbody></table></div>
+<p>To serve many clients at the same time, server software either starts a process or thread for each connection, or uses an event loop that juggles many connections in a few processes, which is the design <a href="guide-what-is-nginx.html">Nginx</a> uses. Before any of this, DNS has to point the name at the server's IP address, as explained in <a href="guide-what-is-dns.html">what is DNS</a>.</p>
+
 <h2>Types of servers</h2>
 <p>Servers are named after the job they do, not the hardware. The table lists the common types, the protocol each speaks and its default port, taken from the protocol standards and vendor documentation listed in the sources. A single machine often runs several of them.</p>
 <div class="prose-table"><table>
@@ -674,6 +712,7 @@ function gtag(){dataLayer.push(arguments);}
           <li>KVM project: <a href="https://web.archive.org/web/20261113153030/http://www.linux-kvm.org/page/Main_Page" rel="noopener">Kernel-based Virtual Machine, main page</a></li>
           <li>NIST: <a href="https://csrc.nist.gov/pubs/sp/800/145/final" rel="noopener">SP 800-145, The NIST Definition of Cloud Computing</a></li>
           <li>man7.org: <a href="https://man7.org/linux/man-pages/man8/ss.8.html" rel="noopener">ss(8), Linux manual page</a></li>
+          <li>IETF (RFC Editor): <a href="https://www.rfc-editor.org/rfc/rfc6066.html" rel="noopener">RFC 6066, TLS Extensions (3. Server Name Indication)</a></li>
         </ul>
       <nav aria-label="Further reading">
         <h2>Further reading</h2>
@@ -705,6 +744,9 @@ function gtag(){dataLayer.push(arguments);}
       <details><summary>Is a server just a powerful computer?</summary><p>Not necessarily. Any computer can act as a server; it is a role. Machines built as servers are made to run all day, with ECC memory, redundant power and disks, remote management and a data-centre network with a fixed public IP, rather than for raw speed.</p></details>
       <details><summary>What is the difference between a physical and a virtual server?</summary><p>A physical (bare metal) server is a whole machine for one customer. A virtual server, such as a VPS, is a virtual machine on a shared physical host, with its own operating system and root access. A VDS is a virtual server whose CPU cores are reserved for you alone.</p></details>
       <details><summary>How much does a server cost in India?</summary><p>At Bigdomainhost, a Linux KVM VPS starts at ₹674 per 30-day period, a VDS with 4 dedicated cores is ₹3,576 per 30 days (by enquiry), and a bare metal dedicated server starts at ₹14,499 a month, all before 18% GST. Shared cPanel hosting, which is an account on a server rather than a whole server, starts at ₹49 a month.</p></details>
+      <details><summary>How does a server handle many users at once?</summary><p>Server software runs requests in parallel. Some programs start a separate process or thread for each connection; others, such as Nginx, use an event loop that handles many connections in a few worker processes. When the CPU, RAM or connection limit runs out, new requests have to wait or fail.</p></details>
+      <details><summary>Can one server host more than one website?</summary><p>Yes. One web server can host many sites on a single IP address. The browser sends the domain name in the HTTP Host header, and for HTTPS in the TLS Server Name Indication (SNI) field, so the server knows which site's files and certificate to use. This is how shared hosting puts many sites on one machine.</p></details>
+      <details><summary>Does a server need the internet to work?</summary><p>No. A server only needs a network its clients can reach. An office file server or a TallyPrime server can serve PCs on the local network alone. It needs a public IP address and an internet connection only when clients outside that network, such as website visitors, must reach it.</p></details>
     </div>
   </section>
 
