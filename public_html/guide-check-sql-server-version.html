@@ -290,6 +290,30 @@ function gtag(){dataLayer.push(arguments);}
             "@type": "Answer",
             "text": "No. Help > About shows the version of SQL Server Management Studio, which is a separate download. To see the server version in SSMS, look at the top node in Object Explorer, or right-click the server, choose Properties and read Version on the General page."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I check if my SQL Server is Express, Standard or Enterprise?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Run SELECT SERVERPROPERTY('Edition'); and it returns the edition name, such as Developer Edition (64-bit). SERVERPROPERTY('EngineEdition') returns a number instead: 4 means Express, 2 covers Standard, Standard Developer, Web and Business Intelligence, and 3 covers Enterprise, Enterprise Developer, Developer and Evaluation. Any login can run both queries."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How can I check the SQL Server version without SSMS?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Run sqlcmd -S localhost -E -Q \"SELECT @@VERSION\" in Command Prompt, or Invoke-Sqlcmd -ServerInstance localhost -TrustServerCertificate -Query \"SELECT @@VERSION\" in PowerShell; both print the same version line that SSMS shows. If you cannot connect at all, open the first lines of the ERRORLOG file, which records the version and edition every time SQL Server starts."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I see the SQL Server version of every instance on one computer?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Open the SQL Server Installation Center, go to Tools and run the Installed SQL Server features discovery report. It lists every SQL Server product and feature installed on that computer, for SQL Server 2000 and later, including each instance. It runs locally only, so for a remote server connect and run SELECT @@VERSION instead."
+          }
         }
       ]
     },
@@ -299,7 +323,7 @@ function gtag(){dataLayer.push(arguments);}
       "description": "Check your SQL Server version with SELECT @@VERSION, SERVERPROPERTY, SSMS, sqlcmd, PowerShell or the registry, on Windows or Linux, and map a build to its CU.",
       "url": "https://bigdomainhost.in/guide-check-sql-server-version.html",
       "datePublished": "2026-11-26",
-      "dateModified": "2026-11-26",
+      "dateModified": "2026-12-03",
       "inLanguage": "en-IN",
       "author": {
         "@id": "https://bigdomainhost.in/#organization"
@@ -593,6 +617,22 @@ function gtag(){dataLayer.push(arguments);}
 <tr><td>Linux package</td><td><code>apt list --installed mssql-server</code> or <code>yum info mssql-server</code></td><td>No</td><td>Linux servers</td></tr>
 </tbody></table></div>
 
+<h2>What SQL Server version do I have? One command for each question</h2>
+<p>Most people asking "what version of SQL Server do I have" really want one of a few specific answers: the release year, the exact build, the cumulative update, or the edition. This table gives the single command that answers each one, with example values for a SQL Server 2022 instance on cumulative update 14 (build 16.0.4135.4, the same example used in the sections below).</p>
+<div class="prose-table"><table>
+<caption>Which command answers which SQL Server version question</caption>
+<thead><tr><th>Your question</th><th>Run this</th><th>Example result</th></tr></thead><tbody>
+<tr><td>Which SQL Server version (year) is this?</td><td><code>SELECT @@VERSION;</code></td><td>Microsoft SQL Server 2022 (RTM-CU14) ...</td></tr>
+<tr><td>What is the exact build number?</td><td><code>SELECT SERVERPROPERTY('ProductVersion');</code></td><td>16.0.4135.4</td></tr>
+<tr><td>Which cumulative update is installed?</td><td><code>SELECT SERVERPROPERTY('ProductUpdateLevel');</code></td><td>CU14 (NULL means no CU)</td></tr>
+<tr><td>Which edition is it?</td><td><code>SELECT SERVERPROPERTY('Edition');</code></td><td>Developer Edition (64-bit)</td></tr>
+<tr><td>Is it Express, Standard or Enterprise?</td><td><code>SELECT SERVERPROPERTY('EngineEdition');</code></td><td>4 = Express; 2 = Standard, Standard Developer, Web or Business Intelligence; 3 = Enterprise, Enterprise Developer, Developer or Evaluation</td></tr>
+<tr><td>Which version is on a remote server?</td><td><code>sqlcmd -S &lt;server&gt; -U &lt;login&gt; -Q "SELECT @@VERSION"</code></td><td>The same one-line version string</td></tr>
+<tr><td>Which versions are installed on this machine?</td><td>SQL Server Installation Center, <strong>Tools</strong>, <strong>Installed SQL Server features discovery report</strong></td><td>Every SQL Server product and feature installed on this computer, including each instance (local only)</td></tr>
+<tr><td>Which version is on Linux?</td><td><code>/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -Q 'SELECT @@VERSION'</code></td><td>Ends with "on Linux" and the distribution name</td></tr>
+</tbody></table></div>
+<p>Any login can run these queries: Microsoft's SERVERPROPERTY reference says all users can query the server properties, so you do not need sysadmin rights to check the version.</p>
+
 <h2>SELECT @@VERSION: check SQL Server version with a query</h2>
 <p>Open a new query window in SQL Server Management Studio (SSMS), Azure Data Studio, VS Code or any other client, connect to the instance, and run:</p>
 <pre><code>SELECT @@VERSION;</code></pre>
@@ -764,6 +804,9 @@ Invoke-Sqlcmd -ServerInstance "localhost" -TrustServerCertificate -Query "SELECT
       <details><summary>How do I find the SQL Server version if the service will not start?</summary><p>Open the ERRORLOG file in the instance's MSSQL\Log folder; the first lines show the version and edition from the last start. You can also read PatchLevel and Edition from the registry key HKLM\SOFTWARE\Microsoft\Microsoft SQL Server\MSSQL{nn}.&lt;instance&gt;\Setup, or run the discovery report in the SQL Server Installation Center.</p></details>
       <details><summary>How do I check SQL Server version on Linux?</summary><p>Run sqlcmd -S localhost -U sa -Q 'SELECT @@VERSION'. If sqlcmd is not on your PATH, use the full path /opt/mssql-tools18/bin/sqlcmd, and if the connection fails because of encryption, add -No (or -C for a self-signed certificate). Without logging in, check the installed package with apt list --installed mssql-server on Ubuntu or yum info mssql-server on Red Hat, or read /var/opt/mssql/log/errorlog.</p></details>
       <details><summary>Is SSMS Help &gt; About the SQL Server version?</summary><p>No. Help &gt; About shows the version of SQL Server Management Studio, which is a separate download. To see the server version in SSMS, look at the top node in Object Explorer, or right-click the server, choose Properties and read Version on the General page.</p></details>
+      <details><summary>How do I check if my SQL Server is Express, Standard or Enterprise?</summary><p>Run SELECT SERVERPROPERTY('Edition'); and it returns the edition name, such as Developer Edition (64-bit). SERVERPROPERTY('EngineEdition') returns a number instead: 4 means Express, 2 covers Standard, Standard Developer, Web and Business Intelligence, and 3 covers Enterprise, Enterprise Developer, Developer and Evaluation. Any login can run both queries.</p></details>
+      <details><summary>How can I check the SQL Server version without SSMS?</summary><p>Run sqlcmd -S localhost -E -Q "SELECT @@VERSION" in Command Prompt, or Invoke-Sqlcmd -ServerInstance localhost -TrustServerCertificate -Query "SELECT @@VERSION" in PowerShell; both print the same version line that SSMS shows. If you cannot connect at all, open the first lines of the ERRORLOG file, which records the version and edition every time SQL Server starts.</p></details>
+      <details><summary>How do I see the SQL Server version of every instance on one computer?</summary><p>Open the SQL Server Installation Center, go to Tools and run the Installed SQL Server features discovery report. It lists every SQL Server product and feature installed on that computer, for SQL Server 2000 and later, including each instance. It runs locally only, so for a remote server connect and run SELECT @@VERSION instead.</p></details>
     </div>
   </section>
 
