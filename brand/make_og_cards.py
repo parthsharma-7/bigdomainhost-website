@@ -139,7 +139,7 @@ TOPICS = {
     'guide-what-is-web-hosting': ('Guide', "What is web hosting? Types and prices in India"),
     'guide-couldnt-open-connection-to-server': ('Guide', "Couldn't open connection to server: fixes"),
     'windows-dedicated-server': ('Servers', "Windows dedicated server in India"),
-    'india-vps-server-price-index': ('Data', "India VPS & dedicated server price index, Nov 2026"),
+    'india-vps-server-price-index': ('Data', "India VPS & dedicated server price index, Dec 2026"),
     'guide-vps-server-kya-hai': ('Guide (Hindi)', "VPS server kya hai? Kab chahiye?"),
     'guide-ssl-certificate-kya-hai': ('Guide (Hindi)', "SSL certificate kya hai? HTTPS explained"),
     'guide-what-is-cdn': ('Guide', "What is a CDN, and do you need one?"),
