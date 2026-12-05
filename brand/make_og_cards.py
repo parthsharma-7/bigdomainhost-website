@@ -197,6 +197,8 @@ TOPICS = {
     'guide-free-rdp-free-windows-vps': ('Guide', 'Free RDP and free Windows VPS: what is real'),
     'guide-rdp-kya-hai': ('Guide', 'RDP kya hai? Remote Desktop ka matlab'),
     'guide-cloud-server-kya-hai': ('Guide', 'Cloud server kya hai? Matlab aur use'),
+    'guide-tally-on-cloud-kya-hai': ('Guide', 'Tally on Cloud kya hai? Matlab aur fayde'),
+    'guide-install-lemp-stack-ubuntu-vps': ('Guide', 'Install a LEMP stack on an Ubuntu VPS'),
     'guide-email-going-to-spam-spf-dkim-dmarc': ('Guide', 'Email going to spam? Fix SPF, DKIM and DMARC'),
     'guide-lets-encrypt-certbot-nginx': ('Guide', "Free SSL with Let's Encrypt and Certbot on Nginx"),
     'guide-ufw-firewall-ubuntu': ('Guide', 'Set up a UFW firewall on Ubuntu'),

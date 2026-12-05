@@ -6,7 +6,7 @@
 
 Updated: 2026-11-23
 
-Pages in this file (14):
+Pages in this file (15):
 
 - https://bigdomainhost.in/guide-fix-slow-mysql-queries.html
 - https://bigdomainhost.in/guide-free-rdp-free-windows-vps.html
@@ -21,6 +21,7 @@ Pages in this file (14):
 - https://bigdomainhost.in/guide-html-vs-html5.html
 - https://bigdomainhost.in/guide-install-cpanel-on-vps.html
 - https://bigdomainhost.in/guide-install-docker-ubuntu.html
+- https://bigdomainhost.in/guide-install-lemp-stack-ubuntu-vps.html
 - https://bigdomainhost.in/guide-install-wordpress.html
 
 # How to fix slow MySQL queries: slow log, EXPLAIN, indexes
@@ -2379,6 +2380,201 @@ Docker writes its own iptables rules for published ports, and that traffic is re
 
 Can I run Docker on any VPS?
 Docker needs a VPS with its own kernel, which a KVM VPS has. Container-based plans such as OpenVZ or LXC share the host kernel, so Docker often fails to start or misses networking features there. Check the virtualisation type before you buy.
+
+---
+
+# Install a LEMP Stack on an Ubuntu 24.04 VPS
+
+Source: https://bigdomainhost.in/guide-install-lemp-stack-ubuntu-vps.html
+
+How to install a LEMP stack on an Ubuntu 24.04 VPS
+
+LEMP is Linux, Nginx, MySQL or MariaDB, and PHP, the usual base for WordPress, Laravel and other PHP sites. This guide installs the default Ubuntu 24.04 packages, secures the database, sets up an Nginx server block for PHP-FPM, tests it, opens the firewall and adds a free HTTPS certificate.
+
+Short answer: On Ubuntu 24.04, run sudo apt install nginx mysql-server php-fpm php-mysql, then mysql_secure_installation. Add an Nginx server block that passes .php files to /run/php/php8.3-fpm.sock, check it with nginx -t, allow ports 80 and 443 in ufw, and add HTTPS with Certbot. Ubuntu ships Nginx 1.24, MySQL 8.0 and PHP 8.3.
+
+A LEMP stack is Linux, Nginx (pronounced "engine-x", hence the E), MySQL or MariaDB, and PHP. On Ubuntu 24.04 every part comes from the standard Ubuntu archive, so you install it with apt and receive security updates the same way. Nginx serves files and hands PHP requests to PHP-FPM over a Unix socket, and your PHP code talks to the database on the same server. This guide installs the default Ubuntu 24.04 packages, secures the database, sets up one site, tests PHP, opens the firewall and adds HTTPS.
+
+Bigdomainhost tip: Every KVM VPS plan can be built with an Ubuntu 24.04 image and full root access, so every command below works as written. Questions about a stack on your server? WhatsApp us at +91 75994 50220 any time, or call in IST working hours.
+See VPS plans
+
+## Package versions on Ubuntu 24.04
+
+Ubuntu 24.04 (noble) package versions on packages.ubuntu.com, checked 1 December 2026 (amd64)
+Component | Package | Version in the archive
+
+Web server | nginx | 1.24.0-2ubuntu7.19 (Nginx 1.24)
+
+Database (option A) | mysql-server | 8.0.46-0ubuntu0.24.04.4 (MySQL 8.0)
+
+Database (option B) | mariadb-server | 1:10.11.13-0ubuntu0.24.04.1 (MariaDB 10.11)
+
+PHP | php-fpm | 2:8.3+93ubuntu2, which installs php8.3-fpm (PHP 8.3)
+
+Ubuntu backports security fixes into these versions rather than moving to new upstream releases, so the version string changes over time while the major version stays the same. Pick MySQL or MariaDB, not both: they use the same port and data directory. Most PHP applications, including WordPress, work with either.
+
+## Before you start
+
+- An Ubuntu 24.04 server you can reach over SSH with a sudo user. If the server is new, follow Ubuntu VPS initial setup first.
+
+- A domain whose A record (and AAAA record, if you use IPv6) points at the server, which the certificate step needs. See point a domain to a VPS.
+
+- About 1 GB of free RAM for the database and PHP. Our VPS RAM guide covers sizing.
+
+In the commands below, replace example.com with your domain.
+
+## Step 1: install Nginx
+
+sudo apt update
+sudo apt install nginx
+systemctl status nginx
+
+The status should show active (running). The default site lives in /var/www/html, and visiting the server's IP address shows the Nginx welcome page once port 80 is open (step 2). New to Nginx? Read what is Nginx.
+
+## Step 2: open the firewall with ufw
+
+Allow SSH first so you do not lock yourself out, then allow web traffic. The Ubuntu Nginx package adds ufw application profiles, and Nginx Full opens ports 80 and 443.
+
+sudo ufw allow OpenSSH
+sudo ufw allow 'Nginx Full'
+sudo ufw enable
+sudo ufw status
+
+If SSH runs on a custom port, allow that port instead of OpenSSH. More rules and examples are in the ufw firewall guide.
+
+## Step 3: install and secure MySQL or MariaDB
+
+Option A, MySQL:
+
+sudo apt install mysql-server
+sudo mysql_secure_installation
+
+Option B, MariaDB:
+
+sudo apt install mariadb-server
+sudo mariadb-secure-installation
+
+The secure installation script removes anonymous users, stops the root account from logging in remotely and removes the test database; the MySQL version also offers the password validation component. Answer yes to each. On Ubuntu the database root account uses socket authentication, so sudo mysql (or sudo mariadb) logs you in without a password. Leave root like that and create a separate user for each application:
+
+sudo mysql
+CREATE DATABASE appdb;
+CREATE USER 'appuser'@'localhost' IDENTIFIED BY 'a-long-random-password';
+GRANT ALL PRIVILEGES ON appdb.* TO 'appuser'@'localhost';
+EXIT;
+
+The database listens only on localhost by default, which is what you want when PHP runs on the same server. If a login fails, see MySQL access denied for user root.
+
+## Step 4: install PHP-FPM
+
+sudo apt install php-fpm php-mysql
+systemctl status php8.3-fpm
+
+Install php-fpm, not the php metapackage: on Ubuntu, php can pull in the Apache module and Apache itself, which then fights Nginx for port 80. PHP-FPM listens on the socket /run/php/php8.3-fpm.sock. Add the extensions your application needs, for example php-curl php-mbstring php-xml php-zip php-gd php-intl for most CMS software.
+
+## Step 5: create an Nginx server block
+
+sudo mkdir -p /var/www/example.com
+sudo chown -R $USER:$USER /var/www/example.com
+sudo nano /etc/nginx/sites-available/example.com
+
+Paste this server block:
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name example.com www.example.com;
+    root /var/www/example.com;
+    index index.php index.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    location ~ \.php$ {
+        include snippets/fastcgi-php.conf;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+    }
+
+    location ~ /\.ht {
+        deny all;
+    }
+}
+
+Enable it, check the syntax and reload:
+
+sudo ln -s /etc/nginx/sites-available/example.com /etc/nginx/sites-enabled/
+sudo nginx -t
+sudo systemctl reload nginx
+
+nginx -t must report that the syntax is ok before you reload. For WordPress, change the location / line to try_files $uri $uri/ /index.php?$args;, as in our WordPress on a VPS guide.
+
+## Step 6: test PHP and the database
+
+echo 'Open http://example.com/info.php. A PHP information page with "FPM/FastCGI" as the Server API means Nginx and PHP-FPM are connected, and a mysqli section means the database extension is loaded. Remove the file straight after, because it exposes server details:
+
+sudo rm /var/www/example.com/info.php
+
+## Step 7: add HTTPS with Certbot
+
+sudo snap install --classic certbot
+sudo ln -s /snap/bin/certbot /usr/local/bin/certbot
+sudo certbot --nginx -d example.com -d www.example.com
+sudo certbot renew --dry-run
+
+Certbot gets a free Let's Encrypt certificate, adds the HTTPS settings to your server block and sets up automatic renewal; the dry run confirms renewal works. Details, including what to do when the challenge fails, are in Let's Encrypt with Certbot on Nginx.
+
+## Troubleshooting
+
+Common LEMP problems, cause and fix
+Symptom | Likely cause | Fix
+
+502 Bad Gateway on .php pages | PHP-FPM stopped, or the socket path in fastcgi_pass is wrong | Check systemctl status php8.3-fpm and the socket path; see 502 Bad Gateway
+
+Browser downloads the .php file | No PHP location block, or the site file is not enabled | Add the block from step 5, run nginx -t, reload
+
+403 Forbidden | No index file, or Nginx cannot read the folder | Add index.php and check ownership; see 403 Forbidden
+
+Nginx will not start | Apache is already on port 80 | Run sudo ss -ltnp to find it, then stop and disable Apache
+
+Upload fails with 413 | Body size limit | Raise client_max_body_size; see 413 Request Entity Too Large
+
+## Keep it updated
+
+Run sudo apt update && sudo apt upgrade regularly, or enable unattended security upgrades as described in the initial setup guide. Back up the database with mysqldump or mariadb-dump and the site files before major changes, and, if you use snapshots, take one from the control panel first.
+
+## On Bigdomainhost servers
+
+Our KVM VPS plans start at ₹674 (US$7.66) per 30-day period plus 18% GST (Starter: 2 vCPU, 4 GB RAM, 40 GB NVMe), prepaid, with no setup fee and the same price at renewal. Each server has full root access, a dedicated IPv4 address, an IPv6 /64, free DDoS filtering and a choice of Mumbai or Delhi NCR, in partner data centres. With the bare OS image the server is unmanaged, so you run the stack yourself; free migration is included on every plan if you are moving an existing site. There is no free trial.
+
+This guide was written by the Bigdomainhost team with AI assistance. Package versions were checked on packages.ubuntu.com, and commands against the Nginx, PHP, MySQL, MariaDB, Certbot and Ubuntu documentation, on 1 December 2026; prices were checked against our own pages the same day.
+
+## Sources
+- Ubuntu Packages: nginx package in noble (Ubuntu 24.04) (https://packages.ubuntu.com/noble/nginx)
+- Ubuntu Packages: mysql-server package in noble (https://packages.ubuntu.com/noble/mysql-server)
+- Ubuntu Packages: mariadb-server package in noble (https://packages.ubuntu.com/noble/mariadb-server)
+- Ubuntu Packages: php-fpm package in noble (https://packages.ubuntu.com/noble/php-fpm)
+- MySQL 8.0 Reference Manual: mysql_secure_installation: improve MySQL installation security (https://dev.mysql.com/doc/refman/8.0/en/mysql-secure-installation.html)
+- PHP Manual: FastCGI Process Manager (FPM) (https://www.php.net/manual/en/install.fpm.php)
+- nginx.org: Module ngx_http_fastcgi_module (https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html)
+- Certbot (EFF): Certbot instructions for Nginx on Linux (snap) (https://certbot.eff.org/instructions?ws=nginx&os=snap)
+- Ubuntu Server documentation: Firewalls (ufw) (https://ubuntu.com/server/docs/how-to/security/firewalls/)
+
+## Frequently asked questions
+
+What is a LEMP stack?
+LEMP stands for Linux, Nginx (pronounced engine-x), MySQL or MariaDB, and PHP. Nginx serves the site and passes PHP requests to PHP-FPM, which runs your code and talks to the database. It is the Nginx alternative to LAMP, which uses Apache.
+
+Which PHP version does Ubuntu 24.04 install?
+PHP 8.3. The php-fpm package in Ubuntu 24.04 installs php8.3-fpm, which listens on the socket /run/php/php8.3-fpm.sock. Use that path in the fastcgi_pass line of your Nginx server block.
+
+Should I use MySQL or MariaDB?
+Either works for most PHP applications, including WordPress. Ubuntu 24.04 ships MySQL 8.0 and MariaDB 10.11. Install only one, because both use port 3306 and the same data directory. Check your application's requirements if it needs a specific database.
+
+Why does my PHP file download instead of running?
+Nginx is not passing .php requests to PHP-FPM. Add a location block for .php files that includes snippets/fastcgi-php.conf and points fastcgi_pass at the PHP-FPM socket, make sure the site is enabled, run nginx -t and reload Nginx.
+
+Do I need a control panel to run a LEMP stack?
+No. Everything in this guide is done over SSH with apt and a text editor. A control panel adds a web interface for sites, databases and email, but it is optional on an unmanaged VPS.
 
 ---
 
