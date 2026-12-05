@@ -1,7 +1,7 @@
 # FTP vs SFTP vs FTPS: differences, ports and which to use
 
 Source: https://bigdomainhost.in/guide-ftp-vs-sftp-vs-ftps.html
-Updated: 2026-11-21
+Updated: 2026-12-06
 
 > FTP vs SFTP vs FTPS compared: encryption, ports 21, 22 and 990, active and passive mode, client settings, common errors and which one to use on cPanel.
 
@@ -24,6 +24,12 @@ FTP sends your username, password and files as readable text, so it should not b
 ## FTP types compared
 
 There are three FTP types people mean in practice: plain FTP, FTPS and SFTP. The names look alike, but SFTP shares nothing with the other two except the job it does.
+
+FTP vs SFTP vs FTPS in three lines:
+
+1. FTP: no encryption, port 21 for control plus separate data connections. Use it only on a closed network.
+2. FTPS: FTP with TLS encryption, on port 21 (explicit) or 990 (implicit), plus a range of data ports. Use it when you only have FTP accounts or another system requires it.
+3. SFTP: a separate protocol that runs inside SSH on one port (22 by default), with password or SSH key login. It is the usual first choice when you have SSH access.
 
 | Point | FTP | FTPS | SFTP |
 | --- | --- | --- | --- |
@@ -165,6 +171,15 @@ A: Not over the internet. Plain FTP sends your password and file contents unencr
 
 Q: Can I use my cPanel FTP account for SFTP?
 A: No. The cPanel documentation states that you cannot use an FTP account to connect via SFTP. SFTP logs in with the cPanel account username on the SSH port, using the account password or an SSH key. FTP accounts work with FTP and FTPS only.
+
+Q: FTP vs SFTP vs FTPS: which is most secure?
+A: Plain FTP is the least secure because it sends the login and files unencrypted. SFTP and FTPS both encrypt the login and the data, so both are secure when set up properly. SFTP is usually simpler to secure because everything runs over one SSH connection on one port, while FTPS must also be told to encrypt the data channel (PROT P).
+
+Q: Is SFTP the same as FTPS?
+A: No. FTPS is the FTP protocol with TLS encryption added, on port 21 or 990, and it logs in with FTP accounts. SFTP is the SSH File Transfer Protocol, a separate protocol that runs over SSH on port 22 by default. A client set to one cannot connect to a server that offers only the other.
+
+Q: Does SFTP use port 21?
+A: No. SFTP runs over SSH, so it uses the SSH port, which is 22 by default unless the administrator changed it. Port 21 belongs to plain FTP and explicit FTPS, and implicit FTPS uses port 990. An SFTP client pointed at port 21 will not connect.
 
 ## Support that picks up the phone.
 

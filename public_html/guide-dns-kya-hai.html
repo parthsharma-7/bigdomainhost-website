@@ -284,6 +284,30 @@ function gtag(){dataLayer.push(arguments);}
             "@type": "Answer",
             "text": "Windows पर nslookup -type=A example.com चलाएँ, और type को MX, TXT, NS या AAAA में बदलें। Linux और macOS पर dig example.com MX +short ज़्यादा तेज़ है, और dig example.com +trace root servers से domain के nameserver तक हर कदम दिखाता है।"
           }
+        },
+        {
+          "@type": "Question",
+          "name": "DNS ka full form kya hai?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "DNS का full form है Domain Name System। यह वह system है जो example.com जैसे domain name को उस IP address में बदलता है जिससे computer असल में जुड़ता है, ताकि browser सही server तक पहुँच सके।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "DNS kaise kaam karta hai?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Browser पहले अपना और operating system का cache देखता है। वहाँ जवाब न मिले तो recursive resolver से पूछा जाता है। Resolver root server से, फिर .in या .com जैसे TLD server से, और आख़िर में domain के authoritative nameserver से पूछकर IP address लाता है, उसे TTL जितनी देर cache करता है और browser को लौटा देता है। इसके बाद browser उस IP से connect करता है।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "DNS kyon zaroori hai?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Computers नाम से नहीं, IP address से जुड़ते हैं। DNS न हो तो हर website के लिए 203.0.113.10 जैसा नंबर याद रखना पड़ता, और site का server बदलने पर हर visitor को नया नंबर बताना पड़ता। DNS के साथ आप बस record बदलते हैं, और domain name वही रहता है।"
+          }
         }
       ]
     },
@@ -293,7 +317,7 @@ function gtag(){dataLayer.push(arguments);}
       "description": "DNS kya hai और DNS server kya hai: resolver और nameserver का फ़र्क़, lookup के कदम, A, CNAME, MX, TXT records, TTL और nslookup से जाँच, आसान हिंदी में।",
       "url": "https://bigdomainhost.in/guide-dns-kya-hai.html",
       "datePublished": "2026-11-26",
-      "dateModified": "2026-11-26",
+      "dateModified": "2026-12-06",
       "inLanguage": "hi-IN",
       "author": {
         "@id": "https://bigdomainhost.in/#organization"
@@ -605,6 +629,15 @@ function gtag(){dataLayer.push(arguments);}
 <li><strong>Authoritative DNS server (nameserver):</strong> इसके पास किसी domain के असली records होते हैं (RFC 9499 की शब्दावली में, इसे zone का content अपनी local जानकारी से पता होता है)। जब आप अपने registrar या DNS provider के panel में A record जोड़ते हैं, तो आप असल में उनके authoritative servers का data बदल रहे होते हैं।</li>
 </ul>
 <p>तीसरा, छोटा हिस्सा है आपके operating system में बना <strong>stub resolver</strong>, जो पूरा lookup ख़ुद नहीं करता, बस हर सवाल अपने recursive resolver को भेज देता है।</p>
+<h3>एक DNS lookup में शामिल 4 तरह के DNS servers</h3>
+<p>किसी नए नाम का जवाब ढूँढते समय, जब कुछ भी cache में नहीं होता, आम तौर पर चार तरह के DNS servers बारी-बारी से काम आते हैं:</p>
+<ol>
+<li><strong>Recursive resolver:</strong> आपके device से सवाल लेता है और बाकी servers से पूछकर जवाब लाता है। यह आपके ISP का हो सकता है, या 1.1.1.1 और 8.8.8.8 जैसा public resolver।</li>
+<li><strong>Root nameserver:</strong> इसे site का IP नहीं पता, लेकिन यह बताता है कि <code>.in</code> या <code>.com</code> जैसे top-level domain के servers कौन-से हैं।</li>
+<li><strong>TLD nameserver:</strong> यह बताता है कि <code>example.in</code> जैसे किसी domain के authoritative nameservers कौन-से हैं, यानी वे जो registrar पर set हैं।</li>
+<li><strong>Authoritative nameserver:</strong> Domain के असली records रखता है और final जवाब लौटाता है, जैसे A record का IP address और उसका TTL।</li>
+</ol>
+<p>Resolver यह जवाब TTL जितनी देर cache में रखता है, इसलिए अगली बार root और TLD से दोबारा पूछना नहीं पड़ता। हर कदम का पूरा क्रम नीचे के कदम-दर-कदम हिस्से में है।</p>
 
 <h2>Recursive resolver vs authoritative DNS server</h2>
 <div class="prose-table"><table>
@@ -764,6 +797,9 @@ dig example.com +trace</code></pre>
       <details><summary>कौन-सा DNS server address इस्तेमाल करें?</summary><p>Default रूप से आपके ISP का resolver इस्तेमाल होता है। जाने-माने public विकल्प हैं Cloudflare 1.1.1.1 और 1.0.0.1, Google 8.8.8.8 और 8.8.4.4, और Quad9 9.9.9.9 और 149.112.112.112, जो जाने-माने malware domains को block भी करता है। बदलने से पहले अपने connection से नापें कि कौन-सा सबसे तेज़ है।</p></details>
       <details><summary>DNS change होने में कितना समय लगता है?</summary><p>ज़्यादा से ज़्यादा पुराने record के TTL जितना। जिन resolvers ने उसे cache किया है, वे TTL ख़त्म होने तक पुराना जवाब देते रहते हैं, इसलिए 3600 TTL वाले record को हर जगह बदलने में एक घंटे तक लग सकता है। Planned बदलाव से एक दिन पहले TTL कम कर दें, तो switch जल्दी होता है।</p></details>
       <details><summary>किसी domain के DNS records कैसे देखें?</summary><p>Windows पर nslookup -type=A example.com चलाएँ, और type को MX, TXT, NS या AAAA में बदलें। Linux और macOS पर dig example.com MX +short ज़्यादा तेज़ है, और dig example.com +trace root servers से domain के nameserver तक हर कदम दिखाता है।</p></details>
+      <details><summary>DNS ka full form kya hai?</summary><p>DNS का full form है Domain Name System। यह वह system है जो example.com जैसे domain name को उस IP address में बदलता है जिससे computer असल में जुड़ता है, ताकि browser सही server तक पहुँच सके।</p></details>
+      <details><summary>DNS kaise kaam karta hai?</summary><p>Browser पहले अपना और operating system का cache देखता है। वहाँ जवाब न मिले तो recursive resolver से पूछा जाता है। Resolver root server से, फिर .in या .com जैसे TLD server से, और आख़िर में domain के authoritative nameserver से पूछकर IP address लाता है, उसे TTL जितनी देर cache करता है और browser को लौटा देता है। इसके बाद browser उस IP से connect करता है।</p></details>
+      <details><summary>DNS kyon zaroori hai?</summary><p>Computers नाम से नहीं, IP address से जुड़ते हैं। DNS न हो तो हर website के लिए 203.0.113.10 जैसा नंबर याद रखना पड़ता, और site का server बदलने पर हर visitor को नया नंबर बताना पड़ता। DNS के साथ आप बस record बदलते हैं, और domain name वही रहता है।</p></details>
     </div>
   </section>
 
