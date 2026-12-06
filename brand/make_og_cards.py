@@ -201,6 +201,8 @@ TOPICS = {
     'guide-install-lemp-stack-ubuntu-vps': ('Guide', 'Install a LEMP stack on an Ubuntu VPS'),
     'guide-404-not-found': ('Guide', '404 Not Found: what it means and how to fix it'),
     'guide-hosting-kaise-kharide': ('Guide', 'Hosting kaise kharide? India mein 5 steps'),
+    'guide-host-multiple-websites-one-vps-nginx': ('Guide', 'Host multiple websites on one VPS with Nginx'),
+    'guide-vps-kaise-use-kare': ('Guide', 'VPS kaise use kare? Login se website deploy tak'),
     'guide-email-going-to-spam-spf-dkim-dmarc': ('Guide', 'Email going to spam? Fix SPF, DKIM and DMARC'),
     'guide-lets-encrypt-certbot-nginx': ('Guide', "Free SSL with Let's Encrypt and Certbot on Nginx"),
     'guide-ufw-firewall-ubuntu': ('Guide', 'Set up a UFW firewall on Ubuntu'),

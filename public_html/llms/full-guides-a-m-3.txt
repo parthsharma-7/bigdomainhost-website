@@ -14,6 +14,7 @@ Pages in this file (15):
 - https://bigdomainhost.in/guide-ftp-vs-sftp-vs-ftps.html
 - https://bigdomainhost.in/guide-gst-on-web-hosting-india.html
 - https://bigdomainhost.in/guide-hetzner-alternative-india.html
+- https://bigdomainhost.in/guide-host-multiple-websites-one-vps-nginx.html
 - https://bigdomainhost.in/guide-hostinger-vps-alternative-india.html
 - https://bigdomainhost.in/guide-how-much-ram-does-a-vps-need.html
 - https://bigdomainhost.in/guide-how-to-host-a-website.html
@@ -22,7 +23,6 @@ Pages in this file (15):
 - https://bigdomainhost.in/guide-install-cpanel-on-vps.html
 - https://bigdomainhost.in/guide-install-docker-ubuntu.html
 - https://bigdomainhost.in/guide-install-lemp-stack-ubuntu-vps.html
-- https://bigdomainhost.in/guide-install-wordpress.html
 
 # How to fix slow MySQL queries: slow log, EXPLAIN, indexes
 
@@ -946,6 +946,211 @@ Hetzner's shared-vCPU CPX plans in Singapore include 0.5 TB to 5 TB of traffic (
 
 Does Bigdomainhost have a free trial or refund on VPS?
 There is no free trial. VPS plans are prepaid 30 days at a time from a rupee wallet, with no setup fee and no upfront term, and cancelling stops the next renewal. Servers are not covered by the 7-day money-back guarantee, which applies only to Web and cPanel, WordPress and reseller hosting, so the most you commit to is one 30-day period.
+
+---
+
+# Host Multiple Websites on One VPS with Nginx (Ubuntu 24.04)
+
+Source: https://bigdomainhost.in/guide-host-multiple-websites-one-vps-nginx.html
+
+How to host multiple websites on one VPS with Nginx
+
+One Ubuntu 24.04 VPS can run many websites, each with its own domain, Linux user, PHP-FPM pool and HTTPS certificate. This guide covers DNS, folders and permissions, PHP-FPM pools, Nginx server blocks, Certbot per domain, a catch-all for unknown names and how to size the server.
+
+Short answer: Point each domain at the VPS IP, then give every site its own Linux user, web folder, PHP-FPM pool and Nginx server block in /etc/nginx/sites-available. Enable each block with a symlink, run nginx -t and reload. Finish with certbot --nginx once per domain so each site gets its own HTTPS certificate.
+
+One Ubuntu VPS can serve many websites. Nginx reads the domain name each visitor asked for (the Host header) and hands the request to the matching server block. Give every site its own Linux user, its own folder and its own PHP-FPM pool, and a problem on one site stays on that site. Certbot then issues a separate free certificate for each domain.
+
+Bigdomainhost tip: Moving several sites onto one server? Free migration is included on every plan. Tell us the sites on WhatsApp at +91 75994 50220 any time, or call in IST working hours.
+See VPS plans
+
+## What you need before you start
+
+- An Ubuntu 24.04 VPS with a sudo user, SSH keys and the firewall set up. If it is a fresh server, work through Ubuntu VPS initial setup first.
+
+- Ports 80 and 443 open: once Nginx is installed (below), run sudo ufw allow 'Nginx Full'. See UFW firewall on Ubuntu.
+
+- Each domain's DNS pointing at the server (step 1).
+
+- Nginx and PHP-FPM from the Ubuntu archive. On 24.04 these are Nginx 1.24.0 and PHP 8.3.6, as listed on packages.ubuntu.com on 2 December 2026, with security fixes applied as later package revisions.
+
+sudo apt update
+sudo apt install nginx php8.3-fpm php8.3-mysql php8.3-curl php8.3-xml php8.3-mbstring
+
+New to Nginx itself? What is Nginx? explains the parts used below.
+
+## How to host multiple websites on one VPS with Nginx
+
+The examples use two sites, site1.in and site2.in. Replace them with your own domains, and repeat steps 2 to 6 for every extra site.
+
+### Step 1: point DNS at the server
+
+At each domain's DNS provider, add an A record for @ and for www with the VPS IPv4 address, and an AAAA record if you use IPv6. Every site on the server uses the same IP address; Nginx tells them apart by name, not by address. Check with dig +short site1.in before you request certificates. The full walk-through is in Point a domain to a VPS, and DNS propagation time covers the wait.
+
+### Step 2: a Linux user and folder per site
+
+sudo adduser --system --group --home /var/www/site1.in site1
+sudo mkdir -p /var/www/site1.in/public
+sudo chown -R site1:site1 /var/www/site1.in
+sudo chmod 750 /var/www/site1.in
+sudo usermod -aG site1 www-data
+
+The site's files belong to site1. Mode 750 keeps other site users out, and adding www-data (the Nginx user) to the site1 group lets Nginx read static files. The site user is a system account with no password and no login shell, so upload over SFTP as your sudo user (see SFTP and SCP), move the files into /var/www/site1.in/public with sudo, then run the chown line above again.
+
+### Step 3: a PHP-FPM pool per site
+
+Copy the default pool and change it, or create /etc/php/8.3/fpm/pool.d/site1.conf:
+
+[site1]
+user = site1
+group = site1
+listen = /run/php/php8.3-fpm-site1.sock
+listen.owner = www-data
+listen.group = www-data
+listen.mode = 0660
+
+pm = ondemand
+pm.max_children = 10
+pm.process_idle_timeout = 10s
+
+php_admin_value[error_log] = /var/www/site1.in/php-error.log
+
+Each pool runs its PHP processes as its own user, so a hacked plugin on site1 cannot write into site2's files. pm = ondemand starts workers only when requests arrive and stops them after the idle timeout, which suits several quiet sites sharing one server. php_admin_value sets values the site's code cannot change with ini_set(). Check and apply:
+
+sudo php-fpm8.3 -t
+sudo systemctl reload php8.3-fpm
+
+### Step 4: an Nginx server block per domain
+
+Create /etc/nginx/sites-available/site1.in:
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name site1.in www.site1.in;
+    root /var/www/site1.in/public;
+    index index.php index.html;
+
+    access_log /var/log/nginx/site1.in.access.log;
+    error_log  /var/log/nginx/site1.in.error.log;
+
+    location / {
+        try_files $uri $uri/ /index.php?$args;
+    }
+
+    location ~ \.php$ {
+        include snippets/fastcgi-php.conf;
+        fastcgi_pass unix:/run/php/php8.3-fpm-site1.sock;
+    }
+
+    location ~ /\.(?!well-known) {
+        deny all;
+    }
+}
+
+The fastcgi_pass line is what ties this domain to its own pool. Separate log files make it easy to see which site is busy or failing. The try_files line suits WordPress and most PHP frameworks.
+
+### Step 5: enable, test and reload
+
+sudo ln -s /etc/nginx/sites-available/site1.in /etc/nginx/sites-enabled/
+sudo nginx -t
+sudo systemctl reload nginx
+
+Always run nginx -t first: a reload with a broken file is refused, but a restart with one takes every site down.
+
+### Step 6: HTTPS with Certbot, one certificate per domain
+
+Install Certbot as described in Let's Encrypt with Certbot on Nginx, then request each site separately:
+
+sudo certbot --nginx -d site1.in -d www.site1.in
+sudo certbot --nginx -d site2.in -d www.site2.in
+sudo certbot certificates
+sudo certbot renew --dry-run
+
+Separate certificates mean one domain's lapsed DNS cannot block renewal for the others. Certbot edits each server block to add port 443 and the HTTP to HTTPS redirect, and its scheduled task renews all of them.
+
+## Catch requests for unknown names
+
+If a request arrives with a name that matches no server_name, or by bare IP, the Nginx documentation says it goes to the default server for that port, which is the first one defined unless you mark one with default_server. Without a catch-all, a stranger's domain pointed at your IP can end up showing one of your sites. Save this as /etc/nginx/sites-available/catch-all:
+
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name _;
+    return 444;
+}
+server {
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    ssl_reject_handshake on;
+}
+
+Code 444 closes the connection without a reply, and ssl_reject_handshake (available since Nginx 1.19.4) refuses HTTPS for unknown names without needing a certificate. The stock default site also claims default_server on port 80, so unlink it before enabling the catch-all (the file in sites-available stays):
+
+sudo rm /etc/nginx/sites-enabled/default
+sudo ln -s /etc/nginx/sites-available/catch-all /etc/nginx/sites-enabled/
+sudo nginx -t
+sudo systemctl reload nginx
+
+## How many sites fit on one VPS?
+
+There is no fixed number: it depends on traffic and on how heavy each site is. Memory usually runs out first, so size from memory:
+
+Sizing a shared VPS from your own measurements
+What to measure | Command | How to use it
+
+Memory per PHP worker | ps -C php-fpm8.3 -o rss= | Average the figures (in KB) under normal load
+
+Memory free for PHP | free -m | Total RAM minus the database, Nginx, the OS and a safety margin
+
+Workers you can afford | Arithmetic | Free memory for PHP divided by memory per worker, shared across all pools' pm.max_children
+
+Whether pools hit the cap | sudo grep max_children /var/log/php8.3-fpm.log | Warnings mean a pool needed more workers than allowed
+
+A worked example with illustrative numbers: if 1.5 GB is left for PHP and a worker uses about 60 MB, you can afford about 25 workers in total, for instance 10 for a busy shop and 5 each for three small sites. Measure your own figures; WordPress with many plugins needs more per worker than a small custom app. Swap and out-of-memory kills are the sign you have gone too far, covered in VPS out of memory, OOM and swap, and How much RAM does a VPS need? helps pick a plan.
+
+One MySQL or MariaDB server can hold every site's database. Give each site its own database and its own database user with rights only on that database, so a leaked password exposes one site, not all of them.
+
+## Common problems
+
+- Every domain shows the same site: the server_name does not match, or the block is not linked into sites-enabled. Check with sudo nginx -T | grep server_name.
+
+- 502 Bad Gateway: the socket path in fastcgi_pass does not match the pool's listen, or the pool failed to start. See 502 Bad Gateway.
+
+- 403 Forbidden on static files: www-data is not in the site's group, or a folder in the path is not readable by the group.
+
+- Certbot fails for one domain: that domain's DNS does not point at this server yet, or port 80 is closed.
+
+## On Bigdomainhost servers
+
+Our KVM VPS plans start from ₹674 (US$7.66) per 30 days plus 18% GST, prepaid, with no setup fee and the same price at renewal. Each comes with full root access, reserved RAM, NVMe storage, a dedicated IPv4 address and free DDoS filtering, in partner data centres in Mumbai and Delhi NCR. If you would rather have a control panel manage the sites, see install cPanel on a VPS. Free migration is included on every plan. Phone support is in IST working hours and WhatsApp is available at any time.
+
+This guide was written by the Bigdomainhost team with AI assistance. Package versions were checked on packages.ubuntu.com, and the Nginx, PHP-FPM and Certbot steps against the official nginx.org, php.net and Certbot documentation, on 2 December 2026; the VPS price was checked against our own page the same day.
+
+## Sources
+- nginx.org: How nginx processes a request (server names and default_server) (https://nginx.org/en/docs/http/request_processing.html)
+- nginx.org: Module ngx_http_ssl_module (ssl_reject_handshake) (https://nginx.org/en/docs/http/ngx_http_ssl_module.html)
+- PHP Manual: FPM configuration: pool directives (https://www.php.net/manual/en/install.fpm.configuration.php)
+- Certbot (EFF): User guide: managing certificates and renewal (https://eff-certbot.readthedocs.io/en/stable/using.html)
+- Ubuntu Packages: nginx package in Ubuntu 24.04 (noble) (https://packages.ubuntu.com/noble/nginx)
+- Ubuntu Packages: php8.3-fpm package in Ubuntu 24.04 (noble) (https://packages.ubuntu.com/noble/php8.3-fpm)
+
+## Frequently asked questions
+
+Can I host multiple websites on one VPS?
+Yes. Nginx picks the site by the domain name in each request, so many domains can share one server and one IP address. Give each site its own server block, Linux user and PHP-FPM pool, and request a certificate per domain with Certbot.
+
+Do I need a separate IP address for each website?
+No. Name-based server blocks let every site share one IPv4 address, and HTTPS works on a shared IP because browsers send the domain name during the TLS handshake (SNI). Each domain's A record simply points at the same server IP.
+
+Why use a separate PHP-FPM pool for each site?
+Each pool runs PHP as its own Linux user with its own worker limit. A compromised or runaway site then cannot write to another site's files or use up every PHP worker on the server, and you can tune limits per site.
+
+How many websites can one VPS run?
+There is no fixed number. Measure memory per PHP worker and the RAM left after the database and system, then divide to find how many workers you can afford across all sites. Busy or plugin-heavy sites need more than small ones.
+
+Should I use one SSL certificate for all domains or one per domain?
+One per domain is simpler to manage: run certbot --nginx -d example.in -d www.example.in for each site. If one domain stops pointing at the server, only its own certificate fails to renew, and the other sites are not affected.
 
 ---
 
@@ -2575,199 +2780,3 @@ Nginx is not passing .php requests to PHP-FPM. Add a location block for .php fil
 
 Do I need a control panel to run a LEMP stack?
 No. Everything in this guide is done over SSH with apt and a text editor. A control panel adds a web interface for sites, databases and email, but it is optional on an unmanaged VPS.
-
----
-
-# How to install WordPress on cPanel or an Ubuntu VPS
-
-Source: https://bigdomainhost.in/guide-install-wordpress.html
-
-Installing WordPress on cPanel hosting or an Ubuntu VPS, step by step
-
-There are two common ways to get WordPress running: a cPanel hosting account or your own Ubuntu server. This guide covers both with exact steps and commands, then shows how to turn the fresh install into a working website.
-
-Short answer: How to install WordPress depends on your hosting. On cPanel, use Softaculous if available, or create a MySQL database and user, upload WordPress to public_html and run the installer. On an Ubuntu 24.04 VPS, install Nginx or Apache, PHP-FPM and MariaDB, add HTTPS with Certbot, then run wp core download, wp config create and wp core install.
-
-## How to install WordPress: the two routes
-
-How to install WordPress depends on where your site will live. On cPanel hosting you either use the Softaculous one-click installer, if your host provides it, or do a manual install: create a MySQL database and user, upload the files and run the web installer. On a VPS you build the stack yourself (web server, PHP-FPM and MariaDB or MySQL) and then install WordPress with the browser installer or WP-CLI. Both routes end at the same dashboard, and both take well under an hour.
-
-WordPress currently recommends PHP 8.3 or newer and MariaDB 10.11 or newer (or MySQL 8.4 or newer), plus HTTPS. Ubuntu 24.04 ships PHP 8.3 and MariaDB 10.11, so its stock packages meet that.
-
-## Quick checklist
-
-- Point your domain's DNS at the hosting account or server.
-
-- Create an empty database and a database user with all privileges on it.
-
-- Put the WordPress files in the web root (or let Softaculous or WP-CLI do it).
-
-- Fill in wp-config.php with the database name, user, password and host.
-
-- Run the installer and create an admin user with a strong password.
-
-- Switch on HTTPS, then set permalinks, timezone and basic security.
-
-## How to install WordPress on cPanel
-
-### One-click: Softaculous
-
-If your cPanel has a Softaculous icon, open it, choose WordPress and click Install. Set the protocol to https:// (once the domain's SSL certificate is active), pick the domain, and leave In Directory empty so the site loads at the root rather than at /wp. Enter the site name, an admin username that is not admin, a strong password and your email, then click Install. Softaculous creates the database, user and wp-config.php for you and shows links to the site and its admin area when it finishes.
-
-### Manual install in cPanel
-
-- In MySQL Databases (or the MySQL Database Wizard), create a database, then a user, and add the user to the database with All Privileges. cPanel prefixes both names with your account name, for example acct_wp. Note the full names.
-
-- Download the latest zip from wordpress.org, upload it in File Manager to public_html and extract it. Move the contents of the wordpress folder up into public_html and delete the empty folder and the zip.
-
-- Open your domain in a browser. WordPress finds no wp-config.php and offers to create one; enter the database name, username and password, keep the host as localhost, and keep the table prefix or change wp_ to something unique.
-
-- Click Run the installation, fill in the site title, admin username, password and email, and submit.
-
-If you see "Error establishing a database connection" at this point, one of the four values is wrong; this database connection guide walks through each check.
-
-## How to install WordPress on Ubuntu 24.04 (Nginx, PHP-FPM, MariaDB)
-
-Start from a secured server with a sudo user and a firewall that allows ports 80 and 443, as set out in Ubuntu VPS initial setup. Then install the stack:
-
-sudo apt update
-sudo apt install nginx mariadb-server php8.3-fpm php8.3-mysql php8.3-curl \
-  php8.3-gd php8.3-intl php8.3-mbstring php8.3-xml php8.3-zip php-imagick
-sudo mariadb-secure-installation
-
-### Create the database and user
-
-sudo mariadb
-CREATE DATABASE wordpress DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'wpuser'@'localhost' IDENTIFIED BY 'use-a-long-random-password';
-GRANT ALL PRIVILEGES ON wordpress.* TO 'wpuser'@'localhost';
-EXIT;
-
-### Nginx server block
-
-Create /etc/nginx/sites-available/example.com:
-
-server {
-    listen 80;
-    server_name example.com www.example.com;
-    root /var/www/example.com;
-    index index.php index.html;
-    client_max_body_size 64M;
-
-    location / {
-        try_files $uri $uri/ /index.php?$args;
-    }
-
-    location ~ \.php$ {
-        include snippets/fastcgi-php.conf;
-        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
-    }
-}
-
-sudo mkdir -p /var/www/example.com
-sudo chown -R www-data:www-data /var/www/example.com
-sudo ln -s /etc/nginx/sites-available/example.com /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
-
-client_max_body_size only lifts Nginx's limit; PHP's own default upload limit is 2 MB, so also raise upload_max_filesize and post_max_size in /etc/php/8.3/fpm/php.ini and run sudo systemctl restart php8.3-fpm.
-
-Prefer Apache? Install apache2 instead of nginx, then run sudo a2enmod proxy_fcgi setenvif rewrite and sudo a2enconf php8.3-fpm. Create a virtual host in /etc/apache2/sites-available/ with DocumentRoot /var/www/example.com, enable it with sudo a2ensite, and set AllowOverride All for the site directory so WordPress can write its permalink rules to .htaccess.
-
-### HTTPS with Certbot
-
-Once the domain resolves to the server, get a free Let's Encrypt certificate. Certbot's own instructions use the snap package (remove any apt-installed certbot first with sudo apt remove certbot):
-
-sudo snap install --classic certbot
-sudo ln -s /snap/bin/certbot /usr/local/bin/certbot
-sudo certbot --nginx -d example.com -d www.example.com
-sudo certbot renew --dry-run
-
-Use --apache instead of --nginx on Apache. Doing this before the install means WordPress records an https:// address from the start.
-
-## How to install WordPress with WP-CLI
-
-For a WP-CLI install, WordPress needs just three commands in place of the browser installer. Install it first:
-
-curl -O https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
-php wp-cli.phar --info
-chmod +x wp-cli.phar
-sudo mv wp-cli.phar /usr/local/bin/wp
-
-Run the WordPress commands as www-data so the files get the right owner. --prompt asks for passwords interactively, which keeps them out of your shell history:
-
-cd /var/www/example.com
-sudo -u www-data wp core download
-sudo -u www-data wp config create --dbname=wordpress --dbuser=wpuser --prompt=dbpass
-sudo -u www-data wp core install --url=https://example.com --title="My Site" \
-  --admin_user=siteowner --admin_email=you@example.com --prompt=admin_password
-
-wp config create also fills in fresh security keys and salts. If you prefer the browser, skip the last two commands and open your domain instead.
-
-### File permissions
-
-The WordPress hardening guide uses 755 for directories and 644 for files, with wp-config.php tighter at 440 or 400:
-
-sudo find /var/www/example.com -type d -exec chmod 755 {} \;
-sudo find /var/www/example.com -type f -exec chmod 644 {} \;
-sudo chmod 440 /var/www/example.com/wp-config.php
-
-## First settings after you install WordPress
-
-On a VPS, run the wp commands below from the web root as sudo -u www-data wp ...; WP-CLI refuses to run as root unless you add --allow-root, which is best avoided.
-
-- Permalinks: Settings, Permalinks, choose Post name, or run wp rewrite structure '/%postname%/'.
-
-- Timezone: Settings, General, choose Kolkata, or run wp option update timezone_string Asia/Kolkata.
-
-- Default content: delete the "Hello world!" post, "Sample Page" and the sample comment. On a fresh install, wp post delete 1 2 --force and wp comment delete 1 --force do it.
-
-- Security basics: a unique admin username and strong password, two-factor login, only the plugins you use, automatic updates on, and define( 'DISALLOW_FILE_EDIT', true ); in wp-config.php to turn off the dashboard code editor.
-
-- Backups: confirm they run before you add content.
-
-## How to create a WordPress website after installing
-
-Installing gives you an empty site. Here is how to make a WordPress website that people can use:
-
-- Pick a theme. Appearance, Themes, Add New Theme. A lightweight block theme is the simplest start; the Site Editor then lets you change the header, footer and colours without code.
-
-- Create the core pages. Pages, Add New Page: Home, About, Services or Products, and Contact, plus a privacy policy.
-
-- Set the home page. Settings, Reading, choose "A static page" and select Home.
-
-- Build the menu in the Site Editor (Navigation) or under Appearance, Menus on classic themes.
-
-- Add only essential plugins: a contact form, an SEO plugin and a cache plugin suited to your server. If one misbehaves, see WordPress plugin not working.
-
-- Untick Discourage search engines under Settings, Reading when you are ready to launch.
-
-## Installing WordPress on Bigdomainhost
-
-On Bigdomainhost WordPress hosting you can skip the install: WordPress comes pre-installed and hardened, with LiteSpeed Cache already configured, on LiteSpeed servers in Mumbai (BOM-1). You get full cPanel, daily backups, and one-click staging on the Advanced plan and above. On Web & cPanel hosting you can use the Softaculous one-click installer or the manual cPanel route above, with PHP 5.6 to 8.4 selectable per domain and a free SSL certificate for every domain. Moving an existing site is free on both.
-
-For the VPS route, a Bigdomainhost KVM VPS offers Ubuntu 24.04, lets you add your SSH key at order time, and includes an out-of-band console in the control panel if a firewall change locks you out. Servers are in Mumbai (BOM-1) and Delhi NCR (DEL-1). For help, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
-
-## Sources
-- WordPress Developer Resources: How to install WordPress (https://developer.wordpress.org/advanced-administration/before-install/howto-install/)
-- WordPress.org: Requirements (https://wordpress.org/about/requirements/)
-- WP-CLI Handbook: Installing WP-CLI (https://make.wordpress.org/cli/handbook/guides/installing/)
-- WordPress Developer Resources: wp core install (https://developer.wordpress.org/cli/commands/core/install/)
-- Softaculous: Install a script (https://www.softaculous.com/docs/enduser/install-a-script/)
-- WordPress Developer Resources: Hardening WordPress (https://developer.wordpress.org/advanced-administration/security/hardening/)
-
-## Frequently asked questions
-
-How do I install WordPress on cPanel?
-Open Softaculous in cPanel if your host provides it, choose WordPress, set the domain and admin details and click Install. Without it, create a MySQL database and user in cPanel, upload and extract WordPress into public_html, then open your domain and enter the database details when the installer asks.
-
-How do I install WordPress on Ubuntu?
-On Ubuntu 24.04, install Nginx or Apache, PHP 8.3 FPM with the usual extensions, and MariaDB. Create a database and user, add a server block pointing at your web root, get a certificate with Certbot, then download WordPress and run the installer in a browser or with WP-CLI.
-
-How do I install WordPress with WP-CLI?
-Install the wp-cli.phar file as /usr/local/bin/wp, then from the web root run wp core download, wp config create with your database name and user, and wp core install with the site URL, title, admin username and admin email. Use the --prompt option so passwords are not saved in shell history.
-
-How do I create a WordPress website after installing it?
-Choose a theme under Appearance, Themes, then create the main pages such as Home, About, Services and Contact. Set Home as the static front page under Settings, Reading, build the navigation menu, add a few essential plugins, and untick Discourage search engines when you are ready to launch.
-
-Why does WordPress show a database connection error after install?
-The values in wp-config.php do not match the database. Check DB_NAME, DB_USER, DB_PASSWORD and DB_HOST, remembering that cPanel adds your account name as a prefix to database and user names. Also confirm the user was added to the database with all privileges and the database server is running.
