@@ -509,7 +509,7 @@ function gtag(){dataLayer.push(arguments);}
 <h3>VPN, proxy or network filtering</h3>
 <p>A VPN, a system proxy or a filtering firewall on an office or college network can interfere with TLS. Disconnect the VPN, check the proxy setting in your operating system, and try mobile data. If the site loads there, the network is the cause.</p>
 <h3>Old browser, extensions and QUIC</h3>
-<p>Update the browser and restart it. Try an incognito or private window, which turns off most extensions, and clear the cached data for the site. Some guides also suggest turning off the Experimental QUIC protocol in <code>chrome://flags</code> if your Chrome version still offers that flag; treat it as a test, not a permanent setting.</p>
+<p>Update the browser and restart it. Try an incognito or private window, which turns off most extensions, and clear the cached data for the site. Some guides also suggest turning off the Experimental QUIC protocol in <code>chrome://flags</code> if your Chrome version still offers that flag; treat it as a test, not a permanent setting. If Chrome names QUIC in the error itself, follow the <a href="guide-err-quic-protocol-error.html">ERR_QUIC_PROTOCOL_ERROR guide</a> instead.</p>
 
 <h2>Site owner causes and fixes</h2>
 <h3>Port 443 is serving plain HTTP</h3>
@@ -528,7 +528,7 @@ function gtag(){dataLayer.push(arguments);}
 <pre><code>ssl_protocols TLSv1.2 TLSv1.3;</code></pre>
 <p>On Apache, set <code>SSLProtocol -all +TLSv1.2 +TLSv1.3</code>. TLS 1.3 needs OpenSSL 1.1.1 or later on the server; after changing either file, test with <code>sudo nginx -t</code> or <code>sudo apachectl configtest</code> before reloading.</p>
 <h3>Cloudflare SSL mode or origin certificate</h3>
-<p>With Cloudflare in front, there are two connections: visitor to Cloudflare, and Cloudflare to your origin. In <strong>Full</strong> and <strong>Full (strict)</strong> modes Cloudflare connects to your origin over HTTPS for HTTPS requests, and Full (strict) also requires a certificate from a public authority such as Let's Encrypt or a Cloudflare Origin CA certificate. If the origin handshake fails, Cloudflare shows error 525; its documentation lists a missing certificate, a closed port 443, no SNI support and mismatched cipher suites as causes. Install a proper certificate on the origin rather than dropping to Flexible mode, which leaves the origin leg unencrypted and can cause a <a href="guide-err-too-many-redirects.html">redirect loop</a>.</p>
+<p>With Cloudflare in front, there are two connections: visitor to Cloudflare, and Cloudflare to your origin. In <strong>Full</strong> and <strong>Full (strict)</strong> modes Cloudflare connects to your origin over HTTPS for HTTPS requests, and Full (strict) also requires a certificate from a public authority such as Let's Encrypt or a Cloudflare Origin CA certificate. If the origin handshake fails, Cloudflare shows error 525; its documentation lists a missing certificate, a closed port 443, no SNI support and mismatched cipher suites as causes. Install a proper certificate on the origin rather than dropping to Flexible mode, which leaves the origin leg unencrypted and can cause a <a href="guide-err-too-many-redirects.html">redirect loop</a>. If Cloudflare cannot connect to the origin at all, you get <a href="guide-cloudflare-521-522-error.html">error 521 or 522</a> rather than 525.</p>
 
 <h2>How to diagnose the handshake</h2>
 <p>Run these from your own computer or another server, not from the site's server itself:</p>

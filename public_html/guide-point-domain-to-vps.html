@@ -569,7 +569,7 @@ sudo certbot renew --dry-run</code></pre>
 <h2>Using Cloudflare DNS</h2>
 <p>If your nameservers are Cloudflare's, each A, AAAA or CNAME record has a proxy status:</p>
 <ul>
-<li><strong>Proxied (orange cloud):</strong> DNS returns Cloudflare's addresses, not your VPS IP, and web traffic passes through Cloudflare. The TTL is fixed at Auto (300 seconds). SSH to the hostname will not reach your server; connect to the IP or use a separate DNS-only name.</li>
+<li><strong>Proxied (orange cloud):</strong> DNS returns Cloudflare's addresses, not your VPS IP, and web traffic passes through Cloudflare. The TTL is fixed at Auto (300 seconds). SSH to the hostname will not reach your server; connect to the IP or use a separate DNS-only name. If Cloudflare cannot reach the VPS behind a proxied record, visitors see <a href="guide-cloudflare-521-522-error.html">Cloudflare errors 521 and 522</a>.</li>
 <li><strong>DNS only (grey cloud):</strong> DNS returns your VPS IP and traffic goes straight to the server.</li>
 </ul>
 <p>The simplest order: DNS only first, issue the certificate, then switch to proxied. Under SSL/TLS, set the encryption mode to <strong>Full (strict)</strong>. That mode requires a valid, unexpired certificate on the server, issued by a public CA or by Cloudflare's Origin CA, that matches the hostname. Avoid Flexible: Cloudflare then talks to your server over plain HTTP, and if Nginx redirects HTTP to HTTPS you get a redirect loop, explained in <a href="guide-err-too-many-redirects.html">ERR_TOO_MANY_REDIRECTS</a>.</p>

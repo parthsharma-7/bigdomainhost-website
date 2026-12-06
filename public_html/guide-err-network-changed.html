@@ -537,7 +537,7 @@ netsh winsock reset
 netsh int ip reset</code></pre>
 Restart the computer afterwards.</li>
 <li><strong>Clear Chrome's cached connections.</strong> Visit <code>chrome://net-internals/#sockets</code> and click <strong>Flush socket pools</strong>, then <code>chrome://net-internals/#dns</code> and click <strong>Clear host cache</strong>.</li>
-<li><strong>Test without IPv6.</strong> In <code>ncpa.cpl</code>, open your adapter's Properties and untick <strong>Internet Protocol Version 6 (TCP/IPv6)</strong>. If the errors stop, the IPv6 side of your router or ISP is unstable. Treat this as a diagnosis: re-enable IPv6 later and ask your ISP or router maker for a fix, because some services work better over IPv6.</li>
+<li><strong>Test without IPv6.</strong> In <code>ncpa.cpl</code>, open your adapter's Properties and untick <strong>Internet Protocol Version 6 (TCP/IPv6)</strong>. If the errors stop, the IPv6 side of your router or ISP is unstable. Treat this as a diagnosis: re-enable IPv6 later and ask your ISP or router maker for a fix, because some services work better over IPv6. If the IPv6 path is broken outright rather than unstable, a site that only has an IPv6 address can fail with <a href="guide-err-address-unreachable.html">ERR_ADDRESS_UNREACHABLE</a> instead.</li>
 <li><strong>Last resort:</strong> Settings, <strong>Network &amp; internet</strong>, <strong>Advanced network settings</strong>, <strong>Network reset</strong>. This removes and reinstalls adapters and forgets saved Wi-Fi passwords.</li>
 </ol>
 <h3>4. Chrome on Android</h3>
@@ -596,7 +596,7 @@ awk '$9 == 499 {print $7}' /var/log/nginx/access.log | sort | uniq -c | sort -rn
 <li>Use resumable or chunked uploads for big files so a dropped connection does not restart the whole upload.</li>
 <li>In JavaScript, retry failed <code>fetch</code> calls for safe, idempotent requests, and listen for the browser's <code>online</code> event to retry once connectivity returns.</li>
 <li>Make form submissions and payments idempotent on the server, so a retried request does not create a duplicate order.</li>
-<li>Enable HTTP/3 where your stack or CDN supports it. QUIC (RFC 9000) includes connection migration, which lets a connection survive a change of client address. How much a browser uses this varies by platform, so treat it as a bonus rather than a fix. A <a href="guide-what-is-cdn.html">CDN</a> can provide HTTP/3 without changes on your origin.</li>
+<li>Enable HTTP/3 where your stack or CDN supports it. QUIC (RFC 9000) includes connection migration, which lets a connection survive a change of client address. How much a browser uses this varies by platform, so treat it as a bonus rather than a fix. A <a href="guide-what-is-cdn.html">CDN</a> can provide HTTP/3 without changes on your origin. If some visitors then hit HTTP/3 failures, see <a href="guide-err-quic-protocol-error.html">fixing ERR_QUIC_PROTOCOL_ERROR</a>.</li>
 </ul>
 <h2>How to tell which side the problem is on</h2>
 <table>

@@ -530,7 +530,7 @@ function gtag(){dataLayer.push(arguments);}
 <h2>If you run the website</h2>
 <p>Start by confirming the code and who is sending it. From any machine with curl:</p>
 <pre><code>curl -sI https://example.com/ | grep -iE "^(HTTP|server|retry-after|cf-ray|x-cache)"</code></pre>
-<p>The <code>server</code> header tells you which layer answered: a CDN such as Cloudflare, nginx, Apache, LiteSpeed or your application. A <code>cf-ray</code> header means the response passed through Cloudflare; whether Cloudflare generated it or passed on your origin's 503 is shown on the error page itself, so compare it with a request made straight to the origin. Then work through the causes below.</p>
+<p>The <code>server</code> header tells you which layer answered: a CDN such as Cloudflare, nginx, Apache, LiteSpeed or your application. A <code>cf-ray</code> header means the response passed through Cloudflare; whether Cloudflare generated it or passed on your origin's 503 is shown on the error page itself, so compare it with a request made straight to the origin. If Cloudflare cannot reach the origin at all, it shows its own <a href="guide-cloudflare-521-522-error.html">521, 522 or 523 error</a> instead of a 503. Then work through the causes below.</p>
 
 <h3>1. PHP-FPM or application workers are exhausted</h3>
 <p>PHP-FPM serves at most <code>pm.max_children</code> requests at once. When all children are busy, new requests queue, and once the queue is full they fail. Behind Apache with <code>proxy_fcgi</code> this commonly shows as 503; behind nginx it is more often 502 or 504. Check the pool log and settings:</p>

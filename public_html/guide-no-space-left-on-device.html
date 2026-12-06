@@ -537,7 +537,7 @@ function gtag(){dataLayer.push(arguments);}
 /dev/vda1      ext4    39G   37G     0 100% /
 tmpfs          tmpfs  1.9G     0  1.9G   0% /dev/shm
 /dev/vda15     vfat   105M  6.1M   99M   6% /boot/efi</code></pre>
-<p>Read the <strong>Mounted on</strong> column, not just the first line. The full filesystem may be <code>/</code>, a separate <code>/boot</code>, <code>/var</code>, <code>/tmp</code> or a data volume, and the program that failed was writing to whichever one holds its path. Note that <code>Used</code> plus <code>Avail</code> often adds up to less than <code>Size</code>; on ext4 that gap is the root-only reserve explained in step 5.</p>
+<p>Read the <strong>Mounted on</strong> column, not just the first line. The full filesystem may be <code>/</code>, a separate <code>/boot</code>, <code>/var</code>, <code>/tmp</code> or a data volume, and the program that failed was writing to whichever one holds its path. Note that <code>Used</code> plus <code>Avail</code> often adds up to less than <code>Size</code>; on ext4 that gap is the root-only reserve explained in step 5. On a web server, nginx that cannot write its proxy temporary files may cut large responses short, which Chrome can report as <a href="guide-err-http2-protocol-error.html">ERR_HTTP2_PROTOCOL_ERROR</a>.</p>
 
 <h2>Step 2: check inodes as well as space</h2>
 <p>If <code>df -h</code> shows free space but writes still fail, check inodes. The <code>df</code> manual describes <code>-i</code> as listing inode information instead of block usage:</p>
@@ -547,7 +547,7 @@ tmpfs          tmpfs  1.9G     0  1.9G   0% /dev/shm
 <p><code>IUse%</code> at 100% means the filesystem cannot create one more file, however many gigabytes are free. On ext4 the number of inodes is fixed when the filesystem is made: the <code>mke2fs</code> manual explains that it creates one inode for every <em>bytes-per-inode</em> bytes of space and warns that the ratio cannot be changed afterwards. Millions of tiny files, such as PHP session files, cache fragments, mail queue entries or a runaway script writing one file per request, use up inodes long before they use up space.</p>
 <p>To find which directory holds them, count inodes per directory with <code>du</code>, which also accepts <code>--inodes</code>:</p>
 <pre><code>sudo du --inodes -x / 2&gt;/dev/null | sort -n | tail -20</code></pre>
-<p>The last lines are the directories with the most files. Usual suspects are <code>/var/lib/php/sessions</code>, application cache folders under <code>/var/www</code>, <code>/var/spool</code> and <code>node_modules</code> trees. Delete files you can identify as disposable, then fix whatever created them: a missing cleanup cron job, a cache with no expiry, or a mail queue that is retrying forever.</p>
+<p>The last lines are the directories with the most files. Usual suspects are <code>/var/lib/php/sessions</code>, application cache folders under <code>/var/www</code>, <code>/var/spool</code> and <code>node_modules</code> trees. Delete files you can identify as disposable, then fix whatever created them: a missing cleanup cron job, a cache with no expiry, or a mail queue that is retrying forever. If several Node.js projects on one server each carry their own <code>node_modules</code>, our <a href="guide-npm-vs-pnpm.html">npm vs pnpm comparison</a> explains how pnpm keeps one copy of each package version in a shared store.</p>
 
 <h2>Step 3: find what is using the space</h2>
 <p>For a normal "disk full", walk down from the full mount point with <code>du</code>. The <code>-x</code> option (<code>--one-file-system</code>) stops it crossing into other filesystems, and <code>--max-depth=1</code> prints one total per directory:</p>
@@ -561,7 +561,7 @@ tmpfs          tmpfs  1.9G     0  1.9G   0% /dev/shm
 <li><code>/var/lib/mysql</code>: database files and, often, binary logs that never expire.</li>
 <li>Backup files: a nightly <code>.tar.gz</code> or <code>.sql</code> dump written to the same disk and never pruned.</li>
 <li><code>/var/cache/apt</code> and old kernels under <code>/boot</code>.</li>
-<li>Home directories: uploads, core dumps and forgotten copies of a site.</li>
+<li>Home directories: uploads, core dumps and forgotten copies of a site. On a Node.js server, npm's cache in <code>~/.npm</code> can also take up space; our <a href="guide-npm-cache-clean.html">guide to clearing the npm cache</a> explains when <code>npm cache verify</code> is enough and when to run <code>npm cache clean --force</code>.</li>
 </ul>
 <p>If you are not yet comfortable on the command line, start with our guide on <a href="guide-how-to-ssh-into-server.html">how to SSH into a server</a>; every command here runs in that session.</p>
 
@@ -639,7 +639,7 @@ sudo sysctl --system</code></pre>
 <li><strong>Deleting a live log with <code>rm</code>.</strong> The space stays used until the service restarts. Use <code>truncate -s 0</code> and set up rotation.</li>
 <li><strong>Deleting files under <code>/var/lib/mysql</code> or <code>/var/lib/docker</code> by hand.</strong> Both have their own bookkeeping. Use the database's own commands and settings, and <code>docker system prune</code>.</li>
 <li><strong>Running <code>du</code> without <code>-x</code>.</strong> It wanders into <code>/proc</code>, network mounts and other disks, and the totals stop matching <code>df</code>.</li>
-<li><strong>Only checking <code>df -h</code>.</strong> A full inode table looks like a healthy disk until you run <code>df -i</code>.</li>
+<li><strong>Only checking <code>df -h</code>.</strong> A full inode table looks like a healthy disk until you run <code>df -i</code>. Inodes run out all at once rather than slowly; <a href="post-when-an-ip-pool-runs-dry.html">what happens when an IP pool runs dry</a> explains why such resources need time-to-exhaustion alerts, not a "does it still work?" check.</li>
 <li><strong>Freeing space but not finding the cause.</strong> If a log grew 20 GB in a week, it will do it again. Find the writer, and add log rotation, a journal cap or a cleanup <a href="guide-cron-jobs.html">cron job</a>.</li>
 <li><strong>Keeping backups on the same disk.</strong> They fill it, and they disappear with it. Copy backups off the server and keep only a few local copies.</li>
 <li><strong>Using the database while the disk is full.</strong> MySQL and MariaDB can stop or crash when they cannot write. After freeing space, check that the database service is running; our guide to the <a href="guide-error-establishing-database-connection.html">"Error establishing a database connection"</a> message covers what WordPress shows when it is not.</li>

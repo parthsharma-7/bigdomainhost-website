@@ -605,7 +605,7 @@ WARNING: [pool www] server reached pm.max_children setting (5), consider raising
 <p>Raise <code>pm.max_children</code> only as far as memory allows. Check a worker's size with <code>ps -o rss= -C php-fpm8.3</code> (KiB per process; <code>php-fpm</code> on AlmaLinux), then divide the RAM you can spare for PHP by that figure. Going beyond what RAM holds pushes the server into swap and causes more 502s. Fixing slow queries frees workers sooner.</p>
 
 <h2>Cause 4: the backend crashes or is killed</h2>
-<p><code>upstream prematurely closed connection</code> means the backend took the request and then disappeared. Common reasons:</p>
+<p><code>upstream prematurely closed connection</code> means the backend took the request and then disappeared. With no proxy in front, a backend that hangs up like this can reach the browser as <a href="guide-err-empty-response.html">ERR_EMPTY_RESPONSE</a> instead of a 502. Common reasons:</p>
 <ul>
 <li><strong>Out of memory.</strong> The kernel's OOM killer ends the biggest process. <code>sudo dmesg -T</code> shows <code>Killed process</code> lines. Add RAM or swap, or cut worker counts.</li>
 <li><strong>Worker timeouts.</strong> PHP-FPM's <code>request_terminate_timeout</code> or Gunicorn's worker timeout kills a long request; the proxy sees the connection drop. Move long jobs to a queue or a <a href="guide-cron-jobs.html">cron job</a> rather than raising timeouts without limit.</li>
