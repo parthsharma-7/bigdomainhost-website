@@ -27,7 +27,7 @@ If the site's colours change, update `custom.css` and paste it into the panel ag
 ## Where it lives
 - Server: `~/cloud.bigdomainhost.com` (document root `public/`). Cron: `0,30 * * * * php ~/cloud.bigdomainhost.com/cron.php`.
 - The server folder is a git clone of cloud-resell, but it is pinned at an old commit (6aded45). Later updates were copied in from a zip, so `git status` there shows upstream changes as "modified". That is expected; don't commit on the server.
-- **Live version:** cloud-resell `main` at **4a43999** (17 Nov 2026: Sign in with Google, button follows light/dark mode, "Ask Google sign-ups for their mobile number" box, ticked here), database schema 32. Before that: 0cfea26 (15 Nov), schema 31; bcddefc (12 Nov), schema 28. Each update's backup (files.tgz plus a db.sql.gz database dump) is in `~/deploy-backups/cloud-panel-<date>`. The 15 Nov one is `cloud-panel-20261115-150735`.
+- **Live version:** cloud-resell `main` at **fab5eaa** (6 Dec 2026), database schema 34. Backup before it: `~/deploy-backups/cloud-panel-20261206-175831`. Before that: 4a43999 (17 Nov 2026: Sign in with Google, button follows light/dark mode, "Ask Google sign-ups for their mobile number" box, ticked here), schema 32. Before that: 0cfea26 (15 Nov), schema 31; bcddefc (12 Nov), schema 28. Each update's backup (files.tgz plus a db.sql.gz database dump) is in `~/deploy-backups/cloud-panel-<date>`. The 15 Nov one is `cloud-panel-20261115-150735`.
 - To find which upstream commit is live, compare md5s of the live files (excluding `.git`, `storage`, `config.php` and `error_log`) against `git archive <commit>`. Only `public/.htaccess`, `.user.ini` and `php.ini` should differ.
 
 ## Updating the panel to a new cloud-resell version
@@ -41,6 +41,13 @@ If the site's colours change, update `custom.css` and paste it into the panel ag
 6. `rsync -a --delete` the stage into place, excluding `.git`, `/config.php`, `/storage`, `/public/.well-known` and `error_log`.
 7. Migrations run on the first request. Check that `schema_version` in `settings` matches `DB::SCHEMA_VERSION`, and check `storage/logs/error.log` and `cron.log`.
 8. Check that `public/robots.txt` is still `Disallow: /`, that `/login` sends `X-Robots-Tag: noindex`, and that `~/cloud-pricing/render.php` still reads the catalogue ("no change" in render.log).
+
+## What fab5eaa added (deployed 6 Dec 2026, 27 commits after 4a43999)
+- **Passkeys (schema 34):** customers can add up to 3 under Account > Security, staff and owners under My account. E-mail/password and Google keep working; a passkey sign-in skips the two-step code. Nothing changes until someone adds one.
+- **Reply check:** staff and AI replies, e-mails and drafts are held once if they contain another brand's name, a placeholder, Markdown or a second signature ("Send Anyway" overrides). The list is Settings > Email > "Names Never Used in Replies". AI support (`ai_enabled` = 1 here) gets a read-only `get_catalog` tool built from our own prices.
+- **WHM:** the SpidyHost listpkgs fallback (602a1ce) is now upstream, so the hot patch is no longer needed. A new order whose server lacks the package or is full goes to another server of the plan.
+- **Legal report** for government or abuse requests (/admin/legal-report), Sync with WHM handles renamed accounts, Google sign-in is customers-only, console paste fixes.
+- **White-label:** the provider API address has no built-in default. It is stored here in `settings.upstream_base_url`; keep it set.
 
 ## What 5386d09 added (deployed 17 Nov 2026)
 - **Sign in with Google** (Admin > Settings > Sign-up & accounts): **off** until the box is ticked and a Google OAuth client ID (type Web application, authorised JavaScript origin `https://cloud.bigdomainhost.com`) is added. It shows Google's button and One Tap on sign-in and sign-up.
