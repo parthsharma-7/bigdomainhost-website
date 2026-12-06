@@ -6,9 +6,10 @@
 
 Updated: 2026-11-23
 
-Pages in this file (10):
+Pages in this file (11):
 
 - https://bigdomainhost.in/guide-403-forbidden.html
+- https://bigdomainhost.in/guide-404-not-found.html
 - https://bigdomainhost.in/guide-413-request-entity-too-large.html
 - https://bigdomainhost.in/guide-500-internal-server-error.html
 - https://bigdomainhost.in/guide-502-bad-gateway.html
@@ -182,6 +183,165 @@ When a URL ends in a slash, the server looks for an index file such as index.php
 
 Is a 403 Forbidden error my fault as a visitor?
 Sometimes. Check the address, sign in if the page needs an account, and turn off any VPN or proxy, because shared VPN addresses are often blocked. If the error remains while other people can open the page, the site is blocking your IP or network, and only the site owner can change that.
+
+---
+
+# 404 Not Found Error: What It Means and How to Fix It
+
+Source: https://bigdomainhost.in/guide-404-not-found.html
+
+404 Not Found: what it means and how to fix it
+
+A 404 Not Found error means the server is working but has nothing at that address. This guide explains the status code, the usual causes, what a visitor can do, and how a site owner finds and fixes 404s on Nginx, Apache and WordPress, including redirects, custom 404 pages and Google's soft 404.
+
+Short answer: A 404 Not Found means the server was reached but has nothing at that URL. Visitors should check the address, reload, or search the site. Site owners should restore the page or 301-redirect the old URL to its closest replacement, fix broken internal links, and serve a helpful custom 404 page that still returns status 404.
+
+404 Not Found is an HTTP status code. Your browser reached the website's server without trouble, but the server has nothing to show at the address you asked for. That separates it from errors where the site cannot be reached at all, such as DNS_PROBE_FINISHED_NXDOMAIN or ERR_CONNECTION_TIMED_OUT. A 404 is about one URL, not the whole site.
+
+Bigdomainhost tip: Moving a site to a new server is a common moment for 404s to appear. Free migration is included on every plan, and after any move it is worth checking that your old URLs still load. Ask on WhatsApp at +91 75994 50220 any time, or call in IST working hours.
+See VPS plans
+
+## What does 404 Not Found mean?
+
+The HTTP standard, RFC 9110, defines 404 as the server not finding a current representation of the requested resource, or not being willing to say that one exists. It does not say whether the page is missing for good. When a page has been removed on purpose and will not return, a server can send 410 Gone instead. Google treats 404 and 410 the same way: the URL is not indexed, and a URL already in the index is dropped.
+
+404 and the status codes it is often confused with
+Code | Meaning | Typical use
+
+404 Not Found | Nothing at this URL | Mistyped or deleted pages
+
+410 Gone | Removed on purpose, not coming back | Discontinued pages with no replacement
+
+301 Moved Permanently | The page now lives at another URL | Renamed or merged pages
+
+403 Forbidden | The page exists but access is refused | Permissions; see 403 Forbidden
+
+500 Internal Server Error | The server failed while building the page | Code or config errors; see 500 error
+
+## Common causes
+
+- A typo in the address, by the visitor or in a link someone else published.
+
+- The page was deleted or renamed without a redirect from the old URL.
+
+- A site migration changed the URL structure, file names or letter case. Linux servers treat Page.html and page.html as different files.
+
+- WordPress permalinks broke: the home page loads, but every post returns 404. The rewrite rules are missing, usually after a move or a server change.
+
+- Web server configuration: a wrong document root, or an Nginx try_files line that does not pass requests to the application.
+
+- Files outside the content: a missing image, stylesheet or script gives a 404 for that file even when the page itself loads.
+
+## How to fix a 404 as a visitor
+
+- Check the address for typos, extra characters or a cut-off link copied from a message.
+
+- Reload the page once. A page that was being published a moment ago may now exist.
+
+- Go up one level: remove the last part of the URL after the final slash, or open the home page and use the menu.
+
+- Search the site with its own search box, or search the web for the page title plus the site name.
+
+- Try an archived copy on the Internet Archive's Wayback Machine if the page was removed.
+
+- Tell the site owner where you found the broken link, so they can fix it.
+
+Clearing the cache rarely fixes a real 404, because the server itself is answering "not found".
+
+## How to fix 404 errors on your own site
+
+### 1. Find them
+
+- Google Search Console: open the Page indexing report and look at the reasons "Not found (404)" and "Soft 404". Use URL Inspection on any URL to see the status Google received.
+
+- Server logs: on Nginx, awk '$9 == 404 {print $7}' /var/log/nginx/access.log | sort | uniq -c | sort -rn | head lists the most requested missing paths. The same command works on Apache's default log, /var/log/apache2/access.log, which uses the same combined format.
+
+- Check one URL: curl -I https://example.com/old-page shows the status line the server returns.
+
+### 2. Decide what each URL should do
+
+- The page moved or has a close replacement: add a 301 redirect to the new URL. Send it to the most relevant page, not to the home page.
+
+- The page should exist: restore it, or fix the link, the file name or the server configuration.
+
+- The page is gone with no replacement: leave the 404 (or send 410). Search Console's help says a 404 is not necessarily a problem in that case.
+
+Fix internal links that point to missing pages too, so visitors and crawlers stop finding them.
+
+### 3. Nginx: redirects and a custom 404 page
+
+server {
+    # ...
+    location = /old-page.html { return 301 /new-page.html; }
+
+    error_page 404 /404.html;
+    location = /404.html { internal; }
+}
+
+Run sudo nginx -t, then sudo systemctl reload nginx. For a PHP application such as WordPress, the main location needs try_files $uri $uri/ /index.php?$args;, otherwise every pretty URL returns 404. New to Nginx? See what is Nginx.
+
+### 4. Apache and .htaccess
+
+Redirect 301 /old-page.html /new-page.html
+ErrorDocument 404 /404.html
+
+Redirect comes from mod_alias and ErrorDocument is a core directive. Both work in .htaccess only when the virtual host's AllowOverride setting permits them; if .htaccess rules are ignored, that is the first thing to check.
+
+### 5. WordPress permalinks
+
+If posts return 404 but the home page works, go to Settings > Permalinks and click Save Changes without changing anything. WordPress rewrites its rules. On Apache it writes the block between # BEGIN WordPress and # END WordPress in .htaccess, which needs mod_rewrite enabled and a writable file; if the file is not writable, WordPress shows the rules for you to paste. On Nginx there is no .htaccess, so the try_files line above does the job. For a single moved post, a redirect plugin or a server rule both work. More WordPress fixes are in WordPress on a VPS.
+
+### 6. Make the custom 404 page useful
+
+A good 404 page says plainly that the page was not found, keeps the site's header and menu, and offers a search box and links to the main sections. It must still return status 404: check with curl -I. Do not redirect every missing URL to the home page, because that hides the problem and Google may treat it as a soft 404.
+
+## What is a soft 404?
+
+A soft 404 is a page that returns 200 OK while its content says the page does not exist, or is empty. Google's crawling documentation says a page whose content suggests an error is treated as a soft 404 and is reported in Search Console. Google's fix depends on the case:
+
+- The content is gone: return 404 or 410.
+
+- The content moved: return a 301 redirect to the new URL and check it with URL Inspection.
+
+- The page is real: it probably did not render properly for Googlebot. Use URL Inspection to compare the rendered page and the status code, and look for blocked resources, server errors or very slow or large files. Thin pages may need more useful content.
+
+## Do 404 errors hurt SEO?
+
+Not for the rest of the site. Google says 4xx errors other than 429 do not affect the crawl rate, and a missing URL is simply not indexed. The cost is local: links pointing at a removed page no longer lead anywhere useful, and visitors leave. Redirect URLs that had links or traffic, and let the rest return 404.
+
+## On Bigdomainhost servers
+
+On a KVM VPS you have root access to the Nginx or Apache configuration, the access logs and .htaccess, so every fix above is in your hands. VPS plans start at ₹674 (US$7.66) per 30-day period plus 18% GST, prepaid, with no setup fee and the same renewal price. Moving from another host? Free migration is included on every plan; our migration guide covers keeping URLs intact. If a redirect sends visitors in circles, see ERR_TOO_MANY_REDIRECTS.
+
+This guide was written by the Bigdomainhost team with AI assistance. Status code definitions were checked against RFC 9110, soft 404 and Search Console guidance against Google Search Central and Search Console Help, and server directives against the Nginx, Apache and WordPress documentation, on 1 December 2026.
+
+## Sources
+- RFC Editor: RFC 9110 HTTP Semantics: 404 Not Found (https://www.rfc-editor.org/rfc/rfc9110#name-404-not-found)
+- Google Search Central: How HTTP status codes and network errors affect Google Search (https://developers.google.com/search/docs/crawling-indexing/http-network-errors)
+- Google Search Central: Troubleshoot crawling errors: soft 404 errors (https://developers.google.com/search/docs/crawling-indexing/troubleshoot-crawling-errors#soft-404-errors)
+- Search Console Help: Page indexing report (https://support.google.com/webmasters/answer/7440203)
+- nginx.org: Module ngx_http_core_module (error_page, try_files) (https://nginx.org/en/docs/http/ngx_http_core_module.html)
+- Apache HTTP Server: Custom error responses (ErrorDocument) (https://httpd.apache.org/docs/2.4/custom-error.html)
+- Apache HTTP Server: mod_alias (Redirect) (https://httpd.apache.org/docs/2.4/mod/mod_alias.html)
+- WordPress Developer Resources: Apache HTTPD / .htaccess (https://developer.wordpress.org/advanced-administration/server/web-server/httpd/)
+- WordPress Documentation: Settings Permalinks screen (https://wordpress.org/documentation/article/settings-permalinks-screen/)
+
+## Frequently asked questions
+
+What does 404 Not Found mean?
+It is an HTTP status code meaning the server was reached but found nothing at the requested URL. The site itself is working. Usually the page was deleted or moved, or the address has a typo.
+
+What is the difference between 404 and 410?
+404 means nothing was found and does not say whether that is permanent. 410 Gone says the page was removed on purpose and will not return. Google treats both the same way: the URL is not indexed.
+
+What is a soft 404?
+A page that returns 200 OK while its content says the page is missing or is empty. Google reports these in Search Console. Return a real 404 or 410 if the page is gone, a 301 redirect if it moved, or fix the page if it should exist.
+
+Why do all my WordPress posts show 404 but the home page works?
+The permalink rewrite rules are missing. Go to Settings > Permalinks and click Save Changes. On Apache, check that mod_rewrite is on and .htaccess is writable; on Nginx, use try_files $uri $uri/ /index.php?$args; in the main location block.
+
+Do 404 errors hurt my Google rankings?
+Not for the rest of the site. Google says 4xx errors other than 429 do not affect crawl rate, and missing URLs are simply not indexed. Redirect removed pages that had links or traffic to their closest replacement.
 
 ---
 

@@ -199,6 +199,8 @@ TOPICS = {
     'guide-cloud-server-kya-hai': ('Guide', 'Cloud server kya hai? Matlab aur use'),
     'guide-tally-on-cloud-kya-hai': ('Guide', 'Tally on Cloud kya hai? Matlab aur fayde'),
     'guide-install-lemp-stack-ubuntu-vps': ('Guide', 'Install a LEMP stack on an Ubuntu VPS'),
+    'guide-404-not-found': ('Guide', '404 Not Found: what it means and how to fix it'),
+    'guide-hosting-kaise-kharide': ('Guide', 'Hosting kaise kharide? India mein 5 steps'),
     'guide-email-going-to-spam-spf-dkim-dmarc': ('Guide', 'Email going to spam? Fix SPF, DKIM and DMARC'),
     'guide-lets-encrypt-certbot-nginx': ('Guide', "Free SSL with Let's Encrypt and Certbot on Nginx"),
     'guide-ufw-firewall-ubuntu': ('Guide', 'Set up a UFW firewall on Ubuntu'),
