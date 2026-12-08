@@ -36,6 +36,11 @@ const HOST_MONTHS = [1 => 'Monthly', 3 => 'Quarterly', 6 => 'Half-yearly', 12 =>
 const HOST_LABELS = ['shared' => 'Web & cPanel hosting', 'wordpress' => 'WordPress hosting', 'reseller' => 'Reseller hosting'];
 // Catalogue feature wording the site must not repeat as is: phone support is IST hours only, WhatsApp any time.
 const FEATURE_TEXT = ['24/7 Support' => 'WhatsApp support any time'];
+// Hosting cards the site highlights (outlined card, badge, filled button), by catalogue plan_id. This is a
+// recommendation, not a sales ranking: we do not claim "most bought". Beast (cPanel), WordPress Advanced, Reseller Basic.
+const HOST_FEATURED = [3 => 'For growing businesses', 10 => 'For growing businesses', 6 => 'For growing businesses'];
+// Label on the highlighted KVM VPS row in the price tables (the catalogue's badge flag picks the row).
+const VPS_BADGE = 'For growing businesses';
 
 // Plain-text files the text rules apply to, by path relative to the site root: TEXT_FILES, and the AI-readable copies in
 // llms/ (llms/<page>.txt page twins and llms/full-*.txt parts of llms-full.txt, built by scripts/make_llm_txt.py).
@@ -255,7 +260,7 @@ $label = static fn (array $r): string => $r['type'] === 'KVM VPS'
 $renderRows = static function (string $indent, bool $withCta) use ($rows, $e, $inr, $usd, $label): string {
     $html = [];
     foreach ($rows as $r) {
-        $badge = $r['badge'] ? ' <span class="table-badge">Popular</span>' : '';
+        $badge = $r['badge'] ? ' <span class="table-badge">' . $e(VPS_BADGE) . '</span>' : '';
         $cta = '';
         if ($withCta) {
             $l = $label($r);
@@ -394,11 +399,14 @@ $validateCatalog = static function ($list) use ($chars, $unsafe): array {
             $ignored[] = "$id ($cat)";
             continue;
         }
+        $badge = HOST_FEATURED[(int) $id] ?? ($popular ? 'Popular' : null);
+        $tagText = is_string($tag) && trim($tag) !== '' ? trim($tag) : null;
         $cats[$cat][] = [
             'id'       => $id,
             'name'     => $name,
-            'tag'      => is_string($tag) && trim($tag) !== '' ? trim($tag) : null,
-            'popular'  => $popular,
+            'tag'      => $tagText === $badge ? null : $tagText,   // never show the same words twice on one card
+            'popular'  => $badge !== null,
+            'badge'    => $badge,
             'features' => array_map(fn ($f) => FEATURE_TEXT[trim($f)] ?? trim($f), $features),
             'url'      => $url,
             'pers'     => $pers,
@@ -460,7 +468,7 @@ $hostCards = static function (string $cat, string $nl, string $indent) use ($hos
         $d = $p['pers'][$p['default']];
         $l[] = '  <div class="plan hplan' . ($p['popular'] ? ' plan--popular' : '') . '" data-hplan="' . $p['id'] . '">';
         if ($p['popular']) {
-            $l[] = '    <span class="plan__badge">Popular</span>';
+            $l[] = '    <span class="plan__badge">' . $e($p['badge']) . '</span>';
         }
         $l[] = '    <div class="plan__name">' . $e($p['name']) . '</div>';
         if ($p['tag'] !== null) {
