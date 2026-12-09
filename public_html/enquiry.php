@@ -24,7 +24,7 @@ const FROM_EMAIL = 'support@bigdomainhost.com';   // must stay on bigdomainhost.
 const BRAND      = 'Bigdomainhost';
 const DOMAIN     = 'bigdomainhost.com';
 const PHONE      = '+91 75994 50220';
-const SITE_BASE  = 'https://bigdomainhost.com';
+const SITE_BASE  = 'https://bigdomainhost.in';
 const THANKS_URL = SITE_BASE . '/thank-you.html';
 
 // The form posts here from bigdomainhost.com; this file is also served from
@@ -152,7 +152,7 @@ function respond(bool $ok, string $message, array $extra = [], int $status = 200
     </style></head><body><main>
     <h1>We could not send that</h1>
     <p>$safe</p>
-    <p><a href="https://bigdomainhost.com/enquiry.html">Go back and try again</a>, or call
+    <p><a href="https://bigdomainhost.in/enquiry.html">Go back and try again</a>, or call
        <a href="tel:$tel">$tel</a> in IST working hours, or WhatsApp the same number any time.</p>
     </main></body></html>
     HTML;

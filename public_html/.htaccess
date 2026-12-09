@@ -7,19 +7,23 @@ ErrorDocument 404 /404.html
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
+  # Parking-era landing page: straight to the homepage, before the .html rule.
+  RewriteCond %{REQUEST_URI} !^/.well-known/
+  RewriteRule ^lander(?:\.html)?/?$ https://bigdomainhost.in/ [R=301,L]
+
   # One address per page, before anything else (and never for /.well-known/):
   # /index, /index/ and /index.html/ go to the homepage. THE_REQUEST, not the
   # rewritten path, so mod_dir's internal /index.html for "/" never loops.
   RewriteCond %{REQUEST_URI} !^/.well-known/
   RewriteCond %{THE_REQUEST} \s/index(?:\.html)?/?[\s?] [NC]
-  RewriteRule ^index(?:\.html)?/?$ https://bigdomainhost.com/ [R=301,L]
+  RewriteRule ^index(?:\.html)?/?$ https://bigdomainhost.in/ [R=301,L]
 
   # /page, /page/ and /page.html/ go to /page.html when that file exists.
   # A request that already ends in .html is the canonical address: left alone.
   RewriteCond %{REQUEST_URI} !^/.well-known/
   RewriteCond %{REQUEST_URI} !\.html$
   RewriteCond %{DOCUMENT_ROOT}/$1.html -f
-  RewriteRule ^([^./]+(?:/[^./]+)*?)(?:\.html)?/?$ https://bigdomainhost.com/$1.html [R=301,L]
+  RewriteRule ^([^./]+(?:/[^./]+)*?)(?:\.html)?/?$ https://bigdomainhost.in/$1.html [R=301,L]
 
   # Let's Encrypt validates over plain HTTP. Redirect that to HTTPS before a
   # certificate exists and validation fails, which means no certificate, which
@@ -28,33 +32,48 @@ ErrorDocument 404 /404.html
 
   # One canonical origin: https, no www.
   RewriteCond %{HTTPS} off
-  RewriteRule ^(.*)$ https://bigdomainhost.com/$1 [R=301,L]
+  RewriteRule ^(.*)$ https://bigdomainhost.in/$1 [R=301,L]
 
-  RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
-  RewriteRule ^(.*)$ https://%1/$1 [R=301,L]
+  RewriteCond %{HTTP_HOST} ^www\. [NC]
+  RewriteRule ^(.*)$ https://bigdomainhost.in/$1 [R=301,L]
 
   # /index.html is the homepage's file, not a second address for it.
   RewriteCond %{THE_REQUEST} \s/index\.html[\s?] [NC]
-  RewriteRule ^index\.html$ https://bigdomainhost.com/ [R=301,L]
+  RewriteRule ^index\.html$ https://bigdomainhost.in/ [R=301,L]
+
+  # Parking-era landing page and old WordPress/WHMCS addresses from before
+  # 2026: send them to the closest live page in one hop.
+  RewriteRule ^(?:cart|clientarea|submitticket|knowledgebase)\.php$ https://bigdomainhost.in/ [R=301,L]
+  RewriteRule ^(?:comments/)?feed/?$ https://bigdomainhost.in/feed.xml [R=301,L]
+  RewriteRule ^(?:category|author|page)/ https://bigdomainhost.in/blog.html [R=301,L]
+  RewriteRule ^(?:sample-page|hello-world)/?$ https://bigdomainhost.in/blog.html [R=301,L]
 
   # Retired products (no longer offered): send old addresses to the
   # closest current page.
-  RewriteRule ^(windows-hosting)(\.html)?$ https://bigdomainhost.com/vps-hosting.html [R=301,L]
-  RewriteRule ^(cloud-hosting)(\.html)?$ https://bigdomainhost.com/cpanel-hosting.html [R=301,L]
-  RewriteRule ^(business-email-hosting)(\.html)?$ https://bigdomainhost.com/cpanel-hosting.html [R=301,L]
-  RewriteRule ^(domain-registration)(\.html)?$ https://bigdomainhost.com/cpanel-hosting.html [R=301,L]
+  RewriteRule ^(windows-hosting)(\.html)?$ https://bigdomainhost.in/vps-hosting.html [R=301,L]
+  RewriteRule ^(cloud-hosting)(\.html)?$ https://bigdomainhost.in/cpanel-hosting.html [R=301,L]
+  RewriteRule ^(business-email-hosting)(\.html)?$ https://bigdomainhost.in/cpanel-hosting.html [R=301,L]
+  RewriteRule ^(domain-registration)(\.html)?$ https://bigdomainhost.in/cpanel-hosting.html [R=301,L]
   # Renamed 15 Nov 2026: the post no longer describes hourly billing.
-  RewriteRule ^(post-hourly-billing-monthly-cap)(\.html)?$ https://bigdomainhost.com/post-how-we-bill-cloud-servers.html [R=301,L]
+  RewriteRule ^(post-hourly-billing-monthly-cap)(\.html)?$ https://bigdomainhost.in/post-how-we-bill-cloud-servers.html [R=301,L]
 
   # Retired city pages: one page now covers both regions and every city.
-  RewriteRule ^(web-hosting-(?:ahmedabad|bangalore|chennai|delhi|hyderabad|jaipur|kolkata|noida|pune))(\.html)?$ https://bigdomainhost.com/locations.html [R=301,L]
+  RewriteRule ^(web-hosting-(?:ahmedabad|bangalore|chennai|delhi|hyderabad|jaipur|kolkata|noida|pune))(\.html)?$ https://bigdomainhost.in/locations.html [R=301,L]
 
   # /vps-hosting redirects to /vps-hosting.html, so there is only ever one
   # address per page and crawlers don't spend visits on duplicates.
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteCond %{DOCUMENT_ROOT}/$1.html -f
-  RewriteRule ^([^.]+)$ https://bigdomainhost.com/$1.html [R=301,L]
+  RewriteRule ^([^.]+)$ https://bigdomainhost.in/$1.html [R=301,L]
+
+  # The live site is https://bigdomainhost.in. Any .com host that still reaches
+  # this server (mail.bigdomainhost.com and similar) gets the same page there.
+  RewriteCond %{ENV:REDIRECT_STATUS} ^$
+  RewriteCond %{REQUEST_URI} !^/404\.html$
+  RewriteCond %{REQUEST_URI} !^/.well-known/
+  RewriteCond %{HTTP_HOST} bigdomainhost\.com$ [NC]
+  RewriteRule ^(.*)$ https://bigdomainhost.in/$1 [R=301,L]
 </IfModule>
 
 # pricing.json carries our wholesale cost per plan. It belongs on the machine
