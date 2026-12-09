@@ -45,7 +45,7 @@ function gtag(){dataLayer.push(arguments);}
 
 <meta property="og:type" content="article">
 <meta property="article:published_time" content="2026-11-21">
-<meta property="article:modified_time" content="2026-12-02">
+<meta property="article:modified_time" content="2026-12-09">
 <meta property="og:site_name" content="Bigdomainhost">
 <meta property="og:locale" content="en_IN">
 <meta property="og:title" content="npm cache clean --force: when and how to clear the cache">
@@ -302,6 +302,22 @@ function gtag(){dataLayer.push(arguments);}
         },
         {
           "@type": "Question",
+          "name": "Can I disable the npm cache?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. npm has no setting that switches its cache off, and every install reads from and writes to it. You can change how it is used: --prefer-online makes npm check the registry for newer data, --offline uses only cached packages, and --cache with a temporary folder gives one install an empty cache. npm config set cache moves the folder for good."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I check how big the npm cache is?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Run npm config get cache to find the folder. On macOS or Linux, du -sh ~/.npm prints its size; on Windows, open %LocalAppData%\\npm-cache in File Explorer and check the folder properties. If it has grown to several GB and you need the space back, run npm cache verify first, then npm cache clean --force."
+          }
+        },
+        {
+          "@type": "Question",
           "name": "Does npm cache clean --force clear the npx cache?",
           "acceptedAnswer": {
             "@type": "Answer",
@@ -316,7 +332,7 @@ function gtag(){dataLayer.push(arguments);}
       "description": "npm cache clean --force not fixing it? Run npm cache verify, then npm ci or a clean reinstall. Where the cache lives, the npx cache, and yarn and pnpm too.",
       "url": "https://bigdomainhost.in/guide-npm-cache-clean.html",
       "datePublished": "2026-11-21",
-      "dateModified": "2026-12-02",
+      "dateModified": "2026-12-09",
       "inLanguage": "en-IN",
       "author": {
         "@id": "https://bigdomainhost.in/#organization"
@@ -497,14 +513,25 @@ function gtag(){dataLayer.push(arguments);}
   <div class="page-head">
     <span class="eyebrow">Guide</span>
     <h1>How to clear the npm cache, and when you should not bother</h1>
-    <p class="sec-lede">Clearing the npm cache is the first thing many developers try when an install fails. npm's own documentation says it is rarely the fix. Here is the command, what it really does, and what to run instead.</p>
+    <p class="sec-lede">To clear the npm cache, run <code>npm cache clean --force</code>; the command is the same on Windows, macOS and Linux. Try <code>npm cache verify</code> first, because npm's documentation says clearing is rarely needed. If an install keeps failing, a clean reinstall with <code>npm ci</code> is the next step.</p>
     <p class="short-answer"><strong>Short answer:</strong> Run npm cache clean --force to delete the npm cache. The --force flag is required because npm's cache verifies itself and normally never needs clearing, so try npm cache verify first. The cache is at ~/.npm on macOS and Linux and %LocalAppData%\npm-cache on Windows. For most install errors, delete node_modules and run npm ci instead.</p>
     <aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> If installs keep failing because your host will not run Node.js properly, the cache is not the real problem. A Bigdomainhost <a href="vps-hosting.html">KVM VPS</a> gives you full root access, NVMe storage and Docker running natively, and a Linux server is usually ready in under 60 seconds.</p><p class="cta-row" style="margin:12px 0 0"><a href="vps-hosting.html" class="btn btn--accent">See VPS plans</a></p></aside>
-    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-21">21 November 2026</time> <span>·</span> 8 min read <span>·</span> Bigdomainhost</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-11-21">21 November 2026</time> <span>·</span> <span>Updated <time data-updated datetime="2026-12-09">9 December 2026</time></span> <span>·</span> 8 min read <span>·</span> Bigdomainhost</p>
   </div>
 
   <section class="section">
     <article class="prose reveal">
+<pre><code># check and tidy the cache (safe, try this first)
+npm cache verify
+
+# delete the whole cache
+npm cache clean --force
+
+# show where the cache lives
+npm config get cache
+
+# clean reinstall from package-lock.json
+npm ci</code></pre>
 
 <h2 id="not-working">npm cache clean --force not working? Fixes for Windows, macOS and Linux</h2>
 <p class="short-answer"><strong>Short answer:</strong> If npm cache clean --force fails or seems to do nothing, check the error. EPERM on Windows usually means a file is locked, so close editors and terminals and retry. EACCES on macOS or Linux means root-owned files, so run the sudo chown command npm prints. Clean removes only the _cacache folder, so the npx cache stays.</p>
@@ -613,6 +640,17 @@ npm cache npx info &lt;key&gt;
 npm cache npx rm &lt;key&gt;</code></pre>
 <p>If your goal is only to run a newer release of a tool, ask for it by version or tag, for example <code>npx some-tool@latest</code>, instead of clearing anything.</p>
 
+<h2 id="disable-npm-cache">Can you disable the npm cache?</h2>
+<p>npm has no setting that switches its cache off: every install reads from and writes to the cache folder. What you can change is how npm uses it. These options are documented in npm's config reference:</p>
+<div class="prose-table"><table><thead><tr><th>Goal</th><th>Option</th></tr></thead><tbody>
+<tr><td>Always check the registry for newer data, even when cached data is still fresh</td><td><code>npm install --prefer-online</code></td></tr>
+<tr><td>Use cached data where possible and skip staleness checks</td><td><code>npm install --prefer-offline</code></td></tr>
+<tr><td>Make no network requests; fail if a package is not cached</td><td><code>npm install --offline</code></td></tr>
+<tr><td>Run one install with a temporary, empty cache</td><td><code>npm install --cache /tmp/empty-cache</code></td></tr>
+<tr><td>Move the cache to another folder for good</td><td><code>npm config set cache &lt;path&gt;</code></td></tr>
+</tbody></table></div>
+<p>In a Docker image, the usual reason for wanting the cache off is a smaller image. Cleaning the cache in the same <code>RUN</code> step as <code>npm ci</code>, as in the Dockerfile below, does that.</p>
+
 <h2>CI and Docker notes</h2>
 <ul>
 <li><strong>Use <code>npm ci</code> in pipelines.</strong> It fails loudly when the lockfile is out of date, which is what you want in a build.</li>
@@ -636,6 +674,7 @@ CMD ["node", "server.js"]</code></pre>
           <li>npm Docs: <a href="https://docs.npmjs.com/cli/v11/commands/npm-cache/" rel="noopener">npm cache (CLI v11)</a></li>
           <li>npm Docs: <a href="https://docs.npmjs.com/cli/v11/commands/npm-ci/" rel="noopener">npm ci (CLI v11)</a></li>
           <li>npm Docs: <a href="https://docs.npmjs.com/cli/v11/commands/npm-exec/" rel="noopener">npm exec and npx (CLI v11)</a></li>
+          <li>npm Docs: <a href="https://docs.npmjs.com/cli/v11/using-npm/config/" rel="noopener">npm config (CLI v11)</a></li>
           <li>Yarn: <a href="https://yarnpkg.com/cli/cache/clean" rel="noopener">yarn cache clean</a></li>
           <li>Yarn Classic: <a href="https://classic.yarnpkg.com/en/docs/cli/cache" rel="noopener">yarn cache</a></li>
           <li>pnpm: <a href="https://pnpm.io/cli/store" rel="noopener">pnpm store</a></li>
@@ -672,6 +711,8 @@ CMD ["node", "server.js"]</code></pre>
       <details><summary>npm cache clean did not fix my error. What next?</summary><p>Most install problems live in node_modules or the lockfile, not the cache. Run npm ci to reinstall exactly what package-lock.json lists, or delete node_modules and run npm install. If npm ci says the lockfile does not match package.json, run npm install once and commit the updated lockfile.</p></details>
       <details><summary>Why is npm cache clean --force not working?</summary><p>Read the error first. Without --force npm refuses to clean at all. EPERM on Windows usually means another process holds a file, so stop Node.js processes and retry. EACCES on macOS or Linux means root-owned files from an earlier sudo npm; run the sudo chown command npm prints. If it runs but installs still fail, the cause is node_modules or the lockfile.</p></details>
       <details><summary>Can I delete the npm-cache folder manually?</summary><p>Yes. The cache only holds copies of packages that npm can download again, so deleting it loses nothing in your projects. Delete the whole _cacache folder inside the path shown by npm config get cache, not single files, then run npm cache verify. The next installs will be slower because packages are fetched again.</p></details>
+      <details><summary>Can I disable the npm cache?</summary><p>No. npm has no setting that switches its cache off, and every install reads from and writes to it. You can change how it is used: --prefer-online makes npm check the registry for newer data, --offline uses only cached packages, and --cache with a temporary folder gives one install an empty cache. npm config set cache moves the folder for good.</p></details>
+      <details><summary>How do I check how big the npm cache is?</summary><p>Run npm config get cache to find the folder. On macOS or Linux, du -sh ~/.npm prints its size; on Windows, open %LocalAppData%\npm-cache in File Explorer and check the folder properties. If it has grown to several GB and you need the space back, run npm cache verify first, then npm cache clean --force.</p></details>
       <details><summary>Does npm cache clean --force clear the npx cache?</summary><p>No. In npm 11, npm cache clean --force deletes the _cacache folder only. Packages that npx installed live in a separate _npx folder in the same cache directory. Run npm cache npx ls to see them and npm cache npx rm --force to remove them all, or delete the _npx folder by hand.</p></details>
     </div>
   </section>
