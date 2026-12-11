@@ -533,7 +533,7 @@ function gtag(){dataLayer.push(arguments);}
 <li><strong>The server</strong> cannot find or will not trust the matching public key in <code>authorized_keys</code>, often because of file permissions.</li>
 <li><strong>The server's settings</strong> refuse this user or this key type, for example <code>PermitRootLogin no</code> or an old RSA key.</li>
 </ul>
-<p>This is a different problem from "Connection refused" or "Connection timed out", which mean you never reached the SSH service at all. If you see one of those instead, use our <a href="guide-ssh-connection-refused.html">SSH connection refused</a> guide.</p>
+<p>This is a different problem from "Connection refused" or "Connection timed out", which mean you never reached the SSH service at all. If you see one of those instead, use our <a href="guide-ssh-connection-refused.html">SSH connection refused</a> guide. For other programs that cannot reach a port at all, see <a href="guide-couldnt-open-connection-to-server.html">couldn't open connection to server: causes and fixes</a>.</p>
 
 <h2>Step 1: run ssh -v and read the authentication lines</h2>
 <p>Guessing wastes time. The <code>-v</code> flag makes the client print what it is doing, and the ssh manual describes it as the tool for debugging connection, authentication and configuration problems. Run the same command that fails, with <code>-v</code> added:</p>
@@ -592,7 +592,7 @@ chmod 644 ~/.ssh/id_ed25519.pub</code></pre>
 <p>Now <code>ssh mumbai-vps</code> uses the right user and key every time, and so do <code>scp</code>, <code>rsync</code> and Git. The manual says this file must not be writable by others, so keep it at <code>chmod 600</code>.</p>
 
 <h3>"Too many authentication failures"</h3>
-<p>If <code>ssh-add -l</code> lists many keys, your client offers each one in turn. The server counts each as a failed attempt, and <code>MaxAuthTries</code> defaults to 6, so it may disconnect you before it reaches the right key. The <code>IdentitiesOnly</code> setting above fixes this.</p>
+<p>If <code>ssh-add -l</code> lists many keys, your client offers each one in turn. The server counts each as a failed attempt, and <code>MaxAuthTries</code> defaults to 6, so it may disconnect you before it reaches the right key. The <code>IdentitiesOnly</code> setting above fixes this. If the server runs fail2ban, repeated failures can also get your IP banned; our <a href="guide-fail2ban-ssh-ubuntu.html">fail2ban guide</a> explains how to lift the ban.</p>
 
 <h3>Old RSA keys and "no mutual signature algorithm"</h3>
 <p>OpenSSH 8.8, released in September 2021, disabled RSA signatures that use the SHA-1 hash (the <code>ssh-rsa</code> algorithm) by default, because SHA-1 is broken. Ubuntu 22.04 ships OpenSSH 8.9 and Ubuntu 24.04 ships 9.6, so both have this default. For most users nothing changes, because RSA keys automatically use SHA-256 or SHA-512 signatures where the other side supports them. The problem appears when the other end is very old, such as an old appliance, router or a long-unpatched server. In the <code>-v</code> output you may see <code>no mutual signature algorithm</code> just before the key is skipped.</p>
