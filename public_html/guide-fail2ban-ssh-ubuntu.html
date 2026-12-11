@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>fail2ban for SSH on Ubuntu 24.04: Install, Configure, Unban</title>
+<meta name="description" content="Install and configure fail2ban for SSH on Ubuntu 24.04: jail.local, systemd backend, bantime, findtime and maxretry, checking status, unbanning and UFW.">
+<meta name="keywords" content="fail2ban ubuntu 24.04, fail2ban ssh, install fail2ban ubuntu, fail2ban jail.local, fail2ban sshd jail, fail2ban systemd backend, fail2ban bantime findtime maxretry, fail2ban unban ip, fail2ban-client status sshd, fail2ban unbanip, fail2ban ufw, banaction ufw, fail2ban nftables, fail2ban ignoreip, bantime.increment, fail2ban not banning">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.in/guide-fail2ban-ssh-ubuntu.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.in/guide-fail2ban-ssh-ubuntu.html">
+<link rel="alternate" hreflang="en" href="https://bigdomainhost.in/guide-fail2ban-ssh-ubuntu.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.in/guide-fail2ban-ssh-ubuntu.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.in/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-12-11">
+<meta property="article:modified_time" content="2026-12-11">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="fail2ban for SSH on Ubuntu 24.04: Install, Configure, Unban">
+<meta property="og:description" content="Install and configure fail2ban for SSH on Ubuntu 24.04: jail.local, systemd backend, bantime, findtime and maxretry, checking status, unbanning and UFW.">
+<meta property="og:url" content="https://bigdomainhost.in/guide-fail2ban-ssh-ubuntu.html">
+<meta property="og:image" content="https://bigdomainhost.in/assets/img/og-guide-fail2ban-ssh-ubuntu-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="fail2ban for SSH on Ubuntu 24.04: Install, Configure, Unban">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="fail2ban for SSH on Ubuntu 24.04: Install, Configure, Unban">
+<meta name="twitter:description" content="Install and configure fail2ban for SSH on Ubuntu 24.04: jail.local, systemd backend, bantime, findtime and maxretry, checking status, unbanning and UFW.">
+<meta name="twitter:image" content="https://bigdomainhost.in/assets/img/og-guide-fail2ban-ssh-ubuntu-v3.png">
+<meta name="twitter:image:alt" content="fail2ban for SSH on Ubuntu 24.04: Install, Configure, Unban">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the theme and currency before first paint, so neither flashes.
+     Currency: the visitor's own choice if they made one; otherwise a guess from
+     the device's time zone (India: rupees, Europe: euros, elsewhere: dollars).
+     Crawlers keep the rupee default, so search engines index INR prices. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+  (function () {
+    var d = document.documentElement, c = null, z = '';
+    try { c = localStorage.getItem('currency'); } catch (e) {}
+    if (c !== 'inr' && c !== 'usd' && c !== 'eur') {
+      c = 'inr';
+      if (!/bot|crawl|spider|slurp|google|inspectiontool|lighthouse|headless|preview/i.test(navigator.userAgent || '')) {
+        try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+        if (z && !/^Asia\/(Kolkata|Calcutta)$/.test(z)) {
+          c = /^(Europe\/|Atlantic\/(Azores|Madeira|Canary)$|Asia\/(Nicosia|Famagusta)$)/.test(z) &&
+            !/^Europe\/(London|Guernsey|Jersey|Isle_of_Man|Moscow|Kirov|Volgograd|Saratov|Ulyanovsk|Astrakhan|Samara|Simferopol|Kaliningrad|Minsk|Istanbul|Gibraltar)$/.test(z)
+            ? 'eur' : 'usd';
+        }
+      }
+    }
+    if (c !== 'inr') d.setAttribute('data-currency', c);
+    // Euro prices are written by main.js; if it never runs, show the dollar ones.
+    if (c === 'eur') setTimeout(function () { d.setAttribute('data-cur-ready', ''); }, 3000);
+  })();
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=d3362fbb">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.in/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.in",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.in/",
+      "logo": "https://bigdomainhost.in/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.linkedin.com/company/144039038/",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.in/#website",
+      "url": "https://bigdomainhost.in/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.in",
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.in/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.in/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "fail2ban for SSH on Ubuntu",
+          "item": "https://bigdomainhost.in/guide-fail2ban-ssh-ubuntu.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is fail2ban enabled for SSH by default on Ubuntu 24.04?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Ubuntu's package ships jail.d/defaults-debian.conf, which enables the sshd jail with the systemd backend and the nftables ban action. Installing the package and starting the service is enough; jail.local is where you change the limits."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Should I edit jail.conf or jail.local?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "jail.local. The upstream jail.conf says not to modify it, and package updates can replace it. fail2ban reads jail.local after jail.conf and jail.d/*.conf, so any setting you put there takes precedence."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I unban an IP in fail2ban?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Run sudo fail2ban-client set sshd unbanip followed by the address to lift a ban from the SSH jail, or sudo fail2ban-client unban --all to clear every ban. Add your own fixed IP to ignoreip so it is not banned again."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What do bantime, findtime and maxretry do?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "maxretry is how many failures are allowed, findtime is the window they are counted in, and bantime is how long the ban lasts. Upstream defaults are 5 failures in 10 minutes for a 10-minute ban; bantime.increment makes repeat bans longer."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do fail2ban and UFW conflict?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. On Ubuntu 24.04 fail2ban bans through its own nftables table, which is checked before UFW's rules, so the two work side by side. If you want bans to show in ufw status, set banaction = ufw in jail.local."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "How to set up fail2ban for SSH on Ubuntu 24.04",
+      "description": "Install and configure fail2ban for SSH on Ubuntu 24.04: jail.local, systemd backend, bantime, findtime and maxretry, checking status, unbanning and UFW.",
+      "url": "https://bigdomainhost.in/guide-fail2ban-ssh-ubuntu.html",
+      "datePublished": "2026-12-11",
+      "dateModified": "2026-12-11",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.in/guide-fail2ban-ssh-ubuntu.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "jail.conf (1.0.2): defaults and the advice to use jail.local",
+          "url": "https://github.com/fail2ban/fail2ban/blob/1.0.2/config/jail.conf",
+          "publisher": {
+            "@type": "Organization",
+            "name": "fail2ban project (GitHub)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "jail.conf(5) manual page: file order and time formats",
+          "url": "https://github.com/fail2ban/fail2ban/blob/1.0.2/man/jail.conf.5",
+          "publisher": {
+            "@type": "Organization",
+            "name": "fail2ban project (GitHub)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "fail2ban-client(1) manual page",
+          "url": "https://github.com/fail2ban/fail2ban/blob/1.0.2/man/fail2ban-client.1",
+          "publisher": {
+            "@type": "Organization",
+            "name": "fail2ban project (GitHub)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "action.d/ufw.conf (1.0.2)",
+          "url": "https://github.com/fail2ban/fail2ban/blob/1.0.2/config/action.d/ufw.conf",
+          "publisher": {
+            "@type": "Organization",
+            "name": "fail2ban project (GitHub)"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "fail2ban package in Ubuntu 24.04 (noble)",
+          "url": "https://packages.ubuntu.com/noble/fail2ban",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Ubuntu Packages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "fail2ban 1.0.2-3ubuntu0.1 changelog",
+          "url": "https://changelogs.ubuntu.com/changelogs/pool/universe/f/fail2ban/fail2ban_1.0.2-3ubuntu0.1/changelog",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Ubuntu changelogs"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.in/assets/img/og-guide-fail2ban-ssh-ubuntu-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="apps.html"><strong>One-click apps</strong><span>WordPress, n8n and 60-odd more, ready to deploy</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, hosted in Mumbai or Delhi</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" aria-label="Search the site" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch currency: rupees, dollars or euros">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">fail2ban for SSH on Ubuntu</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>How to set up fail2ban for SSH on Ubuntu 24.04</h1>
+    <p class="sec-lede">fail2ban bans IP addresses that keep failing to log in. This guide installs it on Ubuntu 24.04, explains what the package turns on by default, writes a jail.local for SSH, explains bantime, findtime and maxretry, shows how to check and lift bans, and explains how it works alongside UFW.</p>
+    <p class="short-answer"><strong>Short answer:</strong> Run sudo apt install fail2ban; on Ubuntu 24.04 the sshd jail is enabled with the systemd backend by default. Put your settings in /etc/fail2ban/jail.local: bantime, findtime, maxretry and your own IP in ignoreip. Test with fail2ban-client -t, restart the service, and check bans with fail2ban-client status sshd.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-12-11">11 December 2026</time> <span>·</span> 8 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<p>fail2ban watches login failures and blocks the addresses behind them for a while. On Ubuntu 24.04 the package from the archive already protects SSH as soon as it is installed: it reads the systemd journal and bans through nftables. Your own job is to put sensible limits in <code>jail.local</code>, make sure you cannot ban yourself, and know how to check and undo a ban.</p>
+<aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> Before you tighten any ban settings, add your own fixed IP to ignoreip and keep a second way in. If you do lock yourself out of a Bigdomainhost server, use the out-of-band console in the control panel, or message us on WhatsApp at +91 75994 50220 any time, or call in IST working hours.</p><p class="cta-row" style="margin:12px 0 0"><a href="vps-hosting.html" class="btn btn--accent">See VPS plans</a></p></aside>
+
+<h2>How to install and configure fail2ban for SSH on Ubuntu 24.04</h2>
+<p>Before you start, set up SSH keys and confirm you can log in with them (see <a href="guide-ssh-keys.html">SSH keys</a>). With password login switched off, guessing cannot succeed, and fail2ban mainly keeps the noise down and slows scanners. It is a second layer, not a replacement for keys.</p>
+
+<h3>Step 1: install</h3>
+<pre><code>sudo apt update
+sudo apt install fail2ban
+sudo systemctl enable --now fail2ban</code></pre>
+<p>On 2 December 2026 packages.ubuntu.com listed fail2ban 1.0.2-3 for Ubuntu 24.04 and 1.0.2-3ubuntu0.1 in noble-updates, whose changelog fixes errors with Python 3.12, the Python version in 24.04. Running <code>apt update</code> first makes sure you get the update.</p>
+
+<h3>Step 2: see what the package already turned on</h3>
+<p>The upstream <code>/etc/fail2ban/jail.conf</code> says not to modify it and to put changes in <code>jail.local</code> or <code>jail.d/*.local</code>. Ubuntu adds <code>/etc/fail2ban/jail.d/defaults-debian.conf</code>, which sets <code>backend = systemd</code> and <code>banaction = nftables</code> (both added in Debian package 1.0.2-3, per its changelog) and enables the <code>sshd</code> jail. Check it:</p>
+<pre><code>cat /etc/fail2ban/jail.d/defaults-debian.conf
+sudo fail2ban-client status</code></pre>
+<p>The systemd backend matters on Ubuntu 24.04: it reads SSH failures from the journal, so the jail works even when <code>/var/log/auth.log</code> is missing.</p>
+
+<h3>Step 3: write jail.local</h3>
+<p>The <code>jail.conf</code> manual page says files are read in this order: <code>jail.conf</code>, <code>jail.d/*.conf</code>, <code>jail.local</code>, then <code>jail.d/*.local</code>, and later files win. So <code>jail.local</code> overrides the Ubuntu defaults. Create <code>/etc/fail2ban/jail.local</code>:</p>
+<pre><code>[DEFAULT]
+# never ban these (your office or home static IP)
+ignoreip = 127.0.0.1/8 ::1 203.0.113.10
+bantime  = 1h
+findtime = 10m
+maxretry = 5
+# ban repeat offenders for longer each time
+bantime.increment = true
+bantime.maxtime   = 1w
+
+[sshd]
+enabled = true
+backend = systemd
+port    = ssh</code></pre>
+<p>Replace <code>203.0.113.10</code> (a documentation example address) with your own fixed IP, or leave it out if your IP changes. If SSH listens on another port, put that number in <code>port</code>, for example <code>port = 2222</code>, or bans will block the wrong port.</p>
+
+<h3>Step 4: test and restart</h3>
+<pre><code>sudo fail2ban-client -t
+sudo systemctl restart fail2ban
+sudo fail2ban-client status sshd</code></pre>
+<p><code>-t</code> tests the configuration before you restart. The status output shows how many failures were seen, how many addresses are banned now and the list of banned IPs.</p>
+
+<h2>What bantime, findtime and maxretry mean</h2>
+<div class="prose-table"><table>
+<caption>The main fail2ban settings (defaults from upstream jail.conf)</caption>
+<thead><tr><th>Setting</th><th>Upstream default</th><th>Meaning</th><th>Example above</th></tr></thead><tbody>
+<tr><td><code>maxretry</code></td><td>5</td><td>Failures allowed before a ban</td><td>5</td></tr>
+<tr><td><code>findtime</code></td><td>10m</td><td>Window in which those failures are counted</td><td>10m</td></tr>
+<tr><td><code>bantime</code></td><td>10m</td><td>How long the ban lasts</td><td>1h</td></tr>
+<tr><td><code>bantime.increment</code></td><td>off</td><td>Lengthen the ban each time the same IP returns</td><td>on, capped at 1 week</td></tr>
+<tr><td><code>ignoreip</code></td><td>not set (ignoreself is on)</td><td>Addresses that are never banned</td><td>localhost and your own IP</td></tr>
+<tr><td><code>backend</code></td><td>auto (systemd on Ubuntu)</td><td>Where failures are read from</td><td>systemd</td></tr>
+</tbody></table></div>
+<p>Times accept seconds or short forms such as <code>10m</code>, <code>1h</code>, <code>1d</code> and <code>1w</code>; note that <code>m</code> means minutes. In plain words: with the settings above, five failed logins within ten minutes from one address block it for an hour, and longer each time it comes back. Stricter values catch more scanners but also more of your own typing mistakes, which is why <code>ignoreip</code> matters.</p>
+<p>The SSH filter also has a <code>mode</code> option: <code>normal</code> by default, or <code>extra</code>, <code>ddos</code> and <code>aggressive</code>, which add patterns for failed key negotiation and dropped connections. Add <code>mode = aggressive</code> under <code>[sshd]</code> if your logs show many of those.</p>
+
+<h2>Check status and unban an IP</h2>
+<ol>
+<li><strong>List jails:</strong> <code>sudo fail2ban-client status</code></li>
+<li><strong>See bans in the SSH jail:</strong> <code>sudo fail2ban-client status sshd</code></li>
+<li><strong>Find which jail banned an address:</strong> <code>sudo fail2ban-client banned 198.51.100.7</code></li>
+<li><strong>Unban it from the SSH jail:</strong> <code>sudo fail2ban-client set sshd unbanip 198.51.100.7</code></li>
+<li><strong>Unban everything:</strong> <code>sudo fail2ban-client unban --all</code></li>
+<li><strong>Read the log:</strong> <code>sudo tail -f /var/log/fail2ban.log</code> shows each Found, Ban and Unban line.</li>
+</ol>
+<p>If you have banned yourself, connect from another network (a phone hotspot has a different IP) or use a console that does not go through SSH, if your provider offers one, run the unban command, then add your IP to <code>ignoreip</code>.</p>
+
+<h2>fail2ban and UFW together</h2>
+<p>Ubuntu's default ban action is nftables, not UFW. fail2ban's nftables action creates its own <code>inet f2b-table</code> with a chain on the input hook at priority -1, which runs ahead of the filter-priority chains used by UFW. In practice both work side by side: UFW decides which ports are open, and fail2ban rejects banned addresses before UFW's rules are checked. You do not need to change anything, and <code>sudo ufw status</code> will not list fail2ban's bans; use <code>sudo nft list table inet f2b-table</code> or <code>fail2ban-client status sshd</code> instead.</p>
+<p>If you prefer every block to appear in UFW, switch the ban action in <code>jail.local</code>:</p>
+<pre><code>[DEFAULT]
+banaction = ufw
+banaction_allports = ufw</code></pre>
+<p>fail2ban then adds rules with <code>ufw</code> at the top of the list (the action's default is <code>prepend</code>), tagged with a comment naming the jail, and deletes them on unban. The action file notes that UFW must be enabled for this to have any effect. Two firewall rules worth keeping regardless:</p>
+<ul>
+<li>Keep SSH allowed in UFW (<code>sudo ufw allow OpenSSH</code>) before you enable it; see <a href="guide-ufw-firewall-ubuntu.html">UFW firewall on Ubuntu</a>.</li>
+<li><code>ufw limit</code> and fail2ban do different things: <code>limit</code> denies an address that tries to open 6 or more connections within 30 seconds (per the ufw manual page), while fail2ban bans addresses that actually fail to log in. Using both is fine.</li>
+</ul>
+
+<h2>Common problems</h2>
+<ul>
+<li><strong>The sshd jail does not start:</strong> run <code>sudo fail2ban-client -t</code> and read the error. A jail set to a log file that does not exist fails; use <code>backend = systemd</code> as above.</li>
+<li><strong>Nothing is ever banned:</strong> check that failures reach the journal with <code>sudo journalctl -u ssh --since today</code>. On Ubuntu 24.04 the service is called <code>ssh</code>, and SSH may be started by <code>ssh.socket</code>.</li>
+<li><strong>Bans do not block a non-standard port:</strong> the <code>port</code> line does not match the port SSH listens on.</li>
+<li><strong>Still cannot connect after unbanning:</strong> the cause may be elsewhere; see <a href="guide-ssh-connection-refused.html">SSH connection refused</a>.</li>
+</ul>
+
+<h2>On Bigdomainhost servers</h2>
+<p>Every <a href="vps-hosting.html">KVM VPS</a> runs your choice of Linux image with full root access, so you install and tune fail2ban yourself as above. Plans include free DDoS filtering, which handles floods of traffic; fail2ban handles login guessing on the server itself, so the two cover different things. Servers run in partner data centres in Mumbai and Delhi NCR. For the rest of the hardening checklist, see <a href="guide-ubuntu-vps-initial-setup.html">Ubuntu VPS initial setup</a>. Phone support is in IST working hours and WhatsApp is available at any time.</p>
+<p><em>This guide was written by the Bigdomainhost team with AI assistance. Package versions were checked on packages.ubuntu.com and Launchpad, and settings and commands against the fail2ban 1.0.2 source (jail.conf, the jail.conf and fail2ban-client manual pages, and the sshd, nftables and ufw action files) and the Ubuntu package changelog and its <code>defaults-debian.conf</code>, on 2 December 2026.</em></p>
+      <h2 id="sources">Sources (checked <time datetime="2026-12-02">2 December 2026</time>)</h2>
+        <ul class="sources">
+          <li>fail2ban project (GitHub): <a href="https://github.com/fail2ban/fail2ban/blob/1.0.2/config/jail.conf" rel="noopener">jail.conf (1.0.2): defaults and the advice to use jail.local</a></li>
+          <li>fail2ban project (GitHub): <a href="https://github.com/fail2ban/fail2ban/blob/1.0.2/man/jail.conf.5" rel="noopener">jail.conf(5) manual page: file order and time formats</a></li>
+          <li>fail2ban project (GitHub): <a href="https://github.com/fail2ban/fail2ban/blob/1.0.2/man/fail2ban-client.1" rel="noopener">fail2ban-client(1) manual page</a></li>
+          <li>fail2ban project (GitHub): <a href="https://github.com/fail2ban/fail2ban/blob/1.0.2/config/action.d/ufw.conf" rel="noopener">action.d/ufw.conf (1.0.2)</a></li>
+          <li>Ubuntu Packages: <a href="https://packages.ubuntu.com/noble/fail2ban" rel="noopener">fail2ban package in Ubuntu 24.04 (noble)</a></li>
+          <li>Ubuntu changelogs: <a href="https://changelogs.ubuntu.com/changelogs/pool/universe/f/fail2ban/fail2ban_1.0.2-3ubuntu0.1/changelog" rel="noopener">fail2ban 1.0.2-3ubuntu0.1 changelog</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-ufw-firewall-ubuntu.html">UFW firewall on Ubuntu</a></li>
+          <li><a href="guide-ssh-keys.html">SSH keys: set up key-only login</a></li>
+          <li><a href="guide-ubuntu-vps-initial-setup.html">Ubuntu VPS initial setup</a></li>
+          <li><a href="guide-ssh-connection-refused.html">SSH connection refused: causes and fixes</a></li>
+          <li><a href="vps-hosting.html">KVM VPS hosting plans and prices</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>Is fail2ban enabled for SSH by default on Ubuntu 24.04?</summary><p>Yes. Ubuntu's package ships jail.d/defaults-debian.conf, which enables the sshd jail with the systemd backend and the nftables ban action. Installing the package and starting the service is enough; jail.local is where you change the limits.</p></details>
+      <details><summary>Should I edit jail.conf or jail.local?</summary><p>jail.local. The upstream jail.conf says not to modify it, and package updates can replace it. fail2ban reads jail.local after jail.conf and jail.d/*.conf, so any setting you put there takes precedence.</p></details>
+      <details><summary>How do I unban an IP in fail2ban?</summary><p>Run sudo fail2ban-client set sshd unbanip followed by the address to lift a ban from the SSH jail, or sudo fail2ban-client unban --all to clear every ban. Add your own fixed IP to ignoreip so it is not banned again.</p></details>
+      <details><summary>What do bantime, findtime and maxretry do?</summary><p>maxretry is how many failures are allowed, findtime is the window they are counted in, and bantime is how long the ban lasts. Upstream defaults are 5 failures in 10 minutes for a 10-minute ban; bantime.increment makes repeat bans longer.</p></details>
+      <details><summary>Do fail2ban and UFW conflict?</summary><p>No. On Ubuntu 24.04 fail2ban bans through its own nftables table, which is checked before UFW's rules, so the two work side by side. If you want bans to show in ufw status, set banaction = ufw in jail.local.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need cPanel or WHM with the ports already sorted?</h2>
+        <p>Web &amp; cPanel hosting comes with cPanel ready to log in to, reseller hosting adds white-label WHM, and a KVM VPS can have cPanel &amp; WHM pre-installed. Call <a href="tel:+917599450220">+91 75994 50220</a> or email <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="cpanel-hosting.html" class="btn btn--accent">See cPanel hosting</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Message any time · phone in IST hours</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93zm-1.29 19.5h2.04L6.49 3.24H4.3z"/></svg></a>
+            <a href="https://www.linkedin.com/company/144039038/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg>LinkedIn</a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="vps-price-calculator.html">VPS price calculator</a></li>
+          <li><a href="web-hosting.html">Web hosting in India</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="windows-vps-india.html">Windows VPS India</a></li>
+          <li><a href="rdp-server-india.html">RDP server India</a></li>
+          <li><a href="linux-vps-india.html">Linux VPS India</a></li>
+          <li><a href="cloud-server-india.html">Cloud server India</a></li>
+          <li><a href="vps-hosting-mumbai.html">VPS in Mumbai</a></li>
+          <li><a href="vps-hosting-delhi.html">VPS in Delhi NCR</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="apps.html">One-click apps</a></li>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="india-vps-server-price-index.html">India server price index</a></li>
+          <li><a href="guide-server-cost-india.html">Server cost in India</a></li>
+          <li><a href="guide-vps-server-kya-hai.html" lang="hi-Latn">VPS server kya hai</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=db70af43"></script>
+</body>
+</html>

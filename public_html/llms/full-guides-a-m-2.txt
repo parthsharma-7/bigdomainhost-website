@@ -6,7 +6,7 @@
 
 Updated: 2026-11-23
 
-Pages in this file (13):
+Pages in this file (14):
 
 - https://bigdomainhost.in/guide-contabo-vps-alternative-india.html
 - https://bigdomainhost.in/guide-cpanel-port-numbers.html
@@ -21,6 +21,7 @@ Pages in this file (13):
 - https://bigdomainhost.in/guide-e2e-networks-alternative.html
 - https://bigdomainhost.in/guide-email-going-to-spam-spf-dkim-dmarc.html
 - https://bigdomainhost.in/guide-email-port-numbers.html
+- https://bigdomainhost.in/guide-fail2ban-ssh-ubuntu.html
 
 # Contabo Alternative India: Rupee VPS in Mumbai and Delhi
 
@@ -2653,3 +2654,164 @@ In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sal
 ## Want this done for you?
 
 Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainhost.com.
+
+---
+
+# fail2ban for SSH on Ubuntu 24.04: Install, Configure, Unban
+
+Source: https://bigdomainhost.in/guide-fail2ban-ssh-ubuntu.html
+
+How to set up fail2ban for SSH on Ubuntu 24.04
+
+fail2ban bans IP addresses that keep failing to log in. This guide installs it on Ubuntu 24.04, explains what the package turns on by default, writes a jail.local for SSH, explains bantime, findtime and maxretry, shows how to check and lift bans, and explains how it works alongside UFW.
+
+Short answer: Run sudo apt install fail2ban; on Ubuntu 24.04 the sshd jail is enabled with the systemd backend by default. Put your settings in /etc/fail2ban/jail.local: bantime, findtime, maxretry and your own IP in ignoreip. Test with fail2ban-client -t, restart the service, and check bans with fail2ban-client status sshd.
+
+fail2ban watches login failures and blocks the addresses behind them for a while. On Ubuntu 24.04 the package from the archive already protects SSH as soon as it is installed: it reads the systemd journal and bans through nftables. Your own job is to put sensible limits in jail.local, make sure you cannot ban yourself, and know how to check and undo a ban.
+
+Bigdomainhost tip: Before you tighten any ban settings, add your own fixed IP to ignoreip and keep a second way in. If you do lock yourself out of a Bigdomainhost server, use the out-of-band console in the control panel, or message us on WhatsApp at +91 75994 50220 any time, or call in IST working hours.
+See VPS plans
+
+## How to install and configure fail2ban for SSH on Ubuntu 24.04
+
+Before you start, set up SSH keys and confirm you can log in with them (see SSH keys). With password login switched off, guessing cannot succeed, and fail2ban mainly keeps the noise down and slows scanners. It is a second layer, not a replacement for keys.
+
+### Step 1: install
+
+sudo apt update
+sudo apt install fail2ban
+sudo systemctl enable --now fail2ban
+
+On 2 December 2026 packages.ubuntu.com listed fail2ban 1.0.2-3 for Ubuntu 24.04 and 1.0.2-3ubuntu0.1 in noble-updates, whose changelog fixes errors with Python 3.12, the Python version in 24.04. Running apt update first makes sure you get the update.
+
+### Step 2: see what the package already turned on
+
+The upstream /etc/fail2ban/jail.conf says not to modify it and to put changes in jail.local or jail.d/*.local. Ubuntu adds /etc/fail2ban/jail.d/defaults-debian.conf, which sets backend = systemd and banaction = nftables (both added in Debian package 1.0.2-3, per its changelog) and enables the sshd jail. Check it:
+
+cat /etc/fail2ban/jail.d/defaults-debian.conf
+sudo fail2ban-client status
+
+The systemd backend matters on Ubuntu 24.04: it reads SSH failures from the journal, so the jail works even when /var/log/auth.log is missing.
+
+### Step 3: write jail.local
+
+The jail.conf manual page says files are read in this order: jail.conf, jail.d/*.conf, jail.local, then jail.d/*.local, and later files win. So jail.local overrides the Ubuntu defaults. Create /etc/fail2ban/jail.local:
+
+[DEFAULT]
+# never ban these (your office or home static IP)
+ignoreip = 127.0.0.1/8 ::1 203.0.113.10
+bantime  = 1h
+findtime = 10m
+maxretry = 5
+# ban repeat offenders for longer each time
+bantime.increment = true
+bantime.maxtime   = 1w
+
+[sshd]
+enabled = true
+backend = systemd
+port    = ssh
+
+Replace 203.0.113.10 (a documentation example address) with your own fixed IP, or leave it out if your IP changes. If SSH listens on another port, put that number in port, for example port = 2222, or bans will block the wrong port.
+
+### Step 4: test and restart
+
+sudo fail2ban-client -t
+sudo systemctl restart fail2ban
+sudo fail2ban-client status sshd
+
+-t tests the configuration before you restart. The status output shows how many failures were seen, how many addresses are banned now and the list of banned IPs.
+
+## What bantime, findtime and maxretry mean
+
+The main fail2ban settings (defaults from upstream jail.conf)
+Setting | Upstream default | Meaning | Example above
+
+maxretry | 5 | Failures allowed before a ban | 5
+
+findtime | 10m | Window in which those failures are counted | 10m
+
+bantime | 10m | How long the ban lasts | 1h
+
+bantime.increment | off | Lengthen the ban each time the same IP returns | on, capped at 1 week
+
+ignoreip | not set (ignoreself is on) | Addresses that are never banned | localhost and your own IP
+
+backend | auto (systemd on Ubuntu) | Where failures are read from | systemd
+
+Times accept seconds or short forms such as 10m, 1h, 1d and 1w; note that m means minutes. In plain words: with the settings above, five failed logins within ten minutes from one address block it for an hour, and longer each time it comes back. Stricter values catch more scanners but also more of your own typing mistakes, which is why ignoreip matters.
+
+The SSH filter also has a mode option: normal by default, or extra, ddos and aggressive, which add patterns for failed key negotiation and dropped connections. Add mode = aggressive under [sshd] if your logs show many of those.
+
+## Check status and unban an IP
+
+- List jails: sudo fail2ban-client status
+
+- See bans in the SSH jail: sudo fail2ban-client status sshd
+
+- Find which jail banned an address: sudo fail2ban-client banned 198.51.100.7
+
+- Unban it from the SSH jail: sudo fail2ban-client set sshd unbanip 198.51.100.7
+
+- Unban everything: sudo fail2ban-client unban --all
+
+- Read the log: sudo tail -f /var/log/fail2ban.log shows each Found, Ban and Unban line.
+
+If you have banned yourself, connect from another network (a phone hotspot has a different IP) or use a console that does not go through SSH, if your provider offers one, run the unban command, then add your IP to ignoreip.
+
+## fail2ban and UFW together
+
+Ubuntu's default ban action is nftables, not UFW. fail2ban's nftables action creates its own inet f2b-table with a chain on the input hook at priority -1, which runs ahead of the filter-priority chains used by UFW. In practice both work side by side: UFW decides which ports are open, and fail2ban rejects banned addresses before UFW's rules are checked. You do not need to change anything, and sudo ufw status will not list fail2ban's bans; use sudo nft list table inet f2b-table or fail2ban-client status sshd instead.
+
+If you prefer every block to appear in UFW, switch the ban action in jail.local:
+
+[DEFAULT]
+banaction = ufw
+banaction_allports = ufw
+
+fail2ban then adds rules with ufw at the top of the list (the action's default is prepend), tagged with a comment naming the jail, and deletes them on unban. The action file notes that UFW must be enabled for this to have any effect. Two firewall rules worth keeping regardless:
+
+- Keep SSH allowed in UFW (sudo ufw allow OpenSSH) before you enable it; see UFW firewall on Ubuntu.
+
+- ufw limit and fail2ban do different things: limit denies an address that tries to open 6 or more connections within 30 seconds (per the ufw manual page), while fail2ban bans addresses that actually fail to log in. Using both is fine.
+
+## Common problems
+
+- The sshd jail does not start: run sudo fail2ban-client -t and read the error. A jail set to a log file that does not exist fails; use backend = systemd as above.
+
+- Nothing is ever banned: check that failures reach the journal with sudo journalctl -u ssh --since today. On Ubuntu 24.04 the service is called ssh, and SSH may be started by ssh.socket.
+
+- Bans do not block a non-standard port: the port line does not match the port SSH listens on.
+
+- Still cannot connect after unbanning: the cause may be elsewhere; see SSH connection refused.
+
+## On Bigdomainhost servers
+
+Every KVM VPS runs your choice of Linux image with full root access, so you install and tune fail2ban yourself as above. Plans include free DDoS filtering, which handles floods of traffic; fail2ban handles login guessing on the server itself, so the two cover different things. Servers run in partner data centres in Mumbai and Delhi NCR. For the rest of the hardening checklist, see Ubuntu VPS initial setup. Phone support is in IST working hours and WhatsApp is available at any time.
+
+This guide was written by the Bigdomainhost team with AI assistance. Package versions were checked on packages.ubuntu.com and Launchpad, and settings and commands against the fail2ban 1.0.2 source (jail.conf, the jail.conf and fail2ban-client manual pages, and the sshd, nftables and ufw action files) and the Ubuntu package changelog and its defaults-debian.conf, on 2 December 2026.
+
+## Sources
+- fail2ban project (GitHub): jail.conf (1.0.2): defaults and the advice to use jail.local (https://github.com/fail2ban/fail2ban/blob/1.0.2/config/jail.conf)
+- fail2ban project (GitHub): jail.conf(5) manual page: file order and time formats (https://github.com/fail2ban/fail2ban/blob/1.0.2/man/jail.conf.5)
+- fail2ban project (GitHub): fail2ban-client(1) manual page (https://github.com/fail2ban/fail2ban/blob/1.0.2/man/fail2ban-client.1)
+- fail2ban project (GitHub): action.d/ufw.conf (1.0.2) (https://github.com/fail2ban/fail2ban/blob/1.0.2/config/action.d/ufw.conf)
+- Ubuntu Packages: fail2ban package in Ubuntu 24.04 (noble) (https://packages.ubuntu.com/noble/fail2ban)
+- Ubuntu changelogs: fail2ban 1.0.2-3ubuntu0.1 changelog (https://changelogs.ubuntu.com/changelogs/pool/universe/f/fail2ban/fail2ban_1.0.2-3ubuntu0.1/changelog)
+
+## Frequently asked questions
+
+Is fail2ban enabled for SSH by default on Ubuntu 24.04?
+Yes. Ubuntu's package ships jail.d/defaults-debian.conf, which enables the sshd jail with the systemd backend and the nftables ban action. Installing the package and starting the service is enough; jail.local is where you change the limits.
+
+Should I edit jail.conf or jail.local?
+jail.local. The upstream jail.conf says not to modify it, and package updates can replace it. fail2ban reads jail.local after jail.conf and jail.d/*.conf, so any setting you put there takes precedence.
+
+How do I unban an IP in fail2ban?
+Run sudo fail2ban-client set sshd unbanip followed by the address to lift a ban from the SSH jail, or sudo fail2ban-client unban --all to clear every ban. Add your own fixed IP to ignoreip so it is not banned again.
+
+What do bantime, findtime and maxretry do?
+maxretry is how many failures are allowed, findtime is the window they are counted in, and bantime is how long the ban lasts. Upstream defaults are 5 failures in 10 minutes for a 10-minute ban; bantime.increment makes repeat bans longer.
+
+Do fail2ban and UFW conflict?
+No. On Ubuntu 24.04 fail2ban bans through its own nftables table, which is checked before UFW's rules, so the two work side by side. If you want bans to show in ufw status, set banaction = ufw in jail.local.
