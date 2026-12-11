@@ -1,4 +1,4 @@
-# Bigdomainhost — full site content: Hindi guides (part 3 of 4)
+# Bigdomainhost — full site content: Hindi guides (part 3 of 3)
 
 > Part of the plain-text copy of bigdomainhost.in, split by topic so that each file stays under 200 KB.
 > Index of all parts: https://bigdomainhost.in/llms-full.txt. Structured index: https://bigdomainhost.in/llms.txt.
@@ -6,683 +6,144 @@
 
 Updated: 2026-12-11
 
-Pages in this file (5):
+Pages in this file (7):
 
-- https://bigdomainhost.in/guide-server-kya-hai.html
-- https://bigdomainhost.in/guide-ssh-kaise-kare.html
-- https://bigdomainhost.in/guide-ssl-certificate-kya-hai.html
+- https://bigdomainhost.in/guide-ssl-kaise-lagaye.html
 - https://bigdomainhost.in/guide-url-kya-hota-hai.html
 - https://bigdomainhost.in/guide-vps-kaise-use-kare.html
+- https://bigdomainhost.in/guide-vps-server-kya-hai.html
+- https://bigdomainhost.in/guide-web-hosting-kya-hai.html
+- https://bigdomainhost.in/guide-web-server-kya-hai.html
+- https://bigdomainhost.in/guide-website-kaise-banaye.html
 
-# Server Kya Hai? Client-Server Model aur Server Ke Prakar
+# SSL Kaise Lagaye? Website Par HTTPS Kaise Kare (cPanel, VPS)
 
-Source: https://bigdomainhost.in/guide-server-kya-hai.html
+Source: https://bigdomainhost.in/guide-ssl-kaise-lagaye.html
 
-सर्वर क्या है? Client-server model और server के प्रकार आसान हिंदी में
+SSL kaise lagaye? Website par HTTPS kaise karein: cPanel aur VPS
 
-"Server" कभी एक program होता है, कभी data centre में रखी मशीन, और कभी 30 दिन के लिए किराए पर लिया गया plan। यह गाइड तीनों को आसान हिंदी में समझाती है: client और server कैसे बात करते हैं, server के मुख्य प्रकार, physical और virtual server का फ़र्क़, और सही server कैसे चुनें।
+Address bar mein "Not secure" dikh raha hai aur site ko https:// par chalana hai? Is guide mein cPanel par AutoSSL, VPS par Let's Encrypt Certbot, HTTP se HTTPS redirect aur mixed content ka fix step by step aasan Hinglish mein hai.
 
-Short answer: Server kya hai: server एक program या computer है, जो network पर दूसरे devices की request का इंतज़ार करता है और जवाब देता है। Request भेजने वाला, जैसे आपका browser, client कहलाता है। Server का नाम उसके काम से पड़ता है (web, database, mail, DNS, game) और यह physical या virtual (VPS, VDS, cloud) मशीन पर चलता है।
+Short answer: cPanel hosting par SSL/TLS Status kholein aur check karein ki AutoSSL ka free certificate har domain par laga hai, phir Domains mein Force HTTPS Redirect on karein. VPS par Certbot install karke sudo certbot --nginx -d example.in -d www.example.in chalayein, jo Let's Encrypt ka free certificate lagata aur renew karta hai. Aakhir mein mixed content (http:// se load hone wali images ya scripts) theek karein.
 
-## Server kya hai: सीधा जवाब
+Website par SSL lagane ka sabse aasan tareeka hosting par depend karta hai. cPanel hosting par aam taur par kuch karna hi nahi padta: AutoSSL har domain ke liye free DV certificate khud laga deta hai, aapko sirf SSL/TLS Status check karna hai aur Domains section mein Force HTTPS Redirect on karna hai. VPS par Let's Encrypt ka free certificate Certbot tool se ek command mein lagta hai. Dono jagah aakhri kaam hai mixed content theek karna, taaki poori site par padlock dikhe. SSL hota kya hai, yeh pehle samajhna ho to SSL certificate kya hai guide padhein.
 
-Server kya hai, इसका सीधा जवाब है: server एक program, या उसे चलाने वाला computer है, जो network पर दूसरे devices की request का इंतज़ार करता है और उनका जवाब देता है। जो device request भेजता है, जैसे आपका browser, mobile app या laptop, उसे client कहते हैं। Client पूछता है, server सुनता है, काम करता है (web page भेजना, database से data निकालना, file रखना, domain name का IP बताना) और जवाब लौटाता है।
+Bigdomainhost tip: Hamare Web & cPanel aur WordPress hosting ke har plan par free SSL har domain ke liye apne aap issue aur renew hota hai. Kahin atak jaayein to WhatsApp par +91 75994 50220 par kabhi bhi message karein, ya IST working hours mein call karein.
+cPanel hosting plans dekhein
 
-ज़्यादातर servers साधारण computers ही होते हैं, बस इन्हें बिना screen और keyboard के दिन-रात चलने के लिए बनाया जाता है। यह गाइड छात्रों और पहली बार server लेने वालों के लिए है। अंग्रेज़ी में यही विषय What is a server? गाइड में है।
+## SSL lagane se pehle: 3 cheezein check karein
 
-## Server kya hota hai: रेस्टोरेंट वाला उदाहरण
+- Domain sahi server par point ho: domain ka A record (aur agar hai to AAAA record) aapke hosting ya VPS ke IP par hona chahiye. Certificate dene wala CA domain ko internet se check karta hai; DNS galat hai to certificate nahi milega. DNS samajhne ke liye DNS kya hai guide dekhein.
 
-किसी रेस्टोरेंट में आप टेबल पर बैठकर order देते हैं। वेटर order सुनता है, रसोई से खाना लाकर आपकी टेबल पर रख देता है। अंग्रेज़ी में इस वेटर को भी "server" कहते हैं, और computer वाला server ठीक यही काम करता है। आप (client) माँगते हैं, server माँगी हुई चीज़ लाकर देता है।
+- Port 80 aur 443 khule hon: Let's Encrypt ka sabse common HTTP-01 challenge port 80 par chalta hai, aur HTTPS site port 443 par.
 
-एक ज़रूरी बात: "server" किसी मशीन का नाम कम और उसकी भूमिका का नाम ज़्यादा है। HTTP का standard, RFC 9110, साफ़ कहता है कि client और server शब्द सिर्फ़ उस भूमिका को बताते हैं जो कोई program किसी एक connection पर निभाता है। वही program एक connection पर client और दूसरे पर server हो सकता है। जैसे, एक web server आपके browser के लिए server है, लेकिन जब वह database से data माँगता है, तो database के लिए वह client है।
+- www aur bina www dono: example.in aur www.example.in dono ke liye certificate chahiye, warna ek version par warning aayegi.
 
-## एक नज़र में: ज़रूरी बातें
+## Tareeka 1: cPanel mein SSL kaise lagayein (AutoSSL)
 
-- Server request का जवाब देता है; client request भेजता है। बातचीत हमेशा client शुरू करता है।
+AutoSSL cPanel ka feature hai jo hosting account ke domains ke liye Domain-Validated (DV) certificate khud issue aur renew karta hai. Agar aapke hosting provider ne AutoSSL on rakha hai, to aapko certificate kharidna ya upload karna nahi padta.
 
-- Server एक तय port पर सुनता है, जैसे HTTPS के लिए 443 और DNS के लिए 53।
+- cPanel mein login karein aur Security section mein SSL/TLS Status kholein.
 
-- Server का नाम उसके काम से पड़ता है: web, database, mail, file, DNS, game या application server।
+- Har domain aur subdomain ke saamne status dekhein. AutoSSL DV certificate wala status matlab certificate laga hua hai.
 
-- Server physical (bare metal) भी हो सकता है और virtual भी (VPS, VDS, cloud server)।
+- Kisi domain par AutoSSL problem dikhe, to wahan likhi wajah padhein. Sabse aam wajah: domain abhi is server ke IP par resolve nahi ho raha. DNS theek karke AutoSSL dobara chalayein, ya hosting provider se chalwayein.
 
-## Client-server model: networking में server kya hai
+- Ab Domains page kholein aur domain ke saamne Force HTTPS Redirect toggle on karein (yeh toggle tabhi on hota hai jab domain par valid SSL certificate laga ho). Isse http:// wale visitors apne aap https:// par chale jaate hain.
 
-Client-server model में एक पक्ष हर बातचीत शुरू करता है और दूसरा पक्ष पूछे जाने का इंतज़ार करता है। Server program अपने IP address पर एक port खोलता है, जिसे एक नंबर वाला दरवाज़ा समझिए, और उस पर सुनता रहता है। Client उस IP address और port से जुड़ता है, ऐसे protocol में request भेजता है जिसे दोनों समझते हैं, और जवाब पाता है। ज़्यादातर servers TCP इस्तेमाल करते हैं, और TCP हर connection को sockets की एक जोड़ी से पहचानता है: एक तरफ़ client का IP address और port, दूसरी तरफ़ server का IP address और port।
+- Browser mein site kholein aur address bar ke icon par click karke certificate details dekhein.
 
-PostgreSQL का documentation अपने design को इसी तरह समझाता है: एक server process database की files संभालता है, client applications से connections लेता है और उनकी तरफ़ से काम करता है, और दोनों अलग मशीनों पर रहकर TCP/IP से बात कर सकते हैं। Internet के लगभग हर server का यही तरीका है।
+Redirect on karne ke baad page baar-baar reload ho raha hai, to aam taur par redirect do jagah lage hain (jaise .htaccess, plugin aur Cloudflare). Iska fix ERR_TOO_MANY_REDIRECTS guide mein hai.
 
-### Client server से कैसे जुड़ता है
+## Tareeka 2: VPS par Let's Encrypt SSL kaise lagayein (Certbot)
 
-- पता ढूँढना: Client पहले DNS server से पूछकर example.com जैसे नाम को IP address में बदलता है।
-
-- Connection खोलना: TCP में यह three-way handshake से होता है, जिसे RFC 9293 connection बनाने की प्रक्रिया कहता है: client SYN भेजता है, server SYN-ACK से जवाब देता है और client ACK भेजता है।
-
-- Connection सुरक्षित करना: ज़्यादातर services इसके ऊपर TLS जोड़ती हैं, ताकि traffic encrypted रहे।
-
-- Request और response: Client उस service के protocol (HTTP, SQL, SMTP, SMB, RDP) में request भेजता है और server जवाब देता है।
-
-एक मशीन पर कई server programs एक साथ चल सकते हैं, हर एक अपने port पर। Linux server पर नीचे की command बताती है कि कौन-से TCP ports सुन रहे हैं और हर port के पीछे कौन-सा process है:
-
-sudo ss -tlnp
-
-बात | Client | Server
-
-बातचीत कौन शुरू करता है | हर बार client | Request का इंतज़ार करता है
-
-Network में भूमिका | किसी address और port से जुड़ता है | एक तय port पर सुनता है
-
-उदाहरण | Chrome, बैंक का mobile app, Outlook, office PC पर TallyPrime, Minecraft launcher | Nginx, MySQL, Postfix, Windows file share, DNS resolver, Minecraft world
-
-आम तौर पर कहाँ चलता है | Phone, laptop या desktop | दिन-रात चालू मशीन, अक्सर data centre में
-
-किसके लिए | एक व्यक्ति | एक साथ कई clients
-
-## Server ke prakar: कौन-सा server क्या करता है
-
-Server का नाम उसके काम से पड़ता है, hardware से नहीं। नीचे की table में आम server, उनका protocol और default port है, जो protocol standards और vendors के documentation से लिए गए हैं। एक ही मशीन अक्सर इनमें से कई चलाती है।
-
-Server का प्रकार | क्या करता है | Protocol और default port | आम software
-
-Web server | Browsers और apps को web pages, फ़ोटो और API responses भेजता है | HTTP पर TCP 80, HTTPS पर TCP 443 | Nginx, Apache, LiteSpeed, IIS
-
-Database server | Data रखता है और applications की queries का जवाब देता है | अपना protocol; PostgreSQL डिफ़ॉल्ट रूप से TCP 5432 पर | MySQL, MariaDB, PostgreSQL, Microsoft SQL Server
-
-Mail server | Email लेता, आगे भेजता और mailbox तक पहुँचाता है | Servers के बीच SMTP port 25 पर, mail app से भेजना port 587 पर | Postfix, Exim, Microsoft Exchange
-
-File server | Folders share करता है, ताकि कई users एक ही files पढ़ और बदल सकें | SMB (Windows shares), NFS, SFTP | Windows Server file shares, Samba, OpenSSH
-
-DNS server | Domain names को IP address में बदलता है | DNS port 53 पर, UDP और TCP दोनों | BIND, Unbound, PowerDNS, public resolvers
-
-Game server | Game की साझा दुनिया चलाता है और हर player को sync में रखता है | हर game का अपना | Minecraft Java और Bedrock servers, Paper
-
-Application server | आपका code चलाता है: business logic, APIs, ERP और accounting software | आम तौर पर web server के पीछे HTTP, या Windows apps के लिए Remote Desktop (TCP 3389) | Gunicorn, Node.js, Tomcat, Windows Server पर TallyPrime
-
-- Web server: सबसे जाना-पहचाना server। Apache, Nginx और LiteSpeed का फ़र्क़ web server kya hai गाइड में है।
-
-- Database server: App का data रखता है, जैसे orders, users और stock। इसका port पूरे internet के लिए न खोलें; इसे private network या localhost पर रखें। Database की बुनियादी जानकारी database kya hai गाइड में है।
-
-- Mail server: RFC 6409 के अनुसार servers के बीच mail port 25 पर SMTP से जाता है, और mail apps outgoing mail आम तौर पर port 587 पर भेजते हैं।
-
-- File server: Windows network में इसका मतलब SMB है। \\server\share पर network drive map करते ही आपका PC SMB client बन जाता है।
-
-- Game server: हर player का game client है और server पूरी दुनिया संभालता है। भारत के players के लिए भारत का server Europe वाले से कम ping देता है।
-
-## Physical vs virtual server: bare metal, VPS, VDS और cloud
-
-हर server program को चलने के लिए एक computer चाहिए, और आजकल वह आम तौर पर इन चार में से एक होता है। इन सबके नीचे data centre में एक physical machine ही होती है; फ़र्क़ बस इतना है कि उसका कितना हिस्सा आपका है।
-
-- Bare metal (dedicated) server: पूरी physical machine एक ग्राहक के लिए। CPU, RAM और disks किसी दूसरे ग्राहक के साथ साझा नहीं होते।
-
-- VPS (virtual private server): साझा host पर एक virtual machine। KVM जैसा hypervisor, जिसे उसका project Linux के लिए full virtualization solution बताता है, हर virtual machine को अपना virtual network card, disk और बाकी hardware देता है, और हर VM अपना operating system चलाती है। आपके vCPU दूसरे ग्राहकों की VMs के साथ physical cores साझा करते हैं। पूरी जानकारी VPS server kya hai गाइड में है।
-
-- VDS (virtual dedicated server): ऐसी virtual machine जिसके vCPU उन physical cores से जुड़े (pinned) होते हैं जिन्हें कोई और ग्राहक इस्तेमाल नहीं करता, इसलिए CPU performance एक जैसी रहती है।
-
-- Cloud server: आम तौर पर hosts के एक बड़े pool पर बनी virtual machine, जिसे API से तुरंत बनाया और हटाया जाता है और जिसका बिल अक्सर घंटे के हिसाब से बनता है। NIST की परिभाषा भी साझा resources तक on-demand access और उन्हें जल्दी देने-लेने पर ज़ोर देती है। असल में ज़्यादातर cloud servers भी VPS जैसी virtual machines ही हैं, बस ज़्यादा automation और hourly billing के साथ।
-
-बात | Bare metal | VPS | VDS | Cloud server
-
-क्या मिलता है | पूरी physical machine | Shared vCPU वाली virtual machine | Pinned physical cores वाली virtual machine | बड़े pool से virtual machine
-
-CPU दूसरों से साझा? | नहीं | हाँ, fair-share | नहीं; cache, memory bandwidth, disk और network फिर भी साझा | आम तौर पर हाँ, जब तक dedicated instances न लें
-
-आम इस्तेमाल | बड़े databases, लगातार भारी load, physical cores से जुड़े licences | Websites, APIs, WordPress, bots, staging | Builds, encoding, game servers, ERP | थोड़े समय के या autoscale होने वाले काम
-
-Shared hosting का क्या? Shared hosting में आपको server मिलता ही नहीं: आपको एक ऐसे server पर account मिलता है जिसे कई websites साझा करती हैं, और जिसे cPanel जैसे panel से आपके लिए संभाला जाता है। Website या WordPress चलाने का यह सबसे सस्ता तरीका है, पर इसमें आप अपना software install नहीं कर सकते और न ही अपने ports खोल सकते हैं। ज़्यादा जानकारी web hosting kya hai गाइड में है।
-
-## Server और आम computer में क्या फ़र्क़ है
-
-कोई भी computer server software चला सकता है; दोस्तों के लिए Minecraft world चला रहा laptop भी server है। लेकिन server के तौर पर बनी मशीनें इन बातों में अलग होती हैं:
-
-- Uptime: ये सालों तक 24 घंटे चलती हैं, अक्सर दोहरी power supply और fans के साथ, और monitor की जगह SSH या remote console से दूर बैठकर संभाली जाती हैं।
-
-- भरोसा: ECC memory, जो memory की गलतियाँ पकड़कर ठीक करती है, और RAID या replicated storage, ताकि एक disk ख़राब होने पर data न जाए।
-
-- Network: Data centre में fixed public IP address और तेज़, दोनों तरफ़ बराबर speed वाला connection, जो घर का broadband कम ही देता है।
-
-- Operating system: आम तौर पर Linux (Ubuntu, Debian, AlmaLinux) या Windows Server, बिना desktop के। OS क्या करता है, यह operating system kya hai गाइड में समझाया गया है।
-
-## सही server कैसे चुनें
-
-Hardware से नहीं, काम से शुरुआत करें:
-
-- इस पर क्या चलेगा? Website या WordPress के लिए shared hosting काफ़ी हो सकती है। अपने software, Docker, bots, databases और game servers के लिए root access वाला VPS या उससे बड़ा server चाहिए।
-
-- Linux या Windows? Linux सस्ता पड़ता है और ज़्यादातर web software चलाता है। .NET, MSSQL, Remote Desktop users या TallyPrime जैसे Windows-only programs के लिए Windows Server चुनें।
-
-- CPU load कितना स्थिर है? कभी-कभार बढ़ने वाले load के लिए VPS ठीक है। लंबे, CPU-heavy कामों के लिए VDS। पूरी मशीन, ख़ास hardware या GPU चाहिए, तो dedicated या GPU server।
-
-- कितनी RAM और storage? औसत नहीं, सबसे ज़्यादा load (peak) के हिसाब से size चुनें।
-
-- आपके users कहाँ हैं? दूरी से देरी बढ़ती है। भारत के users के लिए मुंबई या दिल्ली NCR का server Singapore या Europe वाले server से जल्दी जवाब देता है। इसे हमारे latency test से नाप सकते हैं।
-
-नीचे की table में Bigdomainhost की शुरुआती कीमतें उदाहरण के तौर पर हैं। सभी कीमतों पर 18% GST अलग से जुड़ता है।
-
-आपको क्या चाहिए | क्या चुनें | शुरुआती कीमत
-
-Website, blog या WordPress, जिसकी देखभाल hosting कंपनी करे | cPanel hosting या WordPress hosting | ₹49/माह से (3 साल के प्लान पर)
-
-Apps, Docker, bots, APIs के लिए root access | KVM VPS (Linux) | ₹674 प्रति 30 दिन से
-
-Remote Desktop के साथ Windows Server | Windows VPS | अपनी ज़रूरत का size पूछें
-
-Builds, encoding, ERP के लिए स्थिर CPU | VDS, dedicated cores | VDS 4: ₹3,576 प्रति 30 दिन, enquiry पर
-
-पूरी physical machine | Dedicated server | ₹14,499/माह से, enquiry पर
-
-AI training, inference या rendering | GPU server | Enquiry पर
-
-Office का TallyPrime, कहीं से भी | Tally on Cloud | ₹1,899/माह से, 1 से 2 users
-
-भारत के players के लिए Minecraft world | Minecraft server hosting | ₹749/माह से
-
-अलग-अलग providers की कीमतों की तुलना server cost in India गाइड में है।
-
-Bigdomainhost सुझाव: पहला server ले रहे हैं और पक्का नहीं कि कितना बड़ा चाहिए, तो सबसे छोटे KVM VPS (2 vCPU, 4 GB RAM, 40 GB NVMe) से शुरू करें। ज़रूरत बढ़ने पर उसी server का plan upgrade हो जाता है, बस एक reboot लगता है।
-VPS प्लान देखें
-
-## Server से कैसे जुड़ें
-
-Linux पर SSH इस्तेमाल होता है: Windows Terminal, macOS या Linux से नीचे की command चलाएँ (IP की जगह अपने server का IP डालें)। पूरा तरीका how to SSH into a server गाइड में है।
-
-ssh root@your-server-ip
-
-Windows Server पर Remote Desktop इस्तेमाल होता है: Windows पर Remote Desktop Connection और Mac पर Windows App। फिर domain का A record server के IP पर point करें।
-
-## Bigdomainhost के servers: मुंबई और दिल्ली NCR
-
-Bigdomainhost सितंबर 2026 से काम कर रही एक भारतीय hosting कंपनी है। इसके servers दो regions में चलते हैं, मुंबई (BOM-1) और दिल्ली NCR (DEL-1), दोनों भारत के अंदर।
-
-- Server plans 30 दिन के prepaid periods में चलते हैं, जिनका भुगतान wallet से होता है। कोई free trial नहीं है; पूरी जानकारी server billing कैसे होती है पेज पर है।
-
-- ऊपर की कीमतें 26 November 2026 की हैं; order से पहले pricing page देख लें।
-
-- सपोर्ट: WhatsApp पर +91 75994 50220 कभी भी, उसी नंबर पर फ़ोन IST working hours में, हिंदी या अंग्रेज़ी में।
-
-यह गाइड AI की मदद से तैयार की गई है। इसके तथ्य और commands नीचे दिए official sources से 26 November 2026 को जाँचे गए।
-
-## Sources
-- IETF (RFC Editor): RFC 9110, HTTP Semantics (3.3 Connections, Clients, and Servers; 4.2 default ports 80 and 443) (https://www.rfc-editor.org/rfc/rfc9110.html)
-- IETF (RFC Editor): RFC 9293, Transmission Control Protocol (three-way handshake, sockets and ports) (https://www.rfc-editor.org/rfc/rfc9293.html)
-- PostgreSQL documentation: Architectural Fundamentals (client/server model) (https://www.postgresql.org/docs/current/tutorial-arch.html)
-- PostgreSQL documentation: Connections and Authentication: port (5432 by default) (https://www.postgresql.org/docs/current/runtime-config-connection.html)
-- IETF (RFC Editor): RFC 5321, Simple Mail Transfer Protocol (SMTP client, server and MTA) (https://www.rfc-editor.org/rfc/rfc5321.html)
-- IETF (RFC Editor): RFC 6409, Message Submission for Mail (ports 587 and 25) (https://www.rfc-editor.org/rfc/rfc6409.html)
-- IETF (RFC Editor): RFC 1034, Domain Names: Concepts and Facilities (name servers and resolvers) (https://www.rfc-editor.org/rfc/rfc1034.html)
-- IETF (RFC Editor): RFC 1035, Domain Names: Implementation and Specification (port 53) (https://www.rfc-editor.org/rfc/rfc1035.html)
-- Microsoft Learn: What is SMB file sharing for Windows and Windows Server (https://web.archive.org/web/20261105031038/https://learn.microsoft.com/en-us/windows-server/storage/file-server/file-server-smb-overview)
-- Microsoft Learn: Change the Remote Desktop listening port (3389 by default) (https://web.archive.org/web/20261016185332/https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remotepc/change-listening-port)
-- KVM project: Kernel-based Virtual Machine, main page (https://web.archive.org/web/20261113153030/http://www.linux-kvm.org/page/Main_Page)
-- NIST: SP 800-145, The NIST Definition of Cloud Computing (https://csrc.nist.gov/pubs/sp/800/145/final)
-- man7.org: ss(8), Linux manual page (https://man7.org/linux/man-pages/man8/ss.8.html)
-
-## Frequently asked questions
-
-Server kya hai?
-Server एक program, या उसे चलाने वाला computer है, जो network पर request का इंतज़ार करता है और जवाब देता है। जब आप कोई website खोलते हैं, तो आपका browser web server से page माँगता है और server उसे भेज देता है। Request भेजने वाले device या program को client कहते हैं।
-
-Server se judne wale computer ko kya kehte hain?
-उसे client कहते हैं। Client कोई भी device या program हो सकता है जो server से जुड़कर request भेजे: laptop, phone, browser, mobile app, या कोई दूसरा server जो उस connection पर client की भूमिका निभा रहा हो।
-
-Server ke prakar kaun-kaun se hain?
-आम प्रकार हैं web server, database server, mail server, file server, DNS server, game server और application server। इनका नाम काम से पड़ता है, hardware से नहीं, और एक ही मशीन इनमें से कई चला सकती है, हर एक अपने अलग port पर।
-
-Client aur server ke beech connection kaise banta hai?
-ज़्यादातर services में यह TCP three-way handshake से बनता है: client SYN भेजता है, server SYN-ACK से जवाब देता है और client ACK भेजता है। Client server के IP address और port से जुड़ता है, जैसे HTTPS के लिए port 443। कई services इसके बाद encryption के लिए TLS जोड़ती हैं।
-
-क्या server सिर्फ़ एक ताक़तवर computer है?
-ज़रूरी नहीं। कोई भी computer server बन सकता है, क्योंकि server एक भूमिका है। Server के तौर पर तैयार की गई मशीनें रफ़्तार से ज़्यादा भरोसे के लिए बनाई जाती हैं: दिन-रात चलना, ECC memory, दोहरी power supply और disks, remote management, और data centre का fixed public IP वाला network।
-
-Physical aur virtual server mein kya antar hai?
-Physical (bare metal) server पूरी मशीन है, जो सिर्फ़ एक ग्राहक को मिलती है। Virtual server, जैसे VPS, एक साझा physical host पर बनी virtual machine है, जिसमें आपका अपना operating system और root access होता है। VDS ऐसा virtual server है जिसके CPU cores सिर्फ़ आपके लिए reserved होते हैं।
-
----
-
-# SSH Kya Hai? Server Me SSH Kaise Kare, Step by Step
-
-Source: https://bigdomainhost.in/guide-ssh-kaise-kare.html
-
-SSH क्या है और server में SSH कैसे करें: शुरुआत से पूरी गाइड
-
-VPS ले लिया, IP और password भी आ गया, पर अब server में घुसें कैसे? इस गाइड में SSH का मतलब, Windows, Mac और Linux से connect करने के commands, SSH key सेट करना और आम errors का हल आसान हिंदी में समझाया गया है।
-
-Short answer: SSH kya hai: SSH यानी Secure Shell, एक encrypted protocol जिससे आप दूर रखे server में login करके commands चलाते हैं। Server में SSH करने के लिए terminal में ssh user@server-ip चलाएँ, पहली बार host key fingerprint जाँचकर yes लिखें, फिर key या password से login करें। Windows 10/11, Mac और Linux में ssh command पहले से है।
-
-## SSH kya hai: सीधा जवाब
-
-SSH का full form है Secure Shell। यह एक protocol है जिससे आप अपने laptop या PC से किसी दूर रखे server, जैसे VPS या dedicated server, में login करके commands चला सकते हैं। आपके और server के बीच जो कुछ भी जाता है, password समेत, वह encrypted रहता है, इसलिए रास्ते में कोई उसे पढ़ नहीं सकता। इसी वजह से SSH ने Telnet जैसे पुराने tools की जगह ले ली।
-
-Server में SSH करने का सबसे छोटा तरीका: terminal खोलें और ssh username@server-ip चलाएँ, जैसे ssh root@203.0.113.10। पहली बार host key का fingerprint जाँचकर yes लिखें, फिर SSH key या password से login करें। Windows (Windows 10 version 1809 और उसके बाद, और Windows 11), macOS और Linux, तीनों में OpenSSH client पहले से आता है, इसलिए command हर जगह एक जैसी है।
-
-यह गाइड उन लोगों के लिए है जिन्होंने अभी-अभी पहला VPS लिया है, या जो college project, website या app के लिए पहली बार server पर काम कर रहे हैं। अंग्रेज़ी में यही विषय How to SSH into a server गाइड में है।
-
-### आसान उदाहरण से समझें
-
-मान लीजिए आपका server मुंबई के किसी data centre में रखा है और आप घर पर हैं। SSH एक सुरक्षित फ़ोन लाइन जैसा है, जिस पर आप server को हुक्म देते हैं और वह जवाब देता है। लाइन encrypted है, इसलिए बीच में बैठा कोई व्यक्ति बातचीत नहीं सुन सकता। और हर बार बात शुरू करने से पहले आपका computer यह भी जाँचता है कि दूसरी तरफ़ सच में आपका ही server है, कोई नक़ली नहीं।
-
-## SSH काम कैसे करता है
-
-SSH में दो हिस्से होते हैं। Server पर एक program चलता है जिसे SSH daemon या sshd कहते हैं। यह डिफ़ॉल्ट रूप से TCP port 22 पर connection का इंतज़ार करता है। आपके computer पर SSH client चलता है, यानी ssh command या PuTTY जैसा program।
-
-हर server की एक host key होती है, जो उसकी पहचान जैसी है। पहली बार connect करने पर आपका client यह key ~/.ssh/known_hosts file में याद रख लेता है। अगर बाद में यह key अचानक बदल जाए, तो client चुपचाप connect नहीं करता, बल्कि चेतावनी देता है। SSH protocol के transport हिस्से का मानक IETF का RFC 4253 है।
-
-शब्द | मतलब
-
-SSH client | आपके computer पर चलने वाला program: ssh command या PuTTY
-
-sshd | Server पर चलने वाली service, जो login स्वीकार करती है
-
-Port 22 | SSH का डिफ़ॉल्ट port, जब तक किसी ने बदला न हो
-
-Host key | Server की पहचान, जो known_hosts में सेव होती है
-
-SSH key pair | Login के लिए दो files: private key (आपके पास) और public key (server पर)
-
-## Connect करने से पहले ये चीज़ें तैयार रखें
-
-- Server का public IP address या hostname।
-
-- Server पर एक username। नए VPS पर अक्सर यह root होता है।
-
-- आपकी private key (अगर order के समय public key डाली थी) या account का password।
-
-- Port: 22, जब तक किसी ने बदला न हो।
-
-- आपके और server के बीच हर firewall में port 22 (या आपका custom port) खुला हो।
-
-- एक terminal: Windows पर PowerShell या Windows Terminal, Mac पर Terminal app, या Linux का कोई भी terminal।
-
-Bigdomainhost सुझाव: Bigdomainhost के KVM VPS पर order के समय अपनी SSH public key paste कर दें। Server मुंबई या दिल्ली NCR में आम तौर पर 60 सेकंड के अंदर तैयार हो जाता है, और panel में IP दिखते ही आप ssh root@your-ip से login कर सकते हैं।
-VPS प्लान देखें
-
-## Windows से server में SSH कैसे करें
-
-### PowerShell या Windows Terminal (बिना कुछ install किए)
-
-Windows 11 और Windows 10 के version 1809 से OpenSSH client पहले से मौजूद है, इसलिए नए Windows पर कुछ install करने की ज़रूरत नहीं। Start menu से PowerShell या Windows Terminal खोलें और वही command लिखें जो Mac पर लिखते हैं:
-
-ssh root@203.0.113.10
-
-Windows पर आपकी keys और known_hosts file C:\Users\<आपका नाम>\.ssh\ folder में रहती हैं। अगर PowerShell कहे कि ssh पहचाना नहीं गया, तो इसका मतलब है OpenSSH Client वाला optional feature install नहीं है। इसे Settings में Optional features से जोड़ें, या PuTTY इस्तेमाल करें।
-
-### PuTTY से connect करना
-
-PuTTY Windows के लिए एक मुफ़्त SSH client है। इसे सिर्फ़ इसकी official website से download करें। Connect करने के steps:
-
-- Host Name में server का IP या hostname लिखें।
-
-- Connection type में SSH चुनें; port अपने-आप 22 हो जाता है।
-
-- Key से login के लिए Connection > SSH > Auth > Credentials में अपनी private key चुनें। PuTTY अपना अलग .ppk format इस्तेमाल करता है; OpenSSH key को PuTTYgen से इस format में बदला जा सकता है।
-
-- Open दबाएँ, host key वाला prompt जाँचें और key सेव करने के लिए Accept चुनें।
-
-- login as: पर अपना username लिखें।
-
-एक बात जो नए users को अक्सर डराती है: password टाइप करते समय screen पर कुछ नहीं दिखता, न अक्षर, न तारे (*)। यह PuTTY और हर SSH client में सामान्य है। बस password लिखकर Enter दबाएँ।
-
-## Mac और Linux से SSH command
-
-Mac पर Terminal app खोलें (Linux पर कोई भी terminal) और यह basic command चलाएँ:
-
-ssh user@203.0.113.10
-
-सबसे ज़्यादा काम आने वाले options (ये Windows के PowerShell में भी चलते हैं):
-
-Option | क्या करता है | उदाहरण
-
--p | 22 के अलावा किसी दूसरे port पर connect करें | ssh -p 2222 user@203.0.113.10
-
--i | कोई ख़ास private key file इस्तेमाल करें | ssh -i ~/.ssh/work_ed25519 user@203.0.113.10
-
--l | Username अलग से दें | ssh -l user 203.0.113.10
-
--v | Debug जानकारी दिखाएँ (ज़्यादा जानकारी के लिए -vvv तक) | ssh -v user@203.0.113.10
-
-अगर आप -i नहीं देते, तो client अपनी default keys आज़माता है, जैसे ~/.ssh/id_rsa, ~/.ssh/id_ecdsa और ~/.ssh/id_ed25519, और ssh-agent में load की गई कोई भी key। Destination को URI की तरह भी लिखा जा सकता है: ssh ssh://user@203.0.113.10:2222।
-
-## SSH key से login कैसे सेट करें
-
-SSH key password से ज़्यादा सुरक्षित है, और हर बार password टाइप करने का झंझट भी ख़त्म हो जाता है। इसे ताला-चाबी की तरह समझिए: public key ताला है जो server पर लगता है, और private key चाबी है जो सिर्फ़ आपके पास रहती है। अपने computer पर key pair बनाएँ:
-
-ssh-keygen -t ed25519 -C "laptop"
-
-Default path स्वीकार करें और एक passphrase रखें। आपको दो files मिलेंगी:
-
-File | क्या है | कहाँ रखें
-
-id_ed25519 | Private key (चाबी) | सिर्फ़ अपने computer पर; किसी को न भेजें, WhatsApp या email पर भी नहीं
-
-id_ed25519.pub | Public key (ताला) | Server पर, उस user की ~/.ssh/authorized_keys file में
-
-Mac या Linux से, अगर password वाला login अभी चल रहा है, तो public key इस command से server पर copy करें:
-
-ssh-copy-id user@203.0.113.10
-
-नहीं तो .pub file का content ख़ुद उस file में paste करें, या order के समय provider के panel में डाल दें। Server पर ~/.ssh folder की permission 700 और authorized_keys की 600 होनी चाहिए:
-
-chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys
-
-आपकी home directory या ये files दूसरे users के लिए writable न हों, वरना sshd आपकी key को नज़रअंदाज़ कर सकता है। Keys के बारे में और विस्तार What is an SSH key? गाइड में है।
-
-## पहला connection: host key fingerprint क्यों जाँचें
-
-पहली बार connect करने पर client को पता नहीं होता कि जो key उसे मिली है वह सच में आपके server की है, इसलिए वह पूछता है:
-
-The authenticity of host '203.0.113.10 (203.0.113.10)' can't be established.
-ED25519 key fingerprint is SHA256:...
-This key is not known by any other names.
-Are you sure you want to continue connecting (yes/no/[fingerprint])?
-
-ज़्यादातर लोग बिना सोचे yes लिख देते हैं, पर सही तरीका है पहले fingerprint मिलाना। Server पर किसी ऐसे console से, जो SSH पर निर्भर न हो (जैसे control panel का console), यह command चलाएँ:
-
-ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
-
-अगर दोनों SHA256: strings एक जैसी हैं, तो yes लिखें या fingerprint paste करें। Key known_hosts में सेव हो जाती है और अगली बार यह सवाल नहीं आता। अगर strings मेल नहीं खातीं, तो connect न करें।
-
-## SSH की आम errors और उनका हल
-
-Error | इसका मतलब | पहले क्या जाँचें
-
-Connection refused | Request machine तक पहुँची, पर उस port पर किसी ने स्वीकार नहीं की | sshd चालू है या नहीं, सही port, firewall
-
-Connection timed out | कोई जवाब ही नहीं आया | IP सही है, server चालू है, port 22 firewall में खुला है
-
-Permission denied (publickey) | Server सिर्फ़ key लेता है और आपकी कोई key स्वीकार नहीं हुई | Username, -i से सही key, authorized_keys
-
-REMOTE HOST IDENTIFICATION HAS CHANGED | Server की host key अब known_hosts वाली key से मेल नहीं खाती | Server rebuild हुआ या नहीं; नया fingerprint मिलाएँ
-
-### Connection refused
-
-sshd बंद हो सकता है, किसी दूसरे port पर सुन रहा हो सकता है, या firewall packet को reject कर रहा है। हर कारण का हल अलग गाइड SSH connection refused में step by step दिया है।
-
-### Connection timed out
-
-IP दोबारा जाँचें, देखें कि server चालू है, और port 22 server के firewall और provider के firewall, दोनों में allow है। कुछ दफ़्तर, college और public Wi-Fi networks बाहर जाने वाले port 22 को block करते हैं। यह पक्का करने के लिए किसी दूसरे network से, जैसे मोबाइल hotspot से, कोशिश करें।
-
-### Permission denied (publickey)
-
-इन चीज़ों को इसी क्रम में जाँचें:
-
-- Username सही है: image root माँग सकती है, या ubuntu जैसा कोई user।
-
-- आप सही key दे रहे हैं: -i path/to/key जोड़ें।
-
-- Public key उसी user की ~/.ssh/authorized_keys में है, और permissions ऊपर बताई गई हैं।
-
-- ssh -v चलाएँ, ताकि दिखे कि client ने कौन-सी keys आज़माईं और server ने क्या जवाब दिया।
-
-### WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED
-
-Server को rebuild या reinstall करने के बाद, या जब कोई IP नई machine पर चला जाए, तब यह चेतावनी आना सामान्य है। पर इसका मतलब यह भी हो सकता है कि कोई बीच में connection पकड़ रहा है, इसलिए पहले नया fingerprint ऊपर बताए तरीके से मिलाएँ। पक्का होने पर पुरानी entry हटाएँ और दोबारा connect करें:
-
-ssh-keygen -R 203.0.113.10
-
-अगर आप किसी non-standard port पर connect करते हैं, तो entry port के साथ सेव होती है, इसलिए उसे ssh-keygen -R '[203.0.113.10]:2222' से हटाएँ। इस चेतावनी से बचने के लिए StrictHostKeyChecking बंद न करें; इससे वही सुरक्षा ख़त्म हो जाती है जो यह जाँच देती है।
-
-## ~/.ssh/config से समय बचाएँ
-
-हर बार user, port और key टाइप करने के बजाय ~/.ssh/config file में server को एक छोटा नाम दे दें:
-
-Host web1
-    HostName 203.0.113.10
-    User deploy
-    Port 22
-    IdentityFile ~/.ssh/id_ed25519
-    ServerAliveInterval 30
-
-अब सिर्फ़ ssh web1 काफ़ी है, और scp व sftp भी यही नाम समझते हैं। ServerAliveInterval हर 30 सेकंड पर एक छोटा probe भेजता है, ताकि खाली पड़े connection को router के बीच में काट देने की संभावना कम रहे। ख़ास Host blocks को Host * वाले block के ऊपर रखें, क्योंकि ज़्यादातर settings में पहले पढ़ी गई value ही लागू होती है।
-
-## Connection टूटे तो काम न रुके: tmux और screen
-
-Internet कटने पर SSH session बंद हो जाता है, और उस shell में चल रहा काम भी आम तौर पर रुक जाता है। Upgrade या बड़ी file copy जैसे लंबे काम से पहले tmux session शुरू करें:
-
-tmux new -s work
-# अपना काम चलाएँ, फिर Ctrl+b दबाकर d से detach करें
-tmux attach -t work
-
-आप disconnect रहें तब भी काम server पर चलता रहता है। screen भी यही करता है: screen -S work, Ctrl+a फिर d से detach, और screen -r work से वापस जुड़ें। अगर इनमें से कोई install नहीं है, तो package manager से install करें।
-
-## Logout कैसे करें
-
-exit या logout लिखें, या Ctrl+d दबाएँ। अगर session अटक गया है, तो Enter दबाएँ और फिर ~. लिखें (यह escape सिर्फ़ नई line की शुरुआत में काम करता है), इससे OpenSSH client connection बंद कर देता है। PuTTY में window का close button दबाने के बजाय exit लिखें। Close button तभी इस्तेमाल करें जब server जवाब देना बंद कर दे।
-
-## Bigdomainhost server में SSH
-
-Bigdomainhost सितंबर 2026 से काम कर रही एक भारतीय hosting कंपनी है। इसके KVM VPS पर SSH से full root access, एक dedicated IPv4 address और Ubuntu, Debian या AlmaLinux images मिलती हैं, मुंबई (BOM-1) या दिल्ली NCR (DEL-1) में।
-
-- VPS quickstart के अनुसार order के समय SSH public key paste करना बेहतर है; इससे पहले boot से ही password login बंद रहता है। Provisioning पूरी होते ही panel में IP दिखता है और आप ssh root@your-ip से connect करते हैं।
-
-- Panel का per-instance firewall port 22 पर SSH के अलावा बाहर से आने वाला traffic रोकता है। SSH को दूसरे port पर ले जाएँ, तो वह port server के साथ panel में भी खोलें; यह networking और firewall docs में है।
-
-- अगर firewall की गलती से आप बाहर हो जाएँ, तो control panel का out-of-band console आपको फिर भी अंदर ले जाता है। Host key fingerprint भी यहीं से पढ़ा जा सकता है।
-
-- ₹674 प्रति 30 दिन से (2 vCPU, 4 GB RAM, 40 GB NVMe), साथ में 18% GST, 30 दिन के prepaid periods में। कोई free trial नहीं। कीमतें 26 November 2026 की हैं; order से पहले pricing page देख लें।
-
-- सपोर्ट: WhatsApp पर +91 75994 50220 कभी भी, उसी नंबर पर फ़ोन IST working hours में, या support@bigdomainhost.com पर email।
-
-Login होने के बाद अगला कदम: एक sudo user बनाएँ और SSH को सिर्फ़ key वाला करें। इसके steps Ubuntu VPS initial setup गाइड में हैं। VPS की बुनियादी बातें हिंदी में VPS server kya hai गाइड में पढ़ें।
-
-यह गाइड AI की मदद से तैयार की गई है। इसके तथ्य और commands नीचे दिए official sources से 26 November 2026 को जाँचे गए।
-
-## Sources
-- OpenBSD manual pages: ssh(1): OpenSSH remote login client (https://man.openbsd.org/ssh.1)
-- OpenBSD manual pages: ssh_config(5): OpenSSH client configuration (https://man.openbsd.org/ssh_config.5)
-- OpenBSD manual pages: ssh-keygen(1): key generation and management (https://man.openbsd.org/ssh-keygen.1)
-- PuTTY documentation: Getting started with PuTTY (https://the.earth.li/~sgtatham/putty/0.85/htmldoc/Chapter2.html)
-- PuTTY: PuTTY home page (https://www.chiark.greenend.org.uk/~sgtatham/putty/)
-- OpenBSD manual pages: tmux(1): terminal multiplexer (https://man.openbsd.org/tmux.1)
-- IETF: RFC 4253: The Secure Shell (SSH) Transport Layer Protocol (https://www.rfc-editor.org/rfc/rfc4253.html)
-
-## Frequently asked questions
-
-SSH kya hai aur iska full form kya hai?
-SSH का full form Secure Shell है। यह एक protocol है जिससे आप अपने computer से किसी दूर रखे server में login करके commands चला सकते हैं। Password और data रास्ते में encrypted रहते हैं। Server पर sshd service डिफ़ॉल्ट रूप से TCP port 22 पर सुनती है, और आपके computer पर ssh command या PuTTY client होता है।
-
-Windows se server me SSH kaise kare?
-Windows 11 और Windows 10 के version 1809 से OpenSSH client पहले से आता है। PowerShell या Windows Terminal खोलें और ssh user@server-ip चलाएँ। अगर ssh पहचाना नहीं जाता, तो Settings में Optional features से OpenSSH Client जोड़ें। चाहें तो PuTTY इस्तेमाल करें: Host Name में IP डालें, SSH चुनें और Open दबाएँ।
-
-SSH में password टाइप करते समय कुछ दिखता क्यों नहीं?
-यह सामान्य है। SSH clients सुरक्षा के लिए password टाइप करते समय screen पर न अक्षर दिखाते हैं, न तारे। Password पूरा लिखकर Enter दबाएँ। अगर login नहीं होता, तो username और Caps Lock जाँचें, या password की जगह SSH key से login सेट करें।
-
-Port 22 ke alawa kisi port par SSH kaise kare?
--p option के साथ port नंबर दें, जैसे ssh -p 2222 user@203.0.113.10। PuTTY में Port box में नंबर लिखें। बार-बार टाइप न करना पड़े, इसके लिए ~/.ssh/config में Host block के साथ Port line जोड़ें। ध्यान रखें कि नया port server के firewall और provider के firewall, दोनों में खुला हो।
-
-Permission denied (publickey) error kaise thik kare?
-पहले देखें कि username सही है, फिर -i से सही private key दें। जाँचें कि आपकी public key उसी user की ~/.ssh/authorized_keys में है, और ~/.ssh की permission 700 और file की 600 है। ssh -v चलाने पर दिखता है कि कौन-सी keys भेजी गईं और server ने उन्हें क्यों नहीं माना।
-
-क्या host key वाले सवाल पर yes लिखना सुरक्षित है?
-तभी, जब आपने fingerprint असली fingerprint से मिला लिया हो। Server पर ऐसे console से, जो SSH पर निर्भर न हो, ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub चलाकर fingerprint पढ़ें। SHA256 strings एक जैसी हों तो yes लिखें, key known_hosts में सेव हो जाएगी। अलग हों तो connect न करें।
-
----
-
-# SSL Certificate Kya Hai? HTTPS aur Free vs Paid SSL Hindi Mein
-
-Source: https://bigdomainhost.in/guide-ssl-certificate-kya-hai.html
-
-SSL सर्टिफ़िकेट क्या है? HTTPS, padlock और SSL लगाने का तरीका आसान हिंदी में
-
-Address bar का padlock (Chrome में अब "tune" icon), https:// और "Not secure" की चेतावनी, तीनों के पीछे SSL certificate है। यह गाइड बताती है कि SSL क्या है, यह कैसे काम करता है, free और paid में क्या फ़र्क़ है और इसे cPanel या VPS पर कैसे लगाएँ।
-
-Short answer: SSL certificate kya hai: SSL certificate एक digital फ़ाइल है, जो website के domain को encryption key से जोड़ती है और जिस पर किसी भरोसेमंद Certificate Authority की signature होती है। इससे browser और server के बीच connection encrypted होता है और site https:// पर खुलती है। SSL का full form Secure Sockets Layer है, लेकिन आज असल में TLS 1.2 या 1.3 चलता है। Padlock सिर्फ़ encryption दिखाता है, यह नहीं कि site भरोसेमंद है।
-
-## SSL certificate kya hai: full form और SSL बनाम TLS
-
-SSL certificate kya hai, इसका सीधा जवाब है: SSL certificate एक छोटी digital फ़ाइल है, जो किसी website के domain को एक encryption key से जोड़ती है और जिस पर किसी भरोसेमंद Certificate Authority (CA) की digital signature होती है। इसी certificate की वजह से browser और server के बीच का connection encrypted होता है, address bar में https:// दिखता है और browser "Not secure" की चेतावनी नहीं देता।
-
-SSL का full form है Secure Sockets Layer। यह 1990 के दशक का protocol था। उसके बाद आए protocol का नाम TLS (Transport Layer Security) रखा गया। आज हर सुरक्षित website असल में TLS 1.2 या TLS 1.3 इस्तेमाल करती है। SSL 2.0, SSL 3.0, TLS 1.0 और TLS 1.1 पुराने और असुरक्षित माने जाते हैं, और IETF ने RFC 8996 में TLS 1.0 और 1.1 को औपचारिक रूप से deprecate कर दिया है। TLS 1.3 का नया specification RFC 9846 है, जो July 2026 में प्रकाशित हुआ।
-
-फिर भी बोलचाल में लोग "SSL certificate" ही कहते हैं, और hosting कंपनियाँ, cPanel और browser भी यही नाम इस्तेमाल करते हैं। इसलिए इस गाइड में SSL और TLS को एक ही चीज़ के दो नाम समझिए। Certificate अपने आप में SSL या TLS का नहीं होता: वही certificate TLS 1.2 और TLS 1.3 दोनों के साथ काम करता है, और कौन-सा version चलेगा, यह server की setting तय करती है।
-
-## एक नज़र में: ज़रूरी बातें
-
-- SSL certificate domain को एक public key से जोड़ता है और CA उस पर अपनी signature लगाता है।
-
-- HTTPS का मतलब है HTTP, लेकिन TLS के encrypted connection के अंदर।
-
-- Padlock सिर्फ़ इतना बताता है कि connection encrypted है। यह नहीं बताता कि website भरोसेमंद है।
-
-- DV, OV, EV में फ़र्क़ जाँच का है, encryption का नहीं।
-
-- Let's Encrypt मुफ़्त DV certificate देता है, जो अभी default रूप से 90 दिन चलता है और सही setup में अपने-आप renew होता है।
-
-- 15 March 2026 से कोई भी public certificate ज़्यादा से ज़्यादा 200 दिन के लिए जारी हो सकता है, इसलिए automatic renewal अब ज़रूरी है।
-
-## HTTPS और padlock का मतलब, और वह क्या गारंटी नहीं देता
-
-HTTPS में "S" का मतलब secure है। जब आप https://example.in खोलते हैं, तो browser पहले server से TLS connection बनाता है और फिर उसी encrypted रास्ते से पेज, form और cookies भेजे जाते हैं। इसके तीन फ़ायदे हैं:
-
-- Encryption: बीच में बैठा कोई व्यक्ति, जैसे public Wi-Fi पर, आपका password, OTP या form का data पढ़ नहीं सकता।
-
-- Integrity: रास्ते में कोई पेज में विज्ञापन या script नहीं जोड़ सकता, क्योंकि बदलाव पकड़ा जाता है।
-
-- Authentication: Browser जाँचता है कि certificate उसी domain का है जो address bar में है, और किसी भरोसेमंद CA ने जारी किया है।
-
-अब ज़रूरी बात: padlock या HTTPS यह गारंटी नहीं देता कि website ईमानदार है। Phishing और नकली shopping sites भी आसानी से मुफ़्त DV certificate ले लेती हैं, क्योंकि DV में सिर्फ़ यह जाँचा जाता है कि domain किसके control में है, यह नहीं कि उसके पीछे कौन है। इसी कारण Google ने Chrome 117 (September 2023) में address bar से lock icon हटाकर एक "tune" icon लगा दिया, ताकि लोग lock को "safe site" का निशान न समझें। UPI या card details डालने से पहले domain का spelling ध्यान से पढ़िए, सिर्फ़ padlock देखकर भरोसा मत कीजिए।
-
-दूसरी तरफ़, बिना SSL वाली site पर browser address bar में "Not secure" लिखता है। Google ने October 2025 में घोषणा की कि Chrome 154 (October 2026) से public sites के लिए "Always Use Secure Connections" setting default रूप से चालू होगी: किसी HTTP-only public site पर पहली बार जाने से पहले Chrome user से अनुमति माँगता है, और user यह चेतावनी settings में बंद कर सकता है। इसलिए हर website, चाहे छोटा blog ही क्यों न हो, HTTPS पर होनी चाहिए।
-
-## SSL कैसे काम करता है: handshake आसान भाषा में
-
-मान लीजिए आप किसी बैंक की शाखा में जाते हैं। पहले आप कर्मचारी का ID card देखते हैं, जिस पर बैंक की मुहर है। भरोसा होने के बाद आप दोनों एक गुप्त कोड तय कर लेते हैं, ताकि आगे की बात कोई और न समझ सके। TLS handshake यही करता है, बस पलक झपकते:
-
-- Client Hello: Browser server को बताता है कि वह कौन-से TLS version और cipher suites समझता है, और किस domain से जुड़ना चाहता है (इसे SNI कहते हैं)।
-
-- Server Hello और certificate: Server एक version और cipher चुनता है और अपना certificate भेजता है। यही "ID card" है।
-
-- Certificate की जाँच: Browser देखता है कि certificate पर भरोसेमंद CA की signature है, वह expire नहीं हुआ है और उसमें यही domain लिखा है। कोई भी जाँच फ़ेल हो, तो browser warning दिखाता है।
-
-- Key exchange: दोनों तरफ़ एक साझा session key बनती है, जो network पर कभी सीधे नहीं भेजी जाती।
-
-- Encrypted data: इसके बाद पेज, images और forms उसी session key से encrypt होकर आते-जाते हैं।
-
-TLS 1.3 में यह बातचीत पहले से छोटी है: नए connection पर handshake एक round trip में पूरा हो जाता है, जबकि TLS 1.2 में आम तौर पर दो लगते हैं। हर कदम का technical विवरण हमारी गाइड SSL/TLS handshake कैसे काम करता है में है।
-
-## DV, OV, EV: कौन-सा certificate कब चाहिए
-
-Certificate तीन validation level में आते हैं। तीनों में encryption एक जैसा होता है। फ़र्क़ सिर्फ़ इस बात का है कि CA certificate जारी करने से पहले कितनी जाँच करता है।
-
-Level | CA क्या जाँचता है | आम तौर पर कितना समय | किसके लिए
-
-DV (Domain Validation) | सिर्फ़ यह कि domain आपके control में है | Seconds से minutes | Blog, business site, WordPress, ज़्यादातर online shops
-
-OV (Organisation Validation) | Domain के साथ यह कि कंपनी असली और registered है | कुछ घंटे से कुछ दिन | जब tender, बैंक या client लिखित में OV माँगे
-
-EV (Extended Validation) | कंपनी की क़ानूनी और operational जाँच, और ज़्यादा विस्तार से | कुछ दिन | जब कोई document ख़ास तौर पर EV माँगे
-
-पहले EV certificate वाली sites पर address bar में कंपनी का नाम दिखता था, लेकिन 2019 में Chrome और Firefox ने यह बंद कर दिया। आज visitor को address bar में DV, OV और EV में कोई फ़र्क़ नहीं दिखता; कंपनी का नाम सिर्फ़ certificate details में मिलता है। इसलिए ज़्यादातर Indian websites के लिए DV certificate ही सही चुनाव है।
-
-Coverage के हिसाब से भी certificate अलग होते हैं: single-domain, multi-domain (SAN) और wildcard। Wildcard certificate, जैसे *.example.in, shop.example.in और blog.example.in जैसे एक level के सभी subdomains को cover करता है, लेकिन ख़ुद example.in को नहीं, इसलिए वह नाम उसी certificate में अलग से जोड़ा जाता है।
-
-## Free SSL (Let's Encrypt) बनाम paid SSL: छोटा सार
-
-Let's Encrypt एक non-profit, publicly trusted CA है, जो मुफ़्त DV certificate देता है। इसका encryption किसी भी paid certificate जितना ही मज़बूत है। उसके FAQ के अनुसार उसकी OV या EV certificate जारी करने की कोई योजना नहीं है, और wildcard certificate वह सिर्फ़ DNS-01 challenge से देता है।
-
-November 2026 में Let's Encrypt के default certificate 90 दिन के होते हैं। चाहें तो 6 दिन वाले short-lived certificate या 13 May 2026 से उपलब्ध 45 दिन वाला profile चुना जा सकता है। Let's Encrypt ने घोषणा की है कि default certificate 10 February 2027 से 64 दिन और 16 February 2028 से 45 दिन के हो जाएँगे। Paid certificates की अवधि भी अब कम है, क्योंकि CA/Browser Forum के Baseline Requirements हर public TLS certificate की अधिकतम अवधि तय करते हैं:
-
-इस तारीख़ को या इसके बाद जारी certificate | अधिकतम validity
-
-15 March 2026 | 200 दिन
-
-15 March 2027 | 100 दिन
-
-15 March 2029 | 47 दिन
-
-इसका मतलब है कि "1 साल का" paid certificate भी अब 200 दिन के अंदर दोबारा जारी करके लगाना पड़ता है। Paid certificate में आप असल में OV या EV जाँच, CA की warranty और support ख़रीदते हैं, बेहतर encryption नहीं। पूरी तुलना, warranty की असलियत और India में OV या EV की ज़रूरत कब पड़ती है, यह सब free SSL vs paid SSL गाइड में विस्तार से है।
-
-## SSL कैसे लगाएँ: cPanel (AutoSSL) और VPS (Certbot)
-
-### Shared hosting पर: cPanel का AutoSSL
-
-ज़्यादातर cPanel hosting पर AutoSSL नाम का फ़ीचर हर domain के लिए certificate अपने-आप जारी और renew करता है। आपको आम तौर पर सिर्फ़ दो चीज़ें देखनी होती हैं:
-
-- DNS सही हो: Domain का A record hosting server के IP पर point करे। जब तक domain server पर resolve नहीं होता, CA यह जाँच नहीं कर सकता कि domain आपका है, इसलिए certificate जारी नहीं होता। अगर domain पर AAAA (IPv6) record है, तो वह भी इसी server पर point करे, वरना उसे हटा दीजिए; पुराना AAAA record होने पर validation fail हो जाता है।
-
-- CAA record रोक न रहा हो: CAA एक DNS record है, जो बताता है कि कौन-से CA आपके domain के लिए certificate जारी कर सकते हैं। अगर CAA record है और उसमें आपके host वाला CA नहीं है, तो issuance block हो जाता है। CAA record न हो, तो कोई भी CA जारी कर सकता है।
-
-Status देखने के लिए cPanel में Security सेक्शन में SSL/TLS Status खोलिए। वहाँ हर domain और subdomain के सामने certificate की स्थिति और AutoSSL की कोई error दिखती है। Certificate लगने के बाद WordPress में Settings, General में WordPress Address और Site Address दोनों को https:// से शुरू कीजिए।
-
-Bigdomainhost सुझाव: Bigdomainhost की Web & cPanel hosting और WordPress hosting में हर domain और subdomain पर मुफ़्त Let's Encrypt certificate अपने-आप जारी होता है और expiry से 30 दिन पहले renew हो जाता है। शर्त बस इतनी है कि domain server पर resolve करे और कोई CAA record issuance को न रोके।
-cPanel hosting देखें
-
-### VPS पर: Certbot से Let's Encrypt
-
-VPS पर certificate आपको ख़ुद लगाना होता है। Let's Encrypt के लिए सबसे आम ACME client Certbot है। Nginx वाले Linux server के लिए Certbot की official instructions snap से install करने को कहती हैं। शुरू करने से पहले domain का A record VPS के IP पर होना चाहिए और firewall में port 80 और 443 खुले होने चाहिए। अगर domain पर AAAA (IPv6) record है, तो वह भी इसी VPS पर point करे, वरना उसे हटा दीजिए; पुराना AAAA record होने पर validation fail हो जाता है।
+VPS par control panel nahi hota, to Electronic Frontier Foundation (EFF) ka Certbot Let's Encrypt se free certificate lene ka sabse aam tool hai. Ubuntu par Nginx ke liye aam steps yeh hain (Certbot ki site par apna web server aur OS chunkar exact commands dekhein):
 
 sudo snap install --classic certbot
 sudo ln -s /snap/bin/certbot /usr/local/bin/certbot
-sudo certbot --nginx
+sudo certbot --nginx -d example.in -d www.example.in
 
-आख़िरी command आपसे email और domain पूछता है, certificate लेता है और Nginx की configuration में उसे जोड़ देता है। Apache चला रहे हैं, तो sudo certbot --apache लिखिए। अगर पहले apt से Certbot install किया था, तो Certbot की instructions के अनुसार snap वाला version लगाने से पहले उसे हटा दीजिए। Certbot renewal के लिए अपना timer साथ लाता है। Renewal ठीक चलेगा या नहीं, यह इस command से जाँचिए:
+Apache chala rahe hain to --nginx ki jagah --apache likhein. Certbot email aur terms poochta hai, certificate leta hai aur use web server config mein khud jod deta hai, jisse HTTPS ek hi step mein chalu ho jaata hai. Config dekh kar confirm karein ki HTTP se HTTPS ka redirect bhi laga hai; nahi laga to neeche wala redirect section dekhein. Renewal ke liye Certbot apna timer saath laata hai; check karne ke liye:
 
 sudo certbot renew --dry-run
 
-किसी भी site का certificate terminal से देखना हो, तो यह command issuer और validity की तारीख़ें दिखाता है:
+Server par login karne ka tareeka SSH kaise karein guide mein hai. Nginx ke har step, firewall, AAAA record aur Certbot errors ki poori English guide Let's Encrypt on Nginx with Certbot hai.
 
-openssl s_client -connect example.in:443 -servername example.in /dev/null | openssl x509 -noout -issuer -dates
+Ek zaroori baat: Let's Encrypt certificate abhi default roop se 90 din chalta hai, aur Let's Encrypt ne ise aage 64 aur phir 45 din karne ki ghoshna ki hai. Isliye renewal hamesha automatic rakhein, haath se nahi.
 
-## "Not secure" warning कैसे हटाएँ: छोटी checklist
+## Website par HTTPS kaise karein: HTTP se HTTPS redirect
 
-- Certificate सच में लगा है? Browser में address bar के बाईं ओर वाले icon पर click करके certificate details देखिए।
+Certificate lagna aur site ka HTTPS par chalna do alag cheezein hain. Redirect ke bina log purane http:// link se aayenge aur "Not secure" dekhenge. Redirect sirf ek jagah lagayein:
 
-- Certificate में वही नाम है जो खोला जा रहा है? example.in और www.example.in दोनों cover होने चाहिए।
+- cPanel: Domains page ka Force HTTPS Redirect toggle.
 
-- HTTP से HTTPS पर redirect लगा है? नहीं तो http:// वाला link अब भी "Not secure" दिखाएगा।
+- VPS (Nginx ya Apache): Certbot ka redirect, ya port 80 wale server block mein 301 redirect.
 
-- Mixed content तो नहीं? HTTPS पेज पर कोई image, script या CSS http:// से load हो, तो browser उसे block कर सकता है या warning दे सकता है। WordPress में पुराने posts और theme settings के http:// वाले URL बदलिए।
+- Cloudflare use karte hain: SSL/TLS mode "Full (strict)" rakhein, "Flexible" nahi, warna redirect loop ho sakta hai ya Cloudflare se server tak ka hissa bina encryption ke reh sakta hai. Cloudflare ke 521/522 errors ke liye yeh guide dekhein.
 
-- Renewal चल रहा है? Expiry की तारीख़ देखिए और automatic renewal की जाँच कीजिए।
+## Mixed content kya hai aur kaise theek karein
 
-## Common SSL errors और उनकी गाइड
+Certificate laga hai, phir bhi padlock nahi dikh raha ya page tuta hua lag raha hai? Aksar wajah mixed content hoti hai: page HTTPS par hai, lekin koi image, script ya CSS abhi bhi http:// se load ho raha hai. MDN ke mutabik browsers images jaisi cheezein HTTPS par upgrade karne ki koshish karte hain aur scripts jaisi khatarnak cheezein block kar dete hain, isliye page ka design ya features bigad sakte hain.
 
-SSL में गड़बड़ी होने पर browser एक error code दिखाता है। Code पढ़कर ही अंदाज़ा लग जाता है कि दिक़्क़त कहाँ है:
+- Site kholein, F12 se DevTools ka Console tab dekhein. "Mixed Content" warning mein exact URL likha hota hai.
 
-Error | आम वजह | पूरी गाइड
+- Theme, page builder ya code mein jahan http://aapkadomain likha hai, use https:// ya relative path se badlein.
 
-NET::ERR_CERT_DATE_INVALID | Certificate expire हो गया, या आपके device की तारीख़ ग़लत है | ERR_CERT_DATE_INVALID ठीक करें
+- Bahar ki script ya font ka HTTPS version use karein; jo service HTTPS nahi deti, use hata dein.
 
-NET::ERR_CERT_AUTHORITY_INVALID | Self-signed certificate, या intermediate certificate (chain) नहीं लगा | ERR_CERT_AUTHORITY_INVALID ठीक करें
+- Cache (plugin, server aur Cloudflare) clear karke dobara check karein.
 
-ERR_SSL_PROTOCOL_ERROR | Port 443 पर TLS ठीक से configure नहीं, या बीच में कोई proxy या antivirus | ERR_SSL_PROTOCOL_ERROR ठीक करें
+### WordPress par HTTPS
 
-ERR_SSL_VERSION_OR_CIPHER_MISMATCH | Server सिर्फ़ पुराने TLS version या कमज़ोर ciphers दे रहा है, या उस नाम के लिए certificate ही नहीं है | ERR_SSL_VERSION_OR_CIPHER_MISMATCH ठीक करें
+- Settings > General mein WordPress Address (URL) aur Site Address (URL) dono https:// se karein.
 
-अगर error सिर्फ़ आपके device पर दिख रहा है और दूसरे mobile या network पर नहीं, तो पहले अपने computer की तारीख़ और समय, antivirus की HTTPS scanning और office proxy जाँचिए।
+- Purane posts aur database mein bache http:// URL badalne ke liye pehle backup lein, phir WP-CLI ka command chalayein: wp search-replace 'http://example.in' 'https://example.in' --all-tables, ya koi bharosemand search-replace plugin use karein.
 
-## Bigdomainhost पर SSL
+- Admin aur login ko hamesha HTTPS par rakhne ke liye wp-config.php mein define( 'FORCE_SSL_ADMIN', true ); jod sakte hain.
 
-Bigdomainhost की cPanel और WordPress hosting के servers मुंबई में हैं। अगर किसी tender या client को OV, EV या wildcard certificate चाहिए, तो paid certificate के बारे में पूछ सकते हैं। सवाल हो तो +91 75994 50220 पर IST कामकाजी घंटों में फ़ोन कीजिए, उसी नंबर पर कभी भी WhatsApp कीजिए, या support@bigdomainhost.com पर लिखिए।
+VPS par WordPress khud chala rahe hain to WordPress on a VPS guide mein SSL ka step bhi hai.
 
-यह गाइड AI की मदद से तैयार की गई है। इसके तथ्य नीचे दिए official sources से 23 November 2026 को जाँचे गए।
+## Free SSL kaafi hai ya paid lena chahiye?
+
+Blog, business site, WordPress aur zyadatar online stores ke liye free Let's Encrypt DV certificate wahi encryption deta hai jo paid DV deta hai. Paid certificate tab dekhein jab company ka verified naam (OV ya EV), warranty ya koi khaas wildcard setup chahiye. Poora comparison free vs paid SSL guide mein hai. Certificate expire ho jaaye to browser NET::ERR_CERT_DATE_INVALID dikhata hai; uska fix wahan hai.
+
+## Bigdomainhost par SSL
+
+Hamare Web & cPanel hosting aur managed WordPress hosting (Mumbai, BOM-1) ke har plan mein free SSL har domain par apne aap issue aur renew hota hai, saath mein free migration. cPanel hosting ₹49 (US$0.56)/mo se hai (3-year term par; monthly billing par ₹149 (US$1.69)/mo), aur WordPress hosting ₹149 (US$1.69)/mo se (3-year term par), plus 18% GST. Hosting plans par 7-din ki money-back guarantee refund policy ki sharton ke saath milti hai.
+
+VPS chahiye to Mumbai (BOM-1) ya Delhi NCR (DEL-1) ke partner platform par cloud server ₹674 (US$7.66) per 30 din se shuru hai, plus 18% GST, bina setup fee ke aur renewal par wahi price, dedicated IPv4 aur IPv6 /64 ke saath. Unmanaged VPS par SSL aap Certbot se khud lagate hain; atak jaayein to WhatsApp par kabhi bhi pooch sakte hain. Servers money-back guarantee mein nahi aate. Hum domain registration nahi karte; domain kisi bhi domain registrar se lekar uska DNS hamare server par point kiya ja sakta hai. Plans cPanel hosting, WordPress hosting aur VPS hosting pages par hain.
+
+Yeh guide Bigdomainhost team ne AI ki madad se likhi hai. AutoSSL, Force HTTPS Redirect, Certbot, Let's Encrypt validity, mixed content aur WordPress HTTPS ki jaankari cPanel, EFF, Let's Encrypt, MDN aur WordPress ke official documentation se 3 December 2026 ko check ki gayi; prices usi din hamare apne pages se check kiye gaye.
 
 ## Sources
-- Let's Encrypt: FAQ (https://letsencrypt.org/docs/faq/)
-- Let's Encrypt: Decreasing Certificate Lifetimes to 45 Days (https://letsencrypt.org/2025/12/02/from-90-to-45)
-- CA/Browser Forum: Baseline Requirements for TLS Server Certificates (https://cabforum.org/working-groups/server/baseline-requirements/requirements/)
-- RFC Editor: RFC 8996: Deprecating TLS 1.0 and TLS 1.1 (https://www.rfc-editor.org/rfc/rfc8996.html)
-- RFC Editor: RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3 (https://www.rfc-editor.org/rfc/rfc9846.html)
+- cPanel Docs: SSL/TLS Status (AutoSSL) (https://docs.cpanel.net/cpanel/security/ssl-tls-status/)
+- cPanel Docs: Domains: Force HTTPS Redirect (https://docs.cpanel.net/cpanel/domains/domains/)
 - EFF Certbot: Certbot instructions (https://certbot.eff.org/instructions)
-- Google: HTTPS by default (Chrome security blog) (https://blog.google/security/https-by-defau/)
+- Let's Encrypt: Challenge types (HTTP-01, DNS-01) (https://letsencrypt.org/docs/challenge-types/)
+- Let's Encrypt: Decreasing certificate lifetimes to 45 days (https://letsencrypt.org/2025/12/02/from-90-to-45)
+- MDN Web Docs: Mixed content (https://developer.mozilla.org/en-US/docs/Web/Security/Mixed_content)
+- WordPress Developer Resources: HTTPS (Advanced Administration) (https://developer.wordpress.org/advanced-administration/security/https/)
+- WordPress Developer Resources: wp search-replace (WP-CLI) (https://developer.wordpress.org/cli/commands/search-replace/)
 
 ## Frequently asked questions
 
-SSL certificate kya hai?
-SSL certificate एक digital फ़ाइल है, जो website के domain को एक encryption key से जोड़ती है और जिस पर किसी भरोसेमंद Certificate Authority की signature होती है। इसकी वजह से browser और server के बीच का data encrypted रहता है और site https:// पर खुलती है। इसके बिना browser "Not secure" दिखाता है।
+Website par SSL kaise lagaye?
+cPanel hosting par AutoSSL har domain par free certificate khud lagata hai; SSL/TLS Status mein check karein aur Domains mein Force HTTPS Redirect on karein. VPS par Certbot se Let's Encrypt ka free certificate ek command mein lagta hai. Uske baad mixed content theek karein.
 
-SSL ka full form kya hai?
-SSL का full form Secure Sockets Layer है। SSL के सभी versions अब पुराने और असुरक्षित हैं, और आज की websites असल में TLS (Transport Layer Security) 1.2 या 1.3 इस्तेमाल करती हैं। फिर भी बोलचाल में certificate को SSL certificate ही कहा जाता है।
+Kya SSL certificate free mein mil sakta hai?
+Haan. Let's Encrypt free DV certificate deta hai jo browsers mein trusted hai. cPanel ka AutoSSL aur VPS par Certbot dono isi tarah ke free certificate lagate aur automatic renew karte hain.
 
-Free SSL certificate kaise milta hai?
-Let's Encrypt मुफ़्त DV certificate देता है। ज़्यादातर cPanel hosting पर AutoSSL इसे अपने-आप जारी और renew करता है, और VPS पर आप Certbot से इसे ले सकते हैं। शर्त यह है कि domain उसी server पर point करे और कोई CAA record issuance को न रोके।
+SSL lagane ke baad bhi Not secure kyon dikh raha hai?
+Aam wajahein: HTTP se HTTPS redirect nahi laga, certificate www ya bina www wale naam ko cover nahi karta, ya page par mixed content hai yaani koi image ya script http:// se load ho rahi hai. Browser ke Console tab mein Mixed Content warning exact URL batati hai.
 
-क्या padlock वाली website हमेशा सुरक्षित होती है?
-नहीं। Padlock सिर्फ़ यह बताता है कि आपके और website के बीच का connection encrypted है। (Chrome में अब padlock की जगह "tune" icon दिखता है, लेकिन मतलब वही है।) Phishing sites भी मुफ़्त certificate लेकर padlock दिखा सकती हैं, इसलिए payment से पहले domain का नाम ध्यान से जाँचिए।
+Let's Encrypt certificate kitne din chalta hai?
+December 2026 mein Let's Encrypt ka default certificate 90 din ka hai. Let's Encrypt ne ise February 2027 se 64 din aur February 2028 se 45 din karne ki ghoshna ki hai, isliye automatic renewal zaroori hai.
 
-Free SSL और paid SSL में क्या फ़र्क़ है?
-Encryption दोनों में एक जैसा है। Paid certificate में आप OV या EV जाँच, CA की warranty और support के पैसे देते हैं। ज़्यादातर blogs, business sites और online shops के लिए free DV certificate काफ़ी है।
+WordPress site ko HTTPS par kaise karein?
+Pehle certificate lagayein, phir Settings > General mein WordPress Address aur Site Address https:// karein. Backup lekar database ke purane http:// URL WP-CLI ke wp search-replace command ya kisi search-replace plugin se badlein, aur cache clear karein.
 
-SSL certificate kitne din valid rehta hai?
-November 2026 में Let's Encrypt के default certificate 90 दिन के होते हैं। 15 March 2026 से कोई भी public certificate अधिकतम 200 दिन के लिए जारी हो सकता है, और यह सीमा 2027 में 100 दिन और 2029 में 47 दिन हो जाएगी। इसलिए automatic renewal ज़रूरी है।
+Kya Bigdomainhost hosting par SSL free hai?
+Haan. Web & cPanel hosting aur managed WordPress hosting ke har plan par free SSL har domain par apne aap issue aur renew hota hai. Unmanaged VPS par aap Certbot se free certificate khud laga sakte hain, aur sawal ho to WhatsApp par kabhi bhi pooch sakte hain.
 
 ---
 
@@ -1016,3 +477,800 @@ Server par Nginx ya Apache install karein, apni files /var/www mein rakhein, Ngi
 
 Bigdomainhost par VPS ki keemat kya hai?
 Starter KVM VPS (2 vCPU, 4 GB RAM, 40 GB NVMe) 674 rupaye per 30 din se shuru hai, plus 18% GST (GST ke saath lagbhag 795 rupaye), bina setup fee ke aur renewal par wahi price. Server Mumbai ya Delhi NCR mein hote hain, dedicated IPv4 aur IPv6 /64 ke saath. Koi free trial nahi hai.
+
+---
+
+# VPS Server Kya Hai? Shared Hosting Se Kaise Alag Hai
+
+Source: https://bigdomainhost.in/guide-vps-server-kya-hai.html
+
+VPS सर्वर क्या है? फ़ुल फ़ॉर्म, काम करने का तरीका और सही इस्तेमाल
+
+Shared hosting छोटी पड़ने लगे या अपना software चलाना हो, तो सबसे पहले VPS का नाम आता है। इस गाइड में VPS का मतलब, KVM कैसे काम करता है, shared और dedicated से फ़र्क़, खर्च और पहला server लेने के बाद के कदम आसान हिंदी में समझाए गए हैं।
+
+Short answer: VPS server kya hai: VPS यानी Virtual Private Server, एक बड़े physical server का software से अलग किया गया हिस्सा, जिसमें आपको अपना operating system, तय RAM और storage, अपना IP address और full root access मिलता है। यह shared hosting से ज़्यादा कंट्रोल देता है और dedicated server से सस्ता है। Apps, कई websites, Tally, trading bots, n8n या game server चलाने के लिए VPS सही रहता है।
+
+## VPS server kya hai: full form और आसान मतलब
+
+VPS का full form है Virtual Private Server, यानी वर्चुअल प्राइवेट सर्वर। यह एक बड़े physical server का ऐसा हिस्सा है जिसे software की मदद से अलग किया जाता है और जो आपको एक पूरे, अलग server की तरह मिलता है: अपना operating system, तय RAM और storage, अपना IP address और full root access। आसान शब्दों में, VPS shared hosting से ज़्यादा आज़ादी देता है और dedicated server से काफ़ी सस्ता पड़ता है।
+
+### हाउसिंग सोसाइटी वाला उदाहरण
+
+Shared hosting को एक PG की तरह समझिए: कई लोग, साझा रसोई और बाथरूम, और नियम मालिक के। एक व्यक्ति ज़्यादा पानी इस्तेमाल कर ले, तो बाकी सबको दिक्कत होती है।
+
+VPS एक housing society के फ़्लैट जैसा है। Building (physical server) एक ही है, लेकिन हर फ़्लैट की अपनी चाबी, अपनी दीवारें और अपना बिजली का मीटर है। अंदर फ़र्नीचर कैसे रखना है, कौन-सा AC लगाना है, यह आप तय करते हैं। Dedicated server पूरा अपना बंगला है: सब कुछ आपका, लेकिन किराया भी सबसे ज़्यादा।
+
+तीनों शब्दों का मतलब भी यही कहता है:
+
+- Virtual: यह software से बनी machine है, अलग से रखा हुआ कोई physical box नहीं।
+
+- Private: इसकी RAM, disk और login सिर्फ़ आपके पास हैं। दूसरे ग्राहक आपकी files नहीं देख सकते।
+
+- Server: यह data centre में लगातार इंटरनेट से जुड़ा computer है, जो आपकी website, app या software चलाता है।
+
+अगर hosting की बुनियादी बातें अभी साफ़ नहीं हैं, तो पहले "वेब होस्टिंग क्या है" वाली गाइड पढ़ लें। अंग्रेज़ी में यही विषय What is a VPS? गाइड में है।
+
+Bigdomainhost सुझाव: Bigdomainhost का KVM VPS मुंबई या दिल्ली NCR में मिलता है, full root access और NVMe storage के साथ। Order के समय अपनी SSH key जोड़ दें, और Linux server आम तौर पर 60 सेकंड के अंदर तैयार हो जाता है।
+VPS प्लान देखें
+
+## VPS कैसे काम करता है: hypervisor और KVM
+
+Data centre में एक ताक़तवर physical server होता है, जिसमें कई CPU cores, बहुत सारी RAM और NVMe disks लगी होती हैं। इस server पर एक ख़ास software चलता है जिसे hypervisor कहते हैं। Hypervisor इस machine के resources को बाँटकर कई virtual machines (VM) बनाता है और हर VM को उसका अपना हिस्सा देता है।
+
+Red Hat के documentation के अनुसार hypervisor दो तरह के होते हैं। Type 1 hypervisor सीधे hardware पर चलता है और data centres व servers में सबसे ज़्यादा इसी का इस्तेमाल होता है। Type 2 hypervisor आपके laptop के operating system के ऊपर एक app की तरह चलता है। KVM एक Type 1 hypervisor है।
+
+### KVM क्या है?
+
+KVM का full form है Kernel-based Virtual Machine। यह Linux kernel का ही हिस्सा है: इसका मुख्य module kvm.ko है, और processor के हिसाब से साथ में kvm-intel.ko या kvm-amd.ko लोड होता है। इसके लिए CPU में Intel VT या AMD-V virtualization extensions होने चाहिए। KVM पर हर VM को अपना अलग virtual hardware मिलता है, जैसे network card और disk, और हर VPS अपना ख़ुद का kernel boot करता है।
+
+### KVM बनाम container वाला VPS
+
+हर VPS एक जैसा नहीं होता। कुछ VPS OpenVZ या LXC जैसे containers पर बनते हैं, जहाँ सारे VPS host machine का एक ही kernel साझा करते हैं। ऐसे में आप अपना kernel या kernel modules नहीं बदल सकते, और operating system भी वही चल सकता है जो host के kernel पर चले। KVM VPS पर आप अपनी पसंद का Linux, Windows Server या अपना custom ISO चला सकते हैं, और Docker बिना किसी ख़ास setting के सीधे चलता है (container VPS पर यह अक्सर provider की setting पर निर्भर करता है)। ख़रीदने से पहले virtualization का प्रकार पूछ लें।
+
+VPS पर operating system आप ख़ुद चुनते हैं। OS असल में करता क्या है, यह "operating system क्या है" गाइड में आसान भाषा में समझाया गया है।
+
+## VPS vs shared hosting vs dedicated server
+
+तीनों में फ़र्क़ इस बात का है कि server कितने लोगों में बँटा है और उस पर आपका कितना कंट्रोल है। नीचे की table में Bigdomainhost की नवंबर 2026 की शुरुआती कीमतें उदाहरण के तौर पर हैं। सभी कीमतों पर 18% GST अलग से जुड़ता है।
+
+बात | Shared hosting | VPS | Dedicated server
+
+Server किसका है | कई websites एक server और एक OS साझा करती हैं | एक physical server पर कई VPS, हर एक का अपना OS | पूरी physical machine सिर्फ़ एक ग्राहक की
+
+Root access | नहीं, सिर्फ़ cPanel जैसा control panel | हाँ, full root | हाँ, full root और IPMI से out-of-band access
+
+RAM और CPU | साझा, plan की limits के साथ | RAM आपके लिए reserved, vCPU fair-share | पूरी machine के cores और RAM आपके
+
+Software | Hosting कंपनी तय करती है, आम तौर पर PHP और MySQL | जो चाहें install करें | जो चाहें install करें
+
+Server कौन संभालता है | Hosting कंपनी | Unmanaged में आप, managed में कंपनी | डिफ़ॉल्ट रूप से आप, managed add-on के साथ कंपनी
+
+Bigdomainhost पर शुरुआती कीमत | ₹49/माह 3 साल के प्लान पर, मासिक भुगतान पर ₹149/माह | ₹674 प्रति 30 दिन | ₹14,499/माह से, enquiry पर
+
+VPS और dedicated server के बीच एक और विकल्प है: VDS, जिसमें vCPU साझा नहीं होते बल्कि पूरे physical cores आपके server के लिए तय होते हैं। Bigdomainhost पर VDS enquiry से मिलता है। Shared और VPS की विस्तृत तुलना VPS vs shared hosting गाइड में है।
+
+## VPS का use कब करें
+
+एक छोटे blog या business website के लिए shared hosting अक्सर काफ़ी होती है। VPS तब काम आता है जब आपको अपना software चलाना हो, server पर पूरा कंट्रोल चाहिए, या shared plan की limits बार-बार आड़े आ रही हों। भारत में VPS के आम इस्तेमाल ये हैं:
+
+- बड़ी या कई websites: कई WordPress sites, WooCommerce store या Laravel app, जहाँ database और caching पर अपना कंट्रोल चाहिए।
+
+- Apps और APIs: Node.js, Python या Docker वाले projects। Shared cPanel plans PHP sites और WordPress के लिए बने हैं, इसलिए ऐसे apps के लिए VPS सही जगह है।
+
+- Tally: TallyPrime एक Windows software है। Windows Server वाले VPS पर इसे Remote Desktop (RDP) से कहीं से भी खोला जा सकता है। अगर server ख़ुद नहीं संभालना, तो Bigdomainhost की अलग Tally on Cloud सेवा देखें।
+
+- Trading bots और terminals: MT5 या algo trading bot को लगातार चालू रहना होता है, जो घर के PC पर मुश्किल है। MT5 Windows software है, इसलिए इसके लिए Windows Server वाला VPS चुनें (Tally की तरह RDP से); Python/API वाले bots Linux VPS पर चल जाते हैं। अगर आपका broker API orders सिर्फ़ registered IP से लेता है, तो VPS का अपना public IPv4 address इस काम आता है।
+
+- n8n और automation: n8n जैसे workflow automation tool को अपने VPS पर self-host करके WhatsApp, Google Sheets और CRM के काम अपने आप चलाए जा सकते हैं।
+
+- Minecraft server: दोस्तों या community के लिए game server, जिसमें mods और plugins आप ख़ुद तय करते हैं।
+
+VPS कब न लें: अगर आपकी एक छोटी website है और आपके पास server update करने, firewall और backups देखने का समय या जानकारी नहीं है। ऐसे में shared hosting सस्ती भी है और आसान भी।
+
+## Managed vs unmanaged VPS, और कितनी RAM चाहिए
+
+Unmanaged VPS सबसे सस्ता तरीका है। Hosting कंपनी hardware, network और hypervisor को ठीक रखती है, लेकिन operating system से ऊपर की हर चीज़ आपकी ज़िम्मेदारी है: updates, firewall, web server, database और backups। अगर आप SSH और Linux commands से सहज हैं, तो यह सही है।
+
+Managed VPS में OS patching, security hardening और monitoring जैसे काम कंपनी के engineers करते हैं; अक्सर इसके साथ cPanel या Plesk जैसा control panel भी मिलता है, जिसका licence अलग से लगता है। अगर server पर clients की websites रहेंगी या आपका समय server संभालने में नहीं लगना चाहिए, तो managed लेना समझदारी है।
+
+### कितनी RAM चाहिए?
+
+RAM का सही अंदाज़ा आपके workload से आता है, किसी एक नियम से नहीं। Bigdomainhost के VPS पेज पर दी गई sizing guide मोटे तौर पर यह कहती है:
+
+- 2 vCPU, 4 GB: कुछ WordPress या Laravel sites, staging environment, एक Node API या छोटा game server।
+
+- 4 vCPU, 8 GB: उसी server पर database के साथ एक production site, या cPanel के पीछे 10 से 20 छोटी sites।
+
+- 8 vCPU, 16 GB: busy WooCommerce, Redis या Elasticsearch node, CI runners।
+
+अगर आपके पास पहले से कोई Linux server है, तो free -h चलाकर देखें कि असल में कितनी memory इस्तेमाल हो रही है। हर workload के हिसाब से विस्तार "VPS को कितनी RAM चाहिए" गाइड में है। छोटे plan से शुरू करना ठीक है: Bigdomainhost पर upgrade करने पर vCPU, RAM और disk उसी server पर बढ़ जाते हैं, बस एक reboot होता है।
+
+## VPS का खर्च India में: 30-day prepaid billing कैसे काम करती है
+
+भारत में VPS की कीमत RAM, CPU, storage, location, managed या unmanaged, और licence पर निर्भर करती है। सिर्फ़ सबसे कम कीमत न देखें, यह भी देखें कि renewal पर कीमत वही रहेगी या नहीं।
+
+Bigdomainhost के VPS plans (नवंबर 2026):
+
+Plan | vCPU | RAM | NVMe | Transfer | हर 30 दिन
+
+Starter | 2 | 4 GB | 40 GB | 5 TB | ₹674
+
+Standard | 4 | 8 GB | 80 GB | 5 TB | ₹1,348
+
+Performance | 8 | 16 GB | 160 GB | 5 TB | ₹2,696
+
+Power | 16 | 32 GB | 240 GB | 5 TB | ₹5,017
+
+सभी कीमतों पर 18% GST अलग से जुड़ता है। कोई setup fee नहीं है, और renewal उसी कीमत पर होता है जिस पर आपने order किया था। Billing ऐसे चलती है:
+
+- Wallet: आपके account में एक prepaid रुपया wallet होता है, जिसे UPI, card, net banking या bank transfer से top-up किया जाता है।
+
+- Order: Server deploy करते ही पहले 30 दिन का पैसा wallet से कटता है। 30 दिन उसी पल से गिने जाते हैं, महीने की पहली तारीख़ से नहीं।
+
+- Renewal: जिन 30 दिनों का भुगतान हो चुका है, उनके ख़त्म होने से 3 दिन पहले renewal invoice बनता है। Auto-renew पहले से चालू रहता है, इसलिए wallet में पैसा हो तो server बिना रुके चलता रहता है।
+
+- पहले से renew: चाहें तो 1, 3, 6 या 12 periods एक साथ renew कर सकते हैं। इस पर कोई छूट नहीं है।
+
+- भुगतान न होने पर: Due date के 2 दिन बाद server suspend होता है, और suspension के 7 दिन बाद data के साथ हटा दिया जाता है।
+
+- बीच में delete करने पर: बचे हुए दिनों का पैसा वापस नहीं मिलता। ज़रूरत ख़त्म हो जाए तो period के अंत में cancel सेट करना बेहतर है।
+
+- Upgrade: बड़े plan पर जाने का पैसा बचे हुए period के हिसाब से (pro rata) लगता है।
+
+ध्यान रखें: VPS का कोई free trial नहीं है, और 7 दिन की money-back guarantee सिर्फ़ shared hosting पर है, servers पर नहीं। एक दिन की testing के लिए भी 30 दिन का भुगतान होता है। पूरी जानकारी server billing कैसे होती है पेज पर है।
+
+## पहला VPS लेने के बाद क्या करें
+
+Unmanaged VPS मिलते ही कुछ बुनियादी काम कर लेने चाहिए, ताकि server सुरक्षित रहे। नीचे के commands Ubuntu के लिए हैं। नवंबर 2026 में Ubuntu का सबसे नया LTS version 26.04 है, जो अप्रैल 2026 में आया था, और हर LTS release को 5 साल का standard security maintenance मिलता है। Bigdomainhost पर अभी Ubuntu 24.04 LTS image मिलती है; नीचे के commands 24.04 और 26.04 दोनों पर एक जैसे चलते हैं।
+
+- SSH key बनाएँ: Order से पहले अपने computer पर key बना लें और उसकी public key (.pub file) order के समय paste करें।
+
+- Login करें: Control panel में दिख रहे IP address पर root user से SSH करें।
+
+- Updates चलाएँ: पहले package list update करें, फिर installed packages upgrade करें। अगर /var/run/reboot-required file मौजूद है, तो server reboot करें, ताकि नया kernel लागू हो।
+
+- अलग user बनाएँ: रोज़ के काम के लिए एक नया user बनाकर उसे sudo group में डालें, और root की SSH key इस user को भी copy करें।
+
+- Firewall चालू करें: ufw में पहले SSH को allow करें, उसके बाद ही firewall enable करें, वरना आप ख़ुद server से बाहर हो सकते हैं।
+
+# अपने laptop/PC पर (Ed25519 key)
+ssh-keygen -t ed25519
+
+# server पर login (203.0.113.10 की जगह अपना IP डालें)
+ssh root@203.0.113.10
+
+# server पर, root के रूप में
+apt update
+apt upgrade
+[ -f /var/run/reboot-required ] && reboot
+
+# reboot के बाद फिर root से login करें
+adduser deploy
+adduser deploy sudo
+rsync --archive --chown=deploy:deploy ~/.ssh /home/deploy
+ufw allow ssh
+ufw enable
+ufw status
+
+Root वाला session बंद करने से पहले एक नया terminal खोलें और ssh deploy@203.0.113.10 से login करके sudo -v चलाएँ। यह चल जाए, तभी root session बंद करें या SSH hardening शुरू करें।
+
+अगर firewall की किसी गलती से SSH बंद हो जाए, तो Bigdomainhost के control panel में out-of-band console से server में फिर से जाया जा सकता है। कोई बड़ा बदलाव करने से पहले snapshot ले लेना अच्छी आदत है। SSH hardening, swap और automatic updates जैसे अगले कदम "Ubuntu VPS initial setup" गाइड में हैं।
+
+## Bigdomainhost VPS: मुंबई और दिल्ली NCR
+
+Bigdomainhost सितंबर 2026 से काम कर रही एक भारतीय hosting कंपनी है। Bigdomainhost के KVM VPS मुंबई (BOM-1) और दिल्ली NCR (DEL-1) के data centres में चलते हैं, दोनों भारत के अंदर।
+
+- हर VPS एक KVM virtual machine है: अपना kernel, reserved RAM, NVMe storage और full root access।
+
+- Ubuntu, Debian, Rocky, AlmaLinux, CentOS Stream और Windows Server images, साथ में snapshots।
+
+- Order के समय SSH key, control panel में out-of-band console, और Linux server आम तौर पर 60 सेकंड के अंदर तैयार।
+
+- ₹674 प्रति 30 दिन से (2 vCPU, 4 GB RAM, 40 GB NVMe), साथ में 18% GST, 30 दिन के prepaid periods में। कोई free trial नहीं। कीमतें 23 November 2026 की हैं; order से पहले pricing page देख लें।
+
+- Dedicated cores वाले VDS और dedicated servers enquiry से।
+
+- सपोर्ट: WhatsApp पर +91 75994 50220 कभी भी, उसी नंबर पर फ़ोन IST working hours में, हिंदी या अंग्रेज़ी में।
+
+यह गाइड AI की मदद से तैयार की गई है। इसके तथ्य और commands नीचे दिए official sources से 23 November 2026 को जाँचे गए।
+
+## Sources
+- KVM project: Kernel Virtual Machine (KVM) main page (https://web.archive.org/web/20261113153030/http://www.linux-kvm.org/page/Main_Page)
+- The Linux Kernel documentation: KVM (https://docs.kernel.org/virt/kvm/index.html)
+- Red Hat: What is a hypervisor? (https://www.redhat.com/en/topics/virtualization/what-is-a-hypervisor)
+- Ubuntu: Ubuntu release cycle (https://ubuntu.com/about/release-cycle)
+- Ubuntu Server documentation: Firewalls (ufw) (https://ubuntu.com/server/docs/how-to/security/firewalls/)
+- Ubuntu Server documentation: User management (https://ubuntu.com/server/docs/how-to/security/user-management/)
+
+## Frequently asked questions
+
+VPS server kya hai?
+VPS यानी Virtual Private Server एक बड़े physical server का वह हिस्सा है जिसे hypervisor software से अलग करके एक पूरे server की तरह दिया जाता है। इसमें आपका अपना operating system, reserved RAM, storage, IP address और full root access होता है। आप इस पर अपनी पसंद का software install कर सकते हैं।
+
+VPS ka full form kya hai?
+VPS का full form Virtual Private Server है। Virtual का मतलब है कि यह software से बनी machine है, Private का मतलब है कि इसके resources और login सिर्फ़ आपके हैं, और Server वह computer है जो आपकी website या app चलाता है।
+
+VPS aur shared hosting mein kya antar hai?
+Shared hosting में कई websites एक ही server, एक ही OS और उसके resources साझा करती हैं, और आपको सिर्फ़ cPanel जैसा panel मिलता है। VPS में आपका अपना OS, reserved RAM और root access होता है, इसलिए आप कोई भी software चला सकते हैं। छोटी website के लिए shared hosting सस्ती और आसान है, apps और बड़ी sites के लिए VPS बेहतर है।
+
+KVM VPS क्या होता है?
+KVM यानी Kernel-based Virtual Machine, Linux kernel में बना एक Type 1 hypervisor है। KVM VPS में हर server अपना kernel boot करता है और उसे अपना virtual hardware मिलता है, इसलिए आप Linux, Windows Server या custom ISO चला सकते हैं। Container वाले VPS में सभी ग्राहक host का एक ही kernel साझा करते हैं।
+
+क्या VPS पर Tally और Windows चल सकता है?
+हाँ, KVM VPS पर Windows Server चल सकता है, और उस पर TallyPrime को Remote Desktop से इस्तेमाल किया जा सकता है। Bigdomainhost पर Windows Server images उपलब्ध हैं। अगर server ख़ुद नहीं संभालना चाहते, तो managed Tally on Cloud सेवा अलग से मिलती है।
+
+VPS kitne ka milta hai aur kya free trial hai?
+Bigdomainhost पर सबसे छोटा VPS plan (2 vCPU, 4 GB RAM, 40 GB NVMe) ₹674 प्रति 30 दिन का है, साथ में 18% GST। भुगतान prepaid wallet से 30 दिन के periods में होता है। VPS पर कोई free trial नहीं है और बीच में server delete करने पर बचे दिनों का पैसा वापस नहीं मिलता।
+
+---
+
+# Web Hosting Kya Hai? Hindi Mein Aasan Bhasha Mein
+
+Source: https://bigdomainhost.in/guide-web-hosting-kya-hai.html
+
+Home / Guides / वेब होस्टिंग क्या है?
+
+गाइड
+
+वेब होस्टिंग क्या है? आसान भाषा में पूरी जानकारी
+
+वेबसाइट बनाने से पहले लगभग हर किसी के मन में यही सवाल आता है कि होस्टिंग क्या होती है, यह डोमेन से कैसे अलग है और कौन-सी होस्टिंग लेनी चाहिए। इस गाइड में यह सब आसान हिंदी में, उदाहरणों के साथ समझाया गया है।
+
+छोटा जवाब: वेब होस्टिंग वह सेवा है जिसमें कोई कंपनी आपकी वेबसाइट की फ़ाइलें (HTML पेज, इमेज, CSS और JavaScript) अपने सर्वर पर रखती है और उस सर्वर को इंटरनेट से जोड़े रखती है, ताकि कोई भी व्यक्ति ब्राउज़र में आपका डोमेन खोलकर साइट देख सके। आसान शब्दों में, डोमेन आपकी वेबसाइट का पता है और होस्टिंग वह जगह है जहाँ वेबसाइट सच में रहती है।
+
+15 November 2026 · 9 min read · Bigdomainhost
+
+## वेब होस्टिंग क्या है? एक उदाहरण से समझें
+
+मान लीजिए आप एक दुकान खोलना चाहते हैं। दुकान का पता, जैसे गली और मकान नंबर, आपका डोमेन नेम है, और वह जगह जहाँ आपका सामान रखा है और ग्राहक आकर उसे देखते हैं, आपकी होस्टिंग है। सिर्फ़ पता होने से दुकान नहीं चलती, और बिना पते की दुकान तक ग्राहक पहुँच नहीं पाते। वेबसाइट को भी दोनों चाहिए।
+
+Wikipedia के अनुसार वेब होस्टिंग सेवा वह इंफ्रास्ट्रक्चर देती है जो वेबसाइटों को होस्ट करने और उन्हें वर्ल्ड वाइड वेब पर खुलने लायक बनाने के लिए ज़रूरी है। व्यवहार में इसका मतलब है एक सर्वर, उस पर आपकी फ़ाइलों के लिए जगह, और वह नेटवर्क जो सर्वर को इंटरनेट से जोड़े रखता है।
+
+वेबसाइट दिन-रात खुली रहे, इसके लिए ऐसा कंप्यूटर चाहिए जो लगातार चालू रहे और इंटरनेट से जुड़ा रहे। ज़्यादातर लोग यह काम खुद करने के बजाय किसी होस्टिंग कंपनी को सौंपते हैं और बदले में हर महीने या कुछ सालों के लिए एक तय रकम देते हैं। MDN भी लिखता है कि अच्छा होस्टिंग प्रोवाइडर ढूँढना वेबसाइट बनाने का एक अहम हिस्सा है।
+
+## वेब होस्टिंग कैसे काम करती है?
+
+MDN के अनुसार "वेब सर्वर" शब्द का मतलब हार्डवेयर, सॉफ़्टवेयर या दोनों का साथ काम करना हो सकता है। हार्डवेयर के रूप में सर्वर एक कंप्यूटर है जो वेबसाइट की फ़ाइलें, यानी HTML पेज, इमेज, CSS और JavaScript, अपने पास रखता है। सॉफ़्टवेयर के रूप में उस पर एक HTTP सर्वर चलता है, जो आने वाली माँग को समझकर सही फ़ाइल वापस भेजता है।
+
+जब कोई आपकी साइट खोलता है, तो मोटे तौर पर ये चरण होते हैं:
+
+- व्यक्ति ब्राउज़र में आपका डोमेन, जैसे example.in, टाइप करता है।
+
+- DNS बताता है कि इस डोमेन से कौन-सा IP पता जुड़ा है, यानी आपका सर्वर इंटरनेट पर कहाँ है।
+
+- ब्राउज़र उस सर्वर से HTTP के ज़रिए पेज की फ़ाइल माँगता है।
+
+- सर्वर फ़ाइल ढूँढकर वापस भेजता है और ब्राउज़र पेज दिखा देता है। अगर फ़ाइल नहीं मिलती, तो सर्वर 404 एरर लौटाता है।
+
+होस्टिंग कंपनी का काम यही है कि यह सर्वर चालू रहे, इंटरनेट से जुड़ा रहे और आपकी फ़ाइलें उस पर सुरक्षित रहें। आपको सर्वर का हार्डवेयर खरीदने या रखने की ज़रूरत नहीं पड़ती; आप उस पर जगह और संसाधन किराए पर लेते हैं।
+
+## डोमेन और होस्टिंग में क्या अंतर है?
+
+नए लोग अक्सर इन दोनों को एक ही चीज़ समझ लेते हैं। MDN के अनुसार डोमेन नेम किसी वेब सर्वर का ऐसा पता है जिसे इंसान आसानी से पढ़ और याद रख सकें, क्योंकि IP पते याद रखना मुश्किल होता है। DNS कंप्यूटर को बताता है कि किस डोमेन के पीछे कौन-सा IP पता है।
+
+एक बात कम लोग जानते हैं: डोमेन के आप कभी मालिक नहीं बनते। MDN के अनुसार आप रजिस्ट्रार को एक या ज़्यादा सालों तक डोमेन इस्तेमाल करने के अधिकार के लिए पैसे देते हैं, और यह अधिकार समय पर रिन्यू कराना होता है। होस्टिंग भी किराए जैसी है: जब तक आप भुगतान करते रहते हैं, सर्वर पर जगह आपकी रहती है।
+
+| डोमेन नेम | वेब होस्टिंग
+
+यह क्या है | वेबसाइट का पता | वह सर्वर जहाँ वेबसाइट की फ़ाइलें रहती हैं
+
+उदाहरण | example.in | सर्वर पर स्टोरेज, डेटाबेस और SSL
+
+कहाँ से मिलता है | डोमेन रजिस्ट्रार | होस्टिंग कंपनी
+
+भुगतान | एक या ज़्यादा सालों के लिए, फिर रिन्यू | प्लान के हिसाब से, मासिक या कुछ सालों के लिए
+
+अकेले काफ़ी है? | नहीं, बिना होस्टिंग के साइट नहीं खुलती | नहीं, बिना डोमेन के लोग साइट तक आसानी से नहीं पहुँचते
+
+दोनों एक ही कंपनी से लेना ज़रूरी नहीं है। डोमेन किसी भी रजिस्ट्रार से लेकर उसे किसी दूसरी कंपनी की होस्टिंग से जोड़ा जा सकता है; इसका तरीका नीचे बताया गया है।
+
+## वेब होस्टिंग के प्रकार
+
+होस्टिंग कई तरह की होती है। फ़र्क़ मुख्य रूप से दो बातों का है: सर्वर के संसाधन (CPU, RAM और स्टोरेज) आपको कितने और किस तरह मिलते हैं, और सर्वर पर आपका कितना नियंत्रण होता है।
+
+### शेयर्ड होस्टिंग
+
+Wikipedia के अनुसार शेयर्ड होस्टिंग में कई वेबसाइटें एक ही सर्वर पर रहती हैं और उसके संसाधन आपस में बाँटती हैं। सर्वर की देखभाल आम तौर पर होस्टिंग कंपनी करती है, और आप cPanel जैसे कंट्रोल पैनल से अपनी साइट संभालते हैं। यह आम तौर पर सबसे सस्ता और आसान विकल्प होता है, इसलिए ब्लॉग, छोटे बिज़नेस की वेबसाइट और पोर्टफ़ोलियो के लिए आम तौर पर यही काफ़ी होता है।
+
+### VPS होस्टिंग
+
+VPS यानी वर्चुअल प्राइवेट सर्वर। इसमें एक फ़िज़िकल सर्वर को कई वर्चुअल सर्वरों में बाँटा जाता है। Red Hat के अनुसार वर्चुअल मशीन एक अलग-थलग वातावरण है जिसका अपना CPU, मेमोरी, नेटवर्क इंटरफ़ेस और स्टोरेज होता है, और हाइपरवाइज़र नाम का सॉफ़्टवेयर इन संसाधनों को अलग-अलग रखता है। KVM ऐसी ही एक ओपन-सोर्स तकनीक है, जो Linux को हाइपरवाइज़र बनाकर एक सर्वर पर कई अलग वर्चुअल मशीनें चलाने देती है।
+
+VPS पर आम तौर पर root एक्सेस मिलता है, यानी आप अपनी पसंद का सॉफ़्टवेयर इंस्टॉल कर सकते हैं। बदले में सर्वर के अपडेट, सुरक्षा और बैकअप की ज़िम्मेदारी ज़्यादातर आपकी होती है। बढ़ती साइटों, कस्टम ऐप और ऐसे सॉफ़्टवेयर के लिए VPS सही रहता है जो शेयर्ड होस्टिंग पर नहीं चल सकता। विस्तार से जानने के लिए VPS क्या है वाली गाइड पढ़ें।
+
+### डेडिकेटेड सर्वर
+
+डेडिकेटेड होस्टिंग में पूरा फ़िज़िकल सर्वर सिर्फ़ एक ग्राहक को दिया जाता है। Wikipedia के अनुसार ग्राहक को उस पर पूरा नियंत्रण मिलता है, हालाँकि सर्वर आम तौर पर होस्टिंग कंपनी का ही रहता है। यह आम तौर पर सबसे महँगा विकल्प होता है और बड़े या भारी प्रोजेक्ट के लिए चुना जाता है।
+
+### WordPress और रीसेलर होस्टिंग
+
+WordPress होस्टिंग ऐसी होस्टिंग है जो WordPress साइटों के लिए तैयार की गई हो। WordPress के डॉक्यूमेंटेशन के अनुसार कई होस्टिंग कंपनियाँ ऐसे टूल देती हैं जो WordPress अपने-आप इंस्टॉल कर देते हैं, इसलिए शुरुआत करने वालों को कोड छूने की ज़रूरत नहीं पड़ती। रीसेलर होस्टिंग उन लोगों के लिए है जो खुद होस्टिंग बेचना चाहते हैं, जैसे वेब डिज़ाइनर जो अपने क्लाइंट्स की साइटें अपने ब्रांड के नाम से होस्ट करते हैं।
+
+प्रकार | सर्वर | आपका नियंत्रण | किसके लिए
+
+शेयर्ड (cPanel) | कई साइटें एक सर्वर साझा करती हैं | कंट्रोल पैनल तक | ब्लॉग, छोटे बिज़नेस, पहली वेबसाइट
+
+WordPress | WordPress के लिए तैयार होस्टिंग | कंट्रोल पैनल और WordPress डैशबोर्ड | WordPress साइटें
+
+रीसेलर | कई होस्टिंग अकाउंट बनाने की सुविधा | WHM से अकाउंट बनाना और संभालना | एजेंसियाँ और फ़्रीलांसर
+
+VPS | एक सर्वर का अलग वर्चुअल हिस्सा | root एक्सेस | बढ़ती साइटें, ऐप, कस्टम सॉफ़्टवेयर
+
+डेडिकेटेड | पूरा सर्वर सिर्फ़ एक ग्राहक के लिए | पूरा नियंत्रण | बड़े और भारी प्रोजेक्ट
+
+शेयर्ड और VPS की तुलना विस्तार से VPS vs shared hosting में पढ़ें।
+
+## cPanel क्या है और होस्टिंग में इसका क्या काम है?
+
+शेयर्ड होस्टिंग में आपको सर्वर पर कमांड चलाने की ज़रूरत नहीं पड़ती; ज़्यादातर काम एक वेब पैनल से हो जाता है। ऐसा ही एक जाना-माना पैनल cPanel है। cPanel के डॉक्यूमेंटेशन के अनुसार cPanel इंटरफ़ेस आपके होस्टिंग अकाउंट का मुख्य केंद्र है, जहाँ बैंडविड्थ, डिस्क स्पेस, ईमेल अकाउंट, डेटाबेस और SSL की स्थिति जैसी जानकारी एक जगह दिखती है।
+
+इसी पैनल से आप फ़ाइलें अपलोड करते हैं, डेटाबेस बनाते हैं और WordPress जैसे ऐप इंस्टॉल करते हैं। अगर आपने पहले कभी सर्वर नहीं चलाया है, तो cPanel वाली होस्टिंग से शुरुआत करना आम तौर पर आसान रहता है। पूरी जानकारी के लिए cPanel क्या है देखें।
+
+## होस्टिंग प्लान चुनते समय क्या देखें?
+
+कीमत के अलावा इन बातों पर ध्यान दें, ताकि बाद में प्लान बदलने या अचानक खर्च बढ़ने की नौबत न आए:
+
+- कितनी वेबसाइटें: कुछ प्लान में सिर्फ़ एक डोमेन चलता है, कुछ में कई। आगे और साइटें बनानी हों तो यह पहले ही देख लें।
+
+- स्टोरेज: आपकी फ़ाइलें, इमेज और डेटाबेस कितनी जगह लेंगे। छोटी साइट को कम जगह चाहिए, पर इमेज और वीडियो वाली साइट जल्दी भर जाती है।
+
+- डेटाबेस: WordPress जैसी साइटें डेटाबेस पर चलती हैं, इसलिए देखें कि प्लान में कितने डेटाबेस बनाए जा सकते हैं।
+
+- मुफ़्त SSL: इससे साइट https पर खुलती है। आजकल यह प्लान में शामिल होना चाहिए।
+
+- बैकअप: कितने दिन पुराने बैकअप रखे जाते हैं और उन्हें वापस लाना कितना आसान है।
+
+- सर्वर कहाँ है: अगर आपके ज़्यादातर पाठक भारत में हैं, तो भारत में रखा सर्वर उनके नज़दीक रहता है।
+
+- रिन्यूअल कीमत: पहली बार की कीमत के साथ यह भी जाँचें कि रिन्यूअल पर कीमत वही रहेगी या बदल जाएगी।
+
+- GST: दिखाई गई कीमत में 18% GST शामिल है या बाद में जुड़ेगा।
+
+- सपोर्ट और रिफ़ंड: दिक्कत होने पर फ़ोन पर बात हो सकती है या नहीं, और पैसे वापसी की नीति क्या है।
+
+## भारत में वेब होस्टिंग की कीमत कितनी होती है?
+
+कीमत होस्टिंग के प्रकार, संसाधनों और भुगतान की अवधि पर निर्भर करती है। एक उदाहरण के तौर पर, Bigdomainhost की मौजूदा शुरुआती कीमतें नीचे हैं। सभी कीमतों पर 18% GST अलग से जुड़ता है।
+
+होस्टिंग | शुरुआती कीमत | क्या मिलता है
+
+Web & cPanel (Arsenic प्लान) | ₹49/माह 3 साल के प्लान पर (हर 36 महीने में ₹1,764), या मासिक भुगतान पर ₹149/माह | 1 डोमेन, 5 GB स्टोरेज, 3 डेटाबेस, मुफ़्त SSL, 30 दिन का मुफ़्त बैकअप, मुंबई में सर्वर
+
+WordPress होस्टिंग | ₹149/माह 3 साल पर, या ₹299/माह मासिक | LiteSpeed और LSCache, मुंबई में सर्वर
+
+रीसेलर होस्टिंग | ₹499/माह 3 साल पर, या ₹1,099/माह मासिक | WHM, white-label, जर्मनी में सर्वर
+
+KVM VPS (Starter) | ₹674 हर 30 दिन | 2 vCPU, 4 GB RAM, 40 GB NVMe, full root, मुंबई या दिल्ली NCR
+
+डेडिकेटेड सर्वर | ₹14,499/माह से, पूछताछ पर | DS-Entry: 8 कोर/16 थ्रेड, 32 GB RAM
+
+होस्टिंग प्लान उसी कीमत पर रिन्यू होते हैं जिस पर आपने साइन-अप किया था, और Web & cPanel, WordPress और रीसेलर होस्टिंग पर 7 दिन की मनी-बैक गारंटी है। सर्वर (VPS) का बिल अलग तरह से बनता है: भुगतान प्रीपेड रुपया वॉलेट से होता है, ऑर्डर करते ही पहले 30 दिन का पैसा कटता है, और बिलिंग 30-30 दिन के हिसाब से चलती है। ऑटो-रिन्यू पहले से चालू रहता है। सर्वर बीच में डिलीट करने पर बचे दिनों का पैसा वापस नहीं मिलता, इसलिए थोड़े समय की टेस्टिंग के लिए भी 30 दिन का भुगतान होता है। सर्वर पर मनी-बैक गारंटी लागू नहीं है। सभी प्लान कीमतों की सूची में हैं।
+
+## होस्टिंग लेकर वेबसाइट लाइव कैसे करें?
+
+- डोमेन लें: किसी भी डोमेन रजिस्ट्रार से अपना डोमेन रजिस्टर करें।
+
+- होस्टिंग चुनें: पहली वेबसाइट के लिए आम तौर पर cPanel होस्टिंग से शुरुआत करना ठीक रहता है।
+
+- डोमेन को होस्टिंग से जोड़ें: रजिस्ट्रार के पैनल में डोमेन के nameservers बदलें, या A record में सर्वर का IP डालें। Bigdomainhost पर होस्टिंग हो तो nameservers ns1.bigdomainhost.com और ns2.bigdomainhost.com होते हैं।
+
+- वेबसाइट डालें: cPanel से अपनी फ़ाइलें अपलोड करें, या one-click इंस्टॉलर से WordPress इंस्टॉल करें।
+
+- जाँचें: SSL चालू है या नहीं, यह देखने के लिए साइट को https पर खोलें और कुछ पेज चलाकर देखें।
+
+हर चरण की पूरी जानकारी How to host a website गाइड में है।
+
+यह गाइड सामान्य जानकारी के लिए है। ऊपर दी गई कीमतें 15 नवंबर 2026 की हैं और बदल सकती हैं, इसलिए खरीदने से पहले कीमतों की सूची देख लें।
+
+## Sources (checked 15 November 2026)
+
+- MDN Web Docs: What is a web server?
+
+- MDN Web Docs: What is a Domain Name?
+
+- Wikipedia: Web hosting service
+
+- Red Hat: What is a virtual machine (VM)?
+
+- Red Hat: What is KVM?
+
+- cPanel & WHM Documentation: The cPanel Interface
+
+- WordPress Developer Resources: How to install WordPress
+
+## Further reading
+
+- How to host a website: domain, hosting and DNS, step by step
+
+- What is cPanel?
+
+- What is a VPS?
+
+- VPS vs shared hosting
+
+- Web & cPanel hosting
+
+- Hosting price list for India
+
+जवाब
+
+## अक्सर पूछे जाने वाले सवाल
+
+कोई और सवाल? +91 75994 50220 पर कॉल करें या support@bigdomainhost.com पर लिखें — जवाब इंसान देता है, IST कार्य-समय में (WhatsApp पर कभी भी), हिंदी या अंग्रेज़ी में।
+
+### वेब होस्टिंग क्या होती है?
+
+वेब होस्टिंग वह सेवा है जिसमें कोई कंपनी आपकी वेबसाइट की फ़ाइलें अपने सर्वर पर रखती है और उस सर्वर को इंटरनेट से जोड़े रखती है, ताकि कोई भी व्यक्ति ब्राउज़र में आपका डोमेन खोलकर साइट देख सके। आप इसके लिए हर महीने या कुछ सालों के लिए एक तय रकम देते हैं।
+
+### डोमेन और होस्टिंग में क्या अंतर है?
+
+डोमेन वेबसाइट का पता है, जैसे example.in, और होस्टिंग वह सर्वर है जहाँ वेबसाइट की फ़ाइलें रहती हैं। डोमेन रजिस्ट्रार से मिलता है और उसे हर साल या कुछ सालों पर रिन्यू कराना होता है, जबकि होस्टिंग होस्टिंग कंपनी से मिलती है। वेबसाइट चलाने के लिए दोनों चाहिए, पर दोनों एक ही कंपनी से लेना ज़रूरी नहीं है।
+
+### शुरुआत के लिए कौन-सी होस्टिंग सही है?
+
+पहली वेबसाइट, ब्लॉग या छोटे बिज़नेस की साइट के लिए आम तौर पर शेयर्ड यानी cPanel होस्टिंग काफ़ी होती है। यह आम तौर पर सबसे सस्ती होती है, सर्वर संभालने का झंझट नहीं होता, और फ़ाइलें, डेटाबेस और SSL सब एक पैनल से संभल जाते हैं। WordPress साइट हो तो WordPress होस्टिंग भी अच्छा विकल्प है।
+
+### VPS होस्टिंग कब लेनी चाहिए?
+
+VPS तब लें जब आपको root एक्सेस चाहिए, कोई ऐसा सॉफ़्टवेयर चलाना है जो शेयर्ड होस्टिंग पर नहीं चलता, या आपकी साइट को तय CPU और RAM चाहिए। VPS पर सर्वर के अपडेट, सुरक्षा और बैकअप की ज़िम्मेदारी ज़्यादातर आपकी होती है, इसलिए थोड़ी तकनीकी जानकारी होना ज़रूरी है।
+
+### क्या होस्टिंग के साथ डोमेन मुफ़्त मिलता है?
+
+यह होस्टिंग कंपनी पर निर्भर करता है, इसलिए प्लान की सूची ध्यान से पढ़ें। Bigdomainhost डोमेन नहीं बेचता और किसी प्लान के साथ मुफ़्त डोमेन नहीं देता। आप किसी भी रजिस्ट्रार से डोमेन लेकर उसके nameservers ns1.bigdomainhost.com और ns2.bigdomainhost.com पर कर सकते हैं, या A record जोड़ सकते हैं।
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
++91 75994 50220
+support@bigdomainhost.com
+WhatsApp
+
+## पहली वेबसाइट के लिए होस्टिंग चुन रहे हैं?
+
+हमें बताइए आपकी साइट किस तरह की है, और हम हिंदी या अंग्रेज़ी में सही प्लान चुनने में मदद करेंगे। +91 75994 50220 पर कॉल करें या support@bigdomainhost.com पर लिखें।
+
+प्लान और कीमतें देखें
+Call +91 75994 50220
+support@bigdomainhost.com
+
+---
+
+# Web Server Kya Hai? Prakar aur Kaam Karne Ka Tarika
+
+Source: https://bigdomainhost.in/guide-web-server-kya-hai.html
+
+वेब सर्वर क्या है? Apache, Nginx और LiteSpeed की आसान तुलना
+
+हर वेबसाइट के पीछे एक program होता है, जो browser की request का जवाब देता है। यह गाइड बताती है कि वेब सर्वर क्या है, कैसे काम करता है और उसके मुख्य प्रकार कौन-से हैं।
+
+Short answer: Web server kya hai: वेब सर्वर वह software है, जो browser से आई HTTP और HTTPS request सुनता है और जवाब में वेब पेज, फ़ोटो या दूसरी फ़ाइलें भेजता है। जिस कंप्यूटर पर यह software चलता है, उसे भी वेब सर्वर कहा जाता है। Apache, Nginx, LiteSpeed, Caddy और IIS इसके जाने-माने उदाहरण हैं।
+
+## Web server kya hai: सीधा जवाब
+
+Web server kya hai, इसका सीधा जवाब है: वेब सर्वर वह software है, जो browser से आई HTTP और HTTPS request सुनता है और जवाब में वेब पेज, फ़ोटो या दूसरी फ़ाइलें भेजता है। जिस कंप्यूटर पर यह software चलता है और जहाँ साइट की फ़ाइलें रखी होती हैं, उसे भी वेब सर्वर कहा जाता है। Apache, Nginx और LiteSpeed इसके सबसे जाने-माने उदाहरण हैं।
+
+यह गाइड छात्रों और नए वेबसाइट मालिकों के लिए है। अंग्रेज़ी में ज़्यादा तकनीकी ब्योरा चाहिए, तो What is a web server? गाइड पढ़ें।
+
+## Web server kya hota hai: hardware और software, दो मतलब
+
+"वेब सर्वर" शब्द दो चीज़ों के लिए बोला जाता है, और MDN भी इसे इसी तरह समझाता है:
+
+- Hardware के रूप में: वह कंप्यूटर, जो data centre में दिन-रात चालू रहता है, इंटरनेट से जुड़ा होता है और जिस पर वेबसाइट की फ़ाइलें (HTML, CSS, JavaScript, फ़ोटो) रखी होती हैं।
+
+- Software के रूप में: वह program, जो URL और HTTP protocol को समझता है और तय करता है कि किस request पर कौन-सी फ़ाइल या जवाब भेजना है।
+
+मिठाई की दुकान से तुलना करें। दुकान की इमारत और अलमारियाँ hardware हैं, और काउंटर पर खड़ा वह कर्मचारी software है, जो ग्राहक की माँग सुनकर सही डिब्बा निकालकर देता है। इस गाइड में आगे "वेब सर्वर" का मतलब software है।
+
+### Server kya hai?
+
+Server कोई भी ऐसा program या कंप्यूटर है, जो request का इंतज़ार करता है और उसका जवाब देता है। Request भेजने वाले को client कहते हैं, जैसे आपका browser या mobile ऐप। बातचीत हमेशा client शुरू करता है और server जवाब देता है। एक ही मशीन पर कई server साथ चल सकते हैं, जैसे वेब सर्वर, database server और SSH server, और हर एक अपने अलग port पर सुनता है।
+
+## एक नज़र में: ज़रूरी बातें
+
+- वेब सर्वर HTTP और HTTPS request का जवाब देता है, आम तौर पर port 80 और 443 पर।
+
+- Static फ़ाइलें वह सीधे भेजता है, dynamic पेज के लिए PHP जैसे application को काम सौंपता है।
+
+- Apache .htaccess फ़ाइल समझता है, Nginx reverse proxy के रूप में बहुत चलता है।
+
+- LiteSpeed Apache की .htaccess पढ़ लेता है और उसमें LSCache नाम का cache बना हुआ है।
+
+- वेब सर्वर और वेब होस्टिंग अलग चीज़ें हैं: एक program है, दूसरी किराए की सेवा।
+
+- curl -I कमांड से पता चल सकता है कि कोई साइट किस वेब सर्वर पर है।
+
+## वेब सर्वर request को कैसे पूरा करता है
+
+जब आप browser में कोई पता लिखते हैं, तो ये चरण क्रम से होते हैं:
+
+- DNS: browser domain नाम का IP address पता करता है।
+
+- Connection: browser उस IP के port 443 पर जुड़ता है (सादे HTTP के लिए port 80)।
+
+- TLS: HTTPS में server अपना certificate दिखाता है और दोनों encryption तय करते हैं।
+
+- Request: browser GET /about.html जैसी request भेजता है। साथ में Host header जाता है, जिससे server जानता है कि किस domain का पेज चाहिए। इसी से एक server पर कई साइटें चल पाती हैं।
+
+- फ़ैसला: वेब सर्वर अपनी सेटिंग से मिलाकर देखता है कि यह फ़ाइल disk पर है या इसके लिए code चलाना पड़ेगा।
+
+- जवाब: server status code, headers और पेज भेजता है। फ़ाइल न मिले, तो 404 Not Found लौटता है।
+
+इसके बाद browser पेज में लगी हर image, CSS और script के लिए इसी तरह अलग request भेजता है। इन चरणों में चलने वाले नियमों को protocol kya hai गाइड में समझाया गया है।
+
+## Static और dynamic content
+
+Static content वह है, जो हर visitor को जैसा रखा है, वैसा ही मिलता है: फ़ोटो, CSS, JavaScript और सादे HTML पेज। वेब सर्वर फ़ाइल को disk से पढ़ता है और भेज देता है।
+
+Dynamic content हर request पर बनता है। WordPress का पेज इसका उदाहरण है: PHP का code चलता है, database से लेख और settings आती हैं, और तब HTML तैयार होता है। वेब सर्वर यह code ख़ुद नहीं चलाता। वह request को PHP-FPM जैसे application को सौंप देता है और उसका जवाब visitor को लौटा देता है। Python या Node.js ऐप के सामने वेब सर्वर reverse proxy बनकर बैठता है और request आगे बढ़ा देता है।
+
+जब पीछे वाला application जवाब नहीं देता, तो वेब सर्वर visitor को 502 Bad Gateway जैसा error दिखाता है। Dynamic पेज बनाने में समय लगता है, इसलिए cache का इस्तेमाल होता है: बना हुआ पेज सँभालकर रखा जाता है और अगले visitor को वही दे दिया जाता है।
+
+## Web server ke prakar: मुख्य software की तुलना
+
+वेब सर्वर के प्रकार असल में अलग-अलग software हैं। पाँच सबसे जाने-माने ये हैं:
+
+वेब सर्वर | license | .htaccess | किस लिए जाना जाता है
+
+Apache httpd | Open source | हाँ | ढेर सारे module, लचीली सेटिंग, shared hosting में आम
+
+Nginx | Open source | नहीं | reverse proxy, load balancing, static फ़ाइलें
+
+LiteSpeed | व्यावसायिक (commercial) | हाँ, Apache वाली पढ़ लेता है | अंदर बना LSCache, Apache की जगह सीधे लग जाता है
+
+Caddy | Open source | नहीं | HTTPS certificate अपने-आप लेना और renew करना
+
+IIS | Microsoft का, Windows Server के साथ | नहीं | Windows और ASP.NET वाले application
+
+- Apache: इसकी ख़ास बात .htaccess फ़ाइल है, जिससे एक फ़ोल्डर की सेटिंग मुख्य configuration छुए बिना बदली जा सकती है। Apache का अपना documentation बताता है कि इससे हर request थोड़ी धीमी होती है, इसलिए जहाँ मुख्य config तक पहुँच हो, नियम वहीं लिखना बेहतर है।
+
+- Nginx: यह event-driven ढंग से काम करता है, यानी थोड़े-से process बहुत सारे connection संभाल लेते हैं। सारी सेटिंग एक जगह रहती है और .htaccess जैसा कुछ नहीं होता।
+
+- LiteSpeed: यह Apache की configuration और .htaccess के rewrite नियम समझता है, इसलिए Apache के लिए बनी साइटें आम तौर पर बिना बदलाव चल जाती हैं। WordPress में LSCache एक plugin से नियंत्रित होता है।
+
+- Caddy: public domain के लिए यह Let's Encrypt से certificate ख़ुद लेता और renew करता है, और HTTP को HTTPS पर भेज देता है।
+
+- IIS: Microsoft का वेब सर्वर, जो Windows Server पर चलता है।
+
+Shared या cPanel hosting में वेब सर्वर आप नहीं चुनते, होस्टिंग कंपनी चलाती है। अपने VPS पर नई शुरुआत हो और .htaccess की ज़रूरत न हो, तो Nginx आम पसंद है। पुराने PHP application, जो .htaccess पर टिके हैं, उनके लिए Apache या LiteSpeed आसान रहता है।
+
+## Web server, application server और database server
+
+एक वेबसाइट के पीछे अक्सर तीन तरह के server मिलकर काम करते हैं। छोटी साइट में तीनों एक ही मशीन पर होते हैं, बड़ी साइट में अलग-अलग मशीनों पर।
+
+Server | काम | उदाहरण
+
+Web server | connection, HTTPS, static फ़ाइलें, request को सही जगह भेजना | Apache, Nginx, LiteSpeed
+
+Application server | आपका code चलाकर dynamic पेज बनाना | PHP-FPM, Gunicorn, Node.js
+
+Database server | data को सँभालना और query का जवाब देना | MySQL, MariaDB, PostgreSQL
+
+होटल के उदाहरण में वेब सर्वर वेटर है, जो order लेता और खाना परोसता है। Application server रसोइया है, जो खाना बनाता है। Database server भंडार है, जहाँ से सामग्री आती है।
+
+## Web server और web hosting में फ़र्क़
+
+वेब सर्वर एक program (या मशीन) है, जबकि वेब होस्टिंग एक सेवा है। होस्टिंग कंपनी आपको अपने server पर जगह किराए पर देती है और साथ में वेब सर्वर software, database, control panel, SSL, backup और support संभालती है। आप सिर्फ़ अपनी साइट की फ़ाइलें और content देखते हैं।
+
+यानी वेब सर्वर होस्टिंग का एक हिस्सा है, पूरी होस्टिंग नहीं। होस्टिंग के प्रकार और चुनने का तरीका web hosting kya hai गाइड में है।
+
+## कैसे पता करें कि कोई साइट किस वेब सर्वर पर है
+
+Terminal में यह कमांड चलाएँ। यह सिर्फ़ response के headers मँगाती है, पेज नहीं:
+
+curl -I https://example.com
+
+Windows की PowerShell में curl.exe -I https://example.com लिखें। जवाब में Server नाम की लाइन देखें, जो कुछ ऐसी दिखती है:
+
+HTTP/2 200
+server: LiteSpeed
+content-type: text/html; charset=UTF-8
+
+दो बातें ध्यान रखें। पहली, कई साइटें सुरक्षा के लिए यह header छिपा देती हैं या उसमें version नहीं दिखातीं। दूसरी, अगर साइट किसी CDN के पीछे है, तो Server में CDN का नाम दिखेगा, असली वेब सर्वर का नहीं। Browser में भी यही header Developer Tools के Network टैब में दिखता है।
+
+## Bigdomainhost पर वेब सर्वर
+
+Bigdomainhost की Web & cPanel hosting और WordPress hosting मुंबई में LiteSpeed Enterprise और LSCache पर चलती हैं। वेब सर्वर की देखभाल आपको नहीं करनी पड़ती: आप cPanel और .htaccess से अपनी साइट संभालते हैं।
+
+KVM VPS पर पूरा root access मिलता है, इसलिए वहाँ आप Nginx, Apache, Caddy या अपनी पसंद का कोई भी वेब सर्वर ख़ुद इंस्टॉल करते हैं। VPS मुंबई (BOM-1) और दिल्ली NCR (DEL-1) में उपलब्ध है। मदद के लिए +91 75994 50220 पर IST कामकाजी घंटों में फ़ोन करें, उसी नंबर पर WhatsApp कभी भी करें, या support@bigdomainhost.com पर लिखें।
+
+## Sources
+- MDN Web Docs: What is a web server? (https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Web_mechanics/What_is_a_web_server)
+- MDN Web Docs: Server header (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Server)
+- Apache HTTP Server Documentation: Apache HTTP Server Tutorial: .htaccess files (https://web.archive.org/web/20261116002228/https://httpd.apache.org/docs/2.4/howto/htaccess.html)
+- nginx.org: nginx (https://nginx.org/en/)
+- LiteSpeed Technologies: LiteSpeed Web Server (https://www.litespeedtech.com/products/litespeed-web-server)
+- Caddy Documentation: Automatic HTTPS (https://caddyserver.com/docs/automatic-https)
+
+## Frequently asked questions
+
+Web server kya hai?
+वेब सर्वर वह software है, जो browser की HTTP और HTTPS request सुनता है और जवाब में वेब पेज, फ़ोटो या error code भेजता है। जिस कंप्यूटर पर यह software चलता है, उसे भी वेब सर्वर कहते हैं। Apache, Nginx और LiteSpeed इसके आम उदाहरण हैं।
+
+Web server ke prakar kaun-kaun se hain?
+मुख्य वेब सर्वर software Apache, Nginx, LiteSpeed, Caddy और Microsoft IIS हैं। Apache और LiteSpeed .htaccess फ़ाइल समझते हैं, Nginx reverse proxy के लिए जाना जाता है और Caddy HTTPS certificate अपने-आप संभालता है। IIS Windows Server पर चलता है।
+
+Server kya hai aur web server se kaise alag hai?
+Server कोई भी program या कंप्यूटर है, जो request का जवाब देता है, जैसे mail server, database server या file server। वेब सर्वर इन्हीं में से एक प्रकार है, जो सिर्फ़ HTTP और HTTPS request संभालता है। एक ही मशीन पर कई तरह के server साथ चल सकते हैं।
+
+Web server और web hosting में क्या फ़र्क़ है?
+वेब सर्वर एक program या मशीन है, जो वेब पेज भेजता है। वेब होस्टिंग एक सेवा है, जिसमें कंपनी अपने server पर जगह किराए पर देती है और वेब सर्वर, database, SSL और backup संभालती है। यानी वेब सर्वर होस्टिंग का एक हिस्सा है।
+
+Apache और Nginx में क्या अंतर है?
+Apache हर फ़ोल्डर में .htaccess फ़ाइल से सेटिंग बदलने देता है, जो shared hosting के लिए सुविधाजनक है। Nginx सारी सेटिंग एक जगह रखता है और application के सामने reverse proxy के रूप में बहुत इस्तेमाल होता है। कौन बेहतर है, यह आपके काम पर निर्भर करता है।
+
+कैसे पता करें कि कोई वेबसाइट किस web server पर चल रही है?
+Terminal में curl -I https://example.com चलाएँ और जवाब में Server header देखें। उसमें Apache, nginx या LiteSpeed जैसा नाम दिख सकता है। कई साइटें यह header छिपाती हैं, और CDN के पीछे वाली साइट में CDN का नाम दिखता है।
+
+---
+
+# Website Kaise Banaye? Step by Step Hindi Guide for Beginners
+
+Source: https://bigdomainhost.in/guide-website-kaise-banaye.html
+
+वेबसाइट कैसे बनाएँ? डोमेन से लाइव साइट तक हर चरण
+
+अपनी पहली वेबसाइट बनाने के लिए कोडिंग ज़रूरी नहीं है। यह गाइड डोमेन लेने से लेकर WordPress, SSL, SEO और बैकअप तक हर चरण आसान हिंदी में बताती है।
+
+Short answer: Website kaise banaye: पहले साइट का लक्ष्य तय करें, किसी भी रजिस्ट्रार से डोमेन लें और cPanel वाली होस्टिंग खरीदें। nameservers बदलकर डोमेन को होस्टिंग से जोड़ें, Softaculous से WordPress इंस्टॉल करें, थीम चुनें और Home, About, Services और Contact पेज बनाएँ। अंत में मुफ़्त SSL, बेसिक SEO और नियमित बैकअप चालू करें।
+
+## Website kaise banaye: छोटा जवाब
+
+Website kaise banaye, इसका सीधा जवाब है: पहले तय करें कि साइट किस काम के लिए है, फिर किसी रजिस्ट्रार से डोमेन लें, होस्टिंग खरीदें, डोमेन को होस्टिंग से जोड़ें, WordPress इंस्टॉल करें, थीम और ज़रूरी पेज बनाएँ, और SSL, बेसिक SEO और बैकअप चालू करें। इसके लिए कोडिंग ज़रूरी नहीं है।
+
+यह गाइड छोटे बिज़नेस, दुकानदार, फ़्रीलांसर और ब्लॉगर के लिए है, जो भारत में अपनी पहली वेबसाइट बनाना चाहते हैं। अगर होस्टिंग का मतलब ही साफ़ नहीं है, तो पहले वेब होस्टिंग क्या है पढ़ लें।
+
+## शुरू करने से पहले की चेकलिस्ट
+
+ये चीज़ें पहले से तैयार रखें:
+
+- साइट का एक साफ़ लक्ष्य: कॉल और पूछताछ, ब्लॉग, पोर्टफ़ोलियो या ऑनलाइन बिक्री।
+
+- डोमेन के लिए दो-तीन नाम, ताकि पहला न मिले तो दूसरा ले सकें।
+
+- होस्टिंग का प्रकार: पहली साइट के लिए आम तौर पर cPanel वाली शेयर्ड होस्टिंग।
+
+- लोगो, बिज़नेस का पता, फ़ोन नंबर और कुछ अच्छी फ़ोटो।
+
+- हर पेज का टेक्स्ट, कम से कम मोटे तौर पर लिखा हुआ।
+
+## स्टेप 1: वेबसाइट का लक्ष्य तय करें
+
+लक्ष्य से ही तय होता है कि कितने पेज, कौन-सी होस्टिंग और कितना बजट चाहिए। एक डॉक्टर या कोचिंग सेंटर को अक्सर चार-पाँच पेज और एक पूछताछ फ़ॉर्म काफ़ी होता है। ब्लॉगर को अच्छी लिखने की सुविधा और तेज़ पेज चाहिए। ऑनलाइन स्टोर को प्रोडक्ट पेज, कार्ट और पेमेंट गेटवे चाहिए।
+
+एक लाइन में लिख लें: "यह साइट किसके लिए है और विज़िटर से मैं क्या करवाना चाहता हूँ?" आगे का हर फ़ैसला इसी लाइन से मिलाकर करें।
+
+## स्टेप 2: किसी भी रजिस्ट्रार से डोमेन खरीदें
+
+डोमेन आपकी वेबसाइट का पता है, जैसे example.in, और इसे आप किसी भी डोमेन रजिस्ट्रार से एक या ज़्यादा साल के लिए रजिस्टर करते हैं। MDN के अनुसार आप डोमेन के मालिक नहीं बनते, बल्कि उसे इस्तेमाल करने का अधिकार किराए पर लेते हैं, इसलिए समय पर रिन्यू कराना ज़रूरी है।
+
+साफ़ बात: Bigdomainhost डोमेन नहीं बेचता। डोमेन किसी भी रजिस्ट्रार से लें और फिर उसे अपनी होस्टिंग से जोड़ें। भारत के ग्राहकों वाले बिज़नेस के लिए .in या .co.in अच्छा रहता है, और पूरी दुनिया के लिए .com। नाम छोटा, बोलने में आसान और बिना हाइफ़न का रखें। डोमेन और होस्टिंग का फ़र्क़ domain vs hosting गाइड में समझाया गया है।
+
+## स्टेप 3: होस्टिंग चुनें: शेयर्ड cPanel या VPS
+
+पहली वेबसाइट के लिए शेयर्ड cPanel होस्टिंग आम तौर पर सही रहती है, और VPS तब लें जब ट्रैफ़िक बढ़ जाए या कस्टम सॉफ़्टवेयर चलाना हो। शेयर्ड होस्टिंग में सर्वर की देखभाल होस्टिंग कंपनी करती है और आप cPanel से फ़ाइलें, डेटाबेस और SSL संभालते हैं। VPS में root एक्सेस मिलता है, पर अपडेट, सुरक्षा और बैकअप की ज़िम्मेदारी ज़्यादातर आपकी होती है।
+
+ | शेयर्ड (cPanel) होस्टिंग | VPS
+
+किसके लिए | बिज़नेस साइट, ब्लॉग, पोर्टफ़ोलियो | बढ़ती साइटें, ऐप, कस्टम सॉफ़्टवेयर
+
+तकनीकी जानकारी | बहुत कम चाहिए | Linux कमांड आनी चाहिए
+
+सर्वर की देखभाल | होस्टिंग कंपनी | ज़्यादातर आप
+
+WordPress इंस्टॉल | Softaculous जैसे इंस्टॉलर से कुछ क्लिक में | वेब सर्वर, PHP और डेटाबेस खुद सेट करके
+
+WordPress.org होस्ट पर PHP 8.3 या नया, MySQL 8.4 या MariaDB 10.11 या नया, और HTTPS सपोर्ट रखने की सलाह (recommendation) देता है। होस्टिंग लेने से पहले ये बातें पूछ लें। सर्वर भारत में हो तो भारतीय विज़िटर के लिए पेज आम तौर पर जल्दी खुलते हैं।
+
+## स्टेप 4: nameservers या DNS से डोमेन को होस्टिंग से जोड़ें
+
+डोमेन को होस्टिंग से जोड़ने के लिए रजिस्ट्रार के पैनल में डोमेन के nameservers बदलें, या रजिस्ट्रार के DNS में A record में सर्वर का IP डालें (www के लिए भी A या CNAME record बनाएँ)। nameservers बदलने के बाद बदलाव पूरी इंटरनेट पर फैलने में कुछ घंटे, कभी-कभी 24 से 48 घंटे तक लग सकते हैं।
+
+बदलाव हुआ या नहीं, यह अपने कंप्यूटर से इस कमांड से जाँचें:
+
+nslookup -type=NS example.in
+nslookup example.in
+
+पहली कमांड nameservers दिखाती है और दूसरी वह IP, जिस पर डोमेन अभी जा रहा है। ISP का DNS पुराना जवाब कैश में रख सकता है, इसलिए nslookup example.in 8.8.8.8 से भी जाँचें। पूरा तरीका how to host a website गाइड में है।
+
+## WordPress website kaise banaye
+
+WordPress वेबसाइट बनाने का सबसे आसान तरीका है cPanel में Softaculous इंस्टॉलर से WordPress इंस्टॉल करना। Softaculous के डॉक्यूमेंटेशन के अनुसार इसमें आप ऐप चुनते हैं, Install टैब में प्रोटोकॉल (https://), डोमेन, एडमिन यूज़रनेम, पासवर्ड और ईमेल भरते हैं, और Install दबाते हैं। साइट को डोमेन की जड़ (root) पर लगाना हो तो "In Directory" वाला खाना ख़ाली छोड़ें, वरना WordPress example.in/wp जैसे सब-फ़ोल्डर में इंस्टॉल होगा।
+
+### मैनुअल तरीका
+
+अगर इंस्टॉलर नहीं है, तो WordPress.org के निर्देशों के अनुसार cPanel में एक MySQL डेटाबेस और यूज़र बनाएँ और उस यूज़र को डेटाबेस से जोड़कर All Privileges दें, WordPress.org से डाउनलोड की गई zip के wordpress फ़ोल्डर के अंदर की फ़ाइलें (फ़ोल्डर खुद नहीं) public_html में अपलोड करें, और ब्राउज़र में अपना डोमेन खोलकर इंस्टॉलर में डेटाबेस का नाम, यूज़र और पासवर्ड भरें। दोनों तरीके install WordPress गाइड में विस्तार से हैं।
+
+इंस्टॉल के बाद example.in/wp-admin पर लॉगिन करें, एडमिन पासवर्ड मज़बूत रखें, और Settings → General में साइट का नाम और टाइमज़ोन (Asia सूची में Kolkata) सेट करें।
+
+## स्टेप 5: थीम चुनें और ज़रूरी पेज बनाएँ
+
+थीम वेबसाइट का डिज़ाइन तय करती है, और शुरुआत के लिए WordPress की आधिकारिक थीम डायरेक्टरी की कोई हल्की, मोबाइल-फ़्रेंडली मुफ़्त थीम काफ़ी है। "nulled" यानी चोरी की पेड थीम कभी न लें; उनमें अक्सर मैलवेयर होता है।
+
+### Business website kaise banaye: कौन-से पेज ज़रूरी हैं
+
+- Home: आप क्या करते हैं, किसके लिए, और संपर्क का बटन।
+
+- About: बिज़नेस का परिचय और काम करने का तरीका।
+
+- Services या Products: हर सेवा का अलग पेज हो तो सर्च में बेहतर रहता है।
+
+- Contact: फ़ोन, WhatsApp, ईमेल, पता और नक़्शा।
+
+- Privacy Policy: अगर फ़ॉर्म से नाम, फ़ोन या ईमेल लेते हैं।
+
+- Blog: ब्लॉगर के लिए ज़रूरी, बिज़नेस के लिए वैकल्पिक।
+
+## स्टेप 6: मुफ़्त SSL, बेसिक SEO और बैकअप
+
+### मुफ़्त SSL
+
+SSL से साइट https:// पर खुलती है। Let's Encrypt एक मुफ़्त सर्टिफ़िकेट अथॉरिटी है, और ज़्यादातर cPanel होस्टिंग पर cPanel का AutoSSL यह सर्टिफ़िकेट अपने-आप जारी और रिन्यू करता है। cPanel में SSL/TLS Status खोलकर देख लें कि हर डोमेन (और उसके www) पर सर्टिफ़िकेट लगा है; डोमेन होस्टिंग से जुड़ने के बाद ही सर्टिफ़िकेट जारी होता है। फिर यह कमांड चलाकर जाँचें कि साइट https पर जवाब दे रही है:
+
+curl -I https://example.in
+
+Windows की PowerShell में curl.exe -I लिखें। जवाब में 200 या 301 आए और सर्टिफ़िकेट की गड़बड़ी न दिखे, तो SSL ठीक है।
+
+### बेसिक SEO
+
+Google के SEO Starter Guide के अनुसार हर पेज का title और meta description अलग और साफ़ होना चाहिए, URL पढ़ने लायक होने चाहिए, और कंटेंट विज़िटर के काम का होना चाहिए। Settings → Permalinks में "Post name" चुनें, हर इमेज में alt टेक्स्ट लिखें, और साइट को Google Search Console में जोड़कर sitemap सबमिट करें।
+
+### बैकअप
+
+WordPress के डॉक्यूमेंटेशन के अनुसार बैकअप में दोनों हिस्से आने चाहिए: फ़ाइलें और डेटाबेस। बड़े बदलाव से पहले एक कॉपी अपने कंप्यूटर पर भी रखें।
+
+## Free website kaise banaye, और कितना खर्च आता है?
+
+मुफ़्त वेबसाइट बन सकती है, पर उसमें आम तौर पर अपना डोमेन नहीं होता और पता किसी प्लेटफ़ॉर्म के सबडोमेन पर रहता है। कई website builder मुफ़्त प्लान देते हैं, जिनमें उनका ब्रांड या विज्ञापन दिखता है। बिज़नेस के लिए अपना डोमेन ज़्यादा भरोसेमंद लगता है।
+
+अपने डोमेन और होस्टिंग के साथ अनुमानित खर्च नीचे है। ये आम बाज़ार के मोटे दायरे हैं, किसी एक कंपनी की कीमत नहीं, और नवंबर 2026 के हिसाब से हैं; रजिस्ट्रार, ऑफ़र और GST के साथ ये बदलते रहते हैं।
+
+चीज़ | अनुमानित खर्च (नवंबर 2026) | ध्यान दें
+
+.in डोमेन | लगभग ₹500 से ₹1,000 प्रति साल | रिन्यूअल कीमत अक्सर पहले साल से ज़्यादा
+
+.com डोमेन | लगभग ₹800 से ₹1,500 प्रति साल | रिन्यूअल कीमत पहले देख लें
+
+शेयर्ड cPanel होस्टिंग | लगभग ₹50 से ₹500 प्रति माह | लंबे प्लान पर मासिक दर कम
+
+VPS | लगभग ₹500 से ₹3,000 प्रति माह | RAM और CPU के हिसाब से
+
+पेड थीम या प्लगइन | ₹0 से कुछ हज़ार प्रति साल | शुरुआत में मुफ़्त काफ़ी
+
+## Website banane ka tarika: builder, खुद या डेवलपर?
+
+वेबसाइट बनाने के तीन तरीके हैं: website builder, खुद WordPress पर बनाना, या किसी डेवलपर को काम देना। Builder में ड्रैग-एंड-ड्रॉप से जल्दी साइट बनती है, पर साइट उसी प्लेटफ़ॉर्म से बँधी रहती है। WordPress में थोड़ा सीखना पड़ता है, पर साइट, फ़ाइलें और डेटा आपके पास रहते हैं और होस्टिंग कभी भी बदल सकते हैं। डेवलपर तब ठीक है जब समय कम हो, डिज़ाइन ख़ास चाहिए हो या ऑनलाइन स्टोर बनाना हो; काम शुरू होने से पहले पेजों की सूची, समय-सीमा और कीमत लिखित में लें।
+
+Apni website kaise banaye, इसका फ़ैसला अपने समय और बजट से करें: समय है तो खुद WordPress पर बनाएँ, समय नहीं है तो डेवलपर से बनवाएँ।
+
+## Bigdomainhost पर वेबसाइट बनाना
+
+Bigdomainhost की Web & cPanel hosting के सर्वर मुंबई (BOM-1) में हैं और LiteSpeed पर चलते हैं। हर प्लान में पूरा cPanel, Softaculous one-click इंस्टॉलर, अपने-आप जारी और रिन्यू होने वाला Let's Encrypt SSL, मुफ़्त माइग्रेशन और 30 दिन के मुफ़्त बैकअप शामिल हैं, जिन्हें आप खुद रीस्टोर कर सकते हैं। WordPress hosting में WordPress पहले से इंस्टॉल मिलता है और LSCache सेट रहता है।
+
+डोमेन आप किसी भी रजिस्ट्रार से लें, क्योंकि Bigdomainhost डोमेन नहीं बेचता; फिर रजिस्ट्रार पर nameservers ns1.bigdomainhost.com और ns2.bigdomainhost.com डाल दें। अगर साइट खुद नहीं बनानी, तो web development सेवा में पेजों की सूची, समय-सीमा और तय कीमत काम शुरू होने से पहले लिखित में मिलती है। मदद के लिए +91 75994 50220 पर IST कामकाजी घंटों में NOC से बात करें, उसी नंबर पर WhatsApp कभी भी करें, या support@bigdomainhost.com पर लिखें।
+
+## Sources
+- WordPress.org: WordPress requirements (https://wordpress.org/about/requirements/)
+- WordPress Developer Resources: How to install WordPress (https://developer.wordpress.org/advanced-administration/before-install/howto-install/)
+- Softaculous Documentation: Install a script (https://www.softaculous.com/docs/enduser/install-a-script/)
+- Let's Encrypt: Getting started (https://letsencrypt.org/getting-started/)
+- Google Search Central: SEO Starter Guide (https://developers.google.com/search/docs/fundamentals/seo-starter-guide)
+- MDN Web Docs: What is a domain name? (https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Web_mechanics/What_is_a_domain_name)
+- WordPress Developer Resources: WordPress backups (https://developer.wordpress.org/advanced-administration/security/backup/)
+
+## Frequently asked questions
+
+Website kaise banaye?
+पहले साइट का लक्ष्य तय करें, फिर किसी रजिस्ट्रार से डोमेन और किसी होस्टिंग कंपनी से होस्टिंग लें। nameservers बदलकर डोमेन को होस्टिंग से जोड़ें, cPanel से WordPress इंस्टॉल करें, थीम चुनें और Home, About, Services और Contact पेज बनाएँ। आख़िर में मुफ़्त SSL, बेसिक SEO और बैकअप चालू करें।
+
+Free website kaise banaye?
+हाँ, कुछ website builder और ब्लॉगिंग सेवाएँ बिना पैसे के साइट बनाने देती हैं, पर पता उनके नाम वाले सबडोमेन पर रहता है और सुविधाएँ सीमित होती हैं। प्रैक्टिस या निजी ब्लॉग के लिए यह चल जाता है। दुकान या कंपनी की साइट के लिए अपना डोमेन और सस्ती शेयर्ड होस्टिंग लेना समझदारी है।
+
+WordPress website kaise banaye?
+cPanel होस्टिंग में Softaculous खोलें, WordPress चुनें, डोमेन, एडमिन यूज़रनेम, पासवर्ड और ईमेल भरें और Install दबाएँ। इसके बाद अपने डोमेन के /wp-admin पर लॉगिन करें, एक हल्की थीम चुनें, Permalinks में Post name सेट करें और ज़रूरी पेज बनाएँ। इंस्टॉलर न हो तो WordPress मैनुअल तरीके से भी इंस्टॉल होता है।
+
+Website banane mein kitna kharcha aata hai?
+नवंबर 2026 के हिसाब से .in डोमेन लगभग ₹500 से ₹1,000 प्रति साल और शेयर्ड cPanel होस्टिंग लगभग ₹50 से ₹500 प्रति माह में मिल जाती है। मुफ़्त थीम और मुफ़्त SSL के साथ छोटी बिज़नेस साइट का खर्च आम तौर पर कुछ सौ रुपये प्रति माह रहता है। डेवलपर से बनवाने का खर्च अलग होता है।
+
+Kya Bigdomainhost se domain kharid sakte hain?
+नहीं, Bigdomainhost डोमेन नहीं बेचता। डोमेन किसी भी रजिस्ट्रार से खरीदें और फिर रजिस्ट्रार के पैनल में nameservers ns1.bigdomainhost.com और ns2.bigdomainhost.com डालकर उसे Bigdomainhost की cPanel या WordPress होस्टिंग से जोड़ें। बदलाव पूरी तरह फैलने में कुछ घंटे लग सकते हैं।

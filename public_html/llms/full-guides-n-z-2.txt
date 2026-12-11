@@ -6,7 +6,7 @@
 
 Updated: 2026-12-11
 
-Pages in this file (11):
+Pages in this file (12):
 
 - https://bigdomainhost.in/guide-sftp-scp.html
 - https://bigdomainhost.in/guide-ssh-keys.html
@@ -18,6 +18,7 @@ Pages in this file (11):
 - https://bigdomainhost.in/guide-ubuntu-vps-initial-setup.html
 - https://bigdomainhost.in/guide-ufw-firewall-ubuntu.html
 - https://bigdomainhost.in/guide-vds-vs-vps.html
+- https://bigdomainhost.in/guide-vps-high-cpu-load-average.html
 - https://bigdomainhost.in/guide-vps-india-3-year-cost.html
 
 # What is SFTP? Secure file transfer with SFTP and SCP
@@ -2020,6 +2021,178 @@ Usually not. Most websites, including WordPress and WooCommerce, are bursty and 
 
 Can I move from a VPS to a VDS later?
 Yes, but a VDS is a separate plan ordered by enquiry, so it is a migration rather than a one-click resize. Tell us the server you have and we will plan the move with you.
+
+---
+
+# High CPU and Load Average on a VPS: Find and Fix the Cause
+
+Source: https://bigdomainhost.in/guide-vps-high-cpu-load-average.html
+
+High CPU and load average on a VPS: find and fix the cause
+
+A high load average tells you work is queuing, not why. This guide explains what the number means, how to read uptime, top, htop, vmstat and mpstat on Ubuntu 24.04, how to spot CPU steal on a VPS, how to find the process responsible, the usual causes and fixes, and when a bigger plan or a VDS is the answer.
+
+Short answer: Load average is the number of tasks running, waiting for CPU or waiting on disk, averaged over 1, 5 and 15 minutes. Compare it with nproc. Then run vmstat 5 5: high us means a busy process, high wa means disk or memory pressure, and high st means steal from the hypervisor, which a VDS with dedicated cores fixes.
+
+Load average is the average number of tasks that were running, waiting for a CPU, or stuck waiting for disk I/O, over the last 1, 5 and 15 minutes. Compare it with your vCPU count from nproc: a load at or below the number of vCPUs is normally fine, and a load well above it for many minutes means work is queuing. Then find out why with vmstat or top: high us means a busy process, high wa means slow disk or memory pressure, and high st (steal) means the hypervisor is giving your VPS less CPU than it wants. Fix the process first, and upgrade or move to a VDS only when the numbers say so.
+
+Bigdomainhost tip: If you see steal time on one of our VPS plans, send us the vmstat 5 5 output on WhatsApp at +91 75994 50220 any time, or call in IST working hours, and we will look at it with you.
+See VDS plans
+
+## Quick answer: reading the numbers
+
+What a load average means on a 4 vCPU VPS
+Load (1, 5, 15 min) | What it says | What to do
+
+0.8, 0.6, 0.5 | CPUs mostly idle | Nothing
+
+3.5, 3.2, 3.0 | Busy but not queuing much | Watch it at peak times
+
+9.0, 4.0, 2.0 | A spike that started in the last few minutes | Find the process now, while it is running
+
+8.0, 8.2, 8.1 | About twice the CPUs, for a long time | Check us, wa and st, then fix or resize
+
+The uptime man page puts it plainly: load averages are not normalised for the number of CPUs, so a load of 1 keeps a single-CPU system fully busy but leaves a 4-CPU system idle about 75% of the time. Always divide by nproc in your head.
+
+## Step 1: check the load and the CPU count
+
+uptime
+nproc
+cat /proc/loadavg
+
+uptime prints the 1, 5 and 15 minute averages. /proc/loadavg shows the same three figures, then the number of currently runnable and total kernel scheduling entities, then the PID most recently created. On Linux the load counts tasks in state R (running or runnable) and state D (uninterruptible, usually waiting for disk I/O), as the proc_loadavg(5) man page says. That is why a high load does not always mean a busy CPU: tasks waiting on a slow disk count too.
+
+## Step 2: is it CPU, I/O wait or steal?
+
+vmstat 5 5
+
+Ignore the first line: it is the average since boot. Each later line covers 5 seconds. Read these columns:
+
+- r: runnable processes, running or waiting for CPU. Regularly above nproc means CPU queuing.
+
+- b: processes blocked waiting for I/O.
+
+- us and sy: time in user code and in the kernel. High us points at an application.
+
+- wa: time waiting for I/O. High wa with a high b points at disk, often from swapping.
+
+- st: time stolen from this virtual machine by the hypervisor.
+
+For a per-vCPU view, install the sysstat package and use mpstat:
+
+sudo apt install sysstat
+mpstat -P ALL 5 3
+
+One vCPU at 100% while the others idle usually means a single-threaded process, such as one cron job or one long query, and adding more vCPUs will not help it.
+
+## Steal time on a VPS
+
+A VPS has fair-share vCPUs: the hypervisor schedules them onto physical cores that other virtual machines also use. When your vCPU is ready to run but the host is serving another machine, the kernel counts that as steal (st in top and vmstat, %steal in mpstat). Occasional small values are normal. Steal that stays high during your busy hours means you are not getting the CPU time you need, and no tuning inside the VPS will fix it. That is the case for a VDS, where physical cores are pinned to your server. See VDS vs VPS for how pinning works. If steal is near zero, the load is your own, so keep reading.
+
+## Step 3: find the culprit process
+
+Run top and press P to sort by CPU, M to sort by memory, 1 to show each CPU on its own line and c to show full command lines. In htop press P for CPU, t for tree view, F4 to filter by name and F9 to send a signal. If htop is missing, install it with sudo apt install htop.
+
+To record what used the CPU over a short window, which is easier to share than a screenshot:
+
+pidstat -u 5 3
+ps -eo pid,user,pcpu,pmem,etime,args --sort=-pcpu | head -n 15
+
+pidstat (also from sysstat) shows per-process CPU over each interval, including %wait, the time a task spent waiting to run. Note that the ps CPU figure is an average over the process's whole lifetime, not the last few seconds, so trust top or pidstat for a current spike.
+
+If the load is high but CPU use is low, look for tasks in state D:
+
+ps -eo stat,pid,user,args | awk '$1 ~ /^D/'
+
+Processes that sit in D are waiting on the disk, which points at I/O, swap or a stuck network mount rather than the CPU.
+
+## Common causes and fixes
+
+### PHP-FPM workers
+
+Many php-fpm processes at high CPU mean slow PHP requests or too many of them. pm.max_children sets the limit on simultaneous requests the pool serves; set it from the memory you have, not as high as possible, or the server swaps. Turn on the slow log to see which script is responsible: request_slowlog_timeout dumps a PHP backtrace to the slowlog file for any request that runs longer than the timeout. A page cache in front of WordPress often removes most of the PHP load.
+
+### MySQL or MariaDB
+
+One mysqld process at high CPU is usually a few slow queries without the right index. Enable the slow query log (slow_query_log and long_query_time), find the worst query, and check it with EXPLAIN. The steps are in How to fix slow MySQL queries, and connection pile-ups are covered in MySQL too many connections.
+
+### Cron jobs
+
+Load that rises at the same minute every hour or night is usually a cron job: backups, reports, WordPress cron. If a job can run longer than its interval, copies stack up. Wrap it with flock so a new copy does not start while the old one runs:
+
+*/10 * * * * flock -n /tmp/report.lock /usr/local/bin/report.sh
+
+Move heavy jobs to quiet hours, and see cron jobs for the syntax.
+
+### Bots and crawlers
+
+If PHP and the database are busy but real visitors are few, count requests by IP address in the access log:
+
+awk '{print $1}' /var/log/nginx/access.log | sort | uniq -c | sort -rn | head
+
+Check the user agents of the top addresses. Block abusive ones at the firewall (see UFW firewall on Ubuntu), rate-limit expensive URLs such as search and login in the web server, and cache what you can.
+
+### Memory pressure and swap
+
+High wa, a non-zero b column and growing swap use mean the server is short of RAM, and the disk is doing the waiting. Reduce worker counts or add RAM; see VPS out of memory, OOM and swap.
+
+### A process you do not recognise
+
+A process with an odd name running at full CPU under a web user can be a cryptocurrency miner on a compromised site. Note its PID, owner and command line, and check /proc/<PID>/exe and the crontab of that user. Then kill it, remove whatever restarts it (such as the crontab entry), patch the site and change passwords, or it will return.
+
+## When to upgrade, or move to a VDS
+
+What the numbers point to
+You see | Likely fix
+
+High us, a known process, code already tuned | More vCPUs: resize to a larger VPS plan
+
+High wa, swap in use | More RAM or fewer workers, not more CPU
+
+High st during your busy hours | A VDS with dedicated cores
+
+One core flat out for hours (builds, encoding, game tick loop) | A VDS, so the core is there every minute
+
+Load spikes at fixed times | Reschedule or lock the cron job; no upgrade needed
+
+On our pricing, a KVM VPS with 4 fair-share vCPUs and 8 GB RAM is ₹1,348 and VDS 4, with 4 dedicated cores and 16 GB RAM, is ₹3,576, each per 30 days plus 18% GST, prepaid, with no setup fee and the same price at renewal. Resizing in place to a larger VPS plan needs one reboot. Moving from a VPS to a VDS is a migration, and free migration is included on every plan.
+
+## On Bigdomainhost servers
+
+Every VPS is a KVM virtual machine with reserved RAM, NVMe storage, full root access, a dedicated IPv4 address, an IPv6 /64 and free DDoS filtering. A VDS is a KVM virtual machine with whole physical cores reserved for it. Both run in Mumbai or Delhi NCR on our partner platform. Phone support is in IST working hours and WhatsApp is available at any time. There is no free trial.
+
+This guide was written by the Bigdomainhost team with AI assistance. Commands and column meanings were checked on 11 December 2026 against the Ubuntu 24.04 (noble) manual pages for uptime, proc_loadavg, top, htop, vmstat, mpstat and pidstat, the PHP-FPM configuration reference and the MySQL slow query log documentation; prices were checked against our own pages the same day.
+
+## Sources
+- Ubuntu Manpage Repository (noble): uptime(1) (https://manpages.ubuntu.com/manpages/noble/man1/uptime.1.html)
+- Ubuntu Manpage Repository (noble): proc_loadavg(5) (https://manpages.ubuntu.com/manpages/noble/man5/proc_loadavg.5.html)
+- Ubuntu Manpage Repository (noble): top(1) (https://manpages.ubuntu.com/manpages/noble/man1/top.1.html)
+- Ubuntu Manpage Repository (noble): htop(1) (https://manpages.ubuntu.com/manpages/noble/man1/htop.1.html)
+- Ubuntu Manpage Repository (noble): vmstat(8) (https://manpages.ubuntu.com/manpages/noble/man8/vmstat.8.html)
+- Ubuntu Manpage Repository (noble): mpstat(1) (https://manpages.ubuntu.com/manpages/noble/man1/mpstat.1.html)
+- Ubuntu Manpage Repository (noble): pidstat(1) (https://manpages.ubuntu.com/manpages/noble/man1/pidstat.1.html)
+- Ubuntu Manpage Repository (noble): ps(1) (https://manpages.ubuntu.com/manpages/noble/man1/ps.1.html)
+- Ubuntu Manpage Repository (noble): flock(1) (https://manpages.ubuntu.com/manpages/noble/man1/flock.1.html)
+- The Linux Kernel documentation: The /proc Filesystem (steal: involuntary wait) (https://docs.kernel.org/filesystems/proc.html)
+- PHP Manual: PHP-FPM configuration (https://www.php.net/manual/en/install.fpm.configuration.php)
+- MySQL 8.0 Reference Manual: The slow query log (https://dev.mysql.com/doc/refman/8.0/en/slow-query-log.html)
+
+## Frequently asked questions
+
+What is a good load average for a VPS?
+Compare it with the vCPU count from nproc. A load at or below the number of vCPUs is normally fine. A load well above it for 15 minutes or more means tasks are queuing and the server will feel slow.
+
+Why is my load average high when CPU usage is low?
+On Linux the load also counts tasks in state D, waiting for disk I/O. High load with low CPU usually means a slow disk, heavy swapping or a stuck network mount. Check the wa and b columns in vmstat.
+
+What is steal time on a VPS?
+Steal (st in top and vmstat, %steal in mpstat) is time your virtual CPU was ready to run but the hypervisor was running another virtual machine. Small, occasional values are normal. Steal that stays high in busy hours is fixed by dedicated cores, such as a VDS.
+
+How do I find which process is using the CPU?
+Run top and press P to sort by CPU, or run pidstat -u 5 3 from the sysstat package to record per-process CPU over a few intervals. The CPU column in ps is a lifetime average, so use top or pidstat for a current spike.
+
+Should I upgrade my VPS or move to a VDS?
+Upgrade to a larger VPS if a known process needs more vCPUs or RAM. Move to a VDS if steal is high in your busy hours or a job keeps one core flat out for long periods. If wa is high, add RAM or fix the disk load before adding CPU.
 
 ---
 

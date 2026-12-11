@@ -205,6 +205,8 @@ TOPICS = {
     'guide-vps-kaise-use-kare': ('Guide', 'VPS kaise use kare? Login se website deploy tak'),
     'guide-fail2ban-ssh-ubuntu': ('Guide', 'fail2ban for SSH on Ubuntu 24.04'),
     'windows-vps-price-india': ('Windows VPS', 'Windows VPS price in India, licence included'),
+    'guide-vps-high-cpu-load-average': ('Guide', 'High CPU and load average on a VPS: find and fix the cause'),
+    'guide-ssl-kaise-lagaye': ('Hinglish guide', 'SSL kaise lagaye: website par HTTPS kaise kare'),
     'guide-email-going-to-spam-spf-dkim-dmarc': ('Guide', 'Email going to spam? Fix SPF, DKIM and DMARC'),
     'guide-lets-encrypt-certbot-nginx': ('Guide', "Free SSL with Let's Encrypt and Certbot on Nginx"),
     'guide-ufw-firewall-ubuntu': ('Guide', 'Set up a UFW firewall on Ubuntu'),
