@@ -78,3 +78,9 @@ If the site's colours change, update `custom.css` and paste it into the panel ag
 - **Sign-up rules:** email verification and phone number are required. Orders are queued (`queue_orders = 1`).
 
 To refresh `settings-snapshot.json`, run the commands at the top of `tools/export-settings.php`.
+
+## Hot patch 13 Dec 2026: order links go to sign-up (cloud-resell 629a52a)
+- Live is still fab5eaa plus this one change: 8 files (Router.php, helpers.php, Settings.php, Admin/SettingsController.php, views/admin/settings.php, views/auth/login.php, views/auth/register.php, new views/partials/order_intent.php). Backup of the replaced files: `~/deploy-backups/cloud-panel-order-signup-20261213-201454.tgz`.
+- Setting `order_links_to_signup` = 1 (Admin > Settings > Sign-up & accounts > "Send signed-out visitors from order links to sign-up"). Untick it to go back to the old Sign in page at once.
+- A panel update to ≥629a52a keeps it, so no re-patching is needed.
+- Note: the panel's `currency_symbol` setting is empty here, so panel prices (and this banner) show "79.00" with no ₹.
