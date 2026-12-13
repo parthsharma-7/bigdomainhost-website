@@ -8,144 +8,13 @@ Updated: 2026-12-11
 
 Pages in this file (7):
 
-- https://bigdomainhost.in/guide-ssl-kaise-lagaye.html
 - https://bigdomainhost.in/guide-url-kya-hota-hai.html
 - https://bigdomainhost.in/guide-vps-kaise-use-kare.html
 - https://bigdomainhost.in/guide-vps-server-kya-hai.html
 - https://bigdomainhost.in/guide-web-hosting-kya-hai.html
 - https://bigdomainhost.in/guide-web-server-kya-hai.html
 - https://bigdomainhost.in/guide-website-kaise-banaye.html
-
-# SSL Kaise Lagaye? Website Par HTTPS Kaise Kare (cPanel, VPS)
-
-Source: https://bigdomainhost.in/guide-ssl-kaise-lagaye.html
-
-SSL kaise lagaye? Website par HTTPS kaise karein: cPanel aur VPS
-
-Address bar mein "Not secure" dikh raha hai aur site ko https:// par chalana hai? Is guide mein cPanel par AutoSSL, VPS par Let's Encrypt Certbot, HTTP se HTTPS redirect aur mixed content ka fix step by step aasan Hinglish mein hai.
-
-Short answer: cPanel hosting par SSL/TLS Status kholein aur check karein ki AutoSSL ka free certificate har domain par laga hai, phir Domains mein Force HTTPS Redirect on karein. VPS par Certbot install karke sudo certbot --nginx -d example.in -d www.example.in chalayein, jo Let's Encrypt ka free certificate lagata aur renew karta hai. Aakhir mein mixed content (http:// se load hone wali images ya scripts) theek karein.
-
-Website par SSL lagane ka sabse aasan tareeka hosting par depend karta hai. cPanel hosting par aam taur par kuch karna hi nahi padta: AutoSSL har domain ke liye free DV certificate khud laga deta hai, aapko sirf SSL/TLS Status check karna hai aur Domains section mein Force HTTPS Redirect on karna hai. VPS par Let's Encrypt ka free certificate Certbot tool se ek command mein lagta hai. Dono jagah aakhri kaam hai mixed content theek karna, taaki poori site par padlock dikhe. SSL hota kya hai, yeh pehle samajhna ho to SSL certificate kya hai guide padhein.
-
-Bigdomainhost tip: Hamare Web & cPanel aur WordPress hosting ke har plan par free SSL har domain ke liye apne aap issue aur renew hota hai. Kahin atak jaayein to WhatsApp par +91 75994 50220 par kabhi bhi message karein, ya IST working hours mein call karein.
-cPanel hosting plans dekhein
-
-## SSL lagane se pehle: 3 cheezein check karein
-
-- Domain sahi server par point ho: domain ka A record (aur agar hai to AAAA record) aapke hosting ya VPS ke IP par hona chahiye. Certificate dene wala CA domain ko internet se check karta hai; DNS galat hai to certificate nahi milega. DNS samajhne ke liye DNS kya hai guide dekhein.
-
-- Port 80 aur 443 khule hon: Let's Encrypt ka sabse common HTTP-01 challenge port 80 par chalta hai, aur HTTPS site port 443 par.
-
-- www aur bina www dono: example.in aur www.example.in dono ke liye certificate chahiye, warna ek version par warning aayegi.
-
-## Tareeka 1: cPanel mein SSL kaise lagayein (AutoSSL)
-
-AutoSSL cPanel ka feature hai jo hosting account ke domains ke liye Domain-Validated (DV) certificate khud issue aur renew karta hai. Agar aapke hosting provider ne AutoSSL on rakha hai, to aapko certificate kharidna ya upload karna nahi padta.
-
-- cPanel mein login karein aur Security section mein SSL/TLS Status kholein.
-
-- Har domain aur subdomain ke saamne status dekhein. AutoSSL DV certificate wala status matlab certificate laga hua hai.
-
-- Kisi domain par AutoSSL problem dikhe, to wahan likhi wajah padhein. Sabse aam wajah: domain abhi is server ke IP par resolve nahi ho raha. DNS theek karke AutoSSL dobara chalayein, ya hosting provider se chalwayein.
-
-- Ab Domains page kholein aur domain ke saamne Force HTTPS Redirect toggle on karein (yeh toggle tabhi on hota hai jab domain par valid SSL certificate laga ho). Isse http:// wale visitors apne aap https:// par chale jaate hain.
-
-- Browser mein site kholein aur address bar ke icon par click karke certificate details dekhein.
-
-Redirect on karne ke baad page baar-baar reload ho raha hai, to aam taur par redirect do jagah lage hain (jaise .htaccess, plugin aur Cloudflare). Iska fix ERR_TOO_MANY_REDIRECTS guide mein hai.
-
-## Tareeka 2: VPS par Let's Encrypt SSL kaise lagayein (Certbot)
-
-VPS par control panel nahi hota, to Electronic Frontier Foundation (EFF) ka Certbot Let's Encrypt se free certificate lene ka sabse aam tool hai. Ubuntu par Nginx ke liye aam steps yeh hain (Certbot ki site par apna web server aur OS chunkar exact commands dekhein):
-
-sudo snap install --classic certbot
-sudo ln -s /snap/bin/certbot /usr/local/bin/certbot
-sudo certbot --nginx -d example.in -d www.example.in
-
-Apache chala rahe hain to --nginx ki jagah --apache likhein. Certbot email aur terms poochta hai, certificate leta hai aur use web server config mein khud jod deta hai, jisse HTTPS ek hi step mein chalu ho jaata hai. Config dekh kar confirm karein ki HTTP se HTTPS ka redirect bhi laga hai; nahi laga to neeche wala redirect section dekhein. Renewal ke liye Certbot apna timer saath laata hai; check karne ke liye:
-
-sudo certbot renew --dry-run
-
-Server par login karne ka tareeka SSH kaise karein guide mein hai. Nginx ke har step, firewall, AAAA record aur Certbot errors ki poori English guide Let's Encrypt on Nginx with Certbot hai.
-
-Ek zaroori baat: Let's Encrypt certificate abhi default roop se 90 din chalta hai, aur Let's Encrypt ne ise aage 64 aur phir 45 din karne ki ghoshna ki hai. Isliye renewal hamesha automatic rakhein, haath se nahi.
-
-## Website par HTTPS kaise karein: HTTP se HTTPS redirect
-
-Certificate lagna aur site ka HTTPS par chalna do alag cheezein hain. Redirect ke bina log purane http:// link se aayenge aur "Not secure" dekhenge. Redirect sirf ek jagah lagayein:
-
-- cPanel: Domains page ka Force HTTPS Redirect toggle.
-
-- VPS (Nginx ya Apache): Certbot ka redirect, ya port 80 wale server block mein 301 redirect.
-
-- Cloudflare use karte hain: SSL/TLS mode "Full (strict)" rakhein, "Flexible" nahi, warna redirect loop ho sakta hai ya Cloudflare se server tak ka hissa bina encryption ke reh sakta hai. Cloudflare ke 521/522 errors ke liye yeh guide dekhein.
-
-## Mixed content kya hai aur kaise theek karein
-
-Certificate laga hai, phir bhi padlock nahi dikh raha ya page tuta hua lag raha hai? Aksar wajah mixed content hoti hai: page HTTPS par hai, lekin koi image, script ya CSS abhi bhi http:// se load ho raha hai. MDN ke mutabik browsers images jaisi cheezein HTTPS par upgrade karne ki koshish karte hain aur scripts jaisi khatarnak cheezein block kar dete hain, isliye page ka design ya features bigad sakte hain.
-
-- Site kholein, F12 se DevTools ka Console tab dekhein. "Mixed Content" warning mein exact URL likha hota hai.
-
-- Theme, page builder ya code mein jahan http://aapkadomain likha hai, use https:// ya relative path se badlein.
-
-- Bahar ki script ya font ka HTTPS version use karein; jo service HTTPS nahi deti, use hata dein.
-
-- Cache (plugin, server aur Cloudflare) clear karke dobara check karein.
-
-### WordPress par HTTPS
-
-- Settings > General mein WordPress Address (URL) aur Site Address (URL) dono https:// se karein.
-
-- Purane posts aur database mein bache http:// URL badalne ke liye pehle backup lein, phir WP-CLI ka command chalayein: wp search-replace 'http://example.in' 'https://example.in' --all-tables, ya koi bharosemand search-replace plugin use karein.
-
-- Admin aur login ko hamesha HTTPS par rakhne ke liye wp-config.php mein define( 'FORCE_SSL_ADMIN', true ); jod sakte hain.
-
-VPS par WordPress khud chala rahe hain to WordPress on a VPS guide mein SSL ka step bhi hai.
-
-## Free SSL kaafi hai ya paid lena chahiye?
-
-Blog, business site, WordPress aur zyadatar online stores ke liye free Let's Encrypt DV certificate wahi encryption deta hai jo paid DV deta hai. Paid certificate tab dekhein jab company ka verified naam (OV ya EV), warranty ya koi khaas wildcard setup chahiye. Poora comparison free vs paid SSL guide mein hai. Certificate expire ho jaaye to browser NET::ERR_CERT_DATE_INVALID dikhata hai; uska fix wahan hai.
-
-## Bigdomainhost par SSL
-
-Hamare Web & cPanel hosting aur managed WordPress hosting (Mumbai, BOM-1) ke har plan mein free SSL har domain par apne aap issue aur renew hota hai, saath mein free migration. cPanel hosting ₹49 (US$0.56)/mo se hai (3-year term par; monthly billing par ₹149 (US$1.69)/mo), aur WordPress hosting ₹149 (US$1.69)/mo se (3-year term par), plus 18% GST. Hosting plans par 7-din ki money-back guarantee refund policy ki sharton ke saath milti hai.
-
-VPS chahiye to Mumbai (BOM-1) ya Delhi NCR (DEL-1) ke partner platform par cloud server ₹674 (US$7.66) per 30 din se shuru hai, plus 18% GST, bina setup fee ke aur renewal par wahi price, dedicated IPv4 aur IPv6 /64 ke saath. Unmanaged VPS par SSL aap Certbot se khud lagate hain; atak jaayein to WhatsApp par kabhi bhi pooch sakte hain. Servers money-back guarantee mein nahi aate. Hum domain registration nahi karte; domain kisi bhi domain registrar se lekar uska DNS hamare server par point kiya ja sakta hai. Plans cPanel hosting, WordPress hosting aur VPS hosting pages par hain.
-
-Yeh guide Bigdomainhost team ne AI ki madad se likhi hai. AutoSSL, Force HTTPS Redirect, Certbot, Let's Encrypt validity, mixed content aur WordPress HTTPS ki jaankari cPanel, EFF, Let's Encrypt, MDN aur WordPress ke official documentation se 3 December 2026 ko check ki gayi; prices usi din hamare apne pages se check kiye gaye.
-
-## Sources
-- cPanel Docs: SSL/TLS Status (AutoSSL) (https://docs.cpanel.net/cpanel/security/ssl-tls-status/)
-- cPanel Docs: Domains: Force HTTPS Redirect (https://docs.cpanel.net/cpanel/domains/domains/)
-- EFF Certbot: Certbot instructions (https://certbot.eff.org/instructions)
-- Let's Encrypt: Challenge types (HTTP-01, DNS-01) (https://letsencrypt.org/docs/challenge-types/)
-- Let's Encrypt: Decreasing certificate lifetimes to 45 days (https://letsencrypt.org/2025/12/02/from-90-to-45)
-- MDN Web Docs: Mixed content (https://developer.mozilla.org/en-US/docs/Web/Security/Mixed_content)
-- WordPress Developer Resources: HTTPS (Advanced Administration) (https://developer.wordpress.org/advanced-administration/security/https/)
-- WordPress Developer Resources: wp search-replace (WP-CLI) (https://developer.wordpress.org/cli/commands/search-replace/)
-
-## Frequently asked questions
-
-Website par SSL kaise lagaye?
-cPanel hosting par AutoSSL har domain par free certificate khud lagata hai; SSL/TLS Status mein check karein aur Domains mein Force HTTPS Redirect on karein. VPS par Certbot se Let's Encrypt ka free certificate ek command mein lagta hai. Uske baad mixed content theek karein.
-
-Kya SSL certificate free mein mil sakta hai?
-Haan. Let's Encrypt free DV certificate deta hai jo browsers mein trusted hai. cPanel ka AutoSSL aur VPS par Certbot dono isi tarah ke free certificate lagate aur automatic renew karte hain.
-
-SSL lagane ke baad bhi Not secure kyon dikh raha hai?
-Aam wajahein: HTTP se HTTPS redirect nahi laga, certificate www ya bina www wale naam ko cover nahi karta, ya page par mixed content hai yaani koi image ya script http:// se load ho rahi hai. Browser ke Console tab mein Mixed Content warning exact URL batati hai.
-
-Let's Encrypt certificate kitne din chalta hai?
-December 2026 mein Let's Encrypt ka default certificate 90 din ka hai. Let's Encrypt ne ise February 2027 se 64 din aur February 2028 se 45 din karne ki ghoshna ki hai, isliye automatic renewal zaroori hai.
-
-WordPress site ko HTTPS par kaise karein?
-Pehle certificate lagayein, phir Settings > General mein WordPress Address aur Site Address https:// karein. Backup lekar database ke purane http:// URL WP-CLI ke wp search-replace command ya kisi search-replace plugin se badlein, aur cache clear karein.
-
-Kya Bigdomainhost hosting par SSL free hai?
-Haan. Web & cPanel hosting aur managed WordPress hosting ke har plan par free SSL har domain par apne aap issue aur renew hota hai. Unmanaged VPS par aap Certbot se free certificate khud laga sakte hain, aur sawal ho to WhatsApp par kabhi bhi pooch sakte hain.
-
----
+- https://bigdomainhost.in/guide-windows-vps-kya-hai.html
 
 # URL Kya Hota Hai? Full Form, Parts aur Examples Hindi Mein
 
@@ -1274,3 +1143,132 @@ Website banane mein kitna kharcha aata hai?
 
 Kya Bigdomainhost se domain kharid sakte hain?
 नहीं, Bigdomainhost डोमेन नहीं बेचता। डोमेन किसी भी रजिस्ट्रार से खरीदें और फिर रजिस्ट्रार के पैनल में nameservers ns1.bigdomainhost.com और ns2.bigdomainhost.com डालकर उसे Bigdomainhost की cPanel या WordPress होस्टिंग से जोड़ें। बदलाव पूरी तरह फैलने में कुछ घंटे लग सकते हैं।
+
+---
+
+# Windows VPS Kya Hai? Matlab, RDP, Licence, Linux VPS Se Farq
+
+Source: https://bigdomainhost.in/guide-windows-vps-kya-hai.html
+
+Windows VPS kya hai? Matlab, RDP, licence aur Linux VPS se farq
+
+Windows VPS aapko data centre mein apna Windows Server deta hai, jise aap Remote Desktop se PC, Mac ya phone par chalate hain. Is guide mein Windows VPS ka matlab, RDP se connect karne ke steps, Windows licence ka hisaab, kisko iski zaroorat hai, aur Linux VPS se farq aasan Hinglish mein samjhaye gaye hain.
+
+Short answer: Windows VPS ek virtual private server hai jis par Windows Server operating system chalta hai. Aap ispar Remote Desktop (RDP) se login karke poora Windows desktop Administrator access ke saath chalate hain. Tally, Windows-only business software, trading platforms aur classic ASP.NET apps ke liye yeh kaam aata hai; Linux VPS se mehnga hota hai kyunki Windows Server ka licence lagta hai.
+
+Windows VPS ek virtual private server hai jis par Linux ki jagah Windows Server operating system chalta hai. Data centre ki ek badi physical machine ko virtualisation se kai alag servers mein baanta jaata hai; har VPS ko apni CPU, RAM, storage aur apna IP address milta hai. Windows VPS par aap Remote Desktop (RDP) se login karte hain aur ek poora Windows desktop milta hai, Administrator access ke saath, jo 24 ghante chalu rehta hai. Tally, Windows-only business software, trading platforms aur classic ASP.NET apps ke liye log isi ko lete hain.
+
+Bigdomainhost tip: Aapka software Windows maangta hai ya Linux par bhi chal jaayega, yeh WhatsApp par +91 75994 50220 par kabhi bhi poochhein, ya IST working hours mein call karein. Linux par kaam ho sakta hai to hum seedha bata denge, kyunki usme licence ka kharcha nahi hota.
+Windows VPS plans dekhein
+
+## Windows VPS kya hai: aasan matlab
+
+Socho ek building mein kai flats hain. Building ek hai, lekin har flat ka apna taala, apna bijli ka meter aur apna saamaan hai. VPS bhi aisa hi hai: physical server ek hai, lekin har VPS alag hai, aur ek customer ka kaam doosre ko nahi dikhta. Basic samajh ke liye VPS server kya hai guide padhein.
+
+- Windows: server par Windows Server 2019 ya 2022 jaisa Microsoft ka server OS chalta hai, Start menu, File Explorer aur Windows apps ke saath. Windows Server aur normal Windows 10/11 ka farq what is Windows Server guide (English) mein hai.
+
+- Virtual: aapko poori physical machine nahi, uska ek tay hissa milta hai. Poori machine chahiye to woh dedicated server hota hai.
+
+- Private: Administrator account sirf aapka hai. Aap software install kar sakte hain, settings badal sakte hain aur users bana sakte hain.
+
+## RDP se Windows VPS kaise use karein
+
+Windows VPS ko aap Remote Desktop Protocol (RDP) se chalate hain. Server door data centre mein kaam karta hai, aur aapki screen par uska desktop dikhta hai. RDP ka poora matlab RDP kya hai guide mein samjhaya gaya hai. Connect karne ke steps:
+
+- Details lein: server ban jaane ke baad aapko IP address, username (Administrator) aur password milta hai.
+
+- Windows PC se: Start menu mein mstsc likhein, Remote Desktop Connection mein IP daalein, Connect dabayein aur login karein.
+
+- Mac, iPhone, iPad ya Android se: Microsoft ka official Windows App install karein, server ka IP add karein aur usi username-password se login karein.
+
+- Pehla kaam: Windows updates chalayein, Administrator ka password badlein, aur firewall mein RDP port sirf apne IP addresses ke liye kholein.
+
+- Software install karein: Tally, trading platform ya apna app server par waise hi install karein jaise apne PC par karte hain.
+
+Pehli baar connect karte waqt certificate ki warning aa sakti hai; sahi IP confirm karke aage badhein. Connect na ho to RDP can't connect guide dekhein, aur poori security checklist how to secure RDP on a Windows Server VPS guide mein hai.
+
+## Windows licence: kaun deta hai, kitna lagta hai
+
+Linux free hai, Windows Server nahi. Microsoft Windows Server ko per core licence karta hai, aur ek saath zyada log Remote Desktop par kaam karein to Remote Desktop Services aur har user ya device ke liye RDS CAL bhi chahiye. Microsoft Q&A par ek community jawab ke mutabik, bina extra licence ke Windows Server administration ke liye ek saath sirf do Remote Desktop sessions deta hai. Isliye Windows VPS lete waqt poochhein ki price mein Windows licence shamil hai ya alag se lagega.
+
+Bigdomainhost ke VPS aur VDS par Windows Server licence price mein shamil hai; aapko alag se licence key nahi kharidni padti. Sirf Windows dedicated server par licence pehle 180 din shamil hai, uske baad apni key lagani hoti hai (Windows Server licensing setup guide dekhein). Team ke kitne log ek saath login karenge, yeh pehle batayein, taaki RDS CAL ka hisaab bhi ho jaaye.
+
+## Windows VPS kisko chahiye
+
+- Tally aur accounting software: owner, accountant aur CA alag jagah se ek hi company data par kaam karte hain. Agar sirf Tally chalana hai to managed Tally on Cloud aasan hai, jisme setup hum karte hain.
+
+- Trading platforms: Windows par chalne wale trading terminals aur charting apps jo market hours mein lagataar chalu rehne chahiye. Broker ke static IP niyamon ke liye VPS for algo trading guide padhein.
+
+- .NET aur IIS apps: purane ASP.NET (.NET Framework) apps jo IIS par bane hain, unhe Windows hi chahiye. Naya ASP.NET Core app Linux par Nginx ke peeche bhi chal sakta hai, to pehle Linux par test kar lein.
+
+- Windows-only office software: billing software, desktop ERP client, Excel macros ya koi portal jo Windows browser maangta hai. Har app ka licence server par use ke liye check karein.
+
+- Remote team: kai log ek server par login karte hain, files ek jagah rehti hain, aur laptop kho jaaye to company data us par nahi hota.
+
+## Windows VPS vs Linux VPS
+
+Windows VPS aur Linux VPS ka seedha farq
+Baat | Windows VPS | Linux VPS
+
+Login | RDP se poora desktop | SSH se command line
+
+OS licence | Windows Server licence, aur zyada users ke liye RDS CAL | Koi licence nahi
+
+Kharcha | Same size par zyada, licence ki wajah se | Kam
+
+RAM ki zaroorat | Desktop aur Windows services ki wajah se zyada | Kam RAM mein bhi chal jaata hai
+
+Aam software | Tally, Windows desktop apps, classic ASP.NET on IIS | WordPress, PHP, Node.js, Python, ASP.NET Core
+
+Seedha niyam: Windows tab lein jab software Windows maange. Website, WordPress ya API chalana hai to Linux VPS sasta aur halka padta hai. SSH se Linux server chalane ke liye SSH kaise karein guide dekhein.
+
+## Free Windows VPS ke baare mein
+
+Internet par "free Windows VPS" ya sasta "admin RDP" aksar kisi aur ke server par ek login hota hai, jahan aap nahi jaante ki aur kis ke paas Administrator access hai ya licence sahi hai ya nahi. Company data aur passwords ke liye yeh safe nahi hai. Asli free options sirf bade cloud providers ke limited trials hain; details free RDP aur free Windows VPS guide (English) mein hain. Bigdomainhost koi trial period, free tier ya trial credit nahi deta.
+
+## Bigdomainhost par Windows VPS India mein
+
+Hamare Windows servers Mumbai (BOM-1) ya Delhi NCR (DEL-1) ke partner data centres mein chalte hain, Windows Server 2019 ya 2022 ke saath, RDP par poora Administrator access aur free DDoS filtering. Har VPS ko dedicated IPv4 address aur IPv6 /64 milta hai. Prices har prepaid 30-din ke period ke liye hain, plus 18% GST, bina setup fee ke, aur renewal par wahi price.
+
+Bigdomainhost Windows options, hamare apne pages par di gayi keemat
+Option | Kya milta hai | Per 30 din, + 18% GST
+
+Tally on Cloud (managed) | 1-2 users, Windows Server aur RDP shamil; Tally licence aapka apna | ₹1,899 (US$21.58)
+
+Windows VDS 4 | 4 dedicated cores, 16 GB RAM, 240 GB NVMe, Windows licence shamil | ₹4,499 (US$51.13)
+
+Windows VDS 8 | 8 dedicated cores, 32 GB RAM, 400 GB NVMe, Windows licence shamil | ₹9,199 (US$104.53)
+
+Windows on KVM VPS | Aapki zaroorat ke hisaab se VPS size (Windows ke liye 8 GB RAM ya zyada, yaani Standard ya usse bada plan), Windows licence shamil | Size ke hisaab se enquiry par
+
+Windows options enquiry se set up hote hain. Agar kaam Linux par ho sakta hai, to Starter cloud server ₹674 (US$7.66) per 30 din mein online order ho jaata hai. Server 7-din ki money-back guarantee mein nahi aate, isliye chhota test bhi ek 30-din ka period hota hai. Free migration har plan par hai. WhatsApp par hum kabhi bhi milte hain, aur phone support IST working hours mein hai. Poori details aur doosre providers se tulna Windows VPS India page par hai.
+
+Yeh guide Bigdomainhost team ne AI ki madad se likhi hai. Windows licence, RDS CAL, Windows App aur ASP.NET Core on Linux ki jaankari Microsoft aur Microsoft Learn ke documentation se 3 December 2026 ko check ki gayi; prices 14 December 2026 ko hamare apne pages se dobara check kiye gaye.
+
+## Sources
+- Microsoft: Windows Server 2025 Licensing & Pricing (https://www.microsoft.com/en-us/windows-server/pricing)
+- Microsoft Learn: License Remote Desktop session hosts with client access licenses (archived) (https://web.archive.org/web/20261023145955/https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/rds-client-access-license)
+- Microsoft Q&A: I have Windows Server 2022 Standard Edition I have 6 users (community answer) (https://learn.microsoft.com/en-us/answers/questions/2190753/i-have-windows-server-2022-standard-edition-i-have)
+- Microsoft Learn: Enable Remote Desktop on your PC (archived) (https://web.archive.org/web/20261115104408/https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remotepc/remote-desktop-allow-access)
+- Microsoft Learn: What is Windows App? (archived) (https://web.archive.org/web/20261105162316/https://learn.microsoft.com/en-us/windows-app/overview)
+- Microsoft Learn: Host ASP.NET Core on Linux with Nginx (archived) (https://web.archive.org/web/20261125164017/https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/linux-nginx?view=aspnetcore-11.0)
+
+## Frequently asked questions
+
+Windows VPS kya hai?
+Windows VPS ek virtual private server hai jis par Windows Server operating system chalta hai. Aap ispar Remote Desktop (RDP) se login karke poora Windows desktop Administrator access ke saath chalate hain, aur server data centre mein 24 ghante chalu rehta hai.
+
+Windows VPS aur Linux VPS mein kya farq hai?
+Windows VPS par RDP se desktop milta hai aur Windows Server licence lagta hai, isliye same size par yeh mehnga hota hai. Linux VPS par SSH se command line milti hai aur OS licence nahi lagta. Software Windows maange tabhi Windows lein; website ya WordPress ke liye Linux sasta padta hai.
+
+Windows VPS se kaise connect karein?
+Windows PC par mstsc (Remote Desktop Connection) kholein, server ka IP address daalein aur Administrator username-password se login karein. Mac, iPhone, iPad ya Android par Microsoft ka official Windows App install karke server ka IP add karein. Pehle login ke baad Administrator password badlein aur firewall mein RDP port sirf apne IP addresses ke liye kholein.
+
+Kya Bigdomainhost ke Windows VPS mein licence shamil hai?
+Haan. Hamare VPS aur VDS par Windows Server licence price mein shamil hai. Windows dedicated server par licence pehle 180 din shamil hai, uske baad apni key lagani hoti hai. Do se zyada log ek saath Remote Desktop par kaam karein to Microsoft ke niyam ke hisaab se Remote Desktop Services aur har user ya device ke liye RDS CAL chahiye.
+
+Windows VPS ki keemat kya hai?
+Bigdomainhost par Windows VDS 4 (4 dedicated cores, 16 GB RAM, licence shamil) 4,499 rupaye aur managed Tally on Cloud 1,899 rupaye per 30 din se hai, plus 18% GST, bina setup fee ke. KVM VPS par Windows ki keemat size ke hisaab se enquiry par milti hai.
+
+Kya free Windows VPS milta hai?
+Public free Windows VPS ya admin RDP aksar kisi aur ke server par ek login hota hai aur company data ke liye safe nahi hai. Asli free options sirf bade cloud providers ke limited trials hain. Bigdomainhost koi trial period, free tier ya trial credit nahi deta.

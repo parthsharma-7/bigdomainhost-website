@@ -207,6 +207,8 @@ TOPICS = {
     'windows-vps-price-india': ('Windows VPS', 'Windows VPS price in India, licence included'),
     'guide-vps-high-cpu-load-average': ('Guide', 'High CPU and load average on a VPS: find and fix the cause'),
     'guide-ssl-kaise-lagaye': ('Hinglish guide', 'SSL kaise lagaye: website par HTTPS kaise kare'),
+    'guide-linux-vs-windows-vps': ('Guide', 'Linux vs Windows VPS: which should you choose?'),
+    'guide-windows-vps-kya-hai': ('Hinglish guide', 'Windows VPS kya hai? RDP, licence aur Linux se farq'),
     'guide-email-going-to-spam-spf-dkim-dmarc': ('Guide', 'Email going to spam? Fix SPF, DKIM and DMARC'),
     'guide-lets-encrypt-certbot-nginx': ('Guide', "Free SSL with Let's Encrypt and Certbot on Nginx"),
     'guide-ufw-firewall-ubuntu': ('Guide', 'Set up a UFW firewall on Ubuntu'),
