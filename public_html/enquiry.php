@@ -53,11 +53,15 @@ const PLANS = [
     'VDS - 8 dedicated cores — ₹9,199/mo',
     'Windows VDS 4 (licence included)',
     'Windows VDS 8 (licence included)',
-    'Dedicated Server - Entry',
+    'Dedicated Server - DS1 Entry',
+    'Dedicated Server - DS2 Standard',
+    'Dedicated Server - DS3 Professional',
+    'Dedicated Server - DS4 Enterprise',
+    'Dedicated Server - Entry', // old plan label (before 17 Dec 2026), still accepted from bookmarked links
     'Dedicated Server - Entry — ₹14,499/mo', // old label, still accepted from bookmarked links
-    'Dedicated Server - Compute',
+    'Dedicated Server - Compute', // old plan label (before 17 Dec 2026), still accepted from bookmarked links
     'Dedicated Server - Compute — ₹40,699/mo', // old label, still accepted from bookmarked links
-    'Dedicated Server - Storage',
+    'Dedicated Server - Storage', // old plan label (before 17 Dec 2026), still accepted from bookmarked links
     'Dedicated Server - Storage — ₹51,999/mo', // old label, still accepted from bookmarked links
     'Application Hosting - Entry — ₹749/mo',
     'Tally on Cloud — ₹1,899/mo',
