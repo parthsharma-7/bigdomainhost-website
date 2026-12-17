@@ -21,7 +21,7 @@ if ($origin !== '' && !preg_match('#^https://(www\.)?bigdomainhost\.(com|in)$#',
 }
 
 $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
-if (bdh_is_bot($ua)) {
+if (bdh_is_bot($ua) || bdh_is_bot_ip(bdh_client_ip())) {
     http_response_code(204);
     exit;
 }

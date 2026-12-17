@@ -94,7 +94,46 @@ function bdh_is_bot(string $ua): bool
     if ($ua === '' || strlen($ua) < 20) {
         return true;
     }
-    return (bool) preg_match('/bot|crawl|spider|slurp|preview|headless|lighthouse|pagespeed|phantom|puppeteer|playwright|selenium|curl|wget|python|httpclient|java\/|go-http|axios|node-fetch|monitor|uptime|scan|semrush|ahrefs|mj12|dataforseo|facebookexternalhit|whatsapp\/|telegram|discord|skype|validator/i', $ua);
+    return (bool) preg_match('/bot|crawl|spider|slurp|preview|headless|lighthouse|pagespeed|phantom|puppeteer|playwright|selenium|curl|wget|python|httpclient|java\/|go-http|axios|node-fetch|monitor|uptime|scan|semrush|ahrefs|mj12|dataforseo|facebookexternalhit|whatsapp\/|telegram|discord|skype|validator|externalagent|externalfetcher|webindexer|bytespider|petalsearch|\(\+https?:|; \+https?:/i', $ua);
+}
+
+// Networks that only serve bots: proxy-rental and cloud ranges that sent fake
+// browser visits (checked against ARIN, 17 Dec 2026). Add ranges here as found.
+const BDH_BOT_NETS = [
+    '147.53.112.0/20', '152.44.101.0/24', '168.91.11.0/24', '209.163.117.0/24', '24.235.12.0/23', // Blazing SEO (proxies)
+    '149.57.0.0/16',    // LogicWeb (hosting)
+    '136.162.156.0/24', '151.245.171.0/24', '160.202.107.0/24', '161.114.102.0/24', '172.82.158.0/24',
+    '192.132.155.0/24', '192.6.127.0/24', '198.29.81.0/24', '64.69.120.0/24', // leased proxy blocks, 16 Dec burst
+    '2a03:2880::/29',   // Meta crawlers
+    '2600:1900::/28',   // Google Cloud
+];
+
+function bdh_is_bot_ip(string $ip): bool
+{
+    $bin = @inet_pton($ip);
+    if ($bin === false) {
+        return false;
+    }
+    foreach (BDH_BOT_NETS as $cidr) {
+        [$net, $len] = explode('/', $cidr);
+        $nb = inet_pton($net);
+        if (strlen($nb) !== strlen($bin)) {
+            continue;
+        }
+        $bytes = intdiv((int) $len, 8);
+        $bits = (int) $len % 8;
+        if (substr($bin, 0, $bytes) !== substr($nb, 0, $bytes)) {
+            continue;
+        }
+        if ($bits === 0) {
+            return true;
+        }
+        $mask = (0xff << (8 - $bits)) & 0xff;
+        if ((ord($bin[$bytes]) & $mask) === (ord($nb[$bytes]) & $mask)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /** @return array{0:string,1:string,2:string} device, browser, os */
