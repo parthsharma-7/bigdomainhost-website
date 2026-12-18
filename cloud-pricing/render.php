@@ -28,7 +28,7 @@ date_default_timezone_set('Asia/Kolkata');
 const API_BASE   = 'https://cloud.bigdomainhost.com/api/v1';
 const DEPLOY_URL = 'https://cloud.bigdomainhost.com/servers/deploy';
 const USD_RATE   = 88.0;                       // the site's fixed INR -> USD display rate
-const VDS_SIZES  = [[4, 16, 240], [8, 32, 400]]; // vCPU, RAM GB, disk GB for the two VDS rows
+const VDS_SIZES  = [[4, 16, 240], [8, 32, 400], [12, 48, 600], [16, 64, 800]]; // vCPU, RAM GB, disk GB for the VDS rows (panel minimum is 4 cores)
 const TEXT_FILES = ['llms.txt', 'llms-full.txt', 'ai.txt'];  // plus every llms/*.txt: see isTextFile()
 const HOST_CATS  = ['shared', 'wordpress', 'reseller'];                       // hosting_type.id values the site shows
 const HOST_ORDER = 'https://cloud.bigdomainhost.com/hosting/order?';          // every plan's order_url starts with this
@@ -693,7 +693,35 @@ $hostEdits = static function (string $file, string $s) use ($hosting, $hostCards
     return $s;
 };
 
-$edits = static function (string $file, string $s) use ($renderRows, $fromInr, $fromUsd, $fromNum, $fromUsdNum, $from, $high, $rows, $inr, $usd, $rowFor, $vpsByRam, $hostEdits): string {
+// Server builder (server-builder.html): per-unit rates and slider limits for custom sizes, from the same catalogue.
+// Written into <script type="application/json" id="builder-rates"> so the page never holds its own price list.
+$builderRates = null;
+$res = $data['resources'] ?? [];
+$okRange = static fn ($r) => is_array($r) && isset($r['min'], $r['max'], $r['step']) && is_numeric($r['min']) && is_numeric($r['max'])
+    && is_numeric($r['step']) && $r['min'] > 0 && $r['max'] > $r['min'] && $r['step'] > 0;
+if (isset($types['vds']['units']) && $okRange($res['cpu'] ?? null) && $okRange($res['ram'] ?? null) && $okRange($res['disk'] ?? null)) {
+    $b = ['round' => (string) $roundRule, 'gst' => 18];
+    foreach (['vps', 'vds'] as $code) {
+        $u = $types[$code]['units'] ?? [];
+        foreach (['cpu', 'ram', 'disk'] as $k) {
+            if (!isset($u[$k]) || !is_numeric($u[$k]) || $u[$k] <= 0 || $u[$k] > 1000000) {
+                fail("builder: $code unit $k missing or out of range");
+            }
+        }
+        $b[$code] = ['cpu' => $u['cpu'] / 100, 'ram' => $u['ram'] / 100, 'disk' => $u['disk'] / 100,
+                     'bw' => (string) ($types[$code]['bandwidth_label'] ?? '')];
+    }
+    foreach (['cpu', 'ram', 'disk'] as $k) {
+        $b['limits'][$k] = ['min' => (int) $res[$k]['min'], 'max' => (int) $res[$k]['max'], 'step' => (int) $res[$k]['step']];
+    }
+    $builderRates = json_encode($b, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
+}
+
+$edits = static function (string $file, string $s) use ($builderRates, $renderRows, $fromInr, $fromUsd, $fromNum, $fromUsdNum, $from, $high, $rows, $inr, $usd, $rowFor, $vpsByRam, $hostEdits): string {
+    // a0. server builder rates (server-builder.html)
+    if ($builderRates !== null) {
+        $s = put('/(<script type="application\/json" id="builder-rates">)[^<]*(<\/script>)/u', $builderRates, $s);
+    }
     // a. tagged spans
     $s = put('/(<span\b[^>]*\bdata-cloud="vps-from"[^>]*>)[^<]*(<\/span>)/u', $fromInr, $s);
     $s = put('/(<span\b[^>]*\bdata-cloud="vps-from-usd"[^>]*>)[^<]*(<\/span>)/u', $fromUsd, $s);
