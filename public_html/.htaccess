@@ -7,6 +7,18 @@ ErrorDocument 404 /404.html
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
+  # Double slashes: https://bigdomainhost.in// and /page//x answer 200 as
+  # duplicate addresses. Read the raw request line (THE_REQUEST), because
+  # Apache may already have merged the slashes in the path RewriteRule sees.
+  # %1 = the clean "/segment" parts before the first run of 2+ slashes,
+  # %2 = the rest of the path. The query string is kept automatically. Only
+  # request lines whose path starts with "/" match, so an absolute-form
+  # request ("GET http://...") is never touched. A path with several runs of
+  # slashes is fixed one run per hop.
+  RewriteCond %{REQUEST_URI} !^/.well-known/
+  RewriteCond %{THE_REQUEST} ^[A-Z]+\s((?:/[^/?\s]+)*)//+([^?\s]*) [NC]
+  RewriteRule ^ https://bigdomainhost.in%1/%2 [R=301,L,NE]
+
   # Parking-era landing page: straight to the homepage, before the .html rule.
   RewriteCond %{REQUEST_URI} !^/.well-known/
   RewriteRule ^lander(?:\.html)?/?$ https://bigdomainhost.in/ [R=301,L]
