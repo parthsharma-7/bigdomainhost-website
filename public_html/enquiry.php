@@ -58,7 +58,7 @@ const PLANS = [
     'Dedicated Server - DS3 Professional',
     'Dedicated Server - DS4 Enterprise',
     'Dedicated Server - Entry', // old label, still accepted from bookmarked links
-    'Dedicated Server - Entry — ₹14,499/mo', // old label, still accepted from bookmarked links
+    'Dedicated Server - DS1 Entry — ₹21,500/mo + ₹5,000 one-time setup + 18% GST',
     'Dedicated Server - Compute', // old label, still accepted from bookmarked links
     'Dedicated Server - Compute — ₹40,699/mo', // old label, still accepted from bookmarked links
     'Dedicated Server - Storage', // old label, still accepted from bookmarked links
