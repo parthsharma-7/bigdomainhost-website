@@ -46,6 +46,7 @@ CORE_PAGES = [
     'windows-dedicated-server', 'windows-vps-india', 'gpu-server-hosting', 'tally-on-cloud',
     'minecraft-server-hosting', 'apps', 'cpanel-hosting', 'wordpress-hosting', 'reseller-hosting',
     'vps-for-trading-india', 'locations', 'about', 'answers', 'sla', 'refund', 'india-vps-server-price-index',
+    'web-hosting', 'windows-vps-price-india', 'odoo-vps-hosting-india',
 ]
 GUIDE_GLOBS = ['guide-best-*.html', 'guide-*-vs-*.html', 'guide-*price*.html', 'guide-server-cost-india.html']
 
@@ -416,6 +417,7 @@ SEC_RE = re.compile(r'^# [^\n]+\n\nSource: (https://bigdomainhost\.in/\S*)', re.
 TOPICS = [   # (key, label)
     ('hosting', 'Home page, web, WordPress and reseller hosting'),
     ('servers', 'VPS, VDS, dedicated, GPU and game servers, locations'),
+    ('city-and-price-pages', 'City pages, Windows and Odoo servers, price index and calculators'),
     ('tally', 'Tally on Cloud'),
     ('company-policies', 'Company, pricing, docs and policies'),
     ('blog', 'Engineering notes'),
@@ -425,7 +427,12 @@ TOPICS = [   # (key, label)
     ('guides-hindi', 'Hindi guides'),
 ]
 LABEL = dict(TOPICS)
-HOSTING = {'index', 'cpanel-hosting', 'wordpress-hosting', 'reseller-hosting', 'web-development'}
+HOSTING = {'index', 'cpanel-hosting', 'wordpress-hosting', 'reseller-hosting', 'web-development', 'web-hosting',
+           'web-hosting-mumbai'}
+# Added 20 Dec 2026 in their own part, so full-servers.txt stays one file under 200 KB
+CITY_PRICE = {'apps', 'vps-hosting-mumbai', 'vps-hosting-delhi', 'vps-hosting-chennai-bangalore', 'dedicated-server-mumbai',
+              'windows-dedicated-server', 'windows-vps-price-india', 'odoo-vps-hosting-india', 'india-vps-server-price-index',
+              'vps-price-calculator', 'server-builder'}
 COMPANY = {'answers', 'about', 'contact', 'pricing', 'docs', 'terms', 'privacy', 'refund', 'sla', 'aup',
            'cookies', 'dmca', 'disclaimer', 'enquiry', 'blog', 'search'}
 ERRORS = re.compile(r'^(\d{3}-|err-|net-err-|dns-probe|this-site-cant|connection-reset|couldnt-open|'
@@ -442,6 +449,8 @@ def slug_of(url):
 def topic_of(slug):
     if slug in HOSTING:
         return 'hosting'
+    if slug in CITY_PRICE:
+        return 'city-and-price-pages'
     if 'tally' in slug:
         return 'tally'
     if slug.startswith('post-'):
