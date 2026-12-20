@@ -72,6 +72,12 @@ const PLANS = [
     'Web Development - Online store',
     'Web Development - Redesign of an existing site',
     'Web Development - Not sure yet',
+    'Development - Website or online store',
+    'Development - App for iOS and Android',
+    'Development - AI automation',
+    'Development - CRM software',
+    'Development - Accounting software',
+    'Development - Not sure yet',
     'Migration from another host',
     'Custom, or not sure yet',
 ];

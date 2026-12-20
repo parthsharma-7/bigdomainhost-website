@@ -37,7 +37,7 @@ const INDEX = [
   { title: 'Minecraft & game servers', desc: 'Indian ping, any modpack; see current prices', kind: 'Page', href: 'minecraft-server-hosting.html', keys: 'minecraft game server modpack forge fabric paper pterodactyl valheim rust ark ping minecraft server hosting india minecraft server price cheap minecraft server hosting minecraft vps' },
 
   // --- products ---
-  { title: 'Web development', desc: 'Websites designed, built and hosted, on a fixed quote', kind: 'Page', href: 'web-development.html', keys: 'website development design designer build web developer agency wordpress ecommerce store landing page redesign seo quote' },
+  { title: 'Development', desc: 'Websites, iOS and Android apps, AI automation, CRM and accounting software, on a written quote', kind: 'Page', href: 'development.html', keys: 'development website web developer design build agency wordpress ecommerce store landing page app mobile ios android ai automation chatbot whatsapp crm accounting billing software custom quote' },
   { title: 'GPU servers', desc: 'NVIDIA cards for AI and rendering; see current prices', kind: 'Page', href: 'gpu-server-hosting.html', keys: 'gpu nvidia cuda a100 h100 rtx l40s vram ai ml training inference llm rendering blender pytorch tensorflow gpu server gpu server india gpu dedicated server gpu server price rtx 4090 l4 a6000' },
 
   // --- guides ---

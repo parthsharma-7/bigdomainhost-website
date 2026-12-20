@@ -46,7 +46,7 @@ CORE_PAGES = [
     'windows-dedicated-server', 'windows-vps-india', 'gpu-server-hosting', 'tally-on-cloud',
     'minecraft-server-hosting', 'apps', 'cpanel-hosting', 'wordpress-hosting', 'reseller-hosting',
     'vps-for-trading-india', 'locations', 'about', 'answers', 'sla', 'refund', 'india-vps-server-price-index',
-    'web-hosting', 'windows-vps-price-india', 'odoo-vps-hosting-india',
+    'web-hosting', 'windows-vps-price-india', 'odoo-vps-hosting-india', 'development',
 ]
 GUIDE_GLOBS = ['guide-best-*.html', 'guide-*-vs-*.html', 'guide-*price*.html', 'guide-server-cost-india.html']
 
@@ -427,7 +427,7 @@ TOPICS = [   # (key, label)
     ('guides-hindi', 'Hindi guides'),
 ]
 LABEL = dict(TOPICS)
-HOSTING = {'index', 'cpanel-hosting', 'wordpress-hosting', 'reseller-hosting', 'web-development', 'web-hosting',
+HOSTING = {'index', 'cpanel-hosting', 'wordpress-hosting', 'reseller-hosting', 'development', 'web-hosting',
            'web-hosting-mumbai'}
 # Added 20 Dec 2026 in their own part, so full-servers.txt stays one file under 200 KB
 CITY_PRICE = {'apps', 'vps-hosting-mumbai', 'vps-hosting-delhi', 'vps-hosting-chennai-bangalore', 'dedicated-server-mumbai',
