@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SSH Connection Timed Out on Port 22 but Server Pings: Fix</title>
+<meta name="description" content="SSH says &quot;connect to host port 22: Connection timed out&quot; but ping works? A firewall is dropping port 22. Find which one with nc, tcpdump and ufw checks.">
+<meta name="keywords" content="ssh connection timed out, ssh connection timed out port 22, ssh connect to host port 22 connection timed out, ssh connection timed out but ping works, ssh operation timed out port 22 mac, ssh connection timed out windows 11, putty network error connection timed out, ssh connection timed out ubuntu, git ssh port 22 connection timed out, github ssh port 443, connection timed out during banner exchange, test-netconnection port 22, ufw allow 22, firewalld drop zone, tcpdump port 22">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.in/guide-ssh-connection-timed-out.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.in/guide-ssh-connection-timed-out.html">
+<link rel="alternate" hreflang="en" href="https://bigdomainhost.in/guide-ssh-connection-timed-out.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.in/guide-ssh-connection-timed-out.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.in/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-12-20">
+<meta property="article:modified_time" content="2026-12-20">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="SSH Connection Timed Out on Port 22 but Server Pings: Fix">
+<meta property="og:description" content="SSH says &quot;connect to host port 22: Connection timed out&quot; but ping works? A firewall is dropping port 22. Find which one with nc, tcpdump and ufw checks.">
+<meta property="og:url" content="https://bigdomainhost.in/guide-ssh-connection-timed-out.html">
+<meta property="og:image" content="https://bigdomainhost.in/assets/img/og-guide-ssh-connection-timed-out-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="cPanel Port Numbers: 2083, 2087, 2096 &amp; Full List">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="SSH Connection Timed Out on Port 22 but Server Pings: Fix">
+<meta name="twitter:description" content="SSH says &quot;connect to host port 22: Connection timed out&quot; but ping works? A firewall is dropping port 22. Find which one with nc, tcpdump and ufw checks.">
+<meta name="twitter:image" content="https://bigdomainhost.in/assets/img/og-guide-ssh-connection-timed-out-v3.png">
+<meta name="twitter:image:alt" content="cPanel Port Numbers: 2083, 2087, 2096 &amp; Full List">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the theme and currency before first paint, so neither flashes.
+     Currency: the visitor's own choice if they made one; otherwise a guess from
+     the device's time zone (India: rupees, Europe: euros, elsewhere: dollars).
+     Crawlers keep the rupee default, so search engines index INR prices. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+  (function () {
+    var d = document.documentElement, c = null, z = '';
+    try { c = localStorage.getItem('currency'); } catch (e) {}
+    if (c !== 'inr' && c !== 'usd' && c !== 'eur') {
+      c = 'inr';
+      if (!/bot|crawl|spider|slurp|google|inspectiontool|lighthouse|headless|preview/i.test(navigator.userAgent || '')) {
+        try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+        if (z && !/^Asia\/(Kolkata|Calcutta)$/.test(z)) {
+          c = /^(Europe\/|Atlantic\/(Azores|Madeira|Canary)$|Asia\/(Nicosia|Famagusta)$)/.test(z) &&
+            !/^Europe\/(London|Guernsey|Jersey|Isle_of_Man|Moscow|Kirov|Volgograd|Saratov|Ulyanovsk|Astrakhan|Samara|Simferopol|Kaliningrad|Minsk|Istanbul|Gibraltar)$/.test(z)
+            ? 'eur' : 'usd';
+        }
+      }
+    }
+    if (c !== 'inr') d.setAttribute('data-currency', c);
+    // Euro prices are written by main.js; if it never runs, show the dollar ones.
+    if (c === 'eur') setTimeout(function () { d.setAttribute('data-cur-ready', ''); }, 3000);
+  })();
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=d3362fbb">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.in/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.in",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.in/",
+      "logo": "https://bigdomainhost.in/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.linkedin.com/company/144039038/",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.in/#website",
+      "url": "https://bigdomainhost.in/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.in",
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.in/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.in/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "SSH connection timed out on port 22",
+          "item": "https://bigdomainhost.in/guide-ssh-connection-timed-out.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Why does SSH time out when I can ping the server?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Ping uses ICMP and SSH uses TCP port 22, and firewalls filter them separately. A rule on your own network, in a firewall in front of the server, or in the server's ufw, firewalld or iptables is dropping port 22 while still allowing ping."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the difference between connection timed out and connection refused?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Refused means the server or a firewall replied straight away with a rejection, usually because nothing listens on the port or a REJECT rule matched. Timed out means no reply came at all, which almost always points to a firewall dropping the packets or a wrong address."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does macOS say Operation timed out instead of Connection timed out?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It is the same error. macOS words the operating system's ETIMEDOUT error as Operation timed out, while Linux and Windows OpenSSH print Connection timed out. The causes and fixes are identical."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I fix git push timing out on port 22 to GitHub?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Your network is probably blocking outbound port 22. Test with ssh -T -p 443 git@ssh.github.com, and if that works, add a Host github.com block to ~/.ssh/config with Hostname ssh.github.com and Port 443. GitLab.com offers the same on altssh.gitlab.com port 443."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I get into my server if SSH times out?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Use your provider's web, VNC or serial console from its control panel. It works like a screen and keyboard attached to the server and does not depend on port 22 or the firewall, so you can log in and fix the firewall rule or sshd from there."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I increase the SSH connection timeout?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "You can change how long the client waits with ssh -o ConnectTimeout=30, but a longer wait does not help when packets are being dropped. Use a short timeout while testing and fix the firewall rule that is dropping the connection."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "SSH \"Connection timed out\" on port 22 when the server still pings: how to fix it",
+      "description": "SSH says \"connect to host port 22: Connection timed out\" but ping works? A firewall is dropping port 22. Find which one with nc, tcpdump and ufw checks.",
+      "url": "https://bigdomainhost.in/guide-ssh-connection-timed-out.html",
+      "datePublished": "2026-12-20",
+      "dateModified": "2026-12-20",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.in/guide-ssh-connection-timed-out.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "ssh(1): OpenSSH remote login client",
+          "url": "https://man.openbsd.org/ssh",
+          "publisher": {
+            "@type": "Organization",
+            "name": "OpenBSD manual pages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "ssh_config(5): ConnectTimeout, Hostname and Port",
+          "url": "https://man.openbsd.org/ssh_config",
+          "publisher": {
+            "@type": "Organization",
+            "name": "OpenBSD manual pages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "sshd_config(5): Port and MaxStartups",
+          "url": "https://man.openbsd.org/sshd_config",
+          "publisher": {
+            "@type": "Organization",
+            "name": "OpenBSD manual pages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Test-NetConnection (NetTCPIP module)",
+          "url": "https://learn.microsoft.com/en-us/powershell/module/nettcpip/test-netconnection",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Get started with OpenSSH for Windows",
+          "url": "https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Predefined zones: drop and block",
+          "url": "https://firewalld.org/documentation/zone/predefined-zones.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "firewalld"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "ufw(8): program for managing a netfilter firewall",
+          "url": "https://manpages.ubuntu.com/manpages/noble/en/man8/ufw.8.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Ubuntu Manpages"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "iptables-extensions(8): REJECT target",
+          "url": "https://man7.org/linux/man-pages/man8/iptables-extensions.8.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "man7.org"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "tcpdump(1) manual page",
+          "url": "https://www.tcpdump.org/manpages/tcpdump.1.html",
+          "publisher": {
+            "@type": "Organization",
+            "name": "tcpdump.org"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Using SSH over the HTTPS port",
+          "url": "https://docs.github.com/en/authentication/troubleshooting-ssh/using-ssh-over-the-https-port",
+          "publisher": {
+            "@type": "Organization",
+            "name": "GitHub Docs"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "GitLab.com settings: alternative SSH port",
+          "url": "https://docs.gitlab.com/user/gitlab_com/",
+          "publisher": {
+            "@type": "Organization",
+            "name": "GitLab Docs"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.in/assets/img/og-guide-ssh-connection-timed-out-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="apps.html"><strong>One-click apps</strong><span>WordPress, n8n and 60-odd more, ready to deploy</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, hosted in Mumbai or Delhi</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" aria-label="Search the site" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch currency: rupees, dollars or euros">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">SSH connection timed out on port 22</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>SSH "Connection timed out" on port 22 when the server still pings: how to fix it</h1>
+    <p class="sec-lede">A timeout on port 22 while ping works means a firewall is silently dropping SSH packets: on your network, in front of the server, or on the server itself. This guide shows how to tell which in minutes, with the exact commands and what their output means.</p>
+    <p class="short-answer"><strong>Short answer:</strong> Ping uses ICMP and SSH uses TCP port 22, so a firewall can allow one and drop the other. Try SSH from mobile data, test the port with nc or Test-NetConnection, then check the provider firewall and the server's ufw or firewalld rules from the web console.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-12-20">20 December 2026</time> <span>·</span> 10 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<p>When <code>ssh</code> sits for a minute or two and then prints <code>Connection timed out</code>, your computer sent connection requests to port 22 and nothing came back: no acceptance, no refusal. Something on the path dropped the packets silently. Because <code>ping</code> still works, the server is powered on and its address is reachable, so the problem is narrower than it first looks: a filter that treats TCP port 22 differently from ping. This guide shows how to find that filter in a few minutes, starting with the causes that turn up most often.</p>
+<aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> Most of the fixes below need a shell on the server, and SSH is the thing that is broken. Use your provider's web or VNC console instead; it does not go through port 22 or the network firewall. If you would rather have a server where that console is one click away in the panel, see our <a href="linux-vps-india.html">Linux VPS plans</a>.</p></aside>
+
+<h2>What "Connection timed out" on port 22 means</h2>
+<p>The message looks slightly different depending on your client, but it means the same thing in every case:</p>
+<div class="prose-table"><table>
+<caption>How the same timeout appears in common SSH clients</caption>
+<thead><tr><th>Client</th><th>Exact message</th></tr></thead><tbody>
+<tr><td>Linux, Windows 10/11 OpenSSH</td><td><code>ssh: connect to host 203.0.113.10 port 22: Connection timed out</code></td></tr>
+<tr><td>macOS</td><td><code>ssh: connect to host 203.0.113.10 port 22: Operation timed out</code></td></tr>
+<tr><td>PuTTY</td><td><code>Network error: Connection timed out</code></td></tr>
+<tr><td>Git over SSH</td><td><code>ssh: connect to host github.com port 22: Connection timed out</code> followed by <code>fatal: Could not read from remote repository.</code></td></tr>
+</tbody></table></div>
+<p>A TCP connection starts with your machine sending a SYN packet. If something answers with a reset or an ICMP error, you get <code>Connection refused</code> or <code>No route to host</code> within a second. A timeout means your client resent the SYN several times and heard nothing, so it gave up. Your username, key and password are never checked at this stage. If you are seeing <code>Connection refused</code> instead, follow our <a href="guide-ssh-connection-refused.html">SSH connection refused guide</a>, because the causes are different.</p>
+
+<h2>Why ping works but SSH times out</h2>
+<p><code>ping</code> uses ICMP, which has no ports. SSH uses TCP port 22. Firewalls filter them separately, so a server can answer every ping while a rule somewhere drops all TCP traffic to port 22. That rule can sit in one of four places, and the job is to find which:</p>
+<ol>
+<li><strong>Your own network</strong>: office, college, hotel or public Wi-Fi often blocks outbound port 22, and so do some corporate VPNs.</li>
+<li><strong>A firewall in front of the server</strong>: a cloud security group, a provider firewall or a router that only forwards some ports.</li>
+<li><strong>The server's own firewall</strong>: ufw, firewalld, iptables or nftables with a rule or default policy that drops port 22.</li>
+<li><strong>The wrong address or port</strong>: the IP that answers ping is not the machine you think, or sshd listens on another port behind a firewall that drops everything else.</li>
+</ol>
+
+<h2>Quick checklist</h2>
+<ol>
+<li>Try from a different network, such as mobile data through a hotspot. If SSH works there, your own network is blocking port 22.</li>
+<li>Test the port without SSH, using <code>nc</code> or <code>Test-NetConnection</code> (below).</li>
+<li>Read <code>ssh -v</code> to confirm the IP and port really being used.</li>
+<li>Log in through the provider's console and run <code>tcpdump</code> on port 22 while you try again. It tells you whether your packets reach the server at all.</li>
+<li>Check the server firewall, then any firewall your provider runs in front of it.</li>
+</ol>
+
+<h2>Step 1: test port 22 from your own computer</h2>
+<p>First confirm what <code>ssh</code> is actually doing. A <code>Host</code> block in <code>~/.ssh/config</code> can change the hostname, port or user without you noticing:</p>
+<pre><code>ssh -v -o ConnectTimeout=10 root@203.0.113.10</code></pre>
+<pre><code>debug1: Connecting to 203.0.113.10 [203.0.113.10] port 22.
+debug1: connect to address 203.0.113.10 port 22: Connection timed out
+ssh: connect to host 203.0.113.10 port 22: Connection timed out</code></pre>
+<p><code>ConnectTimeout</code> (from <code>ssh_config</code>) makes the client give up after 10 seconds instead of waiting for the operating system's TCP timeout, which on Linux can be two minutes. Check that the IP and port on the <code>Connecting to</code> line are the ones in your provider's panel.</p>
+<p>Next, test the TCP port on its own. On Windows 10 or 11, in PowerShell:</p>
+<pre><code>Test-NetConnection -ComputerName 203.0.113.10 -Port 22</code></pre>
+<pre><code>WARNING: TCP connect to (203.0.113.10 : 22) failed
+ComputerName           : 203.0.113.10
+RemoteAddress          : 203.0.113.10
+RemotePort             : 22
+InterfaceAlias         : Wi-Fi
+SourceAddress          : 192.168.1.20
+PingSucceeded          : True
+PingReplyDetails (RTT) : 9 ms
+TcpTestSucceeded       : False</code></pre>
+<p><code>PingSucceeded : True</code> with <code>TcpTestSucceeded : False</code> is exactly the "pings but SSH times out" situation. On Linux or macOS, use netcat with a timeout:</p>
+<pre><code>nc -zv -w 5 203.0.113.10 22</code></pre>
+<p>A working port prints <code>Connection to 203.0.113.10 22 port [tcp/ssh] succeeded!</code>. A filtered one waits five seconds and fails with a <code>timed out</code> message. To see where along the route the packets stop, trace with TCP instead of ICMP:</p>
+<pre><code>sudo traceroute -T -p 22 203.0.113.10     # Linux
+mtr -T -P 22 203.0.113.10                 # Linux or macOS, if mtr is installed</code></pre>
+<p>If the trace dies in the first one or two hops, the block is in your own network. If it reaches the last hop before the server and stops there, look at the server or its provider firewall.</p>
+
+<h2>Cause 1: your network blocks outbound port 22</h2>
+<p>This is the most common cause when SSH works from home but not from the office, or worked yesterday and fails on a new Wi-Fi network. Many workplaces, colleges and guest networks allow only web ports such as 80 and 443 outbound. A VPN can do the same, as can an antivirus "network protection" feature on Windows.</p>
+<p>Test it by switching to mobile data. If SSH connects at once, the server is fine. Your options are to ask the network administrator to allow outbound TCP 22 to your server's IP, to use a VPN that permits it, or to run sshd on an additional port that the network allows. To add a second port, put both lines in <code>/etc/ssh/sshd_config</code>, open the new port in the server firewall first, then check and restart:</p>
+<pre><code>Port 22
+Port 443        # only if nothing else, such as a web server, uses 443</code></pre>
+<pre><code>sudo sshd -t && sudo systemctl restart ssh     # sshd on AlmaLinux, Rocky, RHEL</code></pre>
+<p>On Ubuntu 24.04 and later, sshd is started by <code>ssh.socket</code>, and a port change also needs <code>sudo systemctl daemon-reload</code> and <code>sudo systemctl restart ssh.socket</code>; the <a href="guide-ssh-connection-refused.html">connection refused guide</a> covers that in detail. On AlmaLinux and Rocky, SELinux must allow the port first with <code>semanage port -a -t ssh_port_t -p tcp 2222</code>; for a port such as 443 that SELinux already assigns to another service, use <code>-m</code> instead of <code>-a</code>.</p>
+
+<h2>Cause 2: a firewall in front of the server</h2>
+<p>Cloud and VPS providers often run a firewall outside your server: a security group, a network firewall or per-instance rules in the control panel. If it has no rule allowing inbound TCP 22 from your IP, packets are dropped before they reach the server, and nothing you change inside the server helps. Check these in the provider's panel:</p>
+<ul>
+<li>An inbound rule for TCP port 22 (or your custom port) exists.</li>
+<li>The source range includes your current public IP. A rule limited to an office IP stops working at home, and many home and mobile connections in India get a new public IP every time they reconnect.</li>
+<li>If you moved sshd to another port, the new port is open in this firewall too.</li>
+</ul>
+<p>For a server at home or in an office behind a router, the equivalent is port forwarding: the router answers ping on its public IP, but unless it forwards TCP 22 to the server's private IP, SSH from outside times out.</p>
+
+<h2>Cause 3: the server's own firewall drops port 22</h2>
+<p>A firewall can refuse a connection in two ways. REJECT sends an error back, which you see as "refused". DROP discards the packet silently, which you see as a timeout. Most default-deny policies drop, so a firewall enabled without an SSH rule produces exactly this error. Log in through the console and check:</p>
+<pre><code># Ubuntu, Debian (ufw)
+sudo ufw status verbose
+sudo ufw allow 22/tcp
+
+# AlmaLinux, Rocky, RHEL (firewalld)
+sudo firewall-cmd --get-active-zones
+sudo firewall-cmd --list-all
+sudo firewall-cmd --permanent --add-service=ssh && sudo firewall-cmd --reload
+
+# raw rules: look for DROP and the chain policy
+sudo iptables -L INPUT -n -v --line-numbers
+sudo nft list ruleset</code></pre>
+<p>In <code>ufw status verbose</code>, <code>Default: deny (incoming)</code> with no <code>22/tcp ALLOW IN</code> line means SSH is being dropped; ufw's <code>deny</code> drops, while <code>reject</code> replies. In firewalld, an interface in the <code>drop</code> zone discards every incoming packet with no reply. With iptables, look for <code>policy DROP</code> on the INPUT chain or a DROP rule matching <code>dpt:22</code>, and check the packet counters to see which rule is catching your attempts.</p>
+<p>Also check for a ban. fail2ban's stock actions reject, but many setups switch the block type to DROP, which makes a ban look like a timeout from your IP only. <code>sudo fail2ban-client status sshd</code> lists banned addresses; our <a href="guide-fail2ban-ssh-ubuntu.html">fail2ban guide</a> shows how to unban yourself and whitelist your IP.</p>
+
+<h2>Find the block for certain with tcpdump</h2>
+<p>When you cannot tell which firewall is responsible, watch port 22 on the server itself. From the console, run:</p>
+<pre><code>sudo tcpdump -ni any tcp port 22</code></pre>
+<p>Then try to connect from your computer. If lines with <code>Flags [S]</code> from your public IP appear, your packets reach the server and its own firewall (or a stopped sshd behind a dropping firewall) is the problem. If nothing appears at all, the packets are dropped before the server: your network, the provider firewall or a router. This one test removes most of the guesswork. Find your own public IP by running <code>curl ifconfig.me</code> on your computer so you can spot it in the output.</p>
+
+<h2>Cause 4: wrong IP, wrong port or IPv6</h2>
+<ul>
+<li><strong>A different machine answers ping.</strong> Behind a router, the public IP pings because the router replies. On a home or office LAN, an old IP may now belong to another device; this is common with a Raspberry Pi that got a new address from the router after a reboot. Check the current address on the device or in the router's client list.</li>
+<li><strong>sshd moved to another port.</strong> If someone changed <code>Port</code> in <code>sshd_config</code> and the firewall drops everything not explicitly allowed, connecting to 22 times out instead of being refused. Run <code>sudo ss -tlnp | grep ssh</code> on the server and connect with <code>ssh -p 2222 user@host</code>.</li>
+<li><strong>Hostname resolves to IPv6.</strong> If the hostname has an AAAA record and IPv6 is broken on either side, ssh may wait on the IPv6 address first. Force IPv4 with <code>ssh -4 user@host</code>, and compare <code>dig +short host A</code> with <code>dig +short host AAAA</code>.</li>
+</ul>
+
+<h2>"Connection timed out during banner exchange"</h2>
+<p>This message is different: the TCP connection succeeded, but sshd never sent its version banner. Port 22 is open, so the problem is usually on the server, though a network filter that inspects traffic after the handshake can cause it too. Typical server causes are memory exhaustion or very high load, so sshd cannot fork in time, or a brute-force flood of connections. The <code>MaxStartups</code> setting (default <code>10:30:100</code>) starts refusing a share of new unauthenticated connections once 10 are pending, which often shows up alongside these timeouts during an attack. From the console, check <code>uptime</code>, <code>free -h</code> and <code>sudo journalctl -u ssh -n 50</code> (<code>-u sshd</code> on the RHEL family), and look for <code>beginning MaxStartups throttling</code> in the log. Our guide to the <a href="guide-vps-out-of-memory-oom-swap.html">OOM killer and swap</a> helps if memory is the cause.</p>
+
+<h2>GitHub or GitLab: port 22 timed out</h2>
+<p>When <code>git clone</code>, <code>git pull</code> or <code>git push</code> fails with <code>connect to host github.com port 22: Connection timed out</code>, the cause is almost always your network blocking outbound port 22. GitHub accepts SSH on port 443 at <code>ssh.github.com</code>. Test it:</p>
+<pre><code>ssh -T -p 443 git@ssh.github.com</code></pre>
+<p>If you get the <code>Hi USERNAME! You've successfully authenticated</code> reply, make it permanent in <code>~/.ssh/config</code>:</p>
+<pre><code>Host github.com
+    Hostname ssh.github.com
+    Port 443
+    User git</code></pre>
+<p>GitLab.com offers the same at <code>altssh.gitlab.com</code> on port 443, with a matching <code>Host gitlab.com</code> block. Your git remotes stay unchanged; ssh rewrites the host and port.</p>
+
+<h2>Windows 10 and 11 notes</h2>
+<p>Windows 10 and 11 ship the OpenSSH client, so <code>ssh</code> in PowerShell or Command Prompt behaves like Linux and shows the same message. The Windows Defender Firewall allows outbound connections by default, so it is rarely the cause; third-party antivirus suites and corporate VPN clients are more likely. Use <code>Test-NetConnection</code> as above, then repeat the test with the VPN or antivirus web protection switched off. In PuTTY, check that the Port box on the Session page matches the server's SSH port, since PuTTY does not read <code>~/.ssh/config</code>.</p>
+
+<p><em>This guide was written by the Bigdomainhost team with AI assistance. Commands and defaults were checked against the OpenSSH manual pages, Microsoft Learn, the firewalld and ufw documentation, and GitHub's and GitLab's own docs on 20 December 2026.</em></p>
+      <h2 id="sources">Sources (checked <time datetime="2026-12-20">20 December 2026</time>)</h2>
+        <ul class="sources">
+          <li>OpenBSD manual pages: <a href="https://man.openbsd.org/ssh" rel="noopener">ssh(1): OpenSSH remote login client</a></li>
+          <li>OpenBSD manual pages: <a href="https://man.openbsd.org/ssh_config" rel="noopener">ssh_config(5): ConnectTimeout, Hostname and Port</a></li>
+          <li>OpenBSD manual pages: <a href="https://man.openbsd.org/sshd_config" rel="noopener">sshd_config(5): Port and MaxStartups</a></li>
+          <li>Microsoft Learn: <a href="https://learn.microsoft.com/en-us/powershell/module/nettcpip/test-netconnection" rel="noopener">Test-NetConnection (NetTCPIP module)</a></li>
+          <li>Microsoft Learn: <a href="https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse" rel="noopener">Get started with OpenSSH for Windows</a></li>
+          <li>firewalld: <a href="https://firewalld.org/documentation/zone/predefined-zones.html" rel="noopener">Predefined zones: drop and block</a></li>
+          <li>Ubuntu Manpages: <a href="https://manpages.ubuntu.com/manpages/noble/en/man8/ufw.8.html" rel="noopener">ufw(8): program for managing a netfilter firewall</a></li>
+          <li>man7.org: <a href="https://man7.org/linux/man-pages/man8/iptables-extensions.8.html" rel="noopener">iptables-extensions(8): REJECT target</a></li>
+          <li>tcpdump.org: <a href="https://www.tcpdump.org/manpages/tcpdump.1.html" rel="noopener">tcpdump(1) manual page</a></li>
+          <li>GitHub Docs: <a href="https://docs.github.com/en/authentication/troubleshooting-ssh/using-ssh-over-the-https-port" rel="noopener">Using SSH over the HTTPS port</a></li>
+          <li>GitLab Docs: <a href="https://docs.gitlab.com/user/gitlab_com/" rel="noopener">GitLab.com settings: alternative SSH port</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-ssh-connection-refused.html">SSH connection refused on port 22: causes and fixes</a></li>
+          <li><a href="guide-how-to-ssh-into-server.html">How to SSH into a server from Windows, Mac and Linux</a></li>
+          <li><a href="guide-ufw-firewall-ubuntu.html">Set up the ufw firewall on Ubuntu</a></li>
+          <li><a href="guide-fail2ban-ssh-ubuntu.html">fail2ban for SSH on Ubuntu: install, configure, unban</a></li>
+          <li><a href="guide-err-connection-timed-out.html">ERR_CONNECTION_TIMED_OUT: causes and fixes</a></li>
+          <li><a href="guide-vps-out-of-memory-oom-swap.html">VPS out of memory: the OOM killer and swap</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>Why does SSH time out when I can ping the server?</summary><p>Ping uses ICMP and SSH uses TCP port 22, and firewalls filter them separately. A rule on your own network, in a firewall in front of the server, or in the server's ufw, firewalld or iptables is dropping port 22 while still allowing ping.</p></details>
+      <details><summary>What is the difference between connection timed out and connection refused?</summary><p>Refused means the server or a firewall replied straight away with a rejection, usually because nothing listens on the port or a REJECT rule matched. Timed out means no reply came at all, which almost always points to a firewall dropping the packets or a wrong address.</p></details>
+      <details><summary>Why does macOS say Operation timed out instead of Connection timed out?</summary><p>It is the same error. macOS words the operating system's ETIMEDOUT error as Operation timed out, while Linux and Windows OpenSSH print Connection timed out. The causes and fixes are identical.</p></details>
+      <details><summary>How do I fix git push timing out on port 22 to GitHub?</summary><p>Your network is probably blocking outbound port 22. Test with ssh -T -p 443 git@ssh.github.com, and if that works, add a Host github.com block to ~/.ssh/config with Hostname ssh.github.com and Port 443. GitLab.com offers the same on altssh.gitlab.com port 443.</p></details>
+      <details><summary>How do I get into my server if SSH times out?</summary><p>Use your provider's web, VNC or serial console from its control panel. It works like a screen and keyboard attached to the server and does not depend on port 22 or the firewall, so you can log in and fix the firewall rule or sshd from there.</p></details>
+      <details><summary>Can I increase the SSH connection timeout?</summary><p>You can change how long the client waits with ssh -o ConnectTimeout=30, but a longer wait does not help when packets are being dropped. Use a short timeout while testing and fix the firewall rule that is dropping the connection.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Want a Linux server with full root access?</h2>
+        <p>A KVM VPS gives you full root, reserved RAM, NVMe storage, one dedicated IPv4 and an IPv6 /64, in Mumbai or Delhi NCR, from ₹674 per 30 days + GST. Call <a href="tel:+917599450220">+91 75994 50220</a> (IST hours) or WhatsApp any time.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="vps-hosting.html" class="btn btn--accent">See KVM VPS</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Message any time · phone in IST hours</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93zm-1.29 19.5h2.04L6.49 3.24H4.3z"/></svg></a>
+            <a href="https://www.linkedin.com/company/144039038/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg>LinkedIn</a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="vps-price-calculator.html">VPS price calculator</a></li>
+          <li><a href="web-hosting.html">Web hosting in India</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="windows-vps-india.html">Windows VPS India</a></li>
+          <li><a href="rdp-server-india.html">RDP server India</a></li>
+          <li><a href="linux-vps-india.html">Linux VPS India</a></li>
+          <li><a href="cloud-server-india.html">Cloud server India</a></li>
+          <li><a href="vps-hosting-mumbai.html">VPS in Mumbai</a></li>
+          <li><a href="vps-hosting-delhi.html">VPS in Delhi NCR</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="apps.html">One-click apps</a></li>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="india-vps-server-price-index.html">India server price index</a></li>
+          <li><a href="guide-server-cost-india.html">Server cost in India</a></li>
+          <li><a href="guide-vps-server-kya-hai.html" lang="hi-Latn">VPS server kya hai</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=db70af43"></script>
+</body>
+</html>

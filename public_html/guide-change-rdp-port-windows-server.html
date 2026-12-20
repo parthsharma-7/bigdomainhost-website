@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<!-- Google Tag Manager, with Consent Mode: GTM downloads only after the visitor accepts analytics (see cookies.html), and then after the page has loaded -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function () {
+  var c = null; try { c = localStorage.getItem('bdh_consent'); } catch (e) {}
+  var optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  var ok = c === 'granted' && !optOut;
+  gtag('consent', 'default', {
+    analytics_storage: ok ? 'granted' : 'denied',
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  });
+  window.bdhLoadGTM = function () {
+    if (window.bdhGTMLoaded) return; window.bdhGTMLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-P8CCB67T');
+  };
+  if (ok) {
+    if (document.readyState === 'complete') window.bdhLoadGTM();
+    else window.addEventListener('load', function () { setTimeout(window.bdhLoadGTM, 0); });
+  }
+})();
+</script>
+<!-- End Google Tag Manager -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How to Change RDP Port in Windows Server 2022</title>
+<meta name="description" content="Change the RDP port in Windows Server 2022 with PowerShell or regedit: firewall rule first, PortNumber, restart, connect as ip:port, and fixes if it fails.">
+<meta name="keywords" content="how to change rdp port in windows server 2022, change default rdp port windows server 2022, change rdp port, change rdp port number, change rdp port registry, change rdp port regedit, rdp port change registry path, change rdp port powershell, powershell command to change rdp port, change rdp port windows server 2019, change rdp port windows server 2025, change rdp port windows 11, how to connect rdp with different port, rdp port 3389 change, change rdp port 3389 to 3390">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="Bigdomainhost">
+<link rel="canonical" href="https://bigdomainhost.in/guide-change-rdp-port-windows-server.html">
+<link rel="alternate" hreflang="en-in" href="https://bigdomainhost.in/guide-change-rdp-port-windows-server.html">
+<link rel="alternate" hreflang="en" href="https://bigdomainhost.in/guide-change-rdp-port-windows-server.html">
+<link rel="alternate" hreflang="x-default" href="https://bigdomainhost.in/guide-change-rdp-port-windows-server.html">
+<link rel="alternate" type="application/rss+xml" title="Bigdomainhost guides" href="https://bigdomainhost.in/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+
+<!-- Support details, repeated for crawlers that read them straight from <head>. -->
+<meta name="contact" content="support@bigdomainhost.com">
+<meta name="telephone" content="+91 75994 50220">
+
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-12-20">
+<meta property="article:modified_time" content="2026-12-20">
+<meta property="og:site_name" content="Bigdomainhost">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="How to Change RDP Port in Windows Server 2022">
+<meta property="og:description" content="Change the RDP port in Windows Server 2022 with PowerShell or regedit: firewall rule first, PortNumber, restart, connect as ip:port, and fixes if it fails.">
+<meta property="og:url" content="https://bigdomainhost.in/guide-change-rdp-port-windows-server.html">
+<meta property="og:image" content="https://bigdomainhost.in/assets/img/og-guide-change-rdp-port-windows-server-v3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="cPanel Port Numbers: 2083, 2087, 2096 &amp; Full List">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@bigdomainhost">
+<meta name="twitter:title" content="How to Change RDP Port in Windows Server 2022">
+<meta name="twitter:description" content="Change the RDP port in Windows Server 2022 with PowerShell or regedit: firewall rule first, PortNumber, restart, connect as ip:port, and fixes if it fails.">
+<meta name="twitter:image" content="https://bigdomainhost.in/assets/img/og-guide-change-rdp-port-windows-server-v3.png">
+<meta name="twitter:image:alt" content="cPanel Port Numbers: 2083, 2087, 2096 &amp; Full List">
+
+<link rel="icon" href="/favicon-192.png?v=3" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon-96.png?v=3" sizes="96x96" type="image/png">
+<link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+
+<!-- Apply the theme and currency before first paint, so neither flashes.
+     Currency: the visitor's own choice if they made one; otherwise a guess from
+     the device's time zone (India: rupees, Europe: euros, elsewhere: dollars).
+     Crawlers keep the rupee default, so search engines index INR prices. -->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+  (function () {
+    var d = document.documentElement, c = null, z = '';
+    try { c = localStorage.getItem('currency'); } catch (e) {}
+    if (c !== 'inr' && c !== 'usd' && c !== 'eur') {
+      c = 'inr';
+      if (!/bot|crawl|spider|slurp|google|inspectiontool|lighthouse|headless|preview/i.test(navigator.userAgent || '')) {
+        try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+        if (z && !/^Asia\/(Kolkata|Calcutta)$/.test(z)) {
+          c = /^(Europe\/|Atlantic\/(Azores|Madeira|Canary)$|Asia\/(Nicosia|Famagusta)$)/.test(z) &&
+            !/^Europe\/(London|Guernsey|Jersey|Isle_of_Man|Moscow|Kirov|Volgograd|Saratov|Ulyanovsk|Astrakhan|Samara|Simferopol|Kaliningrad|Minsk|Istanbul|Gibraltar)$/.test(z)
+            ? 'eur' : 'usd';
+        }
+      }
+    }
+    if (c !== 'inr') d.setAttribute('data-currency', c);
+    // Euro prices are written by main.js; if it never runs, show the dollar ones.
+    if (c === 'eur') setTimeout(function () { d.setAttribute('data-cur-ready', ''); }, 3000);
+  })();
+</script>
+
+<!-- Fonts are served from our own origin: two fewer third-party connections
+     on the critical path, which is time to first byte the LCP does not pay.
+     The two faces above the fold are preloaded; the rest load on demand. -->
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/space-grotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.min.css?v=d3362fbb">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": [
+        "Organization",
+        "OnlineBusiness"
+      ],
+      "@id": "https://bigdomainhost.in/#organization",
+      "name": "Bigdomainhost",
+      "legalName": "Bigdomainhost",
+      "alternateName": [
+        "Bigdomainhost India",
+        "bigdomainhost.in",
+        "bigdomainhost.com"
+      ],
+      "url": "https://bigdomainhost.in/",
+      "logo": "https://bigdomainhost.in/assets/img/logo-512.png",
+      "description": "Bigdomainhost provides India-based KVM VPS hosting and dedicated servers from data centres in Mumbai and Delhi NCR, web & cPanel and WordPress hosting from Mumbai, and reseller hosting on servers in Germany, to customers across India, with support in IST hours.",
+      "disambiguatingDescription": "Indian web hosting and cloud server company with data centres in Mumbai and Delhi NCR. Not affiliated with Big Domain Host LLC of Michigan, USA (bigdomainhost.net).",
+      "foundingDate": "2026",
+      "email": "support@bigdomainhost.com",
+      "telephone": "+91 75994 50220",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q142176078",
+        "https://www.crunchbase.com/organization/bigdomainhost",
+        "https://clutch.co/profile/bigdomainhost",
+        "https://hostadvice.com/hosting-company/bigdomainhost-reviews/",
+        "https://www.instagram.com/bigdomainhost/",
+        "https://x.com/bigdomainhost",
+        "https://www.linkedin.com/company/144039038/",
+        "https://www.facebook.com/profile.php?id=61596108237462",
+        "https://in.pinterest.com/bigdomainhostindia/",
+        "https://github.com/bigdomainhost",
+        "https://dev.to/bigdomainhost",
+        "https://medium.com/@bigdomainhostindia",
+        "https://hashnode.com/@bigdomainhost",
+        "https://bigdomainhost.substack.com/",
+        "https://www.trustpilot.com/review/bigdomainhost.com",
+        "https://mastodon.social/@bigdomainhost",
+        "https://www.youtube.com/@bigdomainhost",
+        "https://www.google.com/maps?cid=15978982358422579953"
+      ],
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "knowsAbout": [
+        "Web hosting",
+        "cPanel hosting",
+        "WordPress hosting",
+        "Reseller hosting",
+        "KVM VPS hosting",
+        "VDS hosting",
+        "Dedicated servers",
+        "GPU servers",
+        "Tally on Cloud",
+        "n8n hosting",
+        "Minecraft server hosting",
+        "Web development"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "32 A/G-673 A, Kamla Nagar",
+        "addressLocality": "Agra",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "282005",
+        "addressCountry": "IN"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "customer support",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+91 75994 50220",
+          "email": "support@bigdomainhost.com",
+          "contactType": "sales",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "en",
+            "hi"
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bigdomainhost.in/#website",
+      "url": "https://bigdomainhost.in/",
+      "name": "Bigdomainhost",
+      "alternateName": "bigdomainhost.in",
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "inLanguage": "en-IN"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://bigdomainhost.in/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://bigdomainhost.in/blog.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Change the RDP port in Windows Server 2022",
+          "item": "https://bigdomainhost.in/guide-change-rdp-port-windows-server.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Where is the RDP port stored in the registry?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In the PortNumber value (REG_DWORD) under HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server\\WinStations\\RDP-Tcp. The default is 3389. Edit it in Decimal, not Hexadecimal, and restart for the change to take effect."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need to restart after changing the RDP port?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. The listener reads the port when it starts. Microsoft's steps restart the computer; restarting the Remote Desktop Services service (TermService) also works, but it disconnects every RDP session, so do it from the server console."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I connect to RDP on a port other than 3389?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Add the port after a colon: type 203.0.113.10:33890 in Remote Desktop Connection, or run mstsc /v:203.0.113.10:33890. For an IPv6 address use square brackets, such as [2001:db8::10]:33890. In a saved .rdp file, edit the full address line."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why can't I connect after changing the RDP port?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Usually the new port is not allowed in a firewall: either the provider's control-panel firewall or Windows Firewall, often because the rule was created for the Public profile while the network is Private. Other causes are a client still using 3389, a value typed in Hexadecimal, or a server that was not restarted."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which port should I use instead of 3389?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Any free port between 1024 and 49151, such as 33890. Avoid ports below 1024 and the Windows dynamic range (49152 to 65535 by default), and check the port is free with Get-NetTCPConnection -LocalPort before you use it."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Article",
+      "headline": "How to change the RDP port in Windows Server 2022",
+      "description": "Change the RDP port in Windows Server 2022 with PowerShell or regedit: firewall rule first, PortNumber, restart, connect as ip:port, and fixes if it fails.",
+      "url": "https://bigdomainhost.in/guide-change-rdp-port-windows-server.html",
+      "datePublished": "2026-12-20",
+      "dateModified": "2026-12-20",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "publisher": {
+        "@id": "https://bigdomainhost.in/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://bigdomainhost.in/guide-change-rdp-port-windows-server.html"
+      },
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "Change the Remote Desktop listening port on your computer",
+          "url": "https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remotepc/change-listening-port",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "New-NetFirewallRule (NetSecurity)",
+          "url": "https://learn.microsoft.com/en-us/powershell/module/netsecurity/new-netfirewallrule",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Get-NetTCPConnection (NetTCPIP)",
+          "url": "https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-nettcpconnection",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Test-NetConnection (NetTCPIP)",
+          "url": "https://learn.microsoft.com/en-us/powershell/module/nettcpip/test-netconnection",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "mstsc command reference",
+          "url": "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/mstsc",
+          "publisher": {
+            "@type": "Organization",
+            "name": "Microsoft Learn"
+          }
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Service Name and Transport Protocol Port Number Registry (3389)",
+          "url": "https://www.iana.org/assignments/service-names-port-numbers?search=3389",
+          "publisher": {
+            "@type": "Organization",
+            "name": "IANA"
+          }
+        }
+      ],
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://bigdomainhost.in/assets/img/og-guide-change-rdp-port-windows-server-v3.png",
+        "width": 1200,
+        "height": 630
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCB67T" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="topbar__inner">
+    <span class="topbar__note">Talk to the NOC, IST hours —</span>
+    <a href="tel:+917599450220" aria-label="Call Bigdomainhost support on +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+91 75994 50220</a>
+    <span class="topbar__sep" aria-hidden="true">·</span>
+    <a href="mailto:support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg>support@bigdomainhost.com</a>
+  </div>
+</div>
+
+<header class="nav">
+  <div class="nav__inner">
+    <a class="brand" href="/"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28"><span class="brand__name">Bigdomainhost</span></a>
+
+    <nav class="nav-links" aria-label="Main">
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-hosting">Hosting<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-hosting">
+          <a class="nav-dd__item" href="cpanel-hosting.html"><strong>Web &amp; cPanel hosting</strong><span>cPanel, free SSL and free migration, from <span data-cur="inr" data-hosting="from-shared">₹49</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-shared-usd">$0.56</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="wordpress-hosting.html"><strong>WordPress hosting</strong><span>LSCache and free migration, from <span data-cur="inr" data-hosting="from-wordpress">₹149</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-wordpress-usd">$1.69</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="reseller-hosting.html"><strong>Reseller hosting</strong><span>White-label WHM, from <span data-cur="inr" data-hosting="from-reseller">₹499</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-hosting="from-reseller-usd">$5.67</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__foot" href="pricing.html">Compare every hosting plan <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-cloud">Cloud<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-cloud">
+          <a class="nav-dd__item" href="vps-hosting.html"><strong>KVM VPS</strong><span>Full root and NVMe, from <span data-cur="inr" data-cloud="vps-from">₹674</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="vps-from-usd">$7.66</span><span class="cur-sep">)</span></span>/mo</span></a>
+          <a class="nav-dd__item" href="vds-hosting.html"><strong>VDS</strong><span>Dedicated CPU cores, never shared</span></a>
+          <a class="nav-dd__item" href="apps.html"><strong>One-click apps</strong><span>WordPress, n8n and 60-odd more, ready to deploy</span></a>
+          <a class="nav-dd__item" href="gpu-server-hosting.html"><strong>GPU servers</strong><span>For AI, ML and rendering, quoted per build</span></a>
+          <a class="nav-dd__item" href="tally-on-cloud.html"><strong>Tally on Cloud</strong><span>TallyPrime from anywhere, hosted in Mumbai or Delhi</span></a>
+          <a class="nav-dd__item" href="minecraft-server-hosting.html"><strong>Game servers</strong><span>Low-latency Minecraft hosting in India</span></a>
+          <a class="nav-dd__item" href="locations.html"><strong>Data centres</strong><span>Mumbai and Delhi, and where to host</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/servers/deploy">Deploy a cloud server <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="dedicated-servers.html">Dedicated</a>
+      <a href="web-development.html">Web Development</a>
+      <a href="pricing.html">Pricing</a>
+      <div class="nav-dd nav-dd--resources">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-resources">Resources<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-resources">
+          <a class="nav-dd__item" href="blog.html"><strong>Guides</strong><span>Hosting, VPS, DNS and GST, explained</span></a>
+          <a class="nav-dd__item" href="docs.html"><strong>Documentation</strong><span>Panel, servers, DNS and the API</span></a>
+          <a class="nav-dd__item" href="answers.html"><strong>Company facts &amp; answers</strong><span>Who we are, where we host, how we bill</span></a>
+          <a class="nav-dd__item" href="about.html"><strong>About us</strong><span>The people who run Bigdomainhost</span></a>
+          <a class="nav-dd__item" href="contact.html"><strong>Contact</strong><span>Phone in IST hours, WhatsApp any time</span></a>
+        </div>
+      </div>
+      <div class="nav-dd nav-dd--login-m">
+        <button class="nav-dd__btn" type="button" aria-expanded="false" aria-controls="dd-login-m">Login<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="nav-dd__panel" id="dd-login-m">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="nav-right">
+      <div class="search search--nav" data-search data-open="false">
+        <label class="search-box" for="site-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="site-search" type="search" placeholder="Search" aria-label="Search the site" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+      </div>
+
+      <button class="icon-btn theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </button>
+      <button class="icon-btn currency-toggle" data-currency-toggle type="button"
+              aria-label="Switch currency: rupees, dollars or euros">
+        <span data-cur="inr">&#8377;</span><span data-cur="usd">$</span>
+      </button>
+      <div class="nav-dd nav-dd--end nav-dd--login">
+        <button class="nav-dd__btn btn btn--solid btn--sm" type="button" aria-expanded="false" aria-controls="dd-login">Login</button>
+        <div class="nav-dd__panel" id="dd-login">
+          <a class="nav-dd__item" href="https://cloud.bigdomainhost.com/login"><strong>Client area</strong><span>Hosting, cloud servers, wallet and invoices</span></a>
+          <a class="nav-dd__foot" href="https://cloud.bigdomainhost.com/register">New here? Create an account <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="pricing.html" class="btn btn--solid btn--sm">Get started</a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="blog.html">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">Change the RDP port in Windows Server 2022</span></nav>
+  <div class="page-head">
+    <span class="eyebrow">Guide</span>
+    <h1>How to change the RDP port in Windows Server 2022</h1>
+    <p class="sec-lede">To change the RDP port in Windows Server 2022, allow the new port in Windows Firewall, set PortNumber under the RDP-Tcp registry key, restart, and connect as ip:port. This guide gives the PowerShell, regedit and reg commands with their expected output, and the fixes when it does not work.</p>
+    <p class="short-answer"><strong>Short answer:</strong> Run PowerShell as Administrator, add an inbound firewall rule for the new port, then run Set-ItemProperty on HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp with -Name PortNumber -Value 33890, and restart. Connect with mstsc /v:your-ip:33890, then disable the old 3389 rules.</p>
+    <p class="post__meta" style="margin-top:18px"><time datetime="2026-12-20">20 December 2026</time> <span>·</span> 8 min read <span>·</span> Bigdomainhost</p>
+  </div>
+
+  <section class="section">
+    <article class="prose reveal">
+
+<p>Windows Server 2022 keeps the Remote Desktop port in one registry value, <code>PortNumber</code>, under the <code>RDP-Tcp</code> key. Changing it takes four steps: choose a free port, allow it in Windows Firewall, set the new value, and restart. Do them in that order and you never lock yourself out. The same steps work on Windows Server 2019 and 2025 and on Windows 10 and 11, because Microsoft documents one method for all of them.</p>
+<aside class="bdh-callout" aria-label="Bigdomainhost tip"><p><strong>Bigdomainhost tip:</strong> Open the server's console from your control panel in a second window before you start. The console does not use RDP, so if the new port is blocked you can still sign in and put things back.</p><p class="cta-row" style="margin:12px 0 0"><a href="guide-rdp-cant-connect.html" class="btn btn--accent">RDP can't connect? Fix it</a></p></aside>
+
+<h2>Step 1: choose a free port</h2>
+<p>Any TCP port from 1 to 65535 works in the registry, but some choices cause trouble later. Pick a number between 1024 and 49151 that no other program on the server uses. Avoid ports below 1024, which belong to well-known services, and avoid the Windows dynamic range, which Windows hands out for outgoing connections. Check the range on your server:</p>
+<pre><code>netsh int ipv4 show dynamicport tcp</code></pre>
+<p>On a default install of Windows Server 2022 the output is:</p>
+<pre><code>Protocol tcp Dynamic Port Range
+---------------------------------
+Start Port      : 49152
+Number of Ports : 16384</code></pre>
+<p>So 49152 to 65535 is taken. This guide uses <code>33890</code> as the example. Check that nothing already listens on it; no output means the port is free:</p>
+<pre><code>Get-NetTCPConnection -LocalPort 33890 -ErrorAction SilentlyContinue</code></pre>
+
+<h2>Step 2: allow the new port in Windows Firewall first</h2>
+<p>The built-in "Remote Desktop" firewall rules allow port 3389 only. They do not follow the registry, so the new port needs its own rule, and it must exist before you restart. Open PowerShell as Administrator and run:</p>
+<pre><code>$portValue = 33890
+New-NetFirewallRule -DisplayName 'RDP-Custom-TCP-In' -Profile Any -Direction Inbound -Action Allow -Protocol TCP -LocalPort $portValue
+New-NetFirewallRule -DisplayName 'RDP-Custom-UDP-In' -Profile Any -Direction Inbound -Action Allow -Protocol UDP -LocalPort $portValue</code></pre>
+<p>Each command prints the new rule, with <code>Enabled : True</code> and <code>PrimaryStatus : OK</code>. The UDP rule lets RDP use its faster UDP transport on the new port; TCP alone still works if you skip it.</p>
+<p>Microsoft's example uses <code>-Profile Public</code>. That only works if the server's network is classed as Public. Check with <code>Get-NetConnectionProfile</code> and look at <code>NetworkCategory</code>. Using <code>-Profile Any</code>, as above, avoids the mismatch. If you know your own public IP, add <code>-RemoteAddress 203.0.113.10</code> to both rules so only you can reach the port.</p>
+<p>From Command Prompt, the same TCP rule is:</p>
+<pre><code>netsh advfirewall firewall add rule name="RDP-Custom-TCP-In" dir=in action=allow protocol=TCP localport=33890</code></pre>
+<p>If your hosting provider has a separate firewall in its control panel, open the new port there as well, now. Traffic that the provider's firewall drops never reaches Windows.</p>
+
+<h2>Step 3: change the RDP port in the registry</h2>
+<p>The value lives at:</p>
+<pre><code>HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp\PortNumber</code></pre>
+<h3>With PowerShell</h3>
+<p>Check the current port first:</p>
+<pre><code>Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name 'PortNumber'</code></pre>
+<p>The first line of the output is <code>PortNumber : 3389</code> on a server that has never been changed. Then set the new value:</p>
+<pre><code>Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name 'PortNumber' -Value 33890</code></pre>
+<p>The command prints nothing when it succeeds. Run the <code>Get-ItemProperty</code> line again and it shows <code>PortNumber : 33890</code>.</p>
+<h3>With Registry Editor (regedit)</h3>
+<ol>
+<li>Run <code>regedit</code> and go to the <code>RDP-Tcp</code> key above.</li>
+<li>Double-click <strong>PortNumber</strong>.</li>
+<li>Under <strong>Base</strong>, select <strong>Decimal</strong>. The dialog opens in Hexadecimal, and this is the step people miss.</li>
+<li>Type the new port, select <strong>OK</strong> and close Registry Editor.</li>
+</ol>
+<p>If you type 3390 while Hexadecimal is selected, Windows stores 0x3390, which is port 13200. RDP then listens on 13200 and nothing you set up for 3390 works.</p>
+<h3>With Command Prompt</h3>
+<pre><code>reg add "HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp" /v PortNumber /t REG_DWORD /d 33890 /f</code></pre>
+<p>It answers <code>The operation completed successfully.</code> The <code>/d</code> value is read as decimal.</p>
+
+<h2>Step 4: restart and confirm RDP listens on the new port</h2>
+<p>The listener reads the port when it starts, so the change does nothing until you restart. Microsoft's instructions restart the computer:</p>
+<pre><code>Restart-Computer</code></pre>
+<p>Restarting only the Remote Desktop Services service with <code>Restart-Service -Name TermService -Force</code> also applies it, but it ends every RDP session at once, including yours, so do it from the console. After the restart, sign in through the console or over RDP on the new port and check:</p>
+<pre><code>Get-NetTCPConnection -LocalPort 33890 -State Listen</code></pre>
+<p>You should see lines for <code>0.0.0.0</code> and <code>::</code> on port 33890 in the <code>Listen</code> state. <code>netstat -ano | findstr :33890</code> in Command Prompt shows the same thing as <code>TCP    0.0.0.0:33890    0.0.0.0:0    LISTENING</code>.</p>
+
+<h2>How to connect to RDP with a different port number</h2>
+<p>Remote Desktop Connection assumes 3389 unless you add the port to the address with a colon:</p>
+<ul>
+<li><strong>Remote Desktop Connection:</strong> in the Computer box, type <code>203.0.113.10:33890</code>.</li>
+<li><strong>From Run or a terminal:</strong> <code>mstsc /v:203.0.113.10:33890</code></li>
+<li><strong>A saved .rdp file:</strong> open it in Notepad and change the line to <code>full address:s:203.0.113.10:33890</code>.</li>
+<li><strong>An IPv6 address:</strong> put it in square brackets, as in <code>[2001:db8::10]:33890</code>.</li>
+<li><strong>Windows App on a Mac, iPhone or Android:</strong> enter the same <code>address:port</code> as the PC name when you add the PC.</li>
+</ul>
+<p>Before you open the client, you can test the port from your own PC:</p>
+<pre><code>Test-NetConnection -ComputerName 203.0.113.10 -Port 33890</code></pre>
+<p><code>TcpTestSucceeded : True</code> means the path is open. <code>False</code>, with a warning such as <code>TCP connect to (203.0.113.10 : 33890) failed</code>, means something between you and the listener is blocking it; see the troubleshooting section below.</p>
+
+<h2>Close port 3389 once the new port works</h2>
+<p>Changing the port does not close 3389 in the firewall; the built-in rules stay enabled even though nothing listens there. When a new session on 33890 connects, disable them:</p>
+<pre><code>Disable-NetFirewallRule -DisplayGroup "Remote Desktop"</code></pre>
+<p>Remove the 3389 rule from your provider's firewall too. Keep the console window open until you have connected once more after this.</p>
+
+<h2>Change RDP port not working: causes, most likely first</h2>
+<p>When the new port fails, the client shows "Remote Desktop can't connect to the remote computer for one of these reasons", and Windows App on a Mac usually shows error code 0x204. Work through these in order:</p>
+<div class="prose-table"><table>
+<caption>Why RDP fails after a port change, and the check for each</caption>
+<thead><tr><th>Cause</th><th>How to spot it</th><th>Fix</th></tr></thead><tbody>
+<tr><td>Provider firewall still allows only 3389</td><td><code>Test-NetConnection</code> times out, but the console shows RDP listening</td><td>Add the new port in the control panel's firewall</td></tr>
+<tr><td>Windows Firewall rule missing or on the wrong profile</td><td><code>Get-NetFirewallRule -DisplayName 'RDP-Custom*'</code> shows nothing, or a profile that does not match <code>Get-NetConnectionProfile</code></td><td>Recreate the rule with <code>-Profile Any</code></td></tr>
+<tr><td>Client still uses 3389</td><td>The address has no <code>:port</code>, or an old .rdp file is used</td><td>Connect to <code>ip:33890</code>; edit the .rdp file</td></tr>
+<tr><td>Port typed in Hexadecimal</td><td><code>Get-ItemProperty</code> shows a different number from the one you meant</td><td>Set the value again in Decimal and restart</td></tr>
+<tr><td>Server not restarted</td><td><code>Get-NetTCPConnection -LocalPort 3389 -State Listen</code> still answers</td><td>Restart the server or <code>TermService</code></td></tr>
+<tr><td>Another program holds the port</td><td>The <code>OwningProcess</code> for the port is not the <code>TermService</code> process</td><td>Choose a different port</td></tr>
+<tr><td>Your network blocks unusual ports</td><td>The test works from a phone hotspot but not from the office</td><td>Ask the network admin to allow it, or pick a port they allow</td></tr>
+</tbody></table></div>
+<p>To find which program owns a port, take the <code>OwningProcess</code> number from <code>Get-NetTCPConnection -LocalPort 33890</code> and run <code>Get-Process -Id &lt;number&gt;</code>. RDP shows up as <code>svchost</code>, and <code>tasklist /svc /fi "pid eq &lt;number&gt;"</code> confirms <code>TermService</code>.</p>
+<p>On a server joined to a domain, a Group Policy can set Windows Firewall to ignore local rules. If your rule exists but has no effect, run <code>gpresult /r</code> and ask whoever manages the domain policy to add the port. For every other RDP error, including authentication and "An internal error has occurred", follow our <a href="guide-rdp-cant-connect.html">RDP can't connect guide</a>.</p>
+
+<h2>Does this work on Windows Server 2019, 2025 and Windows 11?</h2>
+<p>Yes. Microsoft's page on changing the listening port applies to Windows Server 2016, 2019, 2022 and 2025 and to Windows 10 and 11, with the same registry value and the same firewall commands. The newer Server Configuration tool (<code>sconfig</code>) and Server Manager can turn Remote Desktop on or off, but neither has a setting for the port.</p>
+
+<h2>Does changing the RDP port make the server secure?</h2>
+<p>It cuts the noise from automated scans that only try 3389, so the Security log shows fewer failed sign-ins. It does not add any protection against someone who scans every port. Keep Network Level Authentication on, use strong passwords with an account lockout policy, and allow RDP only from your own IP addresses; our <a href="guide-secure-rdp-windows-vps.html">guide to securing RDP</a> covers each step with commands.</p>
+<p>Our <a href="windows-vps-india.html">Windows VPS</a> plans come with full Administrator access and an out-of-band console in the control panel, so a port change that goes wrong can be undone without RDP.</p>
+
+<h2>How to change the RDP port back to 3389</h2>
+<p>From the console, set the value back, turn the built-in rules on again and restart:</p>
+<pre><code>Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name 'PortNumber' -Value 3389
+Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+Restart-Computer</code></pre>
+<p>Then remove the custom rules with <code>Remove-NetFirewallRule -DisplayName 'RDP-Custom-TCP-In','RDP-Custom-UDP-In'</code>.</p>
+<p><em>This guide was written by the Bigdomainhost team with AI assistance. Commands and the registry path were checked against Microsoft Learn on 20 December 2026.</em></p>
+      <h2 id="sources">Sources (checked <time datetime="2026-12-20">20 December 2026</time>)</h2>
+        <ul class="sources">
+          <li>Microsoft Learn: <a href="https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remotepc/change-listening-port" rel="noopener">Change the Remote Desktop listening port on your computer</a></li>
+          <li>Microsoft Learn: <a href="https://learn.microsoft.com/en-us/powershell/module/netsecurity/new-netfirewallrule" rel="noopener">New-NetFirewallRule (NetSecurity)</a></li>
+          <li>Microsoft Learn: <a href="https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-nettcpconnection" rel="noopener">Get-NetTCPConnection (NetTCPIP)</a></li>
+          <li>Microsoft Learn: <a href="https://learn.microsoft.com/en-us/powershell/module/nettcpip/test-netconnection" rel="noopener">Test-NetConnection (NetTCPIP)</a></li>
+          <li>Microsoft Learn: <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/mstsc" rel="noopener">mstsc command reference</a></li>
+          <li>IANA: <a href="https://www.iana.org/assignments/service-names-port-numbers?search=3389" rel="noopener">Service Name and Transport Protocol Port Number Registry (3389)</a></li>
+        </ul>
+      <nav aria-label="Further reading">
+        <h2>Further reading</h2>
+        <ul>
+          <li><a href="guide-rdp-cant-connect.html">Remote Desktop can't connect: RDP fixes</a></li>
+          <li><a href="guide-secure-rdp-windows-vps.html">How to secure RDP on a Windows Server VPS</a></li>
+          <li><a href="guide-rdp-kya-hai.html">RDP kya hai? (Hinglish)</a></li>
+        </ul>
+      </nav>
+    </article>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Answers</span>
+      <h2 class="sec-title">Frequently asked questions</h2>
+      <p class="sec-lede">Still unsure? Call <a href="tel:+917599450220">+91 75994 50220</a> or write to <a href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a> — a human replies in IST hours.</p>
+    </div>
+    <div class="faq reveal">
+      <details><summary>Where is the RDP port stored in the registry?</summary><p>In the PortNumber value (REG_DWORD) under HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp. The default is 3389. Edit it in Decimal, not Hexadecimal, and restart for the change to take effect.</p></details>
+      <details><summary>Do I need to restart after changing the RDP port?</summary><p>Yes. The listener reads the port when it starts. Microsoft's steps restart the computer; restarting the Remote Desktop Services service (TermService) also works, but it disconnects every RDP session, so do it from the server console.</p></details>
+      <details><summary>How do I connect to RDP on a port other than 3389?</summary><p>Add the port after a colon: type 203.0.113.10:33890 in Remote Desktop Connection, or run mstsc /v:203.0.113.10:33890. For an IPv6 address use square brackets, such as [2001:db8::10]:33890. In a saved .rdp file, edit the full address line.</p></details>
+      <details><summary>Why can't I connect after changing the RDP port?</summary><p>Usually the new port is not allowed in a firewall: either the provider's control-panel firewall or Windows Firewall, often because the rule was created for the Public profile while the network is Private. Other causes are a client still using 3389, a value typed in Hexadecimal, or a server that was not restarted.</p></details>
+      <details><summary>Which port should I use instead of 3389?</summary><p>Any free port between 1024 and 49151, such as 33890. Avoid ports below 1024 and the Windows dynamic range (49152 to 65535 by default), and check the port is free with Get-NetTCPConnection -LocalPort before you use it.</p></details>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support">
+    <div class="support-band reveal">
+      <div>
+        <h2>Support that picks up the phone.</h2>
+        <p>In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.</p>
+      </div>
+      <div class="support-band__actions">
+        <a class="btn btn--accent" href="tel:+917599450220">+91 75994 50220</a>
+        <a class="btn btn--ghost" href="mailto:support@bigdomainhost.com">support@bigdomainhost.com</a>
+        <a class="btn btn--ghost" href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Need a Windows server you can RDP into?</h2>
+        <p>A Windows VPS is a whole Windows Server instance with Administrator access, a dedicated IPv4 address and an out-of-band console, in Mumbai or Delhi NCR. It is never a shared or resold RDP login. Call <a href="tel:+917599450220">+91 75994 50220</a> (IST hours) or WhatsApp any time.</p>
+      </div>
+      <div class="hero__cta">
+        <a href="windows-vps-india.html" class="btn btn--accent">See Windows VPS</a>
+        <a href="tel:+917599450220" class="btn btn--ghost">Call +91 75994 50220</a>
+        <a href="mailto:support@bigdomainhost.com" class="btn btn--ghost">support@bigdomainhost.com</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="footer__top">
+      <div>
+        <div class="brand"><img class="brand__logo brand__logo--onlight" src="assets/img/logo-mark-black.png" alt="" width="21" height="28"><img class="brand__logo brand__logo--ondark" src="assets/img/logo-mark-white.png" alt="" width="21" height="28">Bigdomainhost</div>
+        <p class="footer__lede">Web hosting from Mumbai, KVM cloud servers and bare metal from Mumbai and Delhi NCR, for customers across India, billed in rupees and supported in IST hours by the people who run it.</p>
+        <ul class="footer__reach">
+          <li><a href="https://api.whatsapp.com/send?phone=917599450220" rel="noopener"><span class="footer__ico footer__ico--wa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></span><span><strong>WhatsApp</strong><span>Message any time · phone in IST hours</span></span></a></li>
+          <li><a href="mailto:support@bigdomainhost.com"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></span><span><strong>support@bigdomainhost.com</strong><span>Tickets, billing and sales</span></span></a></li>
+          <li><a href="tel:+917599450220"><span class="footer__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><strong>+91 75994 50220</strong><span>NOC, IST hours</span></span></a></li>
+        </ul>
+        <address class="footer__address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10.3" r="2.9"/></svg><span>32 A/G-673 A, Kamla Nagar, Agra, Uttar Pradesh 282005, India</span></address>
+        <div class="footer__social">
+            <a href="https://www.instagram.com/bigdomainhost/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>Instagram</a>
+            <a href="https://x.com/bigdomainhost" rel="me noopener" target="_blank" aria-label="Bigdomainhost on X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93zm-1.29 19.5h2.04L6.49 3.24H4.3z"/></svg></a>
+            <a href="https://www.linkedin.com/company/144039038/" rel="me noopener" target="_blank" aria-label="Bigdomainhost on LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg>LinkedIn</a>
+            <a href="https://www.google.com/maps?cid=15978982358422579953" rel="noopener" target="_blank" aria-label="Bigdomainhost on Google Maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Google Maps</a>
+          </div>
+      </div>
+      <div class="footer__regions">
+        <div class="footer__regions-head"><span>Regions</span><span class="footer__live"><i aria-hidden="true"></i>2 live</span></div>
+        <ul>
+          <li><span><b>Mumbai</b> BOM-1</span><span>~8 ms</span></li>
+          <li><span><b>Delhi NCR</b> DEL-1</span><span>~12 ms</span></li>
+          <li class="is-planned"><span>More regions</span><span>Planned</span></li>
+        </ul>
+        <a class="footer__more" href="locations.html">Data centres and latency <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="footer__grid footer__cols">
+      <div>
+        <p class="footer__heading">Hosting</p>
+        <ul>
+          <li><a href="pricing.html">All plans compared</a></li>
+          <li><a href="vps-price-calculator.html">VPS price calculator</a></li>
+          <li><a href="web-hosting.html">Web hosting in India</a></li>
+          <li><a href="cpanel-hosting.html">Web &amp; cPanel hosting</a></li>
+          <li><a href="wordpress-hosting.html">WordPress hosting</a></li>
+          <li><a href="reseller-hosting.html">Reseller hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Servers</p>
+        <ul>
+          <li><a href="vps-hosting.html">KVM VPS</a></li>
+          <li><a href="vds-hosting.html">VDS</a></li>
+          <li><a href="dedicated-servers.html">Dedicated servers</a></li>
+          <li><a href="gpu-server-hosting.html">GPU servers</a></li>
+          <li><a href="windows-vps-india.html">Windows VPS India</a></li>
+          <li><a href="rdp-server-india.html">RDP server India</a></li>
+          <li><a href="linux-vps-india.html">Linux VPS India</a></li>
+          <li><a href="cloud-server-india.html">Cloud server India</a></li>
+          <li><a href="vps-hosting-mumbai.html">VPS in Mumbai</a></li>
+          <li><a href="vps-hosting-delhi.html">VPS in Delhi NCR</a></li>
+          <li><a href="locations.html">Data centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Apps &amp; services</p>
+        <ul>
+          <li><a href="apps.html">One-click apps</a></li>
+          <li><a href="tally-on-cloud.html">Tally on Cloud</a></li>
+          <li><a href="minecraft-server-hosting.html">Game servers</a></li>
+          <li><a href="web-development.html">Web development</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Guides</p>
+        <ul>
+          <li><a href="guide-best-vps-hosting-india.html">Best VPS hosting in India</a></li>
+          <li><a href="guide-best-web-hosting-india.html">Best web hosting in India</a></li>
+          <li><a href="guide-vps-vs-shared-hosting.html">VPS vs shared hosting</a></li>
+          <li><a href="guide-how-much-ram-does-a-vps-need.html">How much RAM a VPS needs</a></li>
+          <li><a href="guide-migrate-website-to-new-host.html">Move hosts without downtime</a></li>
+          <li><a href="guide-wordpress-speed-optimization-india.html">WordPress speed in India</a></li>
+          <li><a href="guide-gst-on-web-hosting-india.html">GST on web hosting</a></li>
+          <li><a href="guide-pay-for-web-hosting-india.html">Paying for hosting in India</a></li>
+          <li><a href="guide-what-is-cpanel.html">What is cPanel?</a></li>
+          <li><a href="guide-com-vs-in-domain.html">.com vs .in</a></li>
+          <li><a href="latency-test.html">Latency test</a></li>
+          <li><a href="india-vps-server-price-index.html">India server price index</a></li>
+          <li><a href="guide-server-cost-india.html">Server cost in India</a></li>
+          <li><a href="guide-vps-server-kya-hai.html" lang="hi-Latn">VPS server kya hai</a></li>
+          <li><a href="blog.html">All guides</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__heading">Company</p>
+        <ul>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="blog.html">Guides &amp; blog</a></li>
+          <li><a href="docs.html">Documentation</a></li>
+          <li><a href="answers.html">Company facts &amp; answers</a></li>
+          <li><a href="contact.html">Contact us</a></li>
+          <li><a href="enquiry.html">Raise a query</a></li>
+          <li><a href="https://cloud.bigdomainhost.com/login">Login</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> Bigdomainhost · India</span>
+      <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="sla.html">Uptime SLA</a><a href="aup.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="dmca.html">DMCA &amp; abuse</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="floatbar" aria-label="Contact Bigdomainhost support">
+  <a class="is-call" href="tel:+917599450220" aria-label="Call support on +91 75994 50220" title="Call +91 75994 50220"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.4-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="is-wa" href="https://api.whatsapp.com/send?phone=917599450220" target="_blank" rel="noopener" aria-label="WhatsApp support" title="WhatsApp +91 75994 50220"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.85c0 1.92.55 3.72 1.5 5.24L2 22l5.06-1.63a9.8 9.8 0 0 0 4.98 1.35h.01c5.43 0 9.84-4.4 9.84-9.85C21.89 6.4 17.47 2 12.04 2Zm5.74 13.9c-.25.7-1.44 1.33-1.99 1.38-.53.06-1.02.23-3.44-.72-2.89-1.14-4.73-4.1-4.87-4.29-.14-.19-1.16-1.54-1.16-2.94s.73-2.09.99-2.37c.26-.29.57-.36.76-.36l.54.01c.18 0 .42-.07.65.5.25.6.84 2.06.92 2.21.07.15.12.32.02.51-.1.19-.15.31-.29.48l-.44.51c-.14.14-.29.3-.13.59.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.28.14.45.12.61-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.65.78 1.93.92.28.14.47.21.54.33.07.12.07.7-.18 1.4Z"/></svg></a>
+  <a href="mailto:support@bigdomainhost.com" aria-label="Email support@bigdomainhost.com" title="Email support@bigdomainhost.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 8.1 5.6a1.6 1.6 0 0 0 1.8 0L21 7"/></svg></a>
+</div>
+
+<script type="module" src="assets/js/main.min.js?v=db70af43"></script>
+</body>
+</html>
