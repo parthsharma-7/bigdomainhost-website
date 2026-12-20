@@ -1,4 +1,4 @@
-# Bigdomainhost — full site content: Guides A to M (part 1 of 4)
+# Bigdomainhost — full site content: Guides A to M (part 1 of 5)
 
 > Part of the plain-text copy of bigdomainhost.in, split by topic so that each file stays under 200 KB.
 > Index of all parts: https://bigdomainhost.in/llms-full.txt. Structured index: https://bigdomainhost.in/llms.txt.
@@ -6,8 +6,9 @@
 
 Updated: 2026-12-20
 
-Pages in this file (12):
+Pages in this file (10):
 
+- https://bigdomainhost.in/guide-address-already-in-use-port.html
 - https://bigdomainhost.in/guide-ai-server-india.html
 - https://bigdomainhost.in/guide-aws-lightsail-mumbai-alternative.html
 - https://bigdomainhost.in/guide-bastion-host-ssh-jump.html
@@ -15,11 +16,197 @@ Pages in this file (12):
 - https://bigdomainhost.in/guide-best-dns-india.html
 - https://bigdomainhost.in/guide-best-vps-hosting-india.html
 - https://bigdomainhost.in/guide-best-web-hosting-india.html
+- https://bigdomainhost.in/guide-change-rdp-port-windows-server.html
 - https://bigdomainhost.in/guide-check-sql-server-version.html
-- https://bigdomainhost.in/guide-check-ubuntu-version.html
-- https://bigdomainhost.in/guide-clear-dns-cache.html
-- https://bigdomainhost.in/guide-cloudflare-521-522-error.html
-- https://bigdomainhost.in/guide-com-vs-in-domain.html
+
+# Address Already in Use: Check Which Process Uses a Port
+
+Source: https://bigdomainhost.in/guide-address-already-in-use-port.html
+
+Address already in use: how to check which process uses a port in Linux
+
+"Address already in use" means another process is already listening on that port. Find it with sudo ss -ltnp 'sport = :3000', then stop it properly or move your app. This guide covers each cause in order of likelihood, with the exact commands and what their output means.
+
+Short answer: Run sudo ss -ltnp 'sport = :3000' (use your port) to see the program and PID holding it. If it is an old copy of your app, stop it with kill and the PID. If it comes back, stop it through systemd, PM2 or Docker instead. Or start your app on a different port.
+
+"Address already in use" means the program tried to bind a port that another socket on the same machine is already listening on. Linux refuses the second bind with the error code EADDRINUSE, and every language reports it in its own words. The fix is always the same three steps: find which process holds the port, decide whether it should be there, and either stop it properly or move your app to another port.
+
+Bigdomainhost tip: Run the commands below with sudo. Without root, ss and lsof hide the process name for sockets owned by other users, so the port looks busy but ownerless.
+Deploy a Node.js app properly
+
+## What the error looks like
+
+The wording depends on the program, but the cause is the same. These are the versions people search for most:
+
+The same EADDRINUSE error, as each program prints it
+Program | Error message
+
+Node.js, Next.js, Express | Error: listen EADDRINUSE: address already in use :::3000
+
+Rails (Puma) | Address already in use - bind(2) for "127.0.0.1" port 3000 (Errno::EADDRINUSE)
+
+Spring Boot | Web server failed to start. Port 8080 was already in use.
+
+Java (Tomcat, Jetty, plain sockets) | java.net.BindException: Address already in use (older JDKs on Windows add : JVM_Bind)
+
+Python | OSError: [Errno 98] Address already in use
+
+Nginx | nginx: [emerg] bind() to 0.0.0.0:80 failed (98: Address already in use)
+
+Docker | Bind for 0.0.0.0:3000 failed: port is already allocated, or a message ending in address already in use
+
+Error 98 is the Linux number for EADDRINUSE. If instead you see EACCES or permission denied on port 80 or 443, that is a different problem: ports below 1024 need root or a capability. The usual answer is to keep your app on a high port and put Nginx in front of it, as the Node.js deployment guide shows.
+
+## How to check which process is using a port in Linux
+
+Use ss. It is part of iproute2, which current Ubuntu, Debian, AlmaLinux and Rocky server images install by default. Replace 3000 with your port:
+
+sudo ss -ltnp 'sport = :3000'
+
+-l shows listening sockets, -t TCP only, -n numeric ports, and -p the owning process. A busy port looks like this:
+
+State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process
+LISTEN  0       511                 *:3000             *:*      users:(("node",pid=48213,fd=21))
+
+The process is node with PID 48213. If the command prints only the header line, nothing is listening on that port right now. For UDP ports (DNS, game servers, WireGuard) swap -t for -u. To see every listening port at once, drop the filter: sudo ss -ltnup.
+
+### Using lsof or fuser instead
+
+Both give the same answer in a different layout. lsof may need installing first (sudo apt install lsof or sudo dnf install lsof):
+
+sudo lsof -nP -iTCP:3000 -sTCP:LISTEN
+
+COMMAND   PID   USER   FD   TYPE  DEVICE SIZE/OFF NODE NAME
+node    48213 deploy   21u  IPv6  912345      0t0  TCP *:3000 (LISTEN)
+
+sudo fuser -v -n tcp 3000
+
+                     USER        PID ACCESS COMMAND
+3000/tcp:            deploy    48213 F.... node
+
+Older tutorials use sudo netstat -tulpn | grep :3000. It still works, but netstat comes from the net-tools package, which minimal server images no longer install.
+
+### Find out what that PID actually is
+
+A name like node, java or python3 does not tell you which app it is. Before you kill anything, look at the full command line, how long it has run and whether a service manager owns it:
+
+ps -o pid,ppid,user,etime,cmd -p 48213
+sudo readlink /proc/48213/cwd
+systemctl status 48213
+
+readlink prints the directory the process was started from, which usually identifies the project. systemctl status with a PID shows the systemd unit that owns it, if any; that matters in the next section.
+
+## Cause 1: an old copy of your own app is still running
+
+This is the most common cause by far, especially on port 3000, 5000, 8000 and 8080 during development. Typical ways it happens:
+
+- You pressed Ctrl+Z instead of Ctrl+C. Ctrl+Z suspends the program but keeps its port. Run jobs in the same terminal; if your app is listed, bring it back with fg and press Ctrl+C.
+
+- It is running in another terminal, tmux or screen session, or you started it with nohup or & and closed the window.
+
+- Two process managers start the same app, for example PM2 and a systemd unit, or a cron @reboot line left over from an earlier setup.
+
+- A file watcher restarted the app before the old instance exited (nodemon, Spring DevTools, Django's autoreloader). This often clears on its own after a second restart.
+
+If the process is a stray copy, stop it politely first, then forcefully only if it ignores you:
+
+kill 48213          # sends SIGTERM, lets the app close connections
+sleep 3; sudo ss -ltnp 'sport = :3000'
+kill -9 48213       # only if it is still listening
+
+A one-line version is kill $(sudo lsof -t -iTCP:3000 -sTCP:LISTEN). Be careful with fuser -k 3000/tcp: it sends SIGKILL by default and kills every process using the port, not just the listener.
+
+## Cause 2: a service manager keeps restarting it
+
+If the port is busy again a few seconds after you kill the process, something is supervising it. Killing the PID is the wrong tool here; stop it through the manager instead:
+
+Stopping an app that comes back after kill
+Manager | How to spot it | How to stop it
+
+systemd | systemctl status 48213 names a unit such as myapp.service | sudo systemctl stop myapp, and sudo systemctl disable myapp if it should not start at boot
+
+PM2 | Parent process is PM2 v5...: God Daemon; pm2 list shows the app | pm2 stop myapp or pm2 delete myapp, then pm2 save
+
+Docker | The process is docker-proxy | See Cause 4
+
+systemd socket activation | The process is systemd with PID 1 | systemctl list-sockets shows which .socket unit holds the port; stop that unit
+
+Pick one manager per app. Running the same app under both PM2 and systemd guarantees this error on every reboot, because whichever starts second finds the port taken.
+
+## Cause 3: a different program already owns the port
+
+Some ports are popular defaults, so two unrelated programs collide:
+
+- Port 80 or 443 with Nginx: Apache (apache2 or httpd) was installed as a dependency, or a control panel runs its own web server. If you do not need Apache, run sudo systemctl disable --now apache2 (httpd on AlmaLinux and Rocky), then sudo nginx -t && sudo systemctl start nginx.
+
+- Nginx is already running and you launched a second copy by typing sudo nginx. Use sudo systemctl reload nginx to apply config changes instead.
+
+- Port 8080: Tomcat, Jenkins and many Java tools default to it. Either stop the other program or move your app.
+
+- Port 3000: Grafana, Rails and most JavaScript dev servers all default to 3000.
+
+Moving your app is often simpler than fighting over the port. Most frameworks read a variable or flag: PORT=3001 npm start for Node and Next.js, --server.port=8081 or server.port=8081 in application.properties for Spring Boot, rails server -p 3001, or python3 -m http.server 8001. If Nginx proxies to the app, update the proxy_pass port too, or Nginx will return a 502 Bad Gateway.
+
+## Cause 4: a Docker container publishes the port
+
+When a container is started with -p 3000:3000, Docker holds the host port, and ss shows the owner as docker-proxy. List the container responsible and stop it:
+
+docker ps --filter "publish=3000"
+docker stop
+
+If the container has the restart policy always, it starts again when Docker restarts, for example after a reboot; remove it with docker rm or change the policy with docker update --restart=no <container-name>. If it comes from Docker Compose, run docker compose down in its project folder instead. The reverse case also happens: docker run -p 3000:3000 fails because an app on the host already listens on 3000. Find it with ss as above, or publish the container on another host port, for example -p 3001:3000.
+
+## Cause 5: nothing is listening, but the bind still fails
+
+Sometimes ss -ltn shows no listener on the port and the error still appears. Two causes account for most of these.
+
+### Sockets in TIME_WAIT after a restart
+
+When a server closes connections, Linux keeps them in the TIME_WAIT state for about a minute. A program that does not set SO_REUSEADDR before binding cannot reuse the port during that time. Check with:
+
+ss -tan state time-wait '( sport = :8000 )'
+
+Waiting a minute clears it. The real fix belongs in the code: set the option before bind(), for example in Python sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1). Node.js, Nginx and Python's built-in http.server already do this, so if they report the error, check for a duplicate listen line (below) or a UDP listener with sudo ss -lunp.
+
+### The same program binds the port twice
+
+A config that listens on the same address twice fails against itself. In Nginx the classic case is listen 80; plus listen [::]:80 ipv6only=off;, since the second line already covers IPv4. Run sudo nginx -T | grep listen to see every listen line Nginx loaded. In application code, look for a server that is started twice, for example app.listen() called in both the main file and a test helper.
+
+## After the app starts: check it is reachable
+
+Once the bind succeeds, confirm with sudo ss -ltnp 'sport = :3000' that your process now owns the port, and check the local address column. 127.0.0.1:3000 means only the same machine can connect, which is right behind a reverse proxy. 0.0.0.0:3000 or *:3000 means all interfaces, and then a firewall decides who gets in; see UFW on Ubuntu before opening any port to the internet.
+
+If you would rather have a clean server where you control every port from the start, a KVM VPS gives you full root and an out-of-band console, so if a service change cuts off SSH you can still get in and fix it.
+
+This guide was written by the Bigdomainhost team with AI assistance. Commands and error messages were checked against the ss, lsof, fuser, bind(2) and socket(7) manual pages and the Node.js, Nginx and Docker documentation on 20 December 2026.
+
+## Sources
+- Linux man-pages: ss(8): another utility to investigate sockets (https://man7.org/linux/man-pages/man8/ss.8.html)
+- Linux man-pages: lsof(8): list open files (https://man7.org/linux/man-pages/man8/lsof.8.html)
+- Linux man-pages: fuser(1): identify processes using files or sockets (https://man7.org/linux/man-pages/man1/fuser.1.html)
+- Linux man-pages: bind(2): bind a name to a socket (EADDRINUSE) (https://man7.org/linux/man-pages/man2/bind.2.html)
+- Linux man-pages: socket(7): SO_REUSEADDR (https://man7.org/linux/man-pages/man7/socket.7.html)
+- Node.js: net module: server.listen() and EADDRINUSE (https://nodejs.org/api/net.html)
+- Docker Docs: Port publishing and mapping (https://docs.docker.com/engine/network/port-publishing/)
+
+## Frequently asked questions
+
+How do I check which process is using a port in Linux?
+Run sudo ss -ltnp 'sport = :3000', replacing 3000 with your port. The Process column shows the program name and PID, for example users:(("node",pid=48213,fd=21)). sudo lsof -nP -iTCP:3000 -sTCP:LISTEN and sudo fuser -v -n tcp 3000 give the same answer. Use sudo, or processes owned by other users are hidden.
+
+How do I kill the process on port 3000?
+Find the PID with sudo ss -ltnp 'sport = :3000', then run kill followed by the PID, which asks it to exit cleanly. Use kill -9 only if it is still listening a few seconds later. A one-line version is kill $(sudo lsof -t -iTCP:3000 -sTCP:LISTEN). If the app runs under systemd, PM2 or Docker, stop it there instead.
+
+Why does the port become busy again after I kill the process?
+A supervisor is restarting it. Run systemctl status with the PID to see if a systemd unit owns it, check pm2 list, or look for docker-proxy as the owner. Stop the app through that manager, for example sudo systemctl stop myapp or pm2 stop myapp, rather than killing the PID.
+
+What does nginx bind() to 0.0.0.0:80 failed (98: Address already in use) mean?
+Something already listens on port 80. It is usually Apache, or a copy of Nginx that is already running because you typed nginx instead of reloading. Check with sudo ss -ltnp 'sport = :80'. Stop Apache if you do not need it, and use sudo systemctl reload nginx to apply config changes.
+
+Why does ss show nothing on the port but the error still appears?
+Usually the port still has connections in TIME_WAIT from the previous run and the program does not set SO_REUSEADDR, or the program's own config binds the same port twice, such as duplicate listen lines in Nginx. Check with ss -tan state time-wait '( sport = :8000 )' and sudo nginx -T | grep listen. Waiting about a minute clears TIME_WAIT; setting SO_REUSEADDR in the code fixes it for good.
+
+---
 
 # AI Server in India: Training vs Inference Hardware (2026)
 
@@ -1491,6 +1678,206 @@ Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainh
 
 ---
 
+# How to Change RDP Port in Windows Server 2022
+
+Source: https://bigdomainhost.in/guide-change-rdp-port-windows-server.html
+
+How to change the RDP port in Windows Server 2022
+
+To change the RDP port in Windows Server 2022, allow the new port in Windows Firewall, set PortNumber under the RDP-Tcp registry key, restart, and connect as ip:port. This guide gives the PowerShell, regedit and reg commands with their expected output, and the fixes when it does not work.
+
+Short answer: Run PowerShell as Administrator, add an inbound firewall rule for the new port, then run Set-ItemProperty on HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp with -Name PortNumber -Value 33890, and restart. Connect with mstsc /v:your-ip:33890, then disable the old 3389 rules.
+
+Windows Server 2022 keeps the Remote Desktop port in one registry value, PortNumber, under the RDP-Tcp key. Changing it takes four steps: choose a free port, allow it in Windows Firewall, set the new value, and restart. Do them in that order and you never lock yourself out. The same steps work on Windows Server 2019 and 2025 and on Windows 10 and 11, because Microsoft documents one method for all of them.
+
+Bigdomainhost tip: Open the server's console from your control panel in a second window before you start. The console does not use RDP, so if the new port is blocked you can still sign in and put things back.
+RDP can't connect? Fix it
+
+## Step 1: choose a free port
+
+Any TCP port from 1 to 65535 works in the registry, but some choices cause trouble later. Pick a number between 1024 and 49151 that no other program on the server uses. Avoid ports below 1024, which belong to well-known services, and avoid the Windows dynamic range, which Windows hands out for outgoing connections. Check the range on your server:
+
+netsh int ipv4 show dynamicport tcp
+
+On a default install of Windows Server 2022 the output is:
+
+Protocol tcp Dynamic Port Range
+---------------------------------
+Start Port      : 49152
+Number of Ports : 16384
+
+So 49152 to 65535 is taken. This guide uses 33890 as the example. Check that nothing already listens on it; no output means the port is free:
+
+Get-NetTCPConnection -LocalPort 33890 -ErrorAction SilentlyContinue
+
+## Step 2: allow the new port in Windows Firewall first
+
+The built-in "Remote Desktop" firewall rules allow port 3389 only. They do not follow the registry, so the new port needs its own rule, and it must exist before you restart. Open PowerShell as Administrator and run:
+
+$portValue = 33890
+New-NetFirewallRule -DisplayName 'RDP-Custom-TCP-In' -Profile Any -Direction Inbound -Action Allow -Protocol TCP -LocalPort $portValue
+New-NetFirewallRule -DisplayName 'RDP-Custom-UDP-In' -Profile Any -Direction Inbound -Action Allow -Protocol UDP -LocalPort $portValue
+
+Each command prints the new rule, with Enabled : True and PrimaryStatus : OK. The UDP rule lets RDP use its faster UDP transport on the new port; TCP alone still works if you skip it.
+
+Microsoft's example uses -Profile Public. That only works if the server's network is classed as Public. Check with Get-NetConnectionProfile and look at NetworkCategory. Using -Profile Any, as above, avoids the mismatch. If you know your own public IP, add -RemoteAddress 203.0.113.10 to both rules so only you can reach the port.
+
+From Command Prompt, the same TCP rule is:
+
+netsh advfirewall firewall add rule name="RDP-Custom-TCP-In" dir=in action=allow protocol=TCP localport=33890
+
+If your hosting provider has a separate firewall in its control panel, open the new port there as well, now. Traffic that the provider's firewall drops never reaches Windows.
+
+## Step 3: change the RDP port in the registry
+
+The value lives at:
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp\PortNumber
+
+### With PowerShell
+
+Check the current port first:
+
+Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name 'PortNumber'
+
+The first line of the output is PortNumber : 3389 on a server that has never been changed. Then set the new value:
+
+Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name 'PortNumber' -Value 33890
+
+The command prints nothing when it succeeds. Run the Get-ItemProperty line again and it shows PortNumber : 33890.
+
+### With Registry Editor (regedit)
+
+- Run regedit and go to the RDP-Tcp key above.
+
+- Double-click PortNumber.
+
+- Under Base, select Decimal. The dialog opens in Hexadecimal, and this is the step people miss.
+
+- Type the new port, select OK and close Registry Editor.
+
+If you type 3390 while Hexadecimal is selected, Windows stores 0x3390, which is port 13200. RDP then listens on 13200 and nothing you set up for 3390 works.
+
+### With Command Prompt
+
+reg add "HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp" /v PortNumber /t REG_DWORD /d 33890 /f
+
+It answers The operation completed successfully. The /d value is read as decimal.
+
+## Step 4: restart and confirm RDP listens on the new port
+
+The listener reads the port when it starts, so the change does nothing until you restart. Microsoft's instructions restart the computer:
+
+Restart-Computer
+
+Restarting only the Remote Desktop Services service with Restart-Service -Name TermService -Force also applies it, but it ends every RDP session at once, including yours, so do it from the console. After the restart, sign in through the console or over RDP on the new port and check:
+
+Get-NetTCPConnection -LocalPort 33890 -State Listen
+
+You should see lines for 0.0.0.0 and :: on port 33890 in the Listen state. netstat -ano | findstr :33890 in Command Prompt shows the same thing as TCP    0.0.0.0:33890    0.0.0.0:0    LISTENING.
+
+## How to connect to RDP with a different port number
+
+Remote Desktop Connection assumes 3389 unless you add the port to the address with a colon:
+
+- Remote Desktop Connection: in the Computer box, type 203.0.113.10:33890.
+
+- From Run or a terminal: mstsc /v:203.0.113.10:33890
+
+- A saved .rdp file: open it in Notepad and change the line to full address:s:203.0.113.10:33890.
+
+- An IPv6 address: put it in square brackets, as in [2001:db8::10]:33890.
+
+- Windows App on a Mac, iPhone or Android: enter the same address:port as the PC name when you add the PC.
+
+Before you open the client, you can test the port from your own PC:
+
+Test-NetConnection -ComputerName 203.0.113.10 -Port 33890
+
+TcpTestSucceeded : True means the path is open. False, with a warning such as TCP connect to (203.0.113.10 : 33890) failed, means something between you and the listener is blocking it; see the troubleshooting section below.
+
+## Close port 3389 once the new port works
+
+Changing the port does not close 3389 in the firewall; the built-in rules stay enabled even though nothing listens there. When a new session on 33890 connects, disable them:
+
+Disable-NetFirewallRule -DisplayGroup "Remote Desktop"
+
+Remove the 3389 rule from your provider's firewall too. Keep the console window open until you have connected once more after this.
+
+## Change RDP port not working: causes, most likely first
+
+When the new port fails, the client shows "Remote Desktop can't connect to the remote computer for one of these reasons", and Windows App on a Mac usually shows error code 0x204. Work through these in order:
+
+Why RDP fails after a port change, and the check for each
+Cause | How to spot it | Fix
+
+Provider firewall still allows only 3389 | Test-NetConnection times out, but the console shows RDP listening | Add the new port in the control panel's firewall
+
+Windows Firewall rule missing or on the wrong profile | Get-NetFirewallRule -DisplayName 'RDP-Custom*' shows nothing, or a profile that does not match Get-NetConnectionProfile | Recreate the rule with -Profile Any
+
+Client still uses 3389 | The address has no :port, or an old .rdp file is used | Connect to ip:33890; edit the .rdp file
+
+Port typed in Hexadecimal | Get-ItemProperty shows a different number from the one you meant | Set the value again in Decimal and restart
+
+Server not restarted | Get-NetTCPConnection -LocalPort 3389 -State Listen still answers | Restart the server or TermService
+
+Another program holds the port | The OwningProcess for the port is not the TermService process | Choose a different port
+
+Your network blocks unusual ports | The test works from a phone hotspot but not from the office | Ask the network admin to allow it, or pick a port they allow
+
+To find which program owns a port, take the OwningProcess number from Get-NetTCPConnection -LocalPort 33890 and run Get-Process -Id <number>. RDP shows up as svchost, and tasklist /svc /fi "pid eq <number>" confirms TermService.
+
+On a server joined to a domain, a Group Policy can set Windows Firewall to ignore local rules. If your rule exists but has no effect, run gpresult /r and ask whoever manages the domain policy to add the port. For every other RDP error, including authentication and "An internal error has occurred", follow our RDP can't connect guide.
+
+## Does this work on Windows Server 2019, 2025 and Windows 11?
+
+Yes. Microsoft's page on changing the listening port applies to Windows Server 2016, 2019, 2022 and 2025 and to Windows 10 and 11, with the same registry value and the same firewall commands. The newer Server Configuration tool (sconfig) and Server Manager can turn Remote Desktop on or off, but neither has a setting for the port.
+
+## Does changing the RDP port make the server secure?
+
+It cuts the noise from automated scans that only try 3389, so the Security log shows fewer failed sign-ins. It does not add any protection against someone who scans every port. Keep Network Level Authentication on, use strong passwords with an account lockout policy, and allow RDP only from your own IP addresses; our guide to securing RDP covers each step with commands.
+
+Our Windows VPS plans come with full Administrator access and an out-of-band console in the control panel, so a port change that goes wrong can be undone without RDP.
+
+## How to change the RDP port back to 3389
+
+From the console, set the value back, turn the built-in rules on again and restart:
+
+Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name 'PortNumber' -Value 3389
+Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+Restart-Computer
+
+Then remove the custom rules with Remove-NetFirewallRule -DisplayName 'RDP-Custom-TCP-In','RDP-Custom-UDP-In'.
+
+This guide was written by the Bigdomainhost team with AI assistance. Commands and the registry path were checked against Microsoft Learn on 20 December 2026.
+
+## Sources
+- Microsoft Learn: Change the Remote Desktop listening port on your computer (https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remotepc/change-listening-port)
+- Microsoft Learn: New-NetFirewallRule (NetSecurity) (https://learn.microsoft.com/en-us/powershell/module/netsecurity/new-netfirewallrule)
+- Microsoft Learn: Get-NetTCPConnection (NetTCPIP) (https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-nettcpconnection)
+- Microsoft Learn: Test-NetConnection (NetTCPIP) (https://learn.microsoft.com/en-us/powershell/module/nettcpip/test-netconnection)
+- Microsoft Learn: mstsc command reference (https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/mstsc)
+- IANA: Service Name and Transport Protocol Port Number Registry (3389) (https://www.iana.org/assignments/service-names-port-numbers?search=3389)
+
+## Frequently asked questions
+
+Where is the RDP port stored in the registry?
+In the PortNumber value (REG_DWORD) under HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp. The default is 3389. Edit it in Decimal, not Hexadecimal, and restart for the change to take effect.
+
+Do I need to restart after changing the RDP port?
+Yes. The listener reads the port when it starts. Microsoft's steps restart the computer; restarting the Remote Desktop Services service (TermService) also works, but it disconnects every RDP session, so do it from the server console.
+
+How do I connect to RDP on a port other than 3389?
+Add the port after a colon: type 203.0.113.10:33890 in Remote Desktop Connection, or run mstsc /v:203.0.113.10:33890. For an IPv6 address use square brackets, such as [2001:db8::10]:33890. In a saved .rdp file, edit the full address line.
+
+Why can't I connect after changing the RDP port?
+Usually the new port is not allowed in a firewall: either the provider's control-panel firewall or Windows Firewall, often because the rule was created for the Public profile while the network is Private. Other causes are a client still using 3389, a value typed in Hexadecimal, or a server that was not restarted.
+
+Which port should I use instead of 3389?
+Any free port between 1024 and 49151, such as 33890. Avoid ports below 1024 and the Windows dynamic range (49152 to 65535 by default), and check the port is free with Get-NetTCPConnection -LocalPort before you use it.
+
+---
+
 # How to Check SQL Server Version: Query, SSMS and Linux
 
 Source: https://bigdomainhost.in/guide-check-sql-server-version.html
@@ -1751,765 +2138,3 @@ Run sqlcmd -S localhost -U sa -Q 'SELECT @@VERSION'. If sqlcmd is not on your PA
 
 Is SSMS Help > About the SQL Server version?
 No. Help > About shows the version of SQL Server Management Studio, which is a separate download. To see the server version in SSMS, look at the top node in Object Explorer, or right-click the server, choose Properties and read Version on the General page.
-
----
-
-# How to check Ubuntu version: 5 commands that work
-
-Source: https://bigdomainhost.in/guide-check-ubuntu-version.html
-
-How to find which Ubuntu version you are running
-
-Knowing your exact Ubuntu release tells you which instructions apply and whether you still get security updates. Here are the commands, what their output means and what to do if your release is near the end of support.
-
-Short answer: How to check Ubuntu version quickly: open a terminal and run lsb_release -a, which shows the release (for example 24.04.5 LTS) and codename. If it is missing, run cat /etc/os-release, or hostnamectl to see the release and kernel together. uname -r shows only the kernel, not the Ubuntu release. On a desktop, look under Settings, System, About.
-
-## How to check Ubuntu version: the short answer
-
-The quickest way to check your Ubuntu version is to open a terminal and run lsb_release -a. It prints the release number, such as 24.04.5 LTS, and the codename, such as noble. If that command is missing, cat /etc/os-release works on every current Ubuntu system, including minimal server and container images. Both read the installed release, not the kernel, so they answer the question "what version of Ubuntu do I have" directly.
-
-The same commands work on a desktop, on a laptop and on a remote server you reach over SSH. The sections below show each method, what its output means, and how to tell whether your release still gets security updates.
-
-## Quick checklist
-
-- Run lsb_release -a for the release number and codename.
-
-- If it is not installed, run cat /etc/os-release.
-
-- Run hostnamectl to see the release and the kernel together.
-
-- Run uname -r only when you need the kernel version.
-
-- Compare your release with the support table below, then run pro security-status.
-
-- If standard support has ended or ends soon, take a snapshot and plan an upgrade.
-
-## The Ubuntu version command: lsb_release
-
-lsb_release comes from the lsb-release package, which a normal Ubuntu desktop or server install includes. Run it with -a for all fields:
-
-lsb_release -a
-
-Typical output on Ubuntu 24.04 looks like this:
-
-No LSB modules are available.
-Distributor ID: Ubuntu
-Description:    Ubuntu 24.04.5 LTS
-Release:        24.04
-Codename:       noble
-
-The first line is a harmless notice and can be ignored. Description gives the full release including the point release, Release gives the base version, and Codename is the short name that appears in APT sources. For a single value in a script, use lsb_release -rs (release only) or lsb_release -cs (codename only).
-
-## How to find Ubuntu version with /etc/os-release
-
-Every systemd-based distribution ships /etc/os-release, so this is the most dependable method, and it needs no extra package:
-
-cat /etc/os-release
-
-Look at PRETTY_NAME (for example Ubuntu 24.04.5 LTS), VERSION_ID (24.04) and VERSION_CODENAME (noble). To print one line only, filter it:
-
-grep -E '^(PRETTY_NAME|VERSION_ID)=' /etc/os-release
-
-Ubuntu also keeps /etc/lsb-release, which holds the same details as DISTRIB_RELEASE and DISTRIB_CODENAME.
-
-## How to see Ubuntu version and kernel with hostnamectl
-
-hostnamectl is part of systemd and is mainly for setting the hostname, but with no arguments it shows a status summary:
-
-hostnamectl
-
-Read the Operating System line for the Ubuntu release and the Kernel line for the running kernel. It also shows the architecture and, on a VPS, the virtualisation type, such as kvm. That makes it a handy one-command overview when you log in to an unfamiliar server.
-
-## How to know Ubuntu version: other methods
-
-### /etc/issue
-
-cat /etc/issue prints the text shown before a console login, for example Ubuntu 24.04.5 LTS \n \l. The \n and \l are placeholders for the hostname and terminal. It is quick, but an administrator can edit this file to show a custom banner, so treat /etc/os-release as the authority.
-
-### The desktop: Settings, About
-
-On Ubuntu Desktop, open Settings and go to System, then About (in older releases, About sits directly in the Settings sidebar). The OS Name field shows the release, for example Ubuntu 24.04.5 LTS. There is no GUI on a server, so use the terminal methods there.
-
-## uname -r shows the kernel, not the Ubuntu release
-
-A common mistake is to run uname -r, see something like 6.8.0-xx-generic, and treat that as the Ubuntu version. It is the Linux kernel version. Ubuntu 24.04 shipped with a 6.8 kernel, but an LTS release can move to a newer hardware enablement (HWE) kernel during its life, and a container shares the host's kernel, so the kernel number does not reliably tell you the release. Use uname -r when a driver or tool asks for the kernel; use lsb_release or /etc/os-release for the release.
-
-## How to check Ubuntu version on a VPS over SSH
-
-You do not need to open an interactive session. Pass the command to ssh and it runs on the server and prints the result locally:
-
-ssh deploy@203.0.113.10 'cat /etc/os-release | grep PRETTY_NAME'
-ssh deploy@203.0.113.10 'hostnamectl'
-
-Replace the user and address with your own. Ubuntu servers also print the release in the login message (the "Welcome to Ubuntu" line), but that text depends on configuration, so run a command when you need certainty. If SSH will not connect at all, see SSH connection refused: causes and fixes.
-
-## What LTS and point releases mean
-
-Ubuntu releases every six months, in April and October, and the version number is the year and month: 24.04 means April 2024. Every second year the April release is a Long Term Support (LTS) release. Canonical gives LTS releases five years of standard security maintenance for the main repository, with Expanded Security Maintenance (ESM) available afterwards through Ubuntu Pro. Interim releases, such as 26.10, get nine months.
-
-A point release, such as 24.04.1 or 24.04.5, is not a new version. It is a refreshed install image that rolls up the updates published so far, sometimes with a newer kernel. A 24.04 system kept up to date with apt is the same release whatever its point number.
-
-## Ubuntu releases, codenames and support dates
-
-Release | Codename | Type | Standard support ends | ESM (Ubuntu Pro) ends
-
-20.04 | Focal Fossa (focal) | LTS | May 2025 (ended) | May 2030
-
-22.04 | Jammy Jellyfish (jammy) | LTS | May 2027 | May 2032
-
-24.04 | Noble Numbat (noble) | LTS | May 2029 | May 2034
-
-26.04 | Resolute Raccoon (resolute) | LTS | May 2031 | May 2036
-
-26.10 | Stonking Stingray (stonking) | Interim | July 2027 | Not offered
-
-Dates are from Canonical's release cycle page as of November 2026; check ubuntu.com/about/release-cycle before planning around them.
-
-## Check whether your release is still supported
-
-Ubuntu's Pro client, installed by default, reports coverage for the packages on your system:
-
-pro security-status
-
-On a release inside its LTS window, the output says the machine is receiving security patching for the Main/Restricted repository until a stated year. If the LTS period has ended and esm-infra is not enabled, it says plainly that the machine is not receiving security patches. pro status shows whether the machine is attached to an Ubuntu Pro subscription and which services are enabled. Older releases also shipped an ubuntu-security-status tool that gives a similar summary.
-
-## What to do next: upgrading your release
-
-If your release is out of standard support, or close to it, upgrade to the next LTS. Do it in this order:
-
-- Take a snapshot or a full backup, and check you can restore it.
-
-- Bring the current release fully up to date with sudo apt update and sudo apt full-upgrade, and reboot if /run/reboot-required exists.
-
-- Read the target release notes and check free disk space; PPAs and third-party repositories are disabled during the upgrade.
-
-- Run sudo do-release-upgrade and answer its prompts.
-
-LTS-to-LTS upgrades are offered only after the new release's first point release (.1), and you cannot skip an LTS: 20.04 goes to 22.04 first, then to 24.04. Once done, run lsb_release -a again to confirm the new version. On a fresh server, Ubuntu VPS initial setup covers the hardening steps.
-
-## Checking your Ubuntu version on a Bigdomainhost VPS
-
-A Bigdomainhost KVM VPS comes with full root access and Ubuntu 20.04, 22.04 and 24.04 images, in Mumbai (BOM-1) or Delhi NCR (DEL-1). Every method above works on it: log in over SSH and run lsb_release -a or hostnamectl. For a new server, 24.04 has the longest standard support of the three images.
-
-Before a release upgrade, take a snapshot in the control panel; the snapshots and backups docs explain how restore works and how snapshots differ from scheduled off-server backups. If an upgrade leaves SSH unreachable, the out-of-band console in the control panel still gets you in. New to servers? What is a VPS explains the basics. For help, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
-
-## Sources
-- Canonical: Ubuntu release cycle (https://ubuntu.com/about/release-cycle)
-- Ubuntu Server documentation: How to upgrade your release (https://ubuntu.com/server/docs/how-to/software/upgrade-your-release/)
-- Ubuntu Pro Client documentation: What does security-status do? (https://ubuntu.com/pro-client/docs/en/v35/explanations/how_to_interpret_the_security_status_command/)
-- Ubuntu Manpages: hostnamectl(1), Ubuntu 24.04 (https://manpages.ubuntu.com/manpages/noble/man1/hostnamectl.1.html)
-- freedesktop.org: os-release(5) (https://www.freedesktop.org/software/systemd/man/latest/os-release.html)
-
-## Frequently asked questions
-
-What version of Ubuntu do I have?
-Open a terminal and run lsb_release -a. The Description line shows the full release, such as Ubuntu 24.04.5 LTS, and the Codename line shows the short name, such as noble. If the command is not found, run cat /etc/os-release and read the PRETTY_NAME and VERSION_ID lines instead.
-
-What is the Ubuntu version command?
-The usual command is lsb_release -a. For just the number, use lsb_release -rs; for the codename, lsb_release -cs. cat /etc/os-release and hostnamectl give the same information and work even on minimal images where the lsb-release package is not installed. uname -r is not the release command; it prints the kernel version.
-
-How to know Ubuntu version without a terminal?
-On Ubuntu Desktop, open Settings, go to System and then About. The OS Name field shows the release, for example Ubuntu 24.04.5 LTS. Older releases list About directly in the Settings sidebar. A server has no graphical settings, so there you need SSH and a command such as lsb_release -a.
-
-Is uname -r the same as the Ubuntu version?
-No. uname -r prints the running Linux kernel version, such as 6.8.0-xx-generic. One Ubuntu release can run several kernel versions over its life because of hardware enablement kernels, and containers use the host's kernel. Use lsb_release -a or /etc/os-release for the Ubuntu release itself.
-
-How do I check if my Ubuntu version is still supported?
-Run pro security-status. It says whether the machine is receiving security patches for the Main/Restricted repository and until which year, or that patches have stopped because the LTS period ended. Then compare your release with Canonical's release cycle page. Ubuntu 20.04 standard support ended in May 2025; 22.04 ends May 2027 and 24.04 May 2029.
-
----
-
-# ipconfig /flushdns: clear DNS cache on any device
-
-Source: https://bigdomainhost.in/guide-clear-dns-cache.html
-
-How to clear DNS cache on Windows, Mac, Linux, Chrome and Android
-
-A site moved to a new server, but your browser still shows the old one, or an error that should be gone. This guide gives the exact command to flush DNS on every common system, and explains when flushing will not help.
-
-Short answer: To clear DNS cache on Windows, run ipconfig /flushdns in Command Prompt. On a Mac run sudo killall -HUP mDNSResponder, on Ubuntu run sudo resolvectl flush-caches, and in Chrome open chrome://net-internals/#dns and click Clear host cache. On phones, toggle Airplane mode. Flushing only clears your own device: your ISP's resolver keeps its copy until the record's TTL expires.
-
-## How to clear DNS cache, in one table
-
-Each operating system and browser keeps its own DNS cache, so the command depends on where the stale answer sits. On Windows it is ipconfig /flushdns; macOS, Linux, the main browsers and phones each have their own command or page, listed below. Each one empties a single cache on your own device, so you may need two of them: one for the operating system and one for the browser.
-
-Where | Command or setting | Admin rights
-
-Windows 10 and 11 | ipconfig /flushdns or Clear-DnsClientCache | ipconfig /flushdns: usually no. Clear-DnsClientCache: yes (run PowerShell as administrator)
-
-macOS | sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder | Yes (sudo)
-
-Linux with systemd-resolved | sudo resolvectl flush-caches | Yes
-
-Linux with nscd | sudo nscd -i hosts | Yes
-
-Linux with dnsmasq | sudo killall -HUP dnsmasq | Yes
-
-Chrome, Edge, Brave | chrome://net-internals/#dns (Edge: edge://net-internals/#dns) | No
-
-Firefox | about:networking#dns, then Clear DNS Cache | No
-
-Android and iPhone | Airplane mode on and off, or restart | No
-
-## When flushing DNS helps, and when it does not
-
-Every DNS answer comes with a TTL (time to live), a number of seconds for which it may be cached. Your browser, your operating system, your Wi-Fi router and your ISP's resolver can each hold a copy until that TTL runs out. Flushing removes the copies held on your own device and nothing else.
-
-Flushing helps when:
-
-- A site's IP address changed and the record has already updated at the resolver you use, but your device still has the old answer.
-
-- You saw an error such as DNS_PROBE_FINISHED_NXDOMAIN while a domain was being set up. "Name does not exist" answers are cached too (negative caching), so the error can stay after the record is fixed.
-
-- You edited your hosts file, or switched VPN or DNS provider, and a few names still go to the old place.
-
-Flushing does not help when:
-
-- The ISP resolver (Jio, Airtel, BSNL or any other) still holds the old record. Your flush does not touch its cache, and it will keep serving the old answer until the TTL expires there.
-
-- The record itself is wrong. Flushing only makes you fetch the wrong answer again faster.
-
-- The problem is not DNS at all: the server is down, a firewall blocks you, or the SSL certificate is invalid. Our guide to "This site can't be reached" helps you tell these apart.
-
-Flushing also does not shorten a TTL. If a record was published with a TTL of 86,400 seconds (one day), resolvers that cached it may keep it for up to a day, whatever you do on your laptop. People call this waiting "DNS propagation". It is really caches expiring one by one.
-
-## Windows 10 and 11: ipconfig /flushdns
-
-Windows keeps its DNS answers in the DNS Client service's resolver cache. Microsoft's ipconfig reference describes /flushdns as flushing and resetting that cache, including negative ("name not found") entries.
-
-- Press the Windows key, type cmd, and open Command Prompt. Windows Terminal or PowerShell work too.
-
-- Run:
-
-ipconfig /flushdns
-
-- You should see "Successfully flushed the DNS Resolver Cache."
-
-On many Windows 10 and 11 machines this works from a normal window. If you get "The requested operation requires elevation" instead, right-click Command Prompt, choose Run as administrator, and run the command again. Work laptops with locked-down policies are the usual case.
-
-In PowerShell, the equivalent cmdlet is:
-
-Clear-DnsClientCache
-
-Microsoft's documentation states that it is equivalent to running ipconfig /flushdns. Unlike ipconfig, it needs elevation: run it from PowerShell opened with Run as administrator, or you get "Access is denied". To see what is cached before or after a flush, use either of these:
-
-ipconfig /displaydns
-Get-DnsClientCache
-
-The list includes entries loaded from your hosts file (C:\Windows\System32\drivers\etc\hosts). They come back after a flush, because Windows reloads the file. To stop a hosts entry from working, delete the line from the file.
-
-## macOS: dscacheutil and killall -HUP mDNSResponder
-
-On a Mac, DNS caching is handled by the mDNSResponder process. Apple's (now archived) support article on resetting the DNS cache gives sudo killall -HUP mDNSResponder for OS X Yosemite 10.10.4 and later; the same command still works on current macOS. Many admins also clear the directory services cache in the same line:
-
-sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
-
-Open Terminal (Applications, then Utilities), paste the line, and enter your Mac login password when asked. Nothing is printed when it succeeds. The -HUP signal tells mDNSResponder to drop its cache. It does not quit the process, so your network connection stays up.
-
-The sudo discoveryutil mdnsflushcache command that some old posts mention only applied to OS X 10.10 to 10.10.3 and does not exist on current macOS.
-
-## Linux: resolvectl flush-caches, nscd and dnsmasq
-
-Linux has no single DNS cache. Which command you need depends on what is running. Many minimal servers have no local cache at all, and each lookup goes straight to the resolver in /etc/resolv.conf.
-
-### systemd-resolved (Ubuntu, Fedora, many desktops)
-
-If /etc/resolv.conf points to 127.0.0.53, you are using systemd-resolved. Flush it with:
-
-sudo resolvectl flush-caches
-
-Older tutorials write systemd-resolve --flush-caches. That was the tool's name until systemd 239 (2018) renamed it to resolvectl. systemd keeps the old name for compatibility, but some distributions no longer install it, so use resolvectl. To confirm the flush worked, look at the cache size:
-
-resolvectl statistics
-
-"Current Cache Size" should drop to 0 or close to it. resolvectl query example.com then resolves the name again through the same service.
-
-### nscd
-
-Some older or enterprise systems run the name service cache daemon. Its manual gives nscd -i followed by a database name to invalidate that cache:
-
-sudo nscd -i hosts
-
-### dnsmasq
-
-dnsmasq is common on routers, Raspberry Pi setups and some desktops. Its manual says it clears its cache when it receives a SIGHUP:
-
-sudo killall -HUP dnsmasq
-
-A SIGHUP also reloads /etc/hosts, but not dnsmasq's main configuration file. Restart the service if you changed that file.
-
-## Browsers: Chrome, Edge and Firefox
-
-Browsers keep their own short-lived DNS cache, separate from the operating system's. If you use secure DNS (DNS over HTTPS) inside the browser, the browser does not use the system resolver at all. That is why a site can work in Firefox and fail in Chrome on the same laptop.
-
-### Chrome, Edge and Brave
-
-- Type chrome://net-internals/#dns in the address bar and press Enter. In Edge use edge://net-internals/#dns, and in Brave brave://net-internals/#dns.
-
-- Click Clear host cache.
-
-- Go to chrome://net-internals/#sockets and click Flush socket pools. Open connections can keep talking to the old IP address even after the cache is empty.
-
-- Reload the site. If it still loads the old version, close and reopen the browser.
-
-The same page works in Chrome on Android, which is the closest thing to a DNS flush button on a phone.
-
-### Firefox
-
-Open about:networking#dns and click Clear DNS Cache. The same page lists the names Firefox has cached and the addresses it holds for them.
-
-## Phones and routers: Android, iPhone and the Wi-Fi router
-
-Android and iOS have no command to flush DNS. These steps clear the cache in practice:
-
-- Android: turn Airplane mode on, wait a few seconds, and turn it off. A restart does the same. In Chrome on Android you can also use chrome://net-internals/#dns as above.
-
-- Android Private DNS: under Settings, Network & internet, Private DNS (the path varies by brand), you can set a provider hostname such as dns.google or one.one.one.one. Your phone then stops using the mobile network's resolver. This helps when the operator's resolver is the one holding a stale record. Switch back to Automatic when you are done if you prefer the default.
-
-- iPhone and iPad: toggle Airplane mode, or restart the device.
-
-- Wi-Fi router: many home routers run a DNS cache for every device on the network. Restarting the router clears it. If every device in the house gets the same old answer and your mobile data gets the new one, the router or the broadband ISP's resolver is holding it.
-
-## Check that the new record has reached you
-
-Before and after flushing, compare what your normal resolver says with what public resolvers say. On Windows, macOS and Linux:
-
-nslookup example.com
-nslookup example.com 8.8.8.8
-nslookup example.com 1.1.1.1
-
-The first line asks your default resolver (usually your router or ISP). The other two ask Google Public DNS and Cloudflare directly. On Linux and macOS, dig gives shorter output and shows the remaining TTL in the second column:
-
-dig example.com A +noall +answer
-dig @1.1.1.1 example.com A +noall +answer
-
-How to read the result:
-
-- Public resolvers show the new IP, your default shows the old one: your router or ISP resolver is still caching it. Wait for the TTL, restart the router, or change your DNS settings. Our list of the best DNS servers in India covers the options.
-
-- All resolvers show the new IP, the browser shows the old site: flush the operating system and browser caches as above, then check your hosts file.
-
-- No resolver shows the new IP: the record has not been changed, or it was changed at the wrong DNS provider. Check which nameservers the domain uses. Flushing on your side will not help.
-
-Google Public DNS (8.8.8.8) and Cloudflare (1.1.1.1) both offer public pages for purging a name from their resolver caches (see the sources below). Google's flush tool asks you to solve a reCAPTCHA and cannot flush domains that use EDNS Client Subnet, and its FAQ notes that cached TTLs are generally limited to six hours. Purging there helps you and everyone else using those resolvers. It has no effect on Jio, Airtel or any other ISP's resolver.
-
-## After moving to a new host or VPS
-
-A host move is when DNS caching causes the most confusion. Some visitors reach the new server, others the old one, and the order depends on whose cache expires first. A few habits keep this short:
-
-- Lower the TTL in advance. A day before the move, set the TTL of the A record to 300 seconds (5 minutes). Caches that pick up the record after that will expire it quickly.
-
-- Test the new server before switching. Add a line such as 203.0.113.10 example.com www.example.com to your hosts file, using the new server's IP. Only your computer goes to the new server. Remove the line when you are done.
-
-- Change the A record (and AAAA, if you use IPv6) at your DNS provider. Our guide to pointing a domain to a VPS shows the records.
-
-- Keep the old server running for at least the length of the old TTL, so visitors with a cached answer still see a working site.
-
-- Flush your own caches and check with nslookup against 8.8.8.8 and 1.1.1.1.
-
-- Raise the TTL again once everything points to the new server.
-
-Changing nameservers, rather than a single record, is slower. Delegation is cached under the NS TTL at the registry, which you cannot change, and on many resolvers also under the NS TTL in your old DNS zone. Lower that one too, and keep the old DNS provider serving the zone until both have expired. The full checklist is in our guide to migrating a website to a new host.
-
-Bigdomainhost tip: Every Bigdomainhost KVM VPS gets a dedicated IPv4 address, so you can put that IP in your hosts file and test the whole site before you change any DNS record. Lower the TTL a day ahead so cached copies of the old record expire quickly after you switch.
-
-## DNS and your Bigdomainhost server
-
-Bigdomainhost does not register domains. Your DNS stays with your registrar or DNS provider, and you point an A record at your server's IP. Each KVM VPS in Mumbai or Delhi NCR comes with a dedicated IPv4 address, an IPv6 /64 and reverse DNS you can set yourself. If a site still does not open after a move, message us on WhatsApp at +91 75994 50220 at any time, or call during IST working hours.
-
-This guide was written by the Bigdomainhost team with AI assistance; facts and commands were checked against the linked sources on 23 November 2026.
-
-## Sources
-- Microsoft Learn: ipconfig command reference (https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig)
-- Microsoft Learn: Clear-DnsClientCache cmdlet (https://learn.microsoft.com/en-us/powershell/module/dnsclient/clear-dnsclientcache)
-- Apple Support: Reset the DNS cache in OS X (archived) (https://web.archive.org/web/20260831014653/https://support.apple.com/en-us/101481)
-- systemd: resolvectl manual (https://www.freedesktop.org/software/systemd/man/latest/resolvectl.html)
-- systemd: NEWS: changes with systemd 239 (systemd-resolve renamed to resolvectl) (https://github.com/systemd/systemd/blob/main/NEWS)
-- man7.org: nscd(8) manual page (https://man7.org/linux/man-pages/man8/nscd.8.html)
-- dnsmasq: dnsmasq manual page (https://thekelleys.org.uk/dnsmasq/docs/dnsmasq-man.html)
-- Google Public DNS: Frequently asked questions: flushing the cache (https://developers.google.com/speed/public-dns/faq)
-- Cloudflare: 1.1.1.1 Purge Cache (https://one.one.one.one/purge-cache/)
-
-## Frequently asked questions
-
-What does ipconfig /flushdns do?
-It empties the Windows DNS resolver cache, the list of recent name lookups kept by the DNS Client service, including cached 'name not found' answers. The next time you open a site, Windows asks your DNS server again. Entries from your hosts file are reloaded straight away.
-
-Do I need to run ipconfig /flushdns as administrator?
-Usually not: on most Windows 10 and 11 machines it works from a normal Command Prompt. If you see 'The requested operation requires elevation', right-click Command Prompt, choose Run as administrator and run it again. The PowerShell equivalent, Clear-DnsClientCache, does need PowerShell opened with Run as administrator, or it fails with 'Access is denied'.
-
-How do I flush DNS on a Mac?
-Open Terminal and run sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder, then enter your login password. Apple's now-archived article lists sudo killall -HUP mDNSResponder for OS X Yosemite 10.10.4 and later, and the same command still works on current macOS. Nothing is printed when it works.
-
-How do I flush DNS on Ubuntu?
-Run sudo resolvectl flush-caches. Ubuntu uses systemd-resolved, and resolvectl statistics shows the cache size so you can confirm it dropped. The older systemd-resolve --flush-caches form was the tool's name before systemd 239, and some distributions no longer install it.
-
-How do I clear DNS cache on Android?
-Android has no flush command. Turn Airplane mode on and off, or restart the phone. In Chrome on Android you can also open chrome://net-internals/#dns and tap Clear host cache. Setting a Private DNS provider makes the phone stop using the mobile operator's resolver.
-
-Why does the old website still show after I flushed DNS?
-Your flush only clears your own device. Your router or ISP resolver may still hold the old record until its TTL expires, and the browser may have its own cache or open connections. Compare nslookup example.com with nslookup example.com 8.8.8.8 to see which cache is stale.
-
-Does flushing DNS speed up DNS propagation?
-No. Propagation is caches around the internet expiring one by one, according to the TTL on the record. Flushing makes your own device ask again, but it cannot shorten the TTL anywhere else. Lowering the TTL a day before a change is what makes a switch fast.
-
----
-
-# Cloudflare Error 521, 522 and 523: Causes and Fixes
-
-Source: https://bigdomainhost.in/guide-cloudflare-521-522-error.html
-
-Cloudflare error 521, 522 and 523: what they mean and how to fix them
-
-Your site is behind Cloudflare and visitors see "Web server is down", "Connection timed out" or "Origin is unreachable" instead of your pages. This guide explains what each error means, how to test your server without Cloudflare in the way, and the exact Ubuntu and Windows commands to find and fix the cause.
-
-Short answer: Cloudflare errors 521, 522 and 523 mean Cloudflare could not connect to your server: 521 means the server refused the connection, 522 means it timed out, and 523 means there was no route to its IP. Check the web server is running, your firewall allows Cloudflare's IP ranges on ports 80 and 443, and your DNS A record holds the server's current IP.
-
-## What Cloudflare errors 521, 522 and 523 mean
-
-When a site is proxied through Cloudflare (the orange cloud in the DNS tab), every visit makes two connections: one from the visitor's browser to Cloudflare, and a second from Cloudflare to your server, which Cloudflare calls the origin. Errors 521, 522 and 523 all mean the second connection failed. The visitor's side and Cloudflare itself are working; Cloudflare simply could not get a usable TCP connection to your server, so it shows its own error page instead of your site.
-
-The three codes tell you how the connection failed, which tells you where to look:
-
-- Error 521: Web server is down. Cloudflare's documentation says it occurs when the origin web server refuses connections from Cloudflare. Your server's IP answered, but nothing accepted the connection on the web port, or a firewall actively rejected it.
-
-- Error 522: Connection timed out. Cloudflare timed out contacting the origin. Either the TCP handshake never completed (no SYN+ACK came back within 19 seconds), or the handshake completed but no data above TCP, such as the TLS Server Hello, arrived within 90 seconds.
-
-- Error 523: Origin is unreachable. Cloudflare could not reach the origin at all, typically because a network device on the way has no route to the origin's IP address. A wrong IP in your DNS records is a common cause.
-
-All three are origin-side problems. Purging the Cloudflare cache, switching browsers or clearing your own DNS cache will not fix them. The fix is on your server, its firewall, or the IP address in your Cloudflare DNS records.
-
-## Quick diagnosis table
-
-Cloudflare origin errors: what each one tells you and where to look first
-Error | What happened | Most likely cause | Check first
-
-521 Web server is down | Connection refused by the origin | Nginx, Apache or IIS stopped; nothing listening on 80 or 443; firewall rejecting Cloudflare IPs | systemctl status nginx and ss -ltnp
-
-522 Connection timed out | No handshake reply in 19 s, or no data within 90 s after it | Firewall silently dropping Cloudflare IPs; server overloaded; wrong origin IP | Firewall rules, then load and memory
-
-523 Origin is unreachable | No route to the origin's IP address | Wrong or old IP in the A/AAAA record; routing problem at the network | A and AAAA records in Cloudflare DNS
-
-524 A timeout occurred | Connected, but your application answered too slowly | Slow PHP, database or long-running request | Application logs; see our 504 gateway timeout guide
-
-502 / 504 from your server | Your own web server's proxy failed, not Cloudflare | PHP-FPM, Node or upstream app down or slow | See the 502 bad gateway guide
-
-To tell a Cloudflare error from your own server's error, look at the error page: Cloudflare's version names the error code, shows a diagram of Browser, Cloudflare and Host with the failing hop marked, and prints a Ray ID at the bottom. Keep the Ray ID and the time of the error; Cloudflare asks you to share the error code, the time with time zone and the failing URL when you contact your host.
-
-## Step 1: Test the origin directly, bypassing Cloudflare
-
-Before changing anything, find out whether your server works when Cloudflare is not in the path. You need your origin's public IP address (in the examples, 203.0.113.10) and your domain (example.in). Run these from your own computer, not from the server:
-
-# HTTPS straight to the origin, with the right hostname for SNI and the Host header
-curl -sv -o /dev/null --resolve example.in:443:203.0.113.10 https://example.in/
-
-# Plain HTTP straight to the origin
-curl -sv -o /dev/null --resolve example.in:80:203.0.113.10 http://example.in/
-
-The --resolve option tells curl to use the IP you give for that host and port instead of looking it up in DNS, so the request skips Cloudflare but still sends the correct hostname. Read the result:
-
-- "Connection refused" comes back at once: nothing is listening, or a firewall rejects the connection. This is the 521 pattern. Go to Step 2.
-
-- The command hangs and then times out: packets are being dropped, usually by a firewall, or the server is too busy to answer. This is the 522 pattern. Go to Steps 3 and 4.
-
-- You get a normal response (200, 301 or similar): the server is fine from your IP. The problem is specific to Cloudflare: its IP ranges are blocked or rate limited, the A record points somewhere else, or the SSL/TLS mode asks for a port you do not serve. Go to Steps 3 and 5.
-
-On Windows, PowerShell has a built-in test that reports TcpTestSucceeded : True or False:
-
-Test-NetConnection -ComputerName 203.0.113.10 -Port 443
-
-## Step 2: Fix error 521, make sure the web server is running and listening
-
-Log in to the server over SSH and check the web server service. On Ubuntu 24.04 and 22.04:
-
-sudo systemctl status nginx          # or apache2
-sudo ss -ltnp | grep -E ':(80|443)\b'
-
-The ss line lists listening TCP sockets with the program that owns each one. You want to see your web server on 0.0.0.0:80 and 0.0.0.0:443 (Apache shows *:80 and *:443; IPv6 listeners show as [::]:80 and [::]:443). If nothing is listening, start the service and read why it stopped:
-
-sudo nginx -t                        # check the config before starting (apache2ctl configtest for Apache)
-sudo systemctl restart nginx
-sudo journalctl -u nginx --since "1 hour ago" --no-pager | tail -n 50
-sudo tail -n 50 /var/log/nginx/error.log
-
-Common reasons a web server stops: a config change with a syntax error that was applied with a restart, a missing certificate or key file referenced in the config, another program already holding port 80 or 443, or the kernel killing the process when memory ran out. Check for the last one with:
-
-sudo journalctl -k --since "today" | grep -i -E "out of memory|oom"
-free -m
-
-Also check that the server listens on the port Cloudflare uses. Cloudflare's 521 documentation is specific here: your web server must listen on port 80 for Flexible mode and on port 443 for Full or Full (strict) mode. A server that only listens on 80 behind a Full-mode zone refuses Cloudflare's HTTPS requests, so HTTPS visitors see 521 even though the site loads fine over plain HTTP.
-
-On a Windows server running IIS, the equivalent checks are:
-
-Get-Service W3SVC
-netstat -ano | findstr ":443"
-iisreset /start
-
-If IIS is running but nothing listens on 443, open IIS Manager and add an HTTPS binding with a certificate to the site.
-
-## Step 3: Fix 521 and 522 caused by a firewall blocking Cloudflare
-
-Cloudflare calls a firewall that blocks or rate limits Cloudflare's IP addresses the most common cause of error 522, and it is also a top cause of 521. The reason is simple: once a site is proxied, all visitor traffic reaches your server from a small set of Cloudflare IP ranges. Cloudflare's documentation warns that this can look like a few sources sending a lot of traffic, which can trip automatic blocking or rate limiting.
-
-The difference between the two errors is how the firewall says no. A rule that rejects a connection gets a 521. A rule that silently drops packets gets a 522, because Cloudflare waits for a reply that never comes.
-
-### Check UFW, iptables and nftables
-
-sudo ufw status verbose
-sudo iptables -L INPUT -n --line-numbers | head -n 40
-sudo nft list ruleset | head -n 60
-
-If UFW is active and there is no rule allowing 80 and 443, add one. To allow only Cloudflare to reach your web ports, pull the current ranges from Cloudflare's published lists and add a rule per range:
-
-for ip in $(curl -fsS https://www.cloudflare.com/ips-v4/) $(curl -fsS https://www.cloudflare.com/ips-v6/); do
-  sudo ufw allow proto tcp from "$ip" to any port 80,443 comment 'Cloudflare'
-done
-sudo ufw status numbered
-
-Cloudflare says its ranges change rarely and that new ranges appear on its list before they go into production, so re-run this when the list changes. If you also want to stop people bypassing Cloudflare by hitting your IP directly, Cloudflare recommends blocking web traffic that does not come from its ranges; with UFW that means deleting any general allow 80 or allow 443 rule (by its number from sudo ufw status numbered) once the Cloudflare rules are in place. Leave your SSH rule alone, and do this only after Step 1 confirms the site works.
-
-### Check fail2ban and security plugins
-
-Tools that ban IPs after repeated failures can ban a Cloudflare address, because your server sees Cloudflare's IP instead of the visitor's. One noisy visitor behind a Cloudflare data centre can then cut off everyone routed through it, which looks like intermittent 521 or 522 errors in some cities only.
-
-sudo fail2ban-client status
-sudo grep " Ban " /var/log/fail2ban.log | tail -n 20
-
-If you see Cloudflare ranges in the ban list, unban them with sudo fail2ban-client set <jail> unbanip <IP> and add the Cloudflare ranges to the ignoreip setting in /etc/fail2ban/jail.local. For a lasting fix, make your web server log the real visitor address, which Cloudflare sends in the CF-Connecting-IP header, so your logs and ban tools see visitors rather than Cloudflare. Keep in mind that a firewall ban on a visitor's own IP does not stop traffic that reaches you through Cloudflare, so block abusive visitors in Cloudflare's dashboard instead. WordPress security plugins and ModSecurity rules can block Cloudflare the same way; Cloudflare's documentation lists both as things to review.
-
-### Check the provider's firewall, not just the server's
-
-Many VPS and cloud platforms have a network firewall outside the server as well, set in the control panel. If that firewall allows only SSH, your UFW rules do not matter: Cloudflare's packets are stopped before they reach the server, and you usually see 522.
-
-Bigdomainhost tip: On a Bigdomainhost VPS the default firewall policy denies inbound traffic except SSH on port 22, so Cloudflare cannot reach a new server (usually a 522) until you add inbound rules for TCP 80 and 443 in the control panel. You can edit those rules per server without SSH, and if a UFW change locks you out, the out-of-band console in the panel still gets you in. The same applies to a Windows VPS, where Windows Defender Firewall also needs an inbound rule.
-
-On Windows Server, open the web ports in Windows Defender Firewall from an elevated PowerShell:
-
-New-NetFirewallRule -DisplayName "Web HTTP/HTTPS" -Direction Inbound -Protocol TCP -LocalPort 80,443 -Action Allow
-
-## Step 4: Fix 522 caused by an overloaded or wrong origin
-
-If the firewall is clean and the direct test from Step 1 times out or is very slow, the server may be too busy to accept new connections. Check load, memory and connection counts:
-
-uptime
-free -m
-sudo ss -s
-sudo ss -tn state syn-recv | wc -l
-top -o %CPU
-
-A load average far above your vCPU count, swap in heavy use, or thousands of connections stuck in SYN-RECV all point to a server that cannot keep up, whether from real traffic, a bot crawl or an attack. Restarting PHP-FPM or the application frees resources for a moment; the lasting fixes are caching, fixing slow queries, rate limiting abusive clients at Cloudflare, or a larger server.
-
-Cloudflare lists three more causes of 522 worth ruling out:
-
-- The origin IP in Cloudflare DNS is not your server's current IP. This happens after a migration, a rebuild or a move to a new server. Compare the A record in the Cloudflare DNS tab with ip -4 addr show on the server.
-
-- Keepalives are disabled at the origin. Cloudflare names this as a cause of 522 without going into detail. Check that nothing on the server turns keepalives off, for example keepalive_timeout 0 in Nginx or KeepAlive Off in Apache.
-
-- Packets are dropped at the origin, for example by a full connection-tracking table on a busy firewall. Check sudo journalctl -k | grep -i conntrack for "table full" messages.
-
-## Step 5: Check the SSL/TLS mode matches your server
-
-The SSL/TLS encryption mode in the Cloudflare dashboard decides how Cloudflare talks to your origin, and a mismatch is a frequent cause of 521:
-
-- Flexible: Cloudflare connects to your origin over plain HTTP on port 80. No certificate is needed on the server. If your server redirects HTTP to HTTPS, this mode causes a redirect loop instead; see our guide to ERR_TOO_MANY_REDIRECTS.
-
-- Full: Cloudflare connects over HTTPS when the visitor uses HTTPS, without validating your certificate. Port 443 must be open and present a certificate (self-signed is accepted); without one, Cloudflare's Full mode page says visitors may get error 525.
-
-- Full (strict): like Full, but your certificate must be valid and unexpired, from a public CA such as Let's Encrypt or from Cloudflare's Origin CA. A bad certificate here gives error 526 rather than 521.
-
-Cloudflare recommends Full or Full (strict) where possible. If you switch from Flexible to Full, install a certificate and confirm that the server listens on 443 first; otherwise the switch itself turns a working site into a 521 (nothing on 443) or a 525 (TLS on 443 not working).
-
-## Step 6: Fix error 523, a wrong IP or a routing problem
-
-For 523, start with DNS. In the Cloudflare DNS tab, check every proxied A and AAAA record for the hostname:
-
-- The A record must hold your server's current public IPv4 address, not an old server's IP or a private address such as 10.x or 192.168.x.
-
-- An AAAA record is a frequent hidden cause. If your server has no working IPv6, or the AAAA record holds an old address, fix it or delete the AAAA record so that Cloudflare uses the A record only.
-
-If the records are right, the problem is routing between Cloudflare and your server. Cloudflare asks for an MTR or traceroute from your origin to a Cloudflare IP that used to connect to your server, which you can find in your web server access log. On Ubuntu:
-
-sudo apt install mtr-tiny
-mtr -rwc 50
-ip route
-
-Send that report to your hosting provider; it shows where packets stop.
-
-## Common mistakes that cause 521, 522 and 523
-
-- Allowing ports in UFW but not in the provider's firewall, or the other way round. Both layers must allow 80 and 443.
-
-- Copying an old list of Cloudflare IP ranges from a blog post instead of fetching the current list from cloudflare.com/ips.
-
-- Allowing only IPv4 ranges while the hostname also has a proxied AAAA record pointing at the server. If you publish an IPv6 origin address, allow Cloudflare's IPv6 ranges too.
-
-- Switching Cloudflare to Full mode before the server has a certificate and listens on 443.
-
-- Leaving an old A record after a migration. After moving a site, update the record in Cloudflare, not just at the domain registrar. Our guide to pointing a domain to a VPS covers the checks.
-
-- Rate limiting by IP at the origin without trusting CF-Connecting-IP, so the limiter counts all visitors from a Cloudflare data centre as one client.
-
-## Is it Cloudflare's fault?
-
-Usually not. Cloudflare's own troubleshooting pages tell site owners to start every 5xx investigation with their hosting provider or site administrator, and note that the cause is not always in the origin's error log: check any load balancers, proxies or firewalls in front of the server too. If Cloudflare's status page shows no incident and your direct test fails, the fix is on your side. If the direct test passes and every firewall layer allows Cloudflare's ranges, collect the Ray ID, an MTR from the origin and your firewall rules, and then open a ticket.
-
-## Sources
-- Cloudflare Docs: Error 521: web server is down (https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-521/)
-- Cloudflare Docs: Error 522: connection timed out (https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-522/)
-- Cloudflare Docs: Error 523: origin is unreachable (https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-523/)
-- Cloudflare Docs: Cloudflare 5xx errors: required error details for hosting provider (https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/)
-- Cloudflare Docs: Cloudflare IP addresses: allow Cloudflare IPs at your origin (https://developers.cloudflare.com/fundamentals/concepts/cloudflare-ip-addresses/)
-- Cloudflare: IP ranges (https://www.cloudflare.com/ips/)
-- Cloudflare Docs: SSL/TLS encryption modes (https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/)
-- Ubuntu Manpages: ufw(8): program for managing a netfilter firewall (Ubuntu 24.04) (https://manpages.ubuntu.com/manpages/noble/man8/ufw.8.html)
-- curl project: curl man page: --resolve (https://curl.se/docs/manpage.html)
-
-## Frequently asked questions
-
-What does Cloudflare error 521 mean?
-Error 521 "Web server is down" means your server refused the connection from Cloudflare. Usually the web server (Nginx, Apache or IIS) has stopped, nothing listens on the port Cloudflare uses (80 for Flexible mode, 443 for Full and Full strict), or a firewall rejects Cloudflare's IP addresses.
-
-What does Cloudflare error 522 mean?
-Error 522 "Connection timed out" means Cloudflare got no answer from your server. Either the TCP handshake reply did not arrive within 19 seconds, or no data such as the TLS Server Hello arrived within 90 seconds after connecting. A firewall silently dropping Cloudflare's IP ranges is the most common cause.
-
-What is the difference between error 521 and 522?
-Both mean Cloudflare could not connect to your server, but 521 is a refusal and 522 is silence. With 521 the server or a firewall actively rejected the connection. With 522 packets were dropped or the server was too busy to reply, so Cloudflare waited and timed out.
-
-What does Cloudflare error 523 origin is unreachable mean?
-Error 523 means Cloudflare could not reach your server's IP address at all, typically because there is no network route to it. Check that the A and AAAA records in Cloudflare DNS hold your server's current public IP. If they do, send an MTR from your server to a Cloudflare IP to your host.
-
-How do I allow Cloudflare IPs in UFW?
-Fetch Cloudflare's current lists from cloudflare.com/ips-v4 and cloudflare.com/ips-v6, then add a rule per range, for example sudo ufw allow proto tcp from 173.245.48.0/20 to any port 80,443. A short shell loop over the lists does all ranges at once. Re-run it if Cloudflare adds ranges.
-
-Can visitors fix a Cloudflare 521 or 522 error?
-No. These errors are between Cloudflare and the website's server, so clearing your browser cache, changing DNS or switching networks will not help. Only the site owner or their host can fix it. If it is not your site, wait and try later or tell the site owner.
-
-Why do I get 521 after switching Cloudflare SSL to Full?
-In Full and Full (strict) modes Cloudflare connects to your server on port 443. If nothing listens on port 443, the connection is refused and Cloudflare shows 521; if something listens but the TLS handshake fails, you get 525 instead. Install a certificate, confirm the server listens on 443, then switch modes.
-
-Does pausing Cloudflare fix error 522?
-Setting the record to DNS only (grey cloud) sends visitors straight to your server, which tells you whether the server works without Cloudflare. If the site then loads, your firewall is probably blocking Cloudflare's IPs. It also exposes your server IP, so fix the cause and turn the proxy back on.
-
----
-
-# .com vs .in — Which Domain Should an Indian Business Buy?
-
-Source: https://bigdomainhost.in/guide-com-vs-in-domain.html
-
-Home  Guides  .com vs .in: which domain should an Indian business buy?
-
-Guide
-
-.com vs .in: which domain should an Indian business buy?
-
-The short answer is both. The useful answer is which one to put on the invoice — and that depends on where your customers are, not on which sounds more impressive.
-
-Short answer: Both, if you can. Put the site on .in if your customers are in India and on .com if you sell abroad or plausibly will, then 301-redirect the other to it. For an Indian audience, .in is as good as .com for SEO.
-
-2026 · Updated 20 December 2026 · 6 min read · Bigdomainhost
-
-## The comparison
-
-| .com | .in | .co.in |
-
-Recognition | Universal default | Clearly Indian | Clearly Indian, commercial |
-
-Price | Higher | Lowest | Low |
-
-Availability | Poor — picked over since 2005 | Good | Good |
-
-Geotargeting | Neutral, worldwide | India | India |
-
-Best for | Selling abroad, or ever likely to | Indian businesses | When the .in has gone |
-
-## What actually decides it
-
-Where your customers are
-
-If they are all in India, .in is a perfectly good primary and costs less. If you sell abroad, or plausibly will within a few years, make .com the primary — an international buyer typing your name will try .com first and may not try anything else.
-
-Whether the name is available
-
-This decides more cases than anything else. The .com you want has probably been registered since 2004 and is either parked or for sale at a price that is not worth it. The .in of the same name is frequently free. A good short name on .in beats a compromised hyphenated one on .com every time.
-
-What your customers will type
-
-Say the domain out loud as you would give it over the phone. If "dot in" produces a pause and "dot com" does not, that tells you something about your market. In much of India it now produces no pause at all.
-
-## The SEO question, answered honestly
-
-Google geotargets country-code TLDs. A .in is treated as targeting India: a small positive for Indian searches, a small negative for searches elsewhere. A .com is neutral: Google works out its audience from content, hreflang and links, since Search Console no longer offers manual country targeting.
-
-The effect is real and it is small. It is nowhere near large enough to justify taking a worse name, and it is dwarfed by content and links. Server location is only a weak ranking signal, though for Indian visitors where your server is still matters for speed. Do not agonise over it.
-
-## The renewal trap, which matters more than the extension
-
-Promotional first-year pricing is how domains are sold. Some extensions renew at many times the first-year price — .online, .store, .shop and .tech are the usual offenders, and a first year under a hundred rupees can renew at well over two thousand.
-
-That is registry pricing, not a registrar trick. The trick is showing you only the first number. Price the decade before you fall for a cheap first year: whoever you register with, ask for the renewal price alongside the promo.
-
-## What we would actually do
-
-- Register the .in, because it is cheap and probably available.
-
-- Register the .com too if it is free at list price — treat it as brand insurance, not a second website.
-
-- Put the site on whichever matches your market, and 301-redirect the other to it. One indexable address, always.
-
-- Add .co.in only if you are protecting a brand people will mistype.
-
-- Skip the novelty extensions unless the name genuinely only works there — and check the renewal first.
-
-Once the domain is registered, point it at your hosting: see Web & cPanel hosting.
-
-## Sources (checked 13 November 2026)
-
-- .IN Registry: .IN Registry
-
-- Verisign: Domain names powered by Verisign (.com and .net)
-
-- Google Search Central: Managing multi-regional and multilingual sites
-
-## Further reading
-
-- The fastest DNS resolvers for India
-
-- How to migrate a website to a new host without downtime
-
-- Best web hosting in India (2026): cPanel, WordPress and reseller compared
-
-- Web & cPanel hosting in India
-
-Answers
-
-## Frequently asked questions
-
-Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
-
-**Is .in as good as .com for SEO?**
-
-For an Indian audience, yes. Google treats .in as a country-code TLD geotargeted to India, which is a small positive signal for Indian searches and a small negative one for searches elsewhere. Neither effect is large enough to outweigh having the name you actually want.
-
-**Which is cheaper, .in or .com?**
-
-A .in is substantially cheaper, both to register and to renew. Check the renewal price rather than the first-year promo, because that is what you pay for the next decade.
-
-**Should I buy both .in and .com?**
-
-If the budget allows, yes. Register both, put your site on one, and 301-redirect the other. It costs very little and stops a competitor or a squatter taking the pair of your brand.
-
-**What is the difference between .in and .co.in?**
-
-Both are Indian. .in is open to anyone; .co.in was originally intended for commercial entities and is still widely used by Indian businesses. .in is shorter and generally preferred, but .co.in is often available when .in has gone.
-
-**Will a .in domain limit me to Indian customers?**
-
-Slightly, in search. If you genuinely sell abroad, use a .com as your primary. If you sell in India and might one day sell abroad, a .in is fine for now and you can migrate later — buy the .com early and hold it.
-
-## Support that picks up the phone.
-
-In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
-
-## Want this done for you?
-
-Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainhost.com.

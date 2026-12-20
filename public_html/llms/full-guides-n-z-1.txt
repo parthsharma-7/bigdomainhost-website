@@ -1,4 +1,4 @@
-# Bigdomainhost — full site content: Guides N to Z (part 1 of 5)
+# Bigdomainhost — full site content: Guides N to Z (part 1 of 6)
 
 > Part of the plain-text copy of bigdomainhost.in, split by topic so that each file stays under 200 KB.
 > Index of all parts: https://bigdomainhost.in/llms-full.txt. Structured index: https://bigdomainhost.in/llms.txt.
@@ -16,9 +16,9 @@ Pages in this file (11):
 - https://bigdomainhost.in/guide-point-domain-to-vps.html
 - https://bigdomainhost.in/guide-private-dns-doh.html
 - https://bigdomainhost.in/guide-python-hosting-india.html
+- https://bigdomainhost.in/guide-rdp-an-internal-error-has-occurred.html
+- https://bigdomainhost.in/guide-rdp-black-screen.html
 - https://bigdomainhost.in/guide-rdp-cant-connect.html
-- https://bigdomainhost.in/guide-secure-rdp-windows-vps.html
-- https://bigdomainhost.in/guide-server-cost-india.html
 
 # n8n self-hosted on a VPS in India: Docker, HTTPS, backups
 
@@ -1730,6 +1730,406 @@ On a self-managed server, yes in practice. Nginx handles HTTPS, serves static fi
 
 ---
 
+# An Internal Error Has Occurred RDP: Fix on Server 2019/2022
+
+Source: https://bigdomainhost.in/guide-rdp-an-internal-error-has-occurred.html
+
+"An internal error has occurred" in RDP: how to fix it on Windows Server 2019 and 2022
+
+This error means the client reached the server but the secure handshake failed. Test with localhost on the server console, turn off UDP on the client, renew the RDP certificate, then check NLA, TLS and port 3389, in that order.
+
+Short answer: "An internal error has occurred" (often with error code 0x4) means Remote Desktop reached the server but could not finish the secure handshake. Connect to localhost from the server console: if that works, fix the client or network, starting with turning off UDP; if it fails, renew the RDP self-signed certificate and fix MachineKeys permissions, then check NLA, TLS 1.2 and port 3389.
+
+"An internal error has occurred" is one of the least helpful messages Remote Desktop Connection (mstsc) can show. It appears when the client reaches the server but the two cannot finish setting up a secure session, so the cause is almost never a password or a closed port. On Windows Server 2019 and 2022 it usually comes down to a handful of causes. This guide checks them in order, starting with the quickest test.
+
+Bigdomainhost tip: Most fixes below are made on the server, which you cannot reach over RDP while this error is showing. Open the server's out-of-band console from your control panel first and run the commands there. Keep it open until RDP works again.
+
+## What the error looks like
+
+Depending on the Windows version of the computer you connect from, you see one of these:
+
+An internal error has occurred.
+
+An internal error has occurred.
+Error code: 0x4
+Extended error code: 0x0
+
+On cloud servers it can also read: "This computer can't connect to the remote computer. Try connecting again. If the problem continues, contact the owner of the remote computer or your network administrator." The message can come before the password prompt or straight after it. Sometimes the window sits on "Configuring remote session" for a while first. Error code 0x4 with extended code 0x0 is a generic failure code, not a separate problem, and it is fixed the same way.
+
+## Quick diagnosis
+
+"An internal error has occurred": symptom, likely cause, first check
+What you notice | Most likely cause | First check
+
+Fails from one PC or one network, works from another | Client settings, UDP transport, VPN or proxy on that side | Turn off UDP on the client, then try again (Step 2)
+
+Fails from everywhere, including localhost on the console | RDP self-signed certificate or its private key | Certificate and MachineKeys checks (Step 3)
+
+Started after a hardening script, a security baseline or a Group Policy change | Security layer, NLA, TLS or cipher suite settings | Steps 4 and 5
+
+Started after installing new software | Another program took port 3389 | Who owns the port (Step 6)
+
+Hangs about a minute, errors, then works on the second try | Windows Audio service on the server | Step 7
+
+## Step 1: find out whether it is the server or the network
+
+Microsoft's first check for this error is a single test. On the server, through the console, press Win + R, run mstsc, type localhost in the Computer box and click Connect.
+
+- Localhost connects (you get a certificate or sign-in prompt): the server's RDP stack is healthy. Look at the client and the network path, Step 2.
+
+- Localhost shows the same error: the problem is on the server. Skip to Step 3.
+
+While you are on the console, check the event logs. They usually name the cause more clearly than the client does:
+
+Get-WinEvent -LogName 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational' -MaxEvents 20 |
+  Format-Table TimeCreated, Id, Message -Wrap
+Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Schannel'} -MaxEvents 10 |
+  Format-Table TimeCreated, Id, Message -Wrap
+
+Schannel event 36870, saying a fatal error occurred when trying to access the TLS (older builds say SSL) server credential private key, points straight at the certificate problem in Step 3.
+
+## Step 2: rule out the client and the network
+
+If localhost works, the server is fine and something between your PC and the server is breaking the handshake. Try these on the computer you connect from, one at a time.
+
+- Turn off UDP for Remote Desktop. RDP tries UDP as well as TCP on port 3389, and some routers, mobile networks and VPNs mangle the UDP part. Microsoft's Turn Off UDP On Client policy forces TCP only. From an elevated Command Prompt:
+
+reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services\Client" /v fClientDisableUDP /t REG_DWORD /d 1 /f
+
+Close every Remote Desktop window and connect again. To undo it later: reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services\Client" /v fClientDisableUDP /f
+
+- Reset the saved connection settings. Remote Desktop keeps your last settings in a hidden file. Delete it and mstsc starts with defaults:
+
+Remove-Item "$env:USERPROFILE\Documents\Default.rdp" -Force
+
+- Disconnect the VPN or proxy and try again, or try from a phone hotspot. If it works there, the block or packet damage is on your network.
+
+- Update the client. Install pending Windows updates on your PC. This matters most on Windows 10 and 11 machines that have not been patched for a long time.
+
+If the error only happens from one office network and Step 2 fixes it, you can stop here. If localhost failed too, carry on.
+
+## Step 3: renew the Remote Desktop certificate
+
+This is the most common server-side cause. Every RDP server has a self-signed certificate in the Remote Desktop certificate store. If that certificate expired, or Windows cannot read its private key, the TLS handshake fails and the client shows "An internal error has occurred".
+
+Look at the certificate and the thumbprint RDP is configured to use:
+
+Get-ChildItem 'Cert:\LocalMachine\Remote Desktop' | Format-List Subject, Thumbprint, NotAfter
+Get-CimInstance -Namespace root\cimv2\TerminalServices -ClassName Win32_TSGeneralSetting -Filter "TerminalName='RDP-tcp'" |
+  Select-Object SSLCertificateSHA1Hash
+
+You expect one certificate with CN= your server's computer name, a NotAfter date in the future, and a thumbprint that matches SSLCertificateSHA1Hash. An expired date, an empty store or a mismatch means the certificate needs replacing. (If you installed your own certificate for RDP, it lives in the Personal store instead and this check does not apply.) Microsoft's Azure article deletes the self-signed certificate and lets Windows create a new one when the Remote Desktop Configuration service (SessionEnv) restarts. This version of its script also copes with an empty store or more than one certificate:
+
+Get-ChildItem 'Cert:\LocalMachine\Remote Desktop' | Remove-Item
+Stop-Service -Name SessionEnv
+Start-Service -Name SessionEnv
+
+Run the first Get-ChildItem again. A new certificate with today's date means it worked, so try connecting. If no certificate comes back, check that the services that create it are running: Get-Service CertPropSvc, KeyIso, CryptSvc, SessionEnv should show all four as Running.
+
+### Fix the MachineKeys permissions
+
+The certificate's private key lives in C:\ProgramData\Microsoft\Crypto\RSA\MachineKeys. Clean-up tools and over-eager permission changes sometimes lock it down so the RDP service cannot read it. Microsoft's Windows Server article says the folder should give Administrators Full control and Everyone Read and Write, and the RDP key file (its name starts with f686aace6942fb7f7ceb231212eef4a4) should give NETWORK SERVICE Read and SYSTEM Full control. The Azure article resets them with this script, which saves the old permissions first:
+
+md c:\temp
+icacls C:\ProgramData\Microsoft\Crypto\RSA\MachineKeys /t /c > c:\temp\BeforeScript_permissions.txt
+takeown /f "C:\ProgramData\Microsoft\Crypto\RSA\MachineKeys" /a /r
+icacls C:\ProgramData\Microsoft\Crypto\RSA\MachineKeys /t /c /grant "NT AUTHORITY\System:(F)"
+icacls C:\ProgramData\Microsoft\Crypto\RSA\MachineKeys /t /c /grant "NT AUTHORITY\NETWORK SERVICE:(R)"
+icacls C:\ProgramData\Microsoft\Crypto\RSA\MachineKeys /t /c /grant "BUILTIN\Administrators:(F)"
+icacls C:\ProgramData\Microsoft\Crypto\RSA\MachineKeys /t /c > c:\temp\AfterScript_permissions.txt
+Restart-Service TermService -Force
+
+Restarting TermService ends any open RDP sessions, which is another reason to work from the console. Then renew the certificate again as above and restart the server.
+
+## Step 4: test the security layer and NLA
+
+If the certificate looks healthy, the client and server may be failing to agree on how to secure the session. Microsoft's test drops the server to the older RDP security layer and turns off Network Level Authentication for a moment, so you can see whether that is where it breaks:
+
+# temporary test only: this turns NLA off
+reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services" /v SecurityLayer /t REG_DWORD /d 0 /f
+reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services" /v UserAuthentication /t REG_DWORD /d 0 /f
+
+# put the recommended values back as soon as you have tested
+reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services" /v SecurityLayer /t REG_DWORD /d 2 /f
+reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services" /v UserAuthentication /t REG_DWORD /d 1 /f
+
+If you can connect with the test values, the cause is negotiation or the certificate. Restore the values straight away, because a server with NLA off and RDP open to the internet is easy to attack. Then check these settings under HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp:
+
+- SSLCertificateSHA1HashValue: if it exists and does not match the thumbprint from Step 3, delete it and restart the server. Microsoft says not to do this on a server with the Connection Broker role.
+
+- fAllowSecProtocolNegotiation should be 1.
+
+- MinEncryptionLevel should be 3.
+
+If the values keep coming back after a reboot, a Group Policy sets them. Run gpresult /H "$env:USERPROFILE\Desktop\gp.html" in PowerShell, open the report and look under Computer Configuration > Administrative Templates > Windows Components > Remote Desktop Services > Remote Desktop Session Host > Security, at Require use of specific security layer for remote (RDP) connections and Require user authentication for remote connections by using Network Level Authentication.
+
+## Step 5: check TLS and the cipher suite policy
+
+Windows Server 2019 and 2022 have TLS 1.2 turned on by default. Hardening scripts that disable "old" protocols sometimes switch it off by mistake, or leave the server with a cipher list the client cannot use. Check what is set:
+
+Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols\TLS 1.2\Server' -ErrorAction SilentlyContinue
+
+No output means the key does not exist and the system default applies, which is fine. If you see Enabled : 0 or DisabledByDefault : 1, turn TLS 1.2 back on and restart:
+
+reg add "HKLM\SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols\TLS 1.2\Server" /v Enabled /t REG_DWORD /d 1 /f
+reg add "HKLM\SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols\TLS 1.2\Server" /v DisabledByDefault /t REG_DWORD /d 0 /f
+Restart-Computer
+
+Next, open gpedit.msc and go to Computer Configuration > Administrative Templates > Network > SSL Configuration Settings > SSL Cipher Suite Order. Microsoft's advice for this error is to set it to Not configured, then delete the Functions value under HKLM\SOFTWARE\Policies\Microsoft\Cryptography\Configuration\SSL\00010002 if it is still there. As a last resort, the article replaces the whole SCHANNEL key with an export from a working server on the same Windows version, after backing up the existing key.
+
+## Step 6: make sure RDP owns port 3389
+
+If another program took port 3389, the client may reach that program instead of Remote Desktop and fail part-way through. Check who is listening:
+
+qwinsta
+Get-NetTCPConnection -LocalPort 3389 -State Listen | Select-Object LocalAddress, OwningProcess
+tasklist /svc /fi "PID eq 1234"
+
+Replace 1234 with the OwningProcess number. You expect qwinsta to list rdp-tcp with the state Listen, and tasklist to show svchost.exe with TermService. If a different program holds the port, stop it or move it to another port, then run Restart-Service TermService -Force. If you changed the RDP port yourself, connect as ip:port and check the firewall allows it; our guide to fixing Remote Desktop that can't connect covers ports, firewalls and listeners in detail.
+
+## Step 7: the one-minute hang (Windows Audio)
+
+Microsoft documents an odd case: the connection hangs for up to a minute, shows "An internal error has occurred", then works on the second attempt. A blocking call while the client fetches audio settings causes it. The fix is to disable the Windows Audio service on the server:
+
+Stop-Service Audiosrv -Force
+Set-Service Audiosrv -StartupType Disabled
+
+You lose sound in your sessions, which rarely matters on a server.
+
+## On a cloud server or VPS
+
+Microsoft's Azure article lists the same causes for cloud machines and adds one more: a server whose RDP port is open to the whole internet may be under attack, and the flood of connection attempts can produce this error. Limit RDP to your own IP addresses in the provider's firewall and in Windows Firewall, then test again. Our guide to securing RDP on a Windows VPS shows how. If you run Tally on the server and staff connect over RDP, the Tally remote access guide covers the client side.
+
+If you'd rather not run this yourself, our Windows RDP servers come with Windows Server 2019 or 2022 licensed, in Mumbai or Delhi NCR, with help on WhatsApp any time and by phone in IST hours.
+
+## Does it differ between Windows Server 2019 and 2022?
+
+No. The error, the registry paths, the service names and the fixes above are the same on both versions. The only differences you are likely to notice are in hardening baselines, which may change different TLS and cipher settings. So on either version, Step 5 is worth checking after any security change.
+
+This guide was written by the Bigdomainhost team with AI assistance. Commands and registry paths were checked against Microsoft Learn on 20 December 2026.
+
+## Sources
+- Microsoft Learn: "An internal error has occurred" error when connecting to a remote machine (https://learn.microsoft.com/en-us/troubleshoot/windows-server/remote/internal-error-has-occurred-connecting-remote-machine)
+- Microsoft Learn: An internal error occurs when you try to connect to an Azure VM through Remote Desktop (https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/windows/troubleshoot-rdp-internal-error)
+- Microsoft Learn: Policy CSP ADMX_TerminalServer (Turn Off UDP On Client, fClientDisableUDP) (https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-terminalserver)
+- Microsoft Learn: Transport Layer Security (TLS) registry settings (https://learn.microsoft.com/en-us/windows-server/security/tls/tls-registry-settings)
+- Microsoft Learn: Win32_TSGeneralSetting class (https://learn.microsoft.com/en-us/windows/win32/termserv/win32-tsgeneralsetting)
+- Microsoft Learn: General Remote Desktop connection troubleshooting (https://learn.microsoft.com/en-us/troubleshoot/windows-server/remote/rdp-error-general-troubleshooting)
+
+## Frequently asked questions
+
+What does "An internal error has occurred" mean in Remote Desktop?
+It means the Remote Desktop client reached the server but the two could not finish setting up a secure session. It is rarely a wrong password or a closed port. The usual causes are a broken or unreadable RDP self-signed certificate, a security layer or TLS mismatch, UDP problems on the client's network, or another program holding port 3389.
+
+What is error code 0x4 with extended error code 0x0?
+It is the same "An internal error has occurred" failure, shown with a generic code by newer Remote Desktop clients. It does not point to a separate cause, so work through the same checks: test localhost on the server console, turn off UDP on the client, then renew the RDP certificate.
+
+Why does RDP show an internal error from one PC but work from another?
+If another computer or network connects fine, the server is healthy and the problem is on the failing side. Turn off UDP for Remote Desktop with the fClientDisableUDP policy, delete the hidden Default.rdp file in Documents, disconnect any VPN or proxy, and install pending Windows updates on that PC.
+
+Is it safe to set SecurityLayer and UserAuthentication to 0?
+Only as a short test from the server console. Those values turn off Network Level Authentication, which leaves an internet-facing server easier to attack. Microsoft's article uses them to confirm a negotiation problem and then sets SecurityLayer back to 2 and UserAuthentication back to 1.
+
+Is the fix different on Windows Server 2019 and Windows Server 2022?
+No. Both versions use the same Remote Desktop certificate store, registry paths, services and fixes. Both have TLS 1.2 on by default, so if the error starts after a hardening change on either version, check that TLS 1.2 and the SSL Cipher Suite Order policy were not changed.
+
+---
+
+# RDP Black Screen After Login: Fixes for Server 2019/2022
+
+Source: https://bigdomainhost.in/guide-rdp-black-screen.html
+
+RDP black screen after login: how to fix it on Windows Server 2019 and 2022
+
+A black screen after you sign in over Remote Desktop usually comes from UDP transport, a stuck old session, Explorer not starting, display settings or a faulty update. This guide shows how to tell which, in that order, with the commands for Windows Server 2019 and 2022 and Windows 10 or 11 clients.
+
+Short answer: Press Ctrl+Alt+End; if Task Manager opens, run explorer.exe. If the screen stays black or drops, force TCP by setting fClientDisableUDP to 1 on your PC, then from the server console sign out the stuck session with quser and logoff, and install the latest cumulative update.
+
+A black screen after you sign in over Remote Desktop means the connection and your password both worked, but the session never finished drawing a desktop. That rules out passwords, ports and firewalls, so the fix is in the transport, the session, the shell or the display. Use the table to jump to the step that matches what you see.
+
+Bigdomainhost tip: If the screen stays black, stop reconnecting and open the server's console from the control panel instead. The console does not use RDP, so you can run every server-side check below from it even when Remote Desktop shows nothing.
+
+## Quick diagnosis: match what you see to the cause
+
+RDP black screen symptoms and where to look first
+What you see | Most likely cause | Go to
+
+Black screen for a minute or two, then the desktop appears | First sign-in building a profile, or updates finishing | Step 1
+
+Black screen, then "Your Remote Desktop Services session has ended" or a silent disconnect | UDP packets being dropped on the network path | Step 2
+
+Black screen only for one user, others sign in fine | That user's old disconnected session is hung | Step 3
+
+Black screen with a mouse pointer, Ctrl+Alt+End opens the security screen | Explorer did not start | Step 4
+
+Black or frozen picture that changes when you resize the window | Display settings or the graphics driver | Step 5
+
+Stuck on "Please wait for the Remote Desktop Configuration" or "Please wait for the Local Session Manager" | Remote Desktop Services hung, often after an update | Step 6
+
+## Step 1: wait once, then try two keyboard shortcuts
+
+The first sign-in of a new user on Windows Server 2019 or 2022 creates a profile, and that can show a black screen for a minute or more on a small server. The same happens after Windows installs updates and reboots. Give it two minutes before changing anything.
+
+If it stays black, try these inside the RDP window:
+
+- Ctrl+Alt+Break switches the session between full screen and a window. A resize forces the client to redraw, and a session that was only failing to paint often appears.
+
+- Ctrl+Alt+End is the Remote Desktop version of Ctrl+Alt+Del. If the security screen appears, the session is alive and the problem is inside it (Step 4). If nothing happens, the session itself is stuck (Step 3 or Step 6).
+
+## Step 2: RDP black screen then disconnect (switch to TCP)
+
+RDP sends its display over UDP when it can and falls back to TCP. When UDP packets are dropped somewhere between you and the server (a home router, a VPN, a mobile hotspot), you can sign in and then sit on a black or frozen screen until the session drops. Suspect it when the black screen happens on some networks but not others.
+
+Microsoft's documented workaround is to make both ends use TCP only. On your Windows 10 or 11 PC, open gpedit.msc, go to Computer Configuration > Administrative Templates > Windows Components > Remote Desktop Services > Remote Desktop Connection Client, and set Turn Off UDP On Client to Enabled. Windows Home has no gpedit.msc, so use the registry from an elevated Command Prompt:
+
+reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services\Client" /v fClientDisableUDP /t REG_DWORD /d 1 /f
+
+You should see The operation completed successfully. On the server, open gpedit.msc, go to Computer Configuration > Administrative Templates > Windows Components > Remote Desktop Services > Remote Desktop Session Host > Connections, enable Select RDP transport protocols and choose Use only TCP. Then run this on both machines and restart them:
+
+gpupdate /force
+
+If the desktop now appears reliably, UDP was the problem. TCP can feel slightly less smooth for video, but for admin work, Tally or accounting software you will not notice. To undo the client change later, delete the value with reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services\Client" /v fClientDisableUDP /f.
+
+Over a VPN, a black screen that appears right after sign-in can also come from packets that are too large for the tunnel. If TCP-only does not help and the problem happens only on the VPN, ask whoever runs the VPN to check its MTU setting.
+
+## Step 3: sign out the stuck session on the server
+
+When you close the RDP window without signing out, Windows keeps your session running in the Disconnected state. Next time you connect, it reattaches you to that session, and if a program in it has hung, you reconnect to a black screen. This is the usual cause when only one user gets the black screen. From the server console, open Command Prompt as Administrator and list the sessions:
+
+quser
+
+The output looks like this:
+
+USERNAME              SESSIONNAME        ID  STATE   IDLE TIME  LOGON TIME
+>administrator         console             1  Active      none   12/20/2026 9:02 AM
+ accounts                                  2  Disc        1:47   12/19/2026 6:15 PM
+
+Here the accounts user has a disconnected session with ID 2. Sign it out, which closes its programs:
+
+logoff 2
+
+If logoff does not clear it, reset the session, which ends it at once and discards anything unsaved:
+
+reset session 2
+
+Run quser again to confirm the line has gone, then reconnect. The user now gets a fresh session. If you run Tally on the server, make sure nobody is mid-entry in that session before you log it off; for multi-user Tally setups, our Tally remote access guide covers how sessions and licences fit together.
+
+## Step 4: black screen with a cursor: start Explorer
+
+If you see a mouse pointer on black, or Ctrl+Alt+End works, Windows signed you in but the desktop shell (explorer.exe) did not start or crashed. To get back to work straight away:
+
+- Press Ctrl+Alt+End and choose Task Manager.
+
+- Select File > Run new task, type explorer.exe and press Enter.
+
+If the desktop appears, find out why Explorer did not start on its own. Microsoft's black-screen guide starts with the Shell value, which must be explorer.exe. From an elevated Command Prompt (in the same Run new task box, type cmd and tick Create this task with administrative privileges):
+
+reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon" /v Shell
+
+The healthy result is:
+
+Shell    REG_SZ    explorer.exe
+
+If it shows anything else, malware or a kiosk tool may have changed it. Back up the key, then set it back:
+
+reg export "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon" C:\winlogon-backup.reg
+reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon" /v Shell /t REG_SZ /d explorer.exe /f
+
+If the Shell value is correct, look in Event Viewer under Windows Logs > Application for Event ID 1000 naming explorer.exe or userinit.exe. A crash at sign-in usually points to a shell extension or startup program; a clean boot (disable non-Microsoft services and startup items, then re-enable them in halves) finds it.
+
+A full system drive causes the same symptom, because Windows cannot load the user profile. Check free space and memory from PowerShell:
+
+Get-PSDrive C | Select-Object Used, Free
+Get-CimInstance Win32_OperatingSystem | Select-Object FreePhysicalMemory, TotalVisibleMemorySize
+
+The drive figures are in bytes and both memory figures are in kilobytes. A C: drive with less than a few gigabytes free, or free memory close to zero, needs fixing before anything else. If someone changed security settings recently, compare them against our RDP security checklist.
+
+## Step 5: fix display and graphics settings
+
+When the picture is black or frozen but changes when you resize the window, the session is fine and the drawing is failing. Try these on your own PC first, one at a time, reconnecting after each:
+
+- Turn off persistent bitmap caching. In Remote Desktop Connection (mstsc), click Show Options, open the Experience tab and clear Persistent bitmap caching. A corrupt cache can paint black tiles. You can also delete the cache files in %LOCALAPPDATA%\Microsoft\Terminal Server Client\Cache.
+
+- Lower the colour depth. On the Display tab, change Colors to High Color (16 bit).
+
+- Use one monitor. On the Display tab, clear Use all my monitors for the remote session. Multi-monitor spans are a common trigger after a client update.
+
+- Reset or update your own graphics driver. Windows+Ctrl+Shift+B resets the local graphics driver; if that helps, install the current driver from your PC or GPU maker.
+
+On the server, the remote display driver itself can be the problem. On Windows Server 2019 and 2022 there is a policy at Computer Configuration > Administrative Templates > Windows Components > Remote Desktop Services > Remote Desktop Session Host > Remote Session Environment called Use WDDM graphics display driver for Remote Desktop Connections. Setting it to Disabled makes sessions use the older XDDM driver, a common workaround for black screens on servers without a GPU. Apply it with gpupdate /force and reboot the server. Leave it alone on a server where GPU acceleration in sessions matters.
+
+## Step 6: "Please wait for the Remote Desktop Configuration" after an update
+
+If sign-in hangs at a "Please wait" message or turns black and stays there for every user, Remote Desktop Services itself is in trouble. Check the services from the console:
+
+Get-Service TermService, SessionEnv, UmRdpService
+
+All three should show Running. A Stopping or Starting state that never changes means the service is hung, and a server restart is the quickest way out.
+
+Then check your updates. Microsoft has documented that the September 2026 security updates can make Remote Desktop Services unstable: RDP stays at Connecting, sign-in stays at Welcome, or the server stays at "Please wait for the Remote Desktop Configuration". Microsoft fixed it in out-of-band updates released on 14 September 2026 and in later cumulative updates. To see whether a Windows Server 2022 machine has the faulty update and not yet the fix:
+
+Get-HotFix -Id KB5122882,KB5129237
+
+September 2026 updates that affect Remote Desktop, and their fixes (from Microsoft's article)
+Windows version | Faulty update | Out-of-band fix
+
+Windows Server 2022 | KB5122882 | KB5129237
+
+Windows Server 2019 | KB5122876 | KB5129238
+
+Windows 11, versions 24H2 and 25H2 | KB5122880 | KB5129195
+
+Windows 10, version 22H2 | KB5122878 | KB5129236
+
+If only the faulty update is listed, install the latest cumulative update from Windows Update (or the matching fix from the Microsoft Update Catalog) and restart. You do not need to uninstall the September update first. Microsoft notes that the fix must go on every affected machine, so update your own Windows 10 or 11 PC as well as the server.
+
+If the services and updates look fine, read the Remote Desktop event logs for the time of the failed sign-in:
+
+Get-WinEvent -LogName 'Microsoft-Windows-TerminalServices-LocalSessionManager/Operational' -MaxEvents 20 |
+    Format-Table TimeCreated, Id, Message -Wrap
+
+Repeat with Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational and Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational. Errors there name the stage that failed and are worth searching for word for word.
+
+## Black screen on Ubuntu xrdp
+
+If you connect to an Ubuntu desktop through xrdp rather than to Windows, the black screen has a different cause. The usual one is that the same user is already signed in at the machine's own screen, and the desktop cannot start a second session for that user. Sign out locally, or connect with a different user, and try again.
+
+## When none of this works
+
+Restart the server from the control panel, connect as a different administrator account to rule out a damaged profile, and try another client such as the Windows App or the Remote Desktop app on a phone. If a different account works, the original user's profile is the problem; copy their data out and create a fresh profile. If you cannot connect at all rather than seeing a black screen, that is a different problem: see Remote Desktop can't connect.
+
+If you'd rather not run Windows Server maintenance yourself, an RDP server in Mumbai or Delhi NCR comes with Windows Server 2019 or 2022 licensed and a console you can reach when RDP cannot.
+
+This guide was written by the Bigdomainhost team with AI assistance. Settings and commands were checked against Microsoft Learn on 20 December 2026.
+
+## Sources
+- Microsoft Learn: Scenario guide: Black screen after you sign in to the system (https://learn.microsoft.com/en-us/troubleshoot/windows-client/shell-experience/scenario-guide-black-screen-after-sign-in)
+- Microsoft Learn: Troubleshoot Remote Desktop Services instability after the September 2026 Windows security updates (https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/windows/troubleshoot-rds-instability-september-2026-windows-updates)
+- Microsoft Learn: Troubleshoot connectivity issues (TCP-only client and host settings) (https://learn.microsoft.com/en-us/azure/dev-box/how-to-resolve-dev-box-connectivity-issues)
+- Microsoft Learn: General Remote Desktop connection troubleshooting (https://learn.microsoft.com/en-us/troubleshoot/windows-server/remote/rdp-error-general-troubleshooting)
+- Microsoft Learn: query user (https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/query-user)
+- Microsoft Learn: logoff (https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/logoff)
+- Microsoft Learn: reset session (https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/reset-session)
+
+## Frequently asked questions
+
+Why does my RDP show a black screen after login?
+Your sign-in worked but the desktop did not draw. The usual causes are UDP packets being dropped between you and the server, an old disconnected session that has hung, Explorer failing to start, a display setting or driver on your PC, or a Windows update that destabilised Remote Desktop Services.
+
+How do I fix an RDP black screen that then disconnects?
+Force RDP to use TCP. On your PC enable the Turn Off UDP On Client policy, or set fClientDisableUDP to 1 under HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services\Client. On the server set Select RDP transport protocols to Use only TCP, run gpupdate /force on both and restart.
+
+What is the Ctrl+Alt+Del shortcut inside Remote Desktop?
+Ctrl+Alt+End. It opens the security screen inside the session, from which you can start Task Manager and run explorer.exe if the desktop did not load. Ctrl+Alt+Break toggles the session between full screen and a window.
+
+How do I end a stuck RDP session without connecting to it?
+Sign in through the server console or as another administrator, run quser to find the session ID, then run logoff followed by the ID. If that does not clear it, reset session followed by the ID ends it immediately, losing unsaved work.
+
+Can a Windows update cause an RDP black screen?
+Yes. Microsoft documented that the September 2026 security updates can make Remote Desktop Services hang at Connecting, Welcome or Please wait for the Remote Desktop Configuration. Installing the out-of-band fix or any later cumulative update on both server and client resolves it.
+
+---
+
 # Remote Desktop Can't Connect: RDP Fixes for Windows VPS
 
 Source: https://bigdomainhost.in/guide-rdp-cant-connect.html
@@ -1976,588 +2376,3 @@ Use the provider's out-of-band console, which works without RDP or the network p
 
 Can I connect to a Windows VPS from Ubuntu?
 Yes. On Ubuntu 24.04 install freerdp3-x11 and run xfreerdp3 /v:your-server-ip /u:Administrator /cert:tofu. On Ubuntu 22.04 install freerdp2-x11 and use xfreerdp with the same options. Add /log-level:DEBUG to xfreerdp3 to see where a failed connection stops.
-
----
-
-# How to Secure RDP on a Windows Server VPS: 9 Steps
-
-Source: https://bigdomainhost.in/guide-secure-rdp-windows-vps.html
-
-How to secure RDP on a Windows Server VPS: 9 steps with commands
-
-RDP is a sign-in prompt that anyone who can reach the server's IP address can try. This guide gives the nine settings that matter on a Windows Server VPS, the exact PowerShell commands, how to check that each one worked, and how to get back in if a change locks you out.
-
-Short answer: To secure RDP on a Windows Server VPS, keep Network Level Authentication on, allow the RDP port only from your own IP addresses in Windows Defender Firewall, set long unique passwords with an account lockout policy, replace the Administrator name, install Windows updates, and watch failed logons (Event ID 4625). Changing the port from 3389 only reduces scan noise. A VPN, SSH tunnel or RD Gateway removes the exposure completely.
-
-## The nine settings, in the order to apply them
-
-RDP (Remote Desktop Protocol) is a sign-in prompt that listens on TCP port 3389 by default, and IANA registers that port for TCP and UDP under the service name ms-wbt-server. Anyone who can reach the server's IP address can try to sign in, so the work is to shrink who can reach it, make each attempt harder, and watch the log. Apply the steps below in this order, because the early ones protect you while you change the later ones.
-
-Secure RDP checklist: what each step does
-Step | What it does | Takes about
-
-1. Keep a way back in | Console access, so a wrong firewall rule cannot lock you out for good | 2 minutes
-
-2. Network Level Authentication (NLA) | Makes people authenticate before a desktop session is built | 1 minute
-
-3. Strong passwords and account lockout | Slows guessing and locks an account after repeated failures | 5 minutes
-
-4. Replace the name Administrator | Removes the user name every attacker tries first | 5 minutes
-
-5. Allow RDP only from your IP addresses | Stops everyone else reaching the port at all | 5 minutes
-
-6. Change the RDP port (optional) | Moves RDP off the port that scanners check first | 10 minutes
-
-7. VPN, SSH tunnel or RD Gateway | Takes RDP off the open internet completely | Depends on the option
-
-8. Windows updates | Closes known RDP and Windows flaws | One maintenance window
-
-9. Check failed logons (Event ID 4625) | Shows who is guessing and whether the other steps work | 5 minutes
-
-All commands run in an elevated PowerShell window (right-click PowerShell, Run as administrator) on the server. They are written for Windows Server 2019 and 2022, the versions on our Windows servers, and they also apply to Windows Server 2025.
-
-## Step 1: keep a way back in before you change anything
-
-Several steps below edit firewall rules, the RDP port or the accounts that can sign in. One typing mistake can cut off your own RDP session, and you cannot fix a firewall from a session you no longer have. Before you start:
-
-- Find your out-of-band console. A VPS or VDS control panel has a console that reaches the server without RDP. Open it once now and confirm it shows a Windows sign-in screen.
-
-- Know your current public IP address. Open a browser on the PC you connect from and search for "what is my IP". You need this address in Step 5.
-
-- Keep the first RDP session open while you test. A Windows Server allows two administration sessions at once by default (our RDP server page explains the limit), so you can test a new login or a new port in a second session and leave the first one as your safety net.
-
-If a change goes wrong, use the table near the end of this guide, or the longer Remote Desktop can't connect guide.
-
-Bigdomainhost tip: On a Bigdomainhost Windows server, open the console from the control panel in a second browser window before you touch the firewall or the RDP port. It works without RDP, so a bad rule can be undone. Each server also has its own inbound firewall rules in the control panel, which is the second place to set the IP restriction from Step 5.
-
-## Step 2: keep Network Level Authentication on
-
-NLA makes the user authenticate before the remote session is set up. Microsoft recommends leaving it enabled whenever possible, and says to turn it off only for older clients that cannot use it. With NLA on, an unauthenticated visitor never reaches the Windows sign-in screen, so a guessing attack costs the server less. Only RDP clients that support protocol version 6.0 or later can connect when it is required.
-
-Check the current setting:
-
-Get-CimInstance -Namespace root/cimv2/terminalservices -ClassName Win32_TSGeneralSetting -Filter "TerminalName='RDP-tcp'" |
-  Select-Object TerminalName, UserAuthenticationRequired
-
-UserAuthenticationRequired shows 1 when NLA is required and 0 when it is not. If it shows 0, switch it on:
-
-Get-CimInstance -Namespace root/cimv2/terminalservices -ClassName Win32_TSGeneralSetting -Filter "TerminalName='RDP-tcp'" |
-  Invoke-CimMethod -MethodName SetUserAuthenticationRequired -Arguments @{ UserAuthenticationRequired = 1 }
-
-A ReturnValue of 0 means it worked. In the graphical tools, the same switch is the checkbox "Allow connections only from computers running Remote Desktop with Network Level Authentication" under System Properties, Remote tab. If an old client then fails with a CredSSP or authentication error, update the client first. The RDP troubleshooting guide explains those two errors.
-
-NLA does not stop someone who has a valid password, and it does not hide the port. It is one layer, so continue with the steps below.
-
-## Step 3: set strong passwords and an account lockout policy
-
-Every account that can use RDP needs its own long, unique password. A password manager that generates 16 or more random characters is the simplest way to get one. Give each person their own account instead of sharing one login, and remove accounts when people leave. Members of the Administrators group and any users you add to the Remote Desktop Users group can connect over RDP, so add a non-administrator account to that group when the person does not need admin rights:
-
-Add-LocalGroupMember -Group "Remote Desktop Users" -Member "accountant1"
-
-Then limit how many wrong passwords an account accepts. The account lockout threshold is the number of failed sign-ins that lock an account. Microsoft's security baselines recommend 10 as an acceptable starting point, which leaves room for typing mistakes and still stops automated guessing. On a standalone server (not joined to a domain), set it with net accounts:
-
-net accounts /lockoutthreshold:10 /lockoutduration:15 /lockoutwindow:15
-net accounts
-
-This locks an account for 15 minutes after 10 failed sign-ins, and counts failures inside a 15-minute window. The lockout duration has to be greater than or equal to the window. The second command prints the current policy so you can confirm the three values. The same settings live in secpol.msc under Account Policies, Account Lockout Policy. If the server is joined to a domain, a domain Group Policy can override a local setting.
-
-Know the trade-off. Microsoft's own page warns that with a lockout threshold in place, an attacker who knows an account name can lock that account by failing on purpose. Microsoft also notes that the built-in Administrator account is excluded from this policy. That is the reason for the next step.
-
-## Step 4: replace the name Administrator
-
-Attackers try the user name Administrator first because every Windows server has it, and the lockout policy does not protect it. Create your own administrator account with a name an outsider cannot guess, confirm it works, and then rename or disable the original.
-
-# 1. Create the new admin account (you type the password at the prompt)
-$pw = Read-Host -AsSecureString "Password for the new admin"
-New-LocalUser -Name "srv-ops" -Password $pw -FullName "Server administrator"
-Add-LocalGroupMember -Group "Administrators" -Member "srv-ops"
-
-Now open a second RDP session as srv-ops and confirm it signs in and has admin rights, while your first session stays open. Only then retire the old name. Disabling is the stronger choice:
-
-# Option A: disable the built-in account
-Disable-LocalUser -Name "Administrator"
-
-# Option B: keep it but rename it
-Rename-LocalUser -Name "Administrator" -NewName "srv-old-admin"
-
-# Check the result
-Get-LocalUser | Select-Object Name, Enabled
-
-Replace srv-ops with a name of your own. Before you disable the original account, check that no service, scheduled task or application on the server runs as Administrator, because those stop working when it is disabled. On Windows VDS servers the Administrator password is handed to you, so this change is yours to make.
-
-## Step 5: allow RDP only from your IP addresses
-
-This is the step with the biggest effect. Windows Defender Firewall blocks incoming traffic unless it was requested or matches a rule, and a rule can filter by source IP address and port. If the rule for RDP lists only your office and home addresses, nobody else can send a single packet to the RDP port, so they cannot guess passwords, and the failed-logon log stays quiet.
-
-Windows ships with built-in rules in the display group "Remote Desktop". List them first:
-
-Get-NetFirewallRule -DisplayGroup "Remote Desktop" | Format-Table Name, DisplayName, Enabled, Direction
-
-Then limit them to your addresses. -RemoteAddress accepts single addresses, CIDR ranges and address ranges, separated by commas. The addresses below are documentation examples; use your own public IP from Step 1:
-
-Set-NetFirewallRule -DisplayGroup "Remote Desktop" -RemoteAddress 203.0.113.10,198.51.100.0/24
-
-# Verify what each rule now allows
-Get-NetFirewallRule -DisplayGroup "Remote Desktop" | Get-NetFirewallAddressFilter | Format-Table InstanceID, RemoteAddress
-
-If you prefer the graphical route, run wf.msc, open Inbound Rules, double-click "Remote Desktop - User Mode (TCP-In)", open the Scope tab, choose "These IP addresses" under Remote IP address, add your addresses, and repeat for the UDP rule.
-
-Test it from both sides. From an allowed network, the port should answer. From a network that is not on the list, for example a laptop tethered to a phone on mobile data, it should time out:
-
-Test-NetConnection -ComputerName YOUR.SERVER.IP -Port 3389
-
-TcpTestSucceeded : True from an allowed address and False from any other address is the result you want. Three points catch people out:
-
-- Allow rules add up. Windows Firewall lets a packet in if any enabled allow rule matches it. A second, broader rule for the same port, such as one you created earlier, keeps the port open to everyone. Disable it or give it the same scope.
-
-- The provider firewall is separate. A VPS platform can filter traffic before it reaches Windows. The rule there needs your IP too, and a rule in only one of the two places gives you a timeout.
-
-- Your address has to stay put. If your internet connection changes its public IP, the rule no longer matches you. Use the console to add the new address, or use Step 7 so the allowed address is a VPN or a fixed office connection. Widening the rule to a whole range makes the allowlist weaker, so keep ranges as small as you can.
-
-## Step 6: change the RDP port, and know what it does not do
-
-Moving RDP from 3389 to another port makes the server miss the scans that check only the default port, so the log shows fewer attempts. It adds no authentication and no encryption. A scan that checks all 65,535 ports finds the new port, so treat this step as noise reduction on top of Steps 2 to 5, never as a replacement for them. It also has a cost: every firewall (Windows and provider), saved RDP connection and script that uses 3389 has to change with it. Skip this step if you are not sure you can reach the console.
-
-Microsoft's documented method is a registry value plus a firewall rule. Pick an unused port, add the firewall rule first, then change the port, then restart:
-
-# Choose a port and check that nothing is already using it (no output means it is free)
-$portValue = 50389
-Get-NetTCPConnection -LocalPort $portValue -ErrorAction SilentlyContinue
-
-# 1. Allow the new port, from your IP addresses only
-New-NetFirewallRule -DisplayName 'RDP-Custom-TCP-In' -Direction Inbound -Action Allow -Protocol TCP -LocalPort $portValue -RemoteAddress 203.0.113.10
-New-NetFirewallRule -DisplayName 'RDP-Custom-UDP-In' -Direction Inbound -Action Allow -Protocol UDP -LocalPort $portValue -RemoteAddress 203.0.113.10
-
-# 2. Check the current value, then change it
-Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name 'PortNumber'
-Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name 'PortNumber' -Value $portValue
-
-# 3. Restart, as Microsoft's steps say
-Restart-Computer
-
-Add the same port in the provider firewall in the control panel before you restart. After the restart, connect to YOUR.SERVER.IP:50389 in Remote Desktop Connection, or run mstsc /v:YOUR.SERVER.IP:50389. Confirm that the server listens on the new port:
-
-Get-NetTCPConnection -LocalPort 50389 -State Listen
-
-Once a second session connects on the new port, close the old one by disabling the built-in rules, which are tied to port 3389:
-
-Disable-NetFirewallRule -DisplayGroup "Remote Desktop"
-
-If you ever need to undo it, set PortNumber back to 3389, enable the group again with Enable-NetFirewallRule -DisplayGroup "Remote Desktop" and restart.
-
-## Step 7: put RDP behind a VPN, an SSH tunnel or RD Gateway
-
-An IP allowlist works when your addresses stay the same. When they do not, or when several people connect from different places, take the RDP port off the internet and put something in front of it. Microsoft's page on enabling Remote Desktop says that to connect from outside a network you can use port forwarding or set up a VPN. A VPN does not leave the RDP port open to the internet.
-
-Ways to reach RDP without exposing port 3389 to everyone
-Option | How it protects RDP | Fits when | What it needs
-
-IP allowlist (Step 5) | Only listed addresses can reach the port | You connect from fixed office or home addresses | One firewall rule, in Windows and in the provider firewall
-
-VPN | You join a private network first, and the RDP rule allows only the VPN address range | Several people, changing addresses, or other services on the same server | A VPN server you run or rent, and a client on every PC. Use multi-factor authentication where the VPN supports it
-
-SSH tunnel | RDP travels inside an SSH connection, so the RDP port is not exposed to the internet | One or two administrators who already use SSH keys | An SSH server on the Windows VPS (OpenSSH Server is an optional Windows feature) and keys. See the SSH tunnel guide
-
-RD Gateway | A Windows role that carries RDP over HTTPS on port 443 and checks authorisation policies before it forwards you to a server | A team that reaches several Windows servers | The RD Gateway role, a TLS certificate and policies. Check licensing when more than two people use the server
-
-Microsoft's description of the gateway says it uses RDP over HTTPS, sends the traffic to port 443 instead of 3389, and lets you set who can connect and to which computers. To add the role on a Windows Server:
-
-Install-WindowsFeature RDS-Gateway -IncludeManagementTools
-
-The role is only the first part. You still create a certificate and the authorisation policies in RD Gateway Manager. For one server and one or two administrators, the allowlist, a VPN or an SSH tunnel is less work than a gateway.
-
-## Step 8: keep Windows updated
-
-RDP is part of Windows, so it is patched through Windows Update like everything else. Install updates on a schedule instead of leaving them for months, take a snapshot before a large update so you can roll back, and restart when the update asks for it. Open Settings, then Windows Update (Update and Security on Server 2019 and 2022), and choose Check for updates. To see what is installed, newest first:
-
-Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 5 Description, HotFixID, InstalledOn
-
-Both Windows Server 2019 and 2022 are inside Microsoft's extended support window, which ends in January 2029 for 2019 and October 2031 for 2022, as our Windows VPS guide sets out. Updates still arrive for both, but a new server is better placed on 2022.
-
-## Step 9: check failed logons (Event ID 4625)
-
-Windows records every failed sign-in as Event ID 4625, "An account failed to log on", in the Security log. This is how you see whether anyone is guessing passwords and whether Steps 3 to 5 are working. First confirm that Logon auditing records failures:
-
-auditpol /get /subcategory:"Logon"
-
-# If Failure is not listed, turn it on
-auditpol /set /subcategory:"Logon" /success:enable /failure:enable
-
-Then read the last day of failures. This needs an elevated window, because the Security log is restricted to administrators. If the command reports that no events were found, there were no failed logons in that period:
-
-Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4625; StartTime = (Get-Date).AddDays(-1) } -MaxEvents 5 |
-  Format-List TimeCreated, Message
-
-To count the attempts by source address, which is the quickest way to spot guessing:
-
-Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4625; StartTime = (Get-Date).AddDays(-1) } |
-  ForEach-Object {
-    $x = [xml]$_.ToXml()
-    ($x.Event.EventData.Data | Where-Object Name -eq 'IpAddress').'#text'
-  } | Group-Object | Sort-Object Count -Descending | Select-Object Count, Name -First 10
-
-In Event Viewer (eventvwr.msc), the same events are under Windows Logs, Security, then Filter Current Log. Four fields tell you what happened:
-
-Reading an Event ID 4625 entry
-Field | What to look at
-
-Account For Which Logon Failed, Account Name | The user name that was tried. Names such as Administrator, admin or user that you never created point to guessing
-
-Network Information, Source Network Address | The address the attempt came from. 127.0.0.1 or ::1 means the attempt came from the server itself
-
-Logon Type | 10 is RemoteInteractive, a Remote Desktop sign-in. With NLA on, a failed attempt can be logged as type 3 (Network), because the check happens before the session exists
-
-Status and Sub Status | 0xC000006A wrong password for a real account. 0xC0000064 the user name does not exist. 0xC0000234 the account is locked out. 0xC0000072 the account is disabled. 0xC000015B the user is not allowed this logon type, for example a user missing from Remote Desktop Users
-
-Microsoft notes that several 0xC0000064 events in a row can be a sign of a user-name enumeration attack, and that repeated 0xC000006A events against a real account are worth watching. What to do with what you find:
-
-- Failures from many different addresses and names. The RDP port is reachable from the internet. Apply Step 5 first and look at the log again a day later; the count should fall close to zero.
-
-- Failures against the disabled Administrator name. Expected, and it proves Step 4 is doing its job. Status 0xC0000072 is the account being refused.
-
-- Failures from your own address. A mistyped password or an old saved credential in Remote Desktop Connection. Clear the saved one and sign in again.
-
-- A single address that keeps coming back. A block rule works for one address: New-NetFirewallRule -DisplayName "Block 198.51.100.7" -Direction Inbound -Action Block -RemoteAddress 198.51.100.7. A block list is no substitute for the allowlist, because a new address appears when you block one.
-
-## Check that everything is in place
-
-Verification checklist for a secured RDP server
-Check | Command | Expected result
-
-NLA is required | Get-CimInstance -Namespace root/cimv2/terminalservices -ClassName Win32_TSGeneralSetting -Filter "TerminalName='RDP-tcp'" | Select-Object UserAuthenticationRequired | 1
-
-Lockout policy is set | net accounts | Lockout threshold 10, duration and window 15 minutes
-
-Administrator is retired | Get-LocalUser | Select-Object Name, Enabled | Administrator shows False, or the name has changed
-
-RDP is limited to your IPs | Get-NetFirewallRule -DisplayGroup "Remote Desktop" | Get-NetFirewallAddressFilter | Your addresses under RemoteAddress, not Any
-
-Port is blocked for others | Test-NetConnection YOUR.SERVER.IP -Port 3389 from another network | TcpTestSucceeded : False
-
-Port is open for you | The same command from an allowed address, or your custom port | TcpTestSucceeded : True
-
-Failed logons are recorded | auditpol /get /subcategory:"Logon" | Success and Failure
-
-## If you locked yourself out
-
-Open the control panel console, sign in there, and use the row that matches what you changed.
-
-Locked out after a security change: cause and fix
-What you see | Likely cause | Fix from the console
-
-RDP times out after Step 5 | Your public IP is not in the rule, or the provider firewall has no rule for it | Set-NetFirewallRule -DisplayGroup "Remote Desktop" -RemoteAddress Any, then repeat Step 5 with the right address. Check the provider firewall too
-
-RDP times out after Step 6 | No rule for the new port in Windows or in the provider firewall, or the client still uses 3389 | Connect as ip:port. Add the missing rule, or enable the old one with Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
-
-"Your credentials did not work" for the new admin | The account is not in the Administrators group, or the password was mistyped when you created it | Add-LocalGroupMember -Group "Administrators" -Member "srv-ops", or reset it with Set-LocalUser -Name "srv-ops" -Password (Read-Host -AsSecureString)
-
-"The connection was denied because the user account is not authorized for remote login" | The user is not in Administrators or Remote Desktop Users | Add-LocalGroupMember -Group "Remote Desktop Users" -Member "username"
-
-Account locked out | The lockout threshold was reached | Wait for the lockout duration, or run net user username /active:yes to unlock it
-
-An old client fails after Step 2 | The client cannot do NLA, or has a CredSSP mismatch | Update the client. See the RDP troubleshooting guide for the CredSSP error
-
-## Common mistakes
-
-- Treating the port change as the fix. The new port is found by a scan of all ports. The allowlist, NLA and lockout do the protecting.
-
-- Changing the port without a firewall rule first. The service moves and the firewall still guards 3389, so you lock yourself out. Add the rules, test, then restart.
-
-- Restricting the Windows rule and forgetting the provider firewall, or the reverse. Both have to allow your address.
-
-- Disabling Administrator before the new account is tested. Windows has no account left to sign in with except the console.
-
-- Setting the lockout threshold to 0. Zero means accounts are never locked, so guessing has no limit.
-
-- Sharing one login. A shared account cannot be traced in the 4625 and 4624 events, and removing one person means changing the password for everyone.
-
-- Leaving an old broad firewall rule enabled after adding a narrow one. Allow rules add up.
-
-- Turning NLA off to fix a connection error. Update the client instead. The RDP troubleshooting guide covers the causes.
-
-- Not reading the log. Event ID 4625 is the one place that shows whether the other settings work.
-
-## On Bigdomainhost Windows servers
-
-Our Windows VPS and VDS plans give you your own Windows Server 2019 or 2022 with Administrator access over RDP, in Mumbai (BOM-1) or Delhi NCR (DEL-1). The Windows Server licence is included on Windows VDS, and the RDP server page explains the two administration sessions, when RDS CALs are needed and what we do not sell (shared or resold "admin RDP" accounts). Every command above runs as written on those servers. You set the inbound firewall rules per server in the control panel, and the console there gets you back in when a rule goes wrong.
-
-Stuck on a step? Message us on WhatsApp at +91 75994 50220 at any time, call during IST working hours, or email support@bigdomainhost.com.
-
-This guide was written by the Bigdomainhost team with AI assistance. Commands and behaviour were checked against Microsoft Learn documentation on 29 November 2026. Test each change in a second session or through the console before you close your first RDP session.
-
-## Sources
-- Microsoft Learn (Wayback Machine snapshot): Change Remote Desktop listening port on Windows and Windows Server (https://web.archive.org/web/20261016185332/https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remotepc/change-listening-port)
-- Microsoft Learn (Wayback Machine snapshot): Enable Remote Desktop on your PC (NLA, Remote Desktop users, strong passwords) (https://web.archive.org/web/20261127092444/https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remotepc/remote-desktop-allow-access)
-- Microsoft Learn (Wayback Machine snapshot): Account lockout threshold (recommended value 10, built-in Administrator exclusion) (https://web.archive.org/web/20261016021545/https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/account-lockout-threshold)
-- Microsoft Learn (Wayback Machine snapshot): 4625(F) An account failed to log on (https://web.archive.org/web/20261027023649/https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4625)
-- Microsoft Learn (Wayback Machine snapshot): auditpol set (https://web.archive.org/web/20261025194005/https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/auditpol-set)
-- Microsoft Learn (Wayback Machine snapshot): Set-NetFirewallRule (-RemoteAddress formats) (https://web.archive.org/web/20250325085235/https://learn.microsoft.com/en-us/powershell/module/netsecurity/set-netfirewallrule?view=windowsserver2025-ps&wt.mc_id=ps-gethelp)
-- Microsoft Learn (Wayback Machine snapshot): Get-WinEvent (FilterHashtable) (https://web.archive.org/web/20260331221724/https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.diagnostics/get-winevent?view=powershell-7.6&WT.mc_id=ps-gethelp)
-- Microsoft Learn (Wayback Machine snapshot): Windows Firewall overview (https://web.archive.org/web/20261103164652/https://learn.microsoft.com/en-us/windows/security/operating-system-security/network-security/windows-firewall/)
-- Microsoft Learn (Wayback Machine snapshot): Overview of TS Gateway (RDP over HTTPS, port 443) (https://web.archive.org/web/20260307202658/https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2008-r2-and-2008/cc731150(v=ws.10))
-- IANA: Service Name and Transport Protocol Port Number Registry: port 3389 (https://www.iana.org/assignments/service-names-port-numbers?search=3389)
-
-## Frequently asked questions
-
-How do I allow Remote Desktop only from my IP address in Windows Firewall?
-In an elevated PowerShell window, run Set-NetFirewallRule -DisplayGroup "Remote Desktop" -RemoteAddress followed by your public IP address or addresses, separated by commas. Then check the result with Get-NetFirewallRule -DisplayGroup "Remote Desktop" | Get-NetFirewallAddressFilter. If your VPS has a provider firewall, add the same address there.
-
-What does Event ID 4625 mean for Remote Desktop?
-Event ID 4625 in the Windows Security log means an account failed to log on. For RDP, the entry shows the user name that was tried, the source network address, the logon type and a status code such as 0xC000006A for a wrong password or 0xC0000064 for a user name that does not exist. A long run of them from many addresses points to password guessing.
-
-What account lockout threshold should I use for Remote Desktop?
-Microsoft's security baselines recommend 10 failed sign-ins as an acceptable starting point. It leaves room for typing mistakes and stops automated guessing. On a standalone server, net accounts /lockoutthreshold:10 /lockoutduration:15 /lockoutwindow:15 sets it. Microsoft notes the built-in Administrator account is excluded, so replace that name as well.
-
-Should I rename or disable the Administrator account on Windows Server?
-Create your own administrator account with a name an outsider cannot guess, sign in with it in a second session, and then disable or rename the built-in Administrator. Disable-LocalUser -Name "Administrator" disables it and Rename-LocalUser changes the name. Check that no service or scheduled task runs as Administrator first, because disabling the account stops them.
-
-Does Network Level Authentication stop brute-force attacks on RDP?
-No. NLA makes a user authenticate before a remote session is set up, so an unauthenticated visitor does not get a sign-in screen. It does not limit how many guesses an attacker makes. Pair it with an account lockout policy and a firewall rule that allows only your IP addresses.
-
-What do I do if my IP address changes after I restrict RDP?
-Open the out-of-band console in your provider's control panel, which works without RDP, and add your new address to the Remote Desktop firewall rules and to the provider firewall. If your address changes regularly, use a VPN or an SSH tunnel so the allowed address stays the same, instead of widening the rule to a large range.
-
-Is a VPN or RD Gateway better than an IP allowlist for RDP?
-A VPN or RD Gateway suits several people or changing addresses, because RDP is not open to the internet at all. An allowlist is quicker for one or two administrators who connect from fixed addresses. RD Gateway carries RDP over HTTPS on port 443 and applies authorisation policies, but it needs a certificate and policy setup, so it is more work for a single server.
-
----
-
-# Server Cost in India (2026): VPS, Dedicated & GPU Prices
-
-Source: https://bigdomainhost.in/guide-server-cost-india.html
-
-Home / Guides / Server cost in India
-
-Guide
-
-What a server costs in India in 2026, in rupees
-
-Server cost in India ranges from a few hundred rupees a month for a small VPS to tens of thousands for a dedicated machine, and the server is rarely the whole bill. Here is what each type costs, what the price includes, and what gets added on top.
-
-Short answer: In India in 2026, renting a server costs from ₹674 per 30 days for a small KVM VPS. A VDS with dedicated cores starts at ₹3,576, and a dedicated server at ₹21,500 a month, at Bigdomainhost's published prices excluding 18% GST. GPU servers are quoted per build, and licences such as cPanel or Windows Server, backups and extra IP addresses are usually extra.
-
-17 December 2026 · 9 min read · Bigdomainhost
-
-## Server cost in India at a glance
-
-The figures below are our own published rupee prices, because they are the ones we can vouch for line by line. Every price excludes 18% GST and, for VPS and VDS, covers one 30-day period.
-
-Server type | What you get | Price (excl. GST) | Suits
-
-KVM VPS | 2–16 fair-share vCPU, 4–32 GB RAM, 40–240 GB NVMe, 5 TB transfer | ₹674 to ₹5,017 per 30 days | Websites, apps, small databases, test servers
-
-VDS | 4 or 8 pinned physical cores, 16 or 32 GB RAM, NVMe, 10 TB transfer | ₹3,576 or ₹6,908 per 30 days | Steady CPU-heavy work that cannot share cores
-
-Windows VDS | As above, with the Windows Server licence included | ₹4,499 or ₹9,199 per 30 days | Windows applications on dedicated cores
-
-Dedicated server | A whole physical machine, 10 Gbps port, 30 TB transfer | ₹21,500 to ₹49,000 a month | Large databases, storage, full hardware control
-
-GPU server | RTX 4090/L4, L40S/A6000 or A100/H100 class cards | Quoted per build | AI inference, fine-tuning and training
-
-The rest of this guide explains what sits behind each line, and the costs that are easy to miss: licences, bandwidth, backups, IP addresses, GST and, if you buy hardware, power and rack space.
-
-## VPS server price in India
-
-A virtual private server is a virtual machine with its own kernel, reserved RAM and NVMe storage, sharing the physical CPU fairly with other tenants. It is the cheapest way to get root access to a server, and enough for most business websites and small applications.
-
-Plan | vCPU | RAM | NVMe | Per 30 days (excl. GST)
-
-Starter | 2 | 4 GB | 40 GB | ₹674
-
-Standard | 4 | 8 GB | 80 GB | ₹1,348
-
-Performance | 8 | 16 GB | 160 GB | ₹2,696
-
-Power | 16 | 32 GB | 240 GB | ₹5,017
-
-Every plan includes 5 TB of transfer, one public IPv4 address, an IPv6 /64 and reverse DNS you set yourself. Traffic between your own servers in the same region is free, so splitting a web server and a database server across two smaller plans does not add a bandwidth bill.
-
-If you are unsure which size you need, start small: an upgrade is charged pro rata for the rest of the period, while a downgrade gives no credit for the period you are in. Our guide on how much RAM a VPS needs helps with sizing.
-
-## VDS: when dedicated cores are worth paying for
-
-A VDS gives you whole physical cores pinned to your machine rather than a share of them. You pay for that: VDS 4, with 4 cores, 16 GB RAM and 240 GB NVMe, is ₹3,576, against ₹1,348 for a 4-vCPU VPS. VDS 8, with 8 cores, 32 GB RAM and 400 GB NVMe, is ₹6,908. Both include 10 TB of transfer.
-
-The premium makes sense when the CPU is busy most of the day, as with build servers, game servers, busy databases or video processing, and when performance has to be predictable. For a website that is idle most of the time, a VPS is the better value.
-
-The Windows VDS prices show what a Windows Server licence adds: ₹4,499 against ₹3,576 for VDS 4, and ₹9,199 against ₹6,908 for VDS 8, so ₹923 and ₹2,291 a period respectively.
-
-## Dedicated server price in India per month
-
-A dedicated server is a whole physical machine that nobody else uses. Our prices are the same in Mumbai and Delhi NCR, and the operating system you choose does not change the hardware price.
-
-Configuration | CPU | RAM | Storage | Per month (excl. GST)
-
-DS1 – Entry | 1 × Xeon Platinum 8269CY, 26 cores / 52 threads | 128 GB DDR4 ECC | 2 × 480 GB SSD | ₹21,500
-
-DS2 – Standard | 2 × Xeon Platinum 8269CY, 52 cores / 104 threads | 256 GB DDR4 ECC | 2 × 960 GB SSD | ₹31,500
-
-DS3 – Professional | 2 × Xeon Platinum 8269CY, 52 cores / 104 threads | 256 GB DDR4 ECC | 2 × 1.92 TB SSD | ₹36,500
-
-DS4 – Enterprise | 2 × Xeon Platinum 8269CY, 52 cores / 104 threads | 512 GB DDR4 ECC | 2 × 3.84 TB SSD | ₹49,000
-
-What the price includes matters as much as the number. Ours covers the hardware, the operating system, a 10 Gbps port with 30 TB transfer per month, DDoS filtering, IPMI access, 24×7 remote hands and 4-hour hardware replacement. Control-panel licences, extra IPv4 addresses, managed administration and off-site backup storage are extra. When comparing quotes, check each of these; a lower monthly figure may leave out remote hands or a hardware replacement commitment.
-
-Dedicated servers are ordered by enquiry and delivered about 1–2 days after payment is confirmed; custom builds, including large storage builds, are quoted within a working day. A one-time setup fee of ₹5,000 + GST (US$56.82) applies.
-
-## GPU server cost in India
-
-GPU servers have no fixed price list because the card, its memory and supply all vary. We quote each build within one working day, in rupees with no forex markup and excluding 18% GST. The builds fall into three classes:
-
-- Inference: RTX 4090 or L4 cards with 24 GB of memory.
-
-- Fine-tuning: L40S or A6000 cards with 48 GB.
-
-- Training: A100 or H100 cards with 80 GB.
-
-The bigger question is whether to rent a GPU by the month at all. Hourly cloud GPUs from the large cloud platforms (we do not bill by the hour) are cheaper for short bursts of work. Once a card is busy for more than roughly 200–300 hours a month, a monthly GPU server usually works out cheaper. If you already own a card, bring-your-own-card colocation is quoted too. There is no refund once a GPU build is provisioned, so settle the specification first. More on this in GPU server hosting.
-
-## Software licences: cPanel and Windows Server
-
-The server price is rarely the whole bill. Two licences come up most often.
-
-cPanel is licensed per month by the number of accounts you host. Its published prices, in US dollars and excluding VAT, are:
-
-cPanel tier | Accounts | Per month (USD)
-
-Solo | 1 | $29.99
-
-Admin | Up to 5 | $35.99
-
-Pro | Up to 30 | $53.99
-
-Premier | Up to 100 | $69.99
-
-Premier is the only tier offered for metal and dedicated servers, and each extra account costs $0.49. cPanel says new pricing applies to orders and renewals from 16 December 2026, so check the current figure before you budget. On our servers, cPanel, Plesk or CyberPanel is billed at the vendor's price with no markup. For a single site, the cPanel licence can cost more than the VPS underneath it, which is worth knowing before you choose it over a free panel. See what cPanel is for the alternatives.
-
-Windows Server 2025 is licensed per core. Microsoft's suggested prices are $1,176 for Standard and $6,771 for Datacenter, each covering 16 core licences, and prices vary by country. Renting avoids that up-front cost: our Windows VDS plans include the licence, and dedicated Windows servers include Windows Server 2019 or 2022 for the first 180 days, after which you activate it with your own licence key.
-
-## Buying your own server vs renting
-
-Buying a server swaps a monthly bill for a large up-front payment, and the running costs do not disappear. We have not put a rupee figure on hardware, because it depends heavily on the configuration and is usually quoted rather than listed.
-
-If you buy, the machine still needs somewhere to live. With colocation you rent space, power, cooling and network connectivity in a third-party data centre, but you buy, configure and maintain the hardware yourself. Colocation is priced by the rack or cabinet, cage or floor area, and the total also depends on how much power you draw, how many power distribution units you use, your bandwidth, and support incidents and the support contract, including remote hands when the facility's staff do the hands-on work for you.
-
-Power is a lasting cost rather than a falling one. Uptime Institute's 2025 global survey found that average data-centre power efficiency (PUE) has barely changed for six years, so the overhead of powering and cooling a server is not shrinking. Keeping a server in the office instead moves that cost onto your own electricity bill, without a data centre's redundant power and network.
-
-| Buy and colocate | Rent a dedicated server
-
-Up-front cost | Hardware purchase | None beyond the first month
-
-Monthly cost | Rack space, power, bandwidth, remote hands | One price that includes these
-
-Hardware failure | You source and fit the part | Replaced by the provider
-
-Licences | Bought separately | OS included (Windows for the first 180 days); panels at vendor cost
-
-Upgrading | Buy new hardware | Order a different configuration
-
-Buying tends to make sense for organisations that already run hardware, have staff to maintain it and expect to keep a machine busy for years. For most businesses, renting is simpler to budget.
-
-## Hidden server costs: GST, bandwidth, backups and IPs
-
-- GST. Our prices exclude GST, and 18% is added at checkout. The ₹674 VPS therefore costs ₹795.32 with GST, and the ₹21,500 dedicated server ₹25,370. Our guide to GST on web hosting explains how it applies.
-
-- Bandwidth overage. Transfer beyond the plan's allowance is ₹150 per TB, billed on the next invoice. You get an email at 80% and 100% of the allowance, and traffic is not throttled.
-
-- Backups. Snapshots are ₹5 per GB per month, but a snapshot is not an off-server backup. Off-server backups for a VPS are an add-on with no published price, so ask for a quote; daily backups are included only on Web & cPanel, WordPress and reseller hosting plans, not on VPS, VDS or dedicated servers.
-
-- More storage. Extra NVMe is ₹10 per GB per month.
-
-- Extra IPv4 addresses. ₹319 a month each.
-
-- Someone to run it. If you want us to look after the server for you, managed support is ₹9,999 a month, which is best weighed against the cost of your own staff's time.
-
-Add-ons taken mid-period are charged pro rata for the rest of the period.
-
-## How server billing works
-
-Our VPS and VDS servers are billed in 30-day periods, paid in advance from a prepaid rupee wallet. The first 30 days are charged when you order, and the listed price is the price of one period. A renewal invoice is raised 3 days before the period ends and, with auto-renew on by default, paid from the wallet. You can renew ahead for 1, 3, 6 or 12 periods, though there is no discount for doing so.
-
-Two terms matter for budgeting. Deleting a server early does not refund the rest of the period, so even a short test costs a full 30 days. And if a renewal is not paid, the server is suspended 2 days after the due date and deleted 7 days after that. There are no setup fees on VPS or VDS (dedicated servers have a one-time ₹5,000 + GST setup fee) and no free trial, and the 7-day money-back guarantee does not cover VPS, VDS or dedicated servers.
-
-## Which server should you budget for?
-
-- A business website or a few small apps: a VPS from ₹674 to ₹1,348 per 30 days.
-
-- A busy shop, a database or several sites behind cPanel: a larger VPS, plus the panel licence.
-
-- Constant CPU load or Windows software: a VDS from ₹3,576, or ₹4,499 with Windows.
-
-- Large databases, storage or full hardware control: a dedicated server from ₹21,500 a month.
-
-- AI work: another provider's hourly cloud GPUs for bursts, and a quoted GPU server once a card is busy for more than about 200–300 hours a month.
-
-Whatever you choose, add GST, licences, backups and, if no one on your team can look after a server, managed support before comparing totals.
-
-Prices are as published on 17 December 2026 and exclude GST. Third-party licence prices are in US dollars and change; check the vendor before you budget.
-
-## Sources (checked 15 November 2026)
-
-- cPanel: cPanel Pricing
-
-- Microsoft: Windows Server 2025 pricing
-
-- Supermicro: What Is Colocation?
-
-- TechTarget: What is a colocation facility (colo)?
-
-- Uptime Institute: Uptime Institute Global Data Center Survey 2025
-
-## Further reading
-
-- What is a VPS?
-
-- How much RAM does a VPS need?
-
-- Best VPS hosting in India (2026): an honest comparison
-
-- VPS vs shared hosting
-
-- GST on web hosting in India, explained
-
-- What is cPanel?
-
-- Hosting and server price list for India
-
-Answers
-
-## Frequently asked questions
-
-Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
-
-### How much does a server cost per month in India?
-
-At Bigdomainhost's published prices, excluding 18% GST, a KVM VPS costs ₹674 to ₹5,017 per 30-day period, a VDS with dedicated cores ₹3,576 or ₹6,908, and a dedicated server ₹21,500 to ₹49,000 a month. GPU servers are quoted per build. Licences, backups and extra IP addresses can add to the bill.
-
-### Is it cheaper to buy a server or rent one?
-
-Buying avoids a monthly rental but needs a large up-front payment, and the running costs remain: with colocation you still pay for rack space, power, bandwidth and remote hands, and you replace failed parts yourself. Buying suits organisations that already run hardware and will keep a machine busy for years; for most businesses renting is simpler to budget.
-
-### Does the server price include a cPanel or Windows licence?
-
-Not usually. cPanel is licensed per month by account count, from $29.99 for one account, and on our servers it is billed at the vendor's price with no markup. Our Windows VDS plans include the Windows Server licence, and dedicated Windows servers include it for the first 180 days.
-
-### How much does a GPU server cost in India?
-
-It depends on the card, so we quote each build within one working day, in rupees with no forex markup and excluding 18% GST. Hourly cloud GPUs from other providers are cheaper for short bursts; once a card is busy for more than roughly 200–300 hours a month, a monthly GPU server usually works out cheaper.
-
-### Can I rent a server for just a few days?
-
-Not cheaply with us. VPS and VDS servers are billed in 30-day periods paid in advance, and deleting a server early does not refund the rest of the period, so even a short test costs a full 30 days.
-
-## Support that picks up the phone.
-
-In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
-
-+91 75994 50220
-support@bigdomainhost.com
-WhatsApp
-
-## Want a server priced for your workload?
-
-Tell us what you plan to run, and we will suggest a VPS, VDS, dedicated or GPU build with the full cost, including licences and GST. Call +91 75994 50220 or email support@bigdomainhost.com.
-
-View server prices
-Call +91 75994 50220
-support@bigdomainhost.com

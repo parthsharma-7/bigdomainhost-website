@@ -1,0 +1,2149 @@
+# Bigdomainhost — full site content: Guides A to M (part 5 of 5)
+
+> Part of the plain-text copy of bigdomainhost.in, split by topic so that each file stays under 200 KB.
+> Index of all parts: https://bigdomainhost.in/llms-full.txt. Structured index: https://bigdomainhost.in/llms.txt.
+> Prices exclude 18% GST; servers are billed in 30-day periods.
+
+Updated: 2026-12-20
+
+Pages in this file (10):
+
+- https://bigdomainhost.in/guide-linux-dedicated-server.html
+- https://bigdomainhost.in/guide-linux-vs-windows-vps.html
+- https://bigdomainhost.in/guide-make-minecraft-server.html
+- https://bigdomainhost.in/guide-managed-vs-unmanaged-vps.html
+- https://bigdomainhost.in/guide-migrate-website-to-new-host.html
+- https://bigdomainhost.in/guide-milesweb-vps-alternative.html
+- https://bigdomainhost.in/guide-minecraft-server-ram.html
+- https://bigdomainhost.in/guide-mysql-access-denied-for-user-root.html
+- https://bigdomainhost.in/guide-mysql-error-2003-cant-connect.html
+- https://bigdomainhost.in/guide-mysql-too-many-connections.html
+
+# Linux Dedicated Server: distros, hardware and first-day setup
+
+Source: https://bigdomainhost.in/guide-linux-dedicated-server.html
+
+Choosing and setting up a Linux dedicated server in India
+
+A dedicated server gives you a whole machine, and with it a set of decisions a VPS never asked you to make. This guide covers the distribution, the hardware, the first day on the server and what drives the price in India.
+
+Short answer: A Linux dedicated server is a physical machine rented to a single customer, running a Linux distribution such as Ubuntu LTS, Debian, Rocky Linux or AlmaLinux with full root access. Choose it when a workload keeps CPU, RAM or disks busy all day or needs single-tenant hardware. Pick the distribution by support window and software compatibility, use RAID plus separate backups, and secure SSH and the firewall on day one.
+
+## What a Linux dedicated server is
+
+A Linux dedicated server is a whole physical machine in a data centre, rented to one customer and running a Linux distribution such as Ubuntu, Debian, Rocky Linux or AlmaLinux. You get every CPU core, all the RAM and all the disks, with full root access and no other tenants on the hardware. It suits steady, heavy workloads that have outgrown a virtual server.
+
+The rest of this guide covers who needs one, which distribution to choose, the hardware decisions, and what to do on the first day.
+
+## Dedicated server, VPS or VDS
+
+A VPS is a virtual machine that shares a physical host with other customers. A VDS is also virtual, but with CPU cores reserved for you. A dedicated server has no virtualisation layer at all unless you add one.
+
+Linux dedicated server hosting makes sense when:
+
+- A database, game server, build system or analytics job keeps CPU or disk busy all day, so sharing a host hurts.
+
+- You need more RAM or storage than virtual plans offer at a sensible price.
+
+- You want to run your own hypervisor, containers at scale, or a custom kernel.
+
+- A client or auditor requires single-tenant hardware in India.
+
+Stay on a VPS, or look at a VDS with dedicated cores, when the workload is small or bursty, or when nobody on the team is ready to look after hardware-level concerns such as RAID and drive health.
+
+## Choosing a Linux distribution for a server
+
+There is no single best Linux distro for a server. The four below are all free, well maintained and widely used on servers, so choose by what your team already knows, what your software vendor supports, and how long you need security updates. The dates in this table were taken from each project's own release page on 21 November 2026.
+
+Distribution | Family and package tool | Current release | Free support window
+
+Ubuntu LTS | Debian family, apt | 26.04 LTS (April 2026). 24.04 LTS is also current. | 5 years of standard security maintenance: 26.04 to May 2031, 24.04 to May 2029. Ubuntu Pro extends each by 5 more years.
+
+Debian | Debian, apt | 13 "trixie" (August 2025) | Full support to 9 August 2028, then LTS to 30 June 2030. Debian 12 is now in its LTS phase, to 30 June 2028.
+
+Rocky Linux | RHEL-compatible, dnf | 10. Version 9 is also supported. | Rocky 10: general support to 31 May 2030, security support to 31 May 2035. Rocky 9: 31 May 2027 and 31 May 2032.
+
+AlmaLinux | RHEL-compatible, dnf | 10. Version 9 is also supported. | AlmaLinux 10: active support to 31 May 2030, security support to 31 May 2035. AlmaLinux 9: 31 May 2027 and 31 May 2032.
+
+Some practical pointers:
+
+- Ubuntu LTS has the most tutorials and vendor packages, and a new LTS arrives every two years.
+
+- Debian is conservative and lean, a good base for servers you set up once and leave alone.
+
+- Rocky Linux and AlmaLinux follow the Red Hat Enterprise Linux way of doing things, with roughly ten years of updates per major version. Choose one if your team or your software expects a RHEL-style system.
+
+Avoid installing a release that is close to the end of its support window. Reinstalling the operating system on a production server is far more work than choosing the newer release on day one. Windows Server is a separate, licensed option that this guide does not cover.
+
+## Control panels on Linux
+
+If you plan to run a control panel, let the panel decide the distribution. cPanel & WHM is the strictest common example. Its system requirements pages, as fetched on 21 November 2026, list:
+
+- AlmaLinux 8, 9 and 10 (version 10 from cPanel & WHM 132).
+
+- Ubuntu 24.04 LTS, using the server install image with the default installation.
+
+- CloudLinux, a commercial distribution aimed at shared hosting.
+
+- Rocky Linux: the page now says you can no longer install cPanel & WHM on a Rocky Linux server.
+
+Debian is not on the list. cPanel asks for at least 2 GB of RAM and 20 GB of disk, with 4 GB and 40 GB recommended, and does not support ARM processors. Decide on the panel before you order, because changing the distribution later means reinstalling the server.
+
+## Hardware choices
+
+### CPU cores
+
+Count the things that run at the same time. Web and application workers, database connections and virtual machines all use cores in parallel, so busy multi-site or multi-tenant servers want many cores. A single heavy process that cannot split its work gains more from faster individual cores than from a higher count.
+
+### RAM
+
+Memory is what databases and caches are hungriest for. Add up what your database, application workers, cache and file system cache need at peak, then leave headroom. A server that starts swapping to disk slows down sharply.
+
+### NVMe or HDD
+
+NVMe solid-state drives handle many small reads and writes at once, which is what databases, mail queues and busy websites produce. Hard disks are much slower at random access but cost far less per terabyte, so they fit backups, archives, media libraries and CCTV footage. Many setups use NVMe for the system and database, and HDDs for bulk storage.
+
+### RAID 1, 5 and 10 in brief
+
+Level | How it works | Usable space | Typical use
+
+RAID 1 | Every drive holds the same data (a mirror) | One drive's worth | Two-drive servers, boot volumes
+
+RAID 5 | Data plus parity spread across three or more drives. Survives one drive failure. | All drives minus one | Large HDD arrays where capacity matters
+
+RAID 10 | Mirrored pairs striped together, normally four or more drives | Half of the total | Databases and write-heavy work
+
+RAID keeps a server running through a drive failure. It is not a backup: a deleted file or a ransomware attack is copied to every drive in the array at once.
+
+## Managed vs unmanaged
+
+With an unmanaged server, the provider looks after the hardware, power and network. Everything from the operating system upward is yours: updates, security, backups, monitoring and fixing things at 2 am. With a managed server, the provider's administrators take on some or all of that for a monthly fee. Ask for the exact list of what is included, because "managed" means different things at different companies. Our guide to dedicated server management lists the tasks involved.
+
+## First-day checklist
+
+Do these before any real data goes on the server. Replace admin and 203.0.113.10 with your own user and IP address.
+
+- Install updates.
+
+# Ubuntu and Debian
+sudo apt update && sudo apt full-upgrade
+
+# Rocky Linux and AlmaLinux
+sudo dnf upgrade
+
+- Log in with SSH keys. Create a key on your own computer and copy the public half to the server:
+
+ssh-keygen -t ed25519
+ssh-copy-id admin@203.0.113.10
+
+Confirm the key login works in a second terminal. Then set PasswordAuthentication no in /etc/ssh/sshd_config, check the file with sudo sshd -t, and reload the SSH service. OpenSSH's default of PermitRootLogin prohibit-password already blocks password logins for root.
+
+- Turn on a firewall. Allow SSH first, or you will lock yourself out. On Ubuntu:
+
+sudo ufw allow 22/tcp
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+sudo ufw enable
+sudo ufw status verbose
+
+Rocky Linux and AlmaLinux use firewalld for the same job.
+
+- Block password guessing. fail2ban reads the login logs and bans addresses that keep failing:
+
+# Ubuntu and Debian
+sudo apt install fail2ban
+sudo systemctl enable --now fail2ban
+sudo fail2ban-client status sshd
+
+- Set up monitoring. At minimum, an outside check that alerts you when the server stops answering, plus alerts for disk space, memory and drive health. On software RAID, cat /proc/mdstat shows the state of each array.
+
+- Set up backups. Copy them to a different machine or location, automate them, and restore one as a test. An untested backup is a guess.
+
+## IPMI and out-of-band access
+
+IPMI is a small management controller built into the server's motherboard, with its own network connection. It works even when the operating system has crashed or the firewall has locked you out. Through it you can open a remote screen and keyboard, power the machine off and on, and mount an ISO image to reinstall the system.
+
+That makes IPMI the safety net for the mistakes everyone makes eventually, such as a bad firewall rule or a broken network configuration. Treat its login like a root password, and ask the provider how access to it is restricted.
+
+## What decides the cost in India
+
+Prices for a Linux dedicated server in India vary widely. These are the factors that move them:
+
+- The hardware: core count and generation, RAM, and above all the number and type of drives.
+
+- Network: port speed, and whether transfer is metered or unmetered.
+
+- Location: Mumbai and Delhi NCR are the main Indian hubs. A server in India answers Indian visitors on Jio or Airtel sooner than one overseas.
+
+- Licences: the Linux distributions above are free, while control panels such as cPanel are paid monthly.
+
+- Management: an administration plan adds to the monthly bill.
+
+- Billing terms: setup fees, contract length, and 18% GST, which most quoted prices exclude.
+
+Our comparison of dedicated servers in India explains how to read a provider's offer line by line.
+
+## Linux dedicated servers at Bigdomainhost
+
+Bigdomainhost offers single-tenant dedicated servers in Mumbai (BOM-1) and Delhi NCR (DEL-1), at the same price in both regions:
+
+- DS1 – Entry: 1 × Intel Xeon Platinum 8269CY (26 cores/52 threads), 128 GB DDR4 ECC RAM, 2 × 480 GB SSD, ₹21,500/month.
+
+- DS2 – Standard: 2 × Intel Xeon Platinum 8269CY (52 cores/104 threads), 256 GB DDR4 ECC RAM, 2 × 960 GB SSD, ₹31,500/month.
+
+- DS3 – Professional: 2 × Intel Xeon Platinum 8269CY (52 cores/104 threads), 256 GB DDR4 ECC RAM, 2 × 1.92 TB SSD, ₹36,500/month.
+
+- DS4 – Enterprise: 2 × Intel Xeon Platinum 8269CY (52 cores/104 threads), 512 GB DDR4 ECC RAM, 2 × 3.84 TB SSD, ₹49,000/month.
+
+Prices exclude 18% GST. Linux is installed before handover: Ubuntu LTS, Debian, Rocky Linux, AlmaLinux, or your own ISO through IPMI. Hardware or software RAID is set up before handover as well. Every server comes with full root access, IPMI out-of-band access, 30 TB of transfer a month on a 10 Gbps port, a private VLAN between your servers, and 4-hour hardware replacement. Servers are unmanaged by default, with managed administration as an add-on, and cPanel can be pre-installed at the vendor's licence cost. Servers are delivered in about 1–2 days after payment is confirmed.
+
+Servers are ordered by enquiry. Send your requirements through the enquiry form, phone +91 75994 50220 in IST business hours, or WhatsApp the same number at any time.
+
+## Sources
+- Canonical: Ubuntu release cycle (https://ubuntu.com/about/release-cycle)
+- Debian Project: Debian releases (https://www.debian.org/releases/)
+- Rocky Linux documentation: Rocky releases (https://docs.rockylinux.org/releases/)
+- AlmaLinux Wiki: Release notes and support dates (https://wiki.almalinux.org/release-notes/)
+- cPanel documentation: System requirements (https://docs.cpanel.net/installation-guide/system-requirements/)
+- OpenBSD manual pages: sshd_config(5) (https://man.openbsd.org/sshd_config)
+
+## Frequently asked questions
+
+What is a Linux dedicated server?
+It is a physical server in a data centre that is rented to one customer and runs a Linux distribution. You get all of its CPU, RAM and storage, with full root access. Nothing is shared with other tenants, unlike a VPS.
+
+Which is the best Linux distro for a server?
+There is no single best one. Ubuntu LTS has the widest software and tutorial support, Debian is lean and conservative, and Rocky Linux and AlmaLinux suit teams that want a RHEL-compatible system with about ten years of updates. If you need a control panel such as cPanel, choose from the list the panel supports.
+
+Do I need a dedicated server or is a VPS enough?
+A VPS is enough for most websites, small applications and test environments. Move to a dedicated server when the workload uses CPU, memory or disk heavily all day, when you need more RAM or storage than virtual plans offer, or when a client requires single-tenant hardware. A VDS with dedicated cores sits between the two.
+
+Is a Linux dedicated server hard to manage?
+It needs the same skills as a Linux VPS, plus attention to hardware matters such as RAID and drive health. You are responsible for updates, security, monitoring and backups unless you pay for managed administration. If nobody on your team is comfortable on the command line, choose a managed plan.
+
+Which Linux versions does cPanel support on a dedicated server?
+According to cPanel's system requirements pages in November 2026, cPanel and WHM installs on AlmaLinux 8, 9 and 10, on Ubuntu 24.04 LTS and on CloudLinux. The Rocky Linux page says new installations are no longer possible, and Debian is not listed. Check the cPanel documentation again before you order, because the list changes.
+
+How much does a Linux dedicated server cost in India?
+It depends on the processor, RAM, drives, port speed and whether management is included, so prices vary widely between providers. Linux itself is free, while control panel licences and managed administration cost extra, and most prices exclude 18% GST. Bigdomainhost dedicated servers start at ₹21,500 a month excluding GST for the DS1 – Entry plan.
+
+---
+
+# Linux vs Windows VPS: Which Should You Choose?
+
+Source: https://bigdomainhost.in/guide-linux-vs-windows-vps.html
+
+Linux vs Windows VPS: which should you choose?
+
+A Linux VPS and a Windows VPS run on the same kind of virtual machine; the operating system decides what you pay, what software runs and how you log in. This guide gives a decision table, explains the licence costs, compares SSH with RDP and resource needs, and lists our live prices for both.
+
+Short answer: Choose a Linux VPS for websites, apps, bots and databases: there is no OS licence, it needs less RAM and you manage it over SSH. Choose a Windows VPS or VDS only when your software needs Windows, such as Tally, MetaTrader or classic ASP.NET, or users need a desktop over RDP. Budget for the licence and RDS CALs.
+
+Choose a Linux VPS unless a specific piece of software needs Windows. Linux has no operating-system licence, uses less memory, usually builds in under a minute on our platform and is what most web stacks (PHP, WordPress, Node.js, Python, Docker) are written for. Choose Windows when you run Tally, MetaTrader, a desktop ERP or other Windows-only programs, classic ASP.NET on IIS, or when people need a full desktop over Remote Desktop. The extra cost is the Windows Server licence, and RDS CALs if more than two people work on the server at once.
+
+Bigdomainhost tip: Not sure which one your software needs? Send us its name on WhatsApp at +91 75994 50220 any time, or call in IST working hours. If it runs on Linux, we will tell you, even though the Windows server costs more.
+See Linux VPS plans See Windows options
+
+## Linux vs Windows VPS: the decision table
+
+Both run on the same kind of KVM virtual machine. What changes is the operating system on top, and that decides cost, software, access and how much RAM you need.
+
+Linux VPS vs Windows VPS compared
+Factor | Linux VPS | Windows VPS / VDS
+
+Operating-system licence | None: Ubuntu, Debian, AlmaLinux and Rocky are free to use | Windows Server licence, licensed by Microsoft per core; we include it in the Windows price
+
+Extra licences | Usually none | None for up to two administrators over Remote Desktop; more simultaneous users need the RD Session Host role and an RDS CAL per user or per device
+
+How you connect | SSH, a command line, with key-based login | Remote Desktop (RDP), a full graphical desktop; OpenSSH can be added
+
+Admin account | root | Administrator
+
+Typical software | WordPress, PHP, Node.js, Python, Docker, n8n, databases, ASP.NET Core | Tally, MetaTrader, desktop ERP and billing apps, classic ASP.NET on IIS, MS SQL Server
+
+Memory needed for the OS | Small; a 4 GB Starter plan leaves most of it for your apps | Microsoft lists 2 GB minimum for Desktop Experience; our Windows images start at 8 GB RAM
+
+Disk for the OS | A few GB | Microsoft calls 32 GB an absolute minimum
+
+Build time on our platform | Usually under a minute | Five to ten minutes (the image is much larger)
+
+Who it suits | Developers, sites, APIs, bots, automation | Offices, accountants, traders, anyone who wants a desktop
+
+New to either side? What is SSH and What is Windows Server explain the basics.
+
+## Cost: where the Windows premium comes from
+
+The hardware underneath is the same, so the price gap is almost entirely licensing. Microsoft licenses Windows Server per core: its pricing page lists Windows Server 2025 Standard at US$1,176 and Datacenter at US$6,771, each for 16 core licences, and says client access licences (CALs) are required for every user or device accessing a server. When you rent a server you do not normally buy that licence yourself: the host licenses it and builds the cost into the price, or asks you to bring your own key.
+
+On our VDS plans we bill the licence ourselves and show it inside the Windows price. On VDS 4 it adds ₹923 (US$10.49) per 30-day period. On dedicated servers the Windows Server licence is included for the first 180 days, after which you activate with your own key.
+
+The second cost is easy to miss: RDS CALs. Microsoft's Remote Desktop troubleshooting documentation says Remote Desktop supports two concurrent connections for administration without RDS CALs. If more people need to work on the server at the same time, for example an accounts team in Tally, the RD Session Host role and an RDS CAL per user or per device are needed. Microsoft's RDS CAL documentation describes both types and a 120-day grace period while you set up a licence server. RDS CALs are not included in our prices, so tell us how many people will be logged in at once and we will put them in the quote. Linux has no equivalent: ten people can SSH into a Linux server without any per-user licence.
+
+## Our live prices: Linux VPS vs Windows VPS and VDS
+
+Each price covers one prepaid 30-day period, plus 18% GST. There is no setup fee, the renewal price is the same, and both regions, Mumbai (BOM-1) and Delhi NCR (DEL-1), cost the same.
+
+Bigdomainhost Linux and Windows server prices, checked 14 December 2026
+Size | Linux | Windows (licence included) | How to order
+
+KVM VPS Starter: 2 vCPU, 4 GB, 40 GB NVMe | ₹674 (US$7.66) | Not offered: Windows images need 8 GB RAM | Linux online
+
+KVM VPS Standard: 4 vCPU, 8 GB, 80 GB NVMe | ₹1,348 (US$15.32) | Priced on request | Linux online; Windows by enquiry
+
+KVM VPS Performance: 8 vCPU, 16 GB, 160 GB NVMe | ₹2,696 (US$30.64) | Priced on request | Linux online; Windows by enquiry
+
+KVM VPS Power: 16 vCPU, 32 GB, 240 GB NVMe | ₹5,017 (US$57.01) | Priced on request | Linux online; Windows by enquiry
+
+VDS 4: 4 dedicated cores, 16 GB, 240 GB NVMe | ₹3,576 (US$40.64) | ₹4,499 (US$51.13) | Enquiry
+
+VDS 8: 8 dedicated cores, 32 GB, 400 GB NVMe | ₹6,908 (US$78.50) | ₹9,199 (US$104.53) | Enquiry
+
+DS1 – Entry dedicated: 26 cores / 52 threads, 128 GB ECC | ₹21,500 (US$244.32) | ₹21,500 (US$244.32), licence for the first 180 days | Enquiry
+
+For a managed Windows desktop for Tally, see Tally on Cloud, which is sized by the number of people logged in. Every plan on either operating system is paid: there is no free tier and no trial credit; if you are tempted by "free RDP" offers, read free RDP and free Windows VPS first.
+
+## Software: let the application decide
+
+The honest rule is simple: pick the operating system your main application is built for.
+
+- Websites and web apps. PHP, WordPress, Laravel, Node.js and Python are written for Linux and documented for it first. Control panels such as aaPanel and HestiaCP, and stacks such as LAMP and LEMP, are on our one-click app list.
+
+- .NET. Modern ASP.NET Core does not need Windows. Microsoft's own documentation covers hosting it on Linux (Ubuntu, RHEL or SUSE) behind Nginx as a reverse proxy. Older ASP.NET Framework applications built for IIS do need Windows.
+
+- Desktop programs. Tally, MetaTrader, billing software, a desktop ERP client or anything with a Windows installer needs Windows. Tally and MetaTrader are on our app list as Windows Server images.
+
+- Databases. MySQL, MariaDB, PostgreSQL and Redis run on Linux with no licence. Microsoft SQL Server is licensed separately by Microsoft and is not included in our prices.
+
+- Containers. Docker on a Linux VPS runs Linux containers natively; most published images assume Linux.
+
+## Access: SSH vs RDP
+
+On Linux you work in a terminal over SSH: you add an SSH key when you deploy, log in as root and type commands. It is fast over a weak mobile connection and easy to script. Our how to SSH into a server guide covers the first login, and Ubuntu VPS initial setup the first hour.
+
+On Windows you open Remote Desktop and see a full desktop with a Start menu, Explorer and your programs, from a Windows PC (mstsc) or Microsoft's Windows App, which Microsoft lists for macOS, iOS and iPadOS, and Android and ChromeOS. It suits people who are not comfortable with a command line. An open RDP port is a common target for password guessing, so follow how to secure RDP on a Windows VPS before installing anything. Microsoft documents OpenSSH Server on Windows Server 2019 and later (installed by default from Windows Server 2025), so scripted administration over SSH is possible on Windows too.
+
+## Resources: how much server each one needs
+
+Windows uses more of the server for itself. Microsoft's hardware requirements list 2 GB RAM as the minimum for Windows Server with Desktop Experience (4 GB recommended for Windows Server 2025) and 32 GB of disk as an absolute minimum, and say real needs depend on the roles and applications installed. A desktop with a browser and an accounting program open needs considerably more, which is why our Windows Server images start at 8 GB RAM and 40 GB of disk. A Linux server with no desktop leaves most of a 4 GB Starter plan for your application. For sizing by workload, see how much RAM does a VPS need.
+
+If the CPU is busy all day, for example several people working in Tally or a trading terminal open through market hours, consider dedicated cores on a VDS. The difference is explained in VDS vs VPS, and traders should read VPS for trading in India.
+
+## Use cases at a glance
+
+Which operating system for common jobs
+Job | Pick
+
+WordPress, WooCommerce, Laravel or Node.js site | Linux VPS
+
+Python or Node bot, API, n8n automation | Linux VPS
+
+ASP.NET Core application | Linux VPS (test it there first)
+
+Classic ASP.NET on IIS, MS SQL Server | Windows
+
+Tally for an office, branches and a CA | Windows, or managed Tally on Cloud
+
+MetaTrader or another Windows trading terminal | Windows VDS
+
+A remote desktop for staff | Windows, with RDS CALs for more than two users
+
+## On Bigdomainhost servers
+
+Linux and Windows servers run on the same KVM platform in partner data centres in Mumbai (BOM-1) and Delhi NCR (DEL-1). Every VPS comes with a dedicated IPv4 address and an IPv6 /64, and every server, VPS or VDS, includes free DDoS filtering and free migration from your current host. Linux VPS plans are ordered online and are usually ready in under a minute; Windows servers and all VDS plans are set up after an enquiry. Plan details are on the Linux VPS India and Windows VPS India pages. Phone support is in IST working hours and WhatsApp is answered at any time on +91 75994 50220.
+
+This guide was written by the Bigdomainhost team with AI assistance. Windows Server pricing, hardware requirements, RDS CAL rules, administrative Remote Desktop connections, Windows App, OpenSSH on Windows and ASP.NET Core on Linux were checked against Microsoft's official pages on 3 December 2026 (hardware requirements re-checked 11 December 2026); our prices were re-checked against our own pages on 14 December 2026.
+
+## Sources
+- Microsoft: Windows Server 2025 pricing (https://www.microsoft.com/en-us/windows-server/pricing)
+- Microsoft Learn: License Remote Desktop Services with Client Access Licenses (CALs) (https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/rds-client-access-license)
+- Microsoft Learn: Hardware requirements for Windows Server (https://learn.microsoft.com/en-us/windows-server/get-started/hardware-requirements)
+- Microsoft Learn: Get started with OpenSSH Server for Windows (https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse)
+- Microsoft Learn: Host ASP.NET Core on Linux with Nginx (https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/linux-nginx)
+- Microsoft Learn: Troubleshoot Remote Desktop disconnected errors: remote connections for administration (https://learn.microsoft.com/en-us/troubleshoot/windows-server/remote/troubleshoot-remote-desktop-disconnected-errors)
+- Microsoft Learn: What is Windows App? (https://learn.microsoft.com/en-us/windows-app/overview)
+
+## Frequently asked questions
+
+Is a Linux VPS cheaper than a Windows VPS?
+Yes, for the same hardware. Linux has no operating-system licence, while Windows Server is licensed per core by Microsoft. On our VDS 4 the Windows licence adds 923 rupees per 30-day period: Linux VDS 4 is 3,576 rupees and Windows VDS 4 is 4,499 rupees, each plus 18% GST.
+
+Which is faster, Linux or Windows VPS?
+Neither is faster in general; it depends on the software. Linux without a desktop uses less RAM and disk for itself, so more of a small plan is left for your application. Windows needs more memory, which is why our Windows images start at 8 GB RAM.
+
+Can I run WordPress or PHP on a Windows VPS?
+It is possible, but PHP, WordPress, Node.js and Python are written and documented mainly for Linux, and a Linux VPS costs less because there is no Windows Server licence to pay for. Choose Windows only if another program on the same server needs it, such as Tally or a classic ASP.NET application on IIS.
+
+Do I need RDS CALs on a Windows VPS?
+Not for one or two administrators: Windows Server allows two Remote Desktop sessions for administration. If more people need to work on the server at once, you need the RD Session Host role and an RDS CAL per user or per device. RDS CALs are not included in our prices; ask us and we will quote them.
+
+Can I switch from Windows to Linux later?
+Yes. On our platform you can rebuild a server onto another image from the control panel, but rebuilding erases the disk, so back up first or order a second server and move the data. Free migration is included on every plan.
+
+---
+
+# How to make a Minecraft server on a Linux VPS (Java)
+
+Source: https://bigdomainhost.in/guide-make-minecraft-server.html
+
+Making your own Minecraft Java server on a VPS, step by step
+
+A Minecraft server on a VPS stays online when your PC is off and avoids the port-forwarding problems of home broadband. This guide takes you from a fresh Ubuntu server to friends joining on port 25565.
+
+Short answer: To make a Minecraft server, install Java 25 on a Linux VPS, download Paper or the vanilla server.jar, run it once and set eula=true in eula.txt. Start it with matching -Xms and -Xmx values under systemd, open TCP 25565 in ufw and your provider's firewall, enable the whitelist and online-mode, then players join using the server's IP.
+
+## How to make a Minecraft server on a Linux VPS
+
+To make a Minecraft server for Java Edition, you need a Linux machine with a public IP address, the Java version your Minecraft release expects, and the server software: Paper or the vanilla server.jar from minecraft.net. You accept the EULA, run it under systemd and open TCP port 25565, and players join with your IP address. The steps below assume Ubuntu 24.04 on a VPS, but any recent Debian or Ubuntu release works the same way.
+
+## Minecraft server setup: quick checklist
+
+- Secure the VPS first: SSH key login, updates, a non-root sudo user.
+
+- Install Java 25 (needed from Minecraft 26.1 onwards).
+
+- Create a dedicated minecraft user to run the server.
+
+- Download Paper or the vanilla server jar.
+
+- Run it once, then set eula=true in eula.txt.
+
+- Write a start script with matching -Xms and -Xmx values.
+
+- Run it under systemd so it starts on boot and restarts after a crash.
+
+- Open TCP 25565 in ufw and in your provider's firewall.
+
+- Turn on the whitelist, add operators, and schedule backups.
+
+## Requirements for a Minecraft server on VPS hosting
+
+Minecraft Java Edition 26.1 and later needs Java 25. Releases 1.20.5 to 1.21.11 need Java 21, 1.18 to 1.20.4 need Java 17, and 1.17 needs Java 16, so match Java to the version you plan to run. Memory matters more than CPU count: a small vanilla or Paper server for a group of friends runs comfortably on 4 GB of RAM, while modpacks need far more. Our guide on how much RAM a VPS needs covers sizing in more detail.
+
+Before installing anything, follow Ubuntu VPS initial setup and switch to SSH key login.
+
+## Install Java and create a server user
+
+On Ubuntu 24.04 the OpenJDK 25 runtime is in the standard repositories. The headless package is enough, since a server needs no graphics:
+
+sudo apt update
+sudo apt install openjdk-25-jre-headless jq tmux
+java -version
+
+Never run the server as root. A plugin bug or exploit would then have full control of the machine. Create a system user that owns only the game files:
+
+sudo adduser --system --group --home /opt/minecraft minecraft
+sudo -u minecraft -H bash
+cd /opt/minecraft
+
+## How to create a Minecraft server: download Paper or vanilla
+
+Paper is a widely used, faster fork of the vanilla server that also loads Bukkit and Spigot plugins. Fetch the latest stable build through PaperMC's download service. It asks for a User-Agent that identifies you, so replace the example below with your own name or contact URL:
+
+UA="my-mc-server/1.0 (admin@example.com)"
+VER=$(curl -s -H "User-Agent: $UA" https://fill.papermc.io/v3/projects/paper | jq -r '.versions | to_entries[0] | .value[0]')
+URL=$(curl -s -H "User-Agent: $UA" "https://fill.papermc.io/v3/projects/paper/versions/$VER/builds" | jq -r 'first(.[] | select(.channel == "STABLE") | .downloads."server:default".url) // empty')
+echo "$VER $URL"
+[ -n "$URL" ] && curl -fL -H "User-Agent: $UA" -o paper.jar "$URL"
+
+If URL comes back empty, that Minecraft version has no stable Paper build yet; pick the previous version or wait. For the vanilla server, copy the server.jar link from the official download page on minecraft.net and fetch it with curl -fL -o server.jar followed by the link. The rest of this guide uses paper.jar; swap the file name if you chose vanilla.
+
+## Accept the EULA and write a start script
+
+Run the server once. It creates its folders and an eula.txt file, then stops:
+
+java -Xms2G -Xmx2G -jar paper.jar --nogui
+
+Read the Minecraft EULA at minecraft.net, especially if you plan to charge players for anything, then accept it:
+
+sed -i 's/eula=false/eula=true/' eula.txt
+
+Now create /opt/minecraft/start.sh. PaperMC's docs set -Xms and -Xmx to the same value. Leave roughly 1 to 1.5 GB for the operating system, so on a 4 GB VPS give the server 3 GB:
+
+#!/bin/sh
+cd /opt/minecraft
+exec java -Xms3G -Xmx3G -jar paper.jar --nogui
+
+Make it executable with chmod +x start.sh, then type exit to leave the minecraft user's shell.
+
+## Run the server under systemd or tmux
+
+tmux is the quickest way to get going and gives you the live server console. Start a session with sudo -u minecraft tmux new -s mc /opt/minecraft/start.sh, detach with Ctrl+B then D, and reattach later with sudo -u minecraft tmux attach -t mc. Use it for the first run so you can type console commands such as op.
+
+For a server that should stay up, systemd is better: it starts the server at boot and restarts it after a crash. Create /etc/systemd/system/minecraft.service:
+
+[Unit]
+Description=Minecraft server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=minecraft
+WorkingDirectory=/opt/minecraft
+ExecStart=/opt/minecraft/start.sh
+Restart=on-failure
+RestartSec=10
+SuccessExitStatus=0 1 143
+TimeoutStopSec=90
+
+[Install]
+WantedBy=multi-user.target
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now minecraft
+journalctl -u minecraft -f
+
+On stop, systemd sends SIGTERM: the server saves the world and exits with code 143, which SuccessExitStatus treats as a clean stop. Do not run the tmux session and the service at the same time; two copies on one world folder will corrupt it.
+
+## Minecraft server port 25565: open the firewall
+
+Java Edition listens on TCP 25565 by default. Allow SSH before enabling ufw so you do not lock yourself out, then open the game port:
+
+sudo ufw allow OpenSSH
+sudo ufw allow 25565/tcp
+sudo ufw enable
+sudo ufw status
+
+Many providers also run a network firewall in front of the VPS. If that firewall blocks inbound traffic by default, add a rule for TCP 25565 there as well, or players will time out even though ufw is open. If you change server-port, open the new port instead.
+
+## server.properties basics
+
+Stop the server before editing server.properties, then start it again. The settings that matter most on a public server:
+
+Setting | Recommended | Why
+
+online-mode | true | Only players with a verified Minecraft account can join, so nobody can impersonate your username.
+
+white-list | true | Only listed players can join. Recent versions (from the 26.3 snapshots) enable it by default; set it explicitly.
+
+enforce-whitelist | true | Kicks anyone removed from the list when it reloads.
+
+view-distance | 8 to 10 | Chunks sent to each player (3 to 32). Lower it first if the server lags.
+
+simulation-distance | 6 to 10 | How far from players the world keeps ticking.
+
+max-players | Your real group size | Default is 20.
+
+### Operators and the whitelist
+
+From the server console (the tmux session), add players and make yourself an operator:
+
+whitelist add YourName
+whitelist add FriendName
+op YourName
+
+Operators can run admin commands in game, so give it only to people you trust. After that, manage the whitelist in game and run the server under systemd.
+
+## Backups and updates
+
+Back up the whole /opt/minecraft folder, not just the world. The simplest consistent backup stops the server for a moment:
+
+sudo systemctl stop minecraft
+sudo tar -czf /root/mc-$(date +%F).tar.gz -C /opt minecraft
+sudo systemctl start minecraft
+
+Run it nightly from cron and copy the archives off the server. To update, take a backup, stop the service, replace paper.jar with the new build, check that your plugins support the new Minecraft version, and start again. Check whether the new release needs a newer Java first. Opening a world in an older version after a newer one has converted it is not supported, so the backup is your only way back.
+
+## Bedrock players: Bedrock Dedicated Server or Geyser
+
+Bedrock Edition (phones, consoles, Windows Bedrock) cannot join a Java server directly. You have two options:
+
+- Bedrock Dedicated Server: Mojang's separate server for Bedrock only. It listens on UDP 19132 (and 19133 for IPv6), and Ubuntu 22.04 or later is the officially supported Linux.
+
+- Geyser: a Paper plugin that lets Bedrock players join your Java server for crossplay. Put the jar in plugins, restart, and open its port (19132 by default). Geyser's setup docs ask for that port on both TCP and UDP, for example sudo ufw allow 19132. The optional Floodgate plugin lets Bedrock players join without a Java account.
+
+## How players connect
+
+In Minecraft Java, players choose Multiplayer, then Add Server, and enter your VPS IP address. On the default port, no :25565 suffix is needed. To use a name such as play.example.com, create a DNS A record pointing at the server IP with your DNS provider. Bedrock players add the same address with port 19132.
+
+### How to host a Minecraft server at home in India
+
+If you are working out how to make a Minecraft server on a home PC instead, you must forward port 25565 on your router to that PC. That only works if your connection has a public IPv4 address, and many Indian broadband ISPs, and every mobile network, put customers behind CGNAT. If the WAN address in your router's status page does not match the public IP that websites show you, you are behind CGNAT and port forwarding cannot work. Home connections also change IP and lose power. A VPS avoids all of this.
+
+## Running a Minecraft server on Bigdomainhost
+
+A Bigdomainhost KVM VPS gives you full root access, NVMe storage and out-of-band console access, with servers in Mumbai (BOM-1) and Delhi NCR (DEL-1) so Indian players get low ping. Every server sits behind a panel firewall that denies inbound traffic except SSH on port 22, so add a rule for TCP 25565 (and 19132 if you use Bedrock) in the control panel as well as in ufw. The networking docs explain how. To skip the manual work, Minecraft server hosting plans are the same kind of VPS with the Pterodactyl panel pre-installed on request, and support Java and Bedrock. For sizing help, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
+
+## Sources
+- PaperMC Docs: Getting started with Paper (https://docs.papermc.io/paper/getting-started/)
+- PaperMC Docs: Downloads service (Fill API) (https://docs.papermc.io/misc/downloads-service/)
+- PaperMC Docs: server.properties reference (https://docs.papermc.io/paper/reference/server-properties/)
+- GeyserMC Wiki: Geyser setup (https://geysermc.org/wiki/geyser/setup/)
+
+## Frequently asked questions
+
+How do I make a Minecraft server?
+Get a Linux VPS, install Java 25, and download Paper or the vanilla server.jar. Run it once, change eula=false to eula=true in eula.txt, then start it with a script that sets -Xms and -Xmx. Run it under systemd, open TCP port 25565 in your firewall, and share the server's IP with your players.
+
+What port does a Minecraft server use?
+Java Edition uses TCP port 25565 by default, set by server-port in server.properties. Bedrock Dedicated Server uses UDP 19132 for IPv4 and 19133 for IPv6. If you add Geyser for Bedrock crossplay, its setup docs ask for port 19132 on both TCP and UDP. Open these in ufw and in any provider firewall.
+
+What Java version does a Minecraft server need?
+Minecraft Java Edition 26.1 and later needs Java 25. Versions 1.20.5 to 1.21.11 need Java 21, 1.18 to 1.20.4 need Java 17, and 1.17 needs Java 16. On Ubuntu 24.04 you can install the runtime with sudo apt install openjdk-25-jre-headless, then check it with java -version before starting the server.
+
+How do I host a Minecraft server for free at home?
+You can run it on your own PC and forward port 25565 on your router, but only if your connection has a public IPv4 address. Many Indian broadband ISPs and all mobile networks use CGNAT, which blocks this. Your IP may also change, and the server goes offline whenever the PC or power does.
+
+Can Bedrock players join my Java Minecraft server?
+Not directly. Install the Geyser plugin on your Paper server so Bedrock players on phones and consoles can join, and open its port, 19132 by default. Add Floodgate if Bedrock players do not own a Java account. Alternatively, run Mojang's separate Bedrock Dedicated Server, which only Bedrock players can join.
+
+---
+
+# Managed vs Unmanaged VPS: Which Do You Need?
+
+Source: https://bigdomainhost.in/guide-managed-vs-unmanaged-vps.html
+
+Managed vs unmanaged VPS: which do you need?
+
+The server is the same either way. What changes is who patches the operating system, who keeps the backups and who answers when it breaks at night. This guide shows who does what, the skills an unmanaged VPS needs and where cPanel fits, and ends with a checklist to help you choose.
+
+Short answer: On an unmanaged VPS the host runs the hardware, network and hypervisor, and you handle everything from the operating system up: security patches, firewall, backups, monitoring and your software. A managed VPS adds the host's engineers for OS patching, hardening, monitoring and usually a control panel, for an extra fee. Choose unmanaged if you are comfortable with SSH and Linux administration; choose managed if your time costs more than the fee.
+
+## What is the difference between a managed and an unmanaged VPS?
+
+A VPS is a virtual machine with its own operating system, root access and reserved resources (our what is a VPS guide explains the basics). Every VPS has the same layers: physical hardware, the network, the hypervisor that runs the virtual machine, the operating system, and your applications and data. "Managed" and "unmanaged" describe who looks after the layers above the hypervisor.
+
+- Unmanaged VPS (also called self-managed): the host keeps the hardware, network and hypervisor running. Everything from the operating system up, including updates, firewall, backups and the software you install, is your job.
+
+- Managed VPS: the host's engineers also take on some or all of the operating-system work, such as patching, hardening, monitoring and a control panel, for an extra fee.
+
+The large cloud providers describe the same split as a shared responsibility model. AWS, for example, says that for a virtual server the customer is responsible for guest operating system updates and security patches, the application software installed on it, and the firewall configuration. That is the unmanaged model. The server underneath is identical either way; what you buy with "managed" is someone else's time and skill.
+
+## Who does what: managed vs unmanaged VPS
+
+Who is responsible for each job on a managed and an unmanaged VPS
+Job | Unmanaged VPS | Managed VPS
+
+Hardware, power, network, hypervisor | Host | Host
+
+DDoS filtering at the network edge | Host, where offered | Host, where offered
+
+Installing the operating system | You pick an image; the host provisions it | Host
+
+OS security patches and reboots | You | Host (check how fast, and who decides reboot times)
+
+Firewall and SSH hardening | You | Host sets a baseline; you approve changes
+
+Control panel (cPanel, Plesk) | Optional; you install and maintain it | Usually installed and kept updated by the host
+
+Backups | You, unless you buy a backup add-on | Often included or an add-on; check where copies are stored
+
+Monitoring and alerts | You | Host watches the server and acts on alerts
+
+Security incident clean-up | You | Host helps, within the agreed scope
+
+Your website or application code | You | Usually still you
+
+The last row surprises people. "Managed" rarely means the host will fix a broken plugin, debug your Node.js app or rewrite a slow query. It means the platform under your application is looked after. Ask any host to list the scope in writing before you pay for it.
+
+## The real jobs on an unmanaged VPS
+
+If you choose unmanaged, these are the jobs you are signing up for. None is hard on its own; the risk is forgetting one.
+
+### 1. Security updates
+
+On Ubuntu Server, the unattended-upgrades package is installed and switched on by default, so security updates install themselves. What it does not do by default is reboot: the Unattended-Upgrade::Automatic-Reboot setting is false, so a new kernel waits until you restart. Check it is running and whether a reboot is pending:
+
+systemctl status unattended-upgrades
+cat /etc/apt/apt.conf.d/20auto-upgrades
+ls /var/run/reboot-required 2>/dev/null && echo "Reboot needed"
+
+Also watch the release itself. Ubuntu LTS releases get five years of standard security maintenance: 20.04's ended in May 2025 and 22.04's ends in May 2027, after which updates need Ubuntu Pro. For a new server, start on 24.04. On AlmaLinux, the equivalent of automatic updates is the dnf-automatic package. NIST's patch management guidance (SP 800-40 Rev. 4) treats patching as routine preventive maintenance rather than an emergency task, which is the right mindset.
+
+### 2. Firewall and SSH
+
+Allow only the ports you use, log in with keys rather than passwords, and add the SSH rule before you enable the firewall:
+
+sudo ufw allow OpenSSH
+sudo ufw allow 80,443/tcp
+sudo ufw enable
+sudo ufw status verbose
+
+Once your key works, set PasswordAuthentication no in the SSH server configuration and reload SSH with sudo systemctl reload ssh. Our SSH keys guide and Ubuntu VPS initial setup walk through each step.
+
+### 3. Backups
+
+A snapshot of the VPS is quick to restore but lives on the same platform as the server. A backup is a separate copy kept somewhere else. CISA's #StopRansomware Guide recommends offline, encrypted backups of critical data, with their availability and integrity tested regularly. On a VPS that means at least one copy the server cannot overwrite, and a restore you have actually tried.
+
+### 4. Monitoring
+
+Know when the disk is filling, memory is exhausted or a service has stopped, before your visitors do. On a small server, an external uptime check plus disk and memory alerts covers most of it.
+
+### 5. Incidents and logs
+
+If the server is compromised, you are the one who finds out, isolates it and rebuilds from a clean image. Indian businesses should also know that CERT-In's 28 April 2022 directions require listed cyber incidents to be reported to CERT-In within 6 hours and ICT system logs to be kept for 180 days; check with your compliance adviser whether they apply to you.
+
+## Skills you need to run an unmanaged VPS
+
+An honest self-check. If most of these are comfortable, unmanaged will save you money. If several are new, either budget time to learn them or pay for management.
+
+- SSH and the Linux command line: logging in with a key, editing files with nano or vim, reading journalctl and log files. See how to SSH into a server.
+
+- Package management: apt on Ubuntu and Debian, dnf on AlmaLinux, and knowing when an update needs a reboot.
+
+- Firewall basics: ufw or firewalld, and which ports your services need.
+
+- A web server and TLS: Nginx or Apache virtual hosts, and free certificates with Certbot.
+
+- Databases: creating users, taking a consistent dump, and restoring it.
+
+- DNS: pointing records at the server (see point a domain to a VPS).
+
+- Scheduling and automation: cron jobs for backups and maintenance.
+
+- Troubleshooting under pressure: reading an error such as 502 Bad Gateway or SSH connection refused and working out which layer is at fault.
+
+## The cPanel option: a middle path
+
+Many people who search for a managed VPS really want a server they can run without the command line. Installing cPanel and WHM on the VPS gives you that: websites, email accounts, databases, SSL and backups are handled from a web interface, and WHM lets you create separate cPanel accounts for clients. It is the usual choice for agencies and for anyone moving up from shared hosting.
+
+Three things to know first:
+
+- cPanel needs a fresh OS and enough memory. cPanel supports AlmaLinux, CloudLinux, Rocky Linux and Ubuntu; for AlmaLinux it asks for at least 2 GB of RAM and 20 GB of disk, and recommends 4 GB and 40 GB. Our install cPanel on a VPS guide covers the steps and version rules.
+
+- The licence is a monthly cost on top of the server, priced by cPanel according to the number of accounts. Check cPanel's own pricing page before you budget.
+
+- A panel is not the same as management. cPanel automates a lot, including its own updates, but someone still has to watch the server, respond to alerts and decide what to do when something breaks.
+
+If you only need to host a few websites and do not need root access, shared web & cPanel hosting from ₹49 (US$0.56)/mo on a 3-year term (plus GST) is cheaper, and the host runs the server for you. Our VPS vs shared hosting guide helps with that choice, and what is cPanel and what is WHM explain the panels.
+
+## Managed vs unmanaged VPS: cost and control compared
+
+Managed and unmanaged VPS compared on the points that decide the choice
+ | Unmanaged VPS | Managed VPS
+
+Price | Lowest: you pay for the server only | Server plus a management fee, often plus a panel licence
+
+Root access | Full | Usually full, though some hosts restrict changes they support
+
+Your time each month | Routine checks, and more when something breaks | Little routine work
+
+Who responds at 2 a.m. | You | The host, within the response target you bought
+
+Best for | Developers, sysadmins, learners, single apps | Businesses without an in-house admin, agencies with client sites
+
+## What about a managed dedicated server?
+
+The split is the same on bare metal: the host looks after hardware, power and network, and "managed" moves operating-system work to the host. The difference is scale. A dedicated server usually runs more important workloads, and it adds physical jobs such as failed-disk replacement and RAID checks. Our dedicated server management guide covers those in detail, and best dedicated server in India compares options.
+
+## Managed or unmanaged VPS on Bigdomainhost
+
+We offer both, on the same KVM VPS plans in Mumbai (BOM-1) and Delhi NCR (DEL-1). Plans start at ₹674 (US$7.66) per 30 days plus 18% GST for 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer, with a dedicated IPv4 address, an IPv6 /64 and free DDoS filtering. Servers are prepaid in 30-day periods, and there is no free trial.
+
+How managed and unmanaged work on a Bigdomainhost VPS
+Job | Unmanaged (bare OS) | With cPanel or Plesk | With managed support
+
+Hardware, network, hypervisor | Bigdomainhost | Bigdomainhost | Bigdomainhost
+
+DDoS filtering | Free, included | Free, included | Free, included
+
+OS image | You choose: Ubuntu, Debian, AlmaLinux and others, or Windows Server | Pre-installed with the panel at order time, or added later | Pre-installed
+
+OS patching and hardening | You | You, with the panel's help | Our engineers
+
+Control panel licence | None | Vendor price, no markup | Vendor price, no markup
+
+Snapshots | ₹5 (US$0.06) per GB a month for the space they use
+
+Off-server backups | Add-on
+
+Support | WhatsApp support any time, phone in IST hours; managed support adds a named engineer, a private channel and a 15-minute response target
+
+- Unmanaged: take the bare OS. You get full root access, an out-of-band console in the control panel for when a firewall rule locks you out, and the option to rebuild from any image.
+
+- cPanel, Plesk or CyberPanel: pre-installed at order time or added later, with the licence billed at the vendor price and no markup.
+
+- Managed support: ₹9,999 (US$113.63) a month as an add-on, with a named engineer, a private channel and a 15-minute response target. Weigh it against what your own staff's time costs.
+
+- Dedicated servers from ₹21,500 (US$244.32)/mo plus GST are unmanaged by default; managed administration (OS patching, panel management, monitoring and hardening) is an add-on, quoted when you enquire. Hardware replacement, IPMI access and remote hands are included either way. See dedicated servers.
+
+Our uptime SLA covers the platform; it excludes downtime caused by your own software, configuration, scripts, CMS, plugins or database, whichever option you choose.
+
+Bigdomainhost tip: Not sure yet? Start with an unmanaged KVM VPS, take a snapshot before every risky change, and add a control panel later if the command line gets in the way. The 4 vCPU / 8 GB plan at ₹1,348 (US$15.32) per 30 days is the usual starting point for a production site with its database on the same server.
+
+## Decision checklist: which VPS do you need?
+
+Answer these honestly.
+
+- Can you log in over SSH, update packages and edit a config file without a tutorial open? If not, lean managed or add a panel.
+
+- Who will notice and fix an outage at night or on a holiday? If nobody on your team, lean managed.
+
+- Will the server hold client websites you are paid to keep online? If yes, use cPanel or Plesk at least, and consider managed support.
+
+- Do you need custom software, Docker or a specific runtime? If yes, unmanaged gives you the most freedom; see install Docker on Ubuntu.
+
+- Is the budget tight and the project a single app or a learning server? Unmanaged is the right fit.
+
+- Do you have an off-server backup plan you have tested? If not, buy the backup add-on or set one up before going live, whichever model you choose.
+
+Mostly "unmanaged" answers: pick a plan on our VPS hosting page and follow the initial setup guide. Mostly "managed": choose the same plan with cPanel or Plesk, and add managed support from the pricing page. To place the server near your users, see VPS in Mumbai or VPS in Delhi NCR, and use how much RAM a VPS needs to size it. Questions before you order: message us on WhatsApp at +91 75994 50220 at any time, or call during IST working hours.
+
+This guide was written by the Bigdomainhost team with AI assistance; facts and commands were checked against the linked sources on 26 November 2026.
+
+## Sources
+- Amazon Web Services: Shared Responsibility Model (https://aws.amazon.com/compliance/shared-responsibility-model/)
+- Canonical (Ubuntu Server documentation): Automatic updates (unattended-upgrades) (https://ubuntu.com/server/docs/how-to/software/automatic-updates/)
+- Canonical: Ubuntu release cycle (https://ubuntu.com/about/release-cycle)
+- Canonical (Ubuntu Server documentation): Firewalls (ufw) (https://ubuntu.com/server/docs/how-to/security/firewalls/)
+- Canonical (Ubuntu Server documentation): OpenSSH server (https://ubuntu.com/server/docs/how-to/security/openssh-server/)
+- NIST: SP 800-40 Rev. 4, Guide to Enterprise Patch Management Planning: Preventive Maintenance for Technology (https://csrc.nist.gov/pubs/sp/800/40/r4/final)
+- CISA: #StopRansomware Guide (https://web.archive.org/web/20261117165614/https://www.cisa.gov/stopransomware/ransomware-guide)
+- cPanel: cPanel & WHM system requirements (https://docs.cpanel.net/installation-guide/system-requirements/)
+- cPanel: System requirements for AlmaLinux OS (https://docs.cpanel.net/installation-guide/system-requirements-almalinux/)
+- CERT-In: Directions under section 70B(6) of the IT Act, 28 April 2022 (https://www.cert-in.org.in/PDF/CERT-In_Directions_70B_28.04.2022.pdf)
+
+## Frequently asked questions
+
+What is the difference between managed and unmanaged VPS?
+On an unmanaged VPS the host looks after the hardware, network and hypervisor, and you run everything from the operating system up: updates, firewall, backups, monitoring and software. On a managed VPS the host's engineers also take on OS patching, hardening, monitoring and usually a control panel, for an extra fee.
+
+Is an unmanaged VPS safe?
+It is as safe as you keep it. Ubuntu Server installs security updates automatically by default through unattended-upgrades, but it does not reboot for new kernels unless you enable that. Add a firewall, key-only SSH logins and tested off-server backups, and an unmanaged VPS is a sound choice.
+
+Does a managed VPS include fixing my website?
+Usually not. Managed service normally covers the server platform: the operating system, security updates, the control panel and monitoring. Bugs in your own code, plugins or database queries generally stay your responsibility, so ask the host for its written scope.
+
+Is cPanel the same as a managed VPS?
+No. cPanel and WHM let you run websites, email, databases and SSL from a web interface, which removes most command-line work. But someone still has to watch the server, apply updates outside the panel and respond to alerts. A panel makes self-management easier; managed service hands that work to the host.
+
+Does Bigdomainhost offer managed VPS hosting in India?
+Yes. The same KVM VPS plans in Mumbai and Delhi NCR can be taken as a bare OS (unmanaged), with cPanel, Plesk or CyberPanel at the vendor licence price with no markup, and with a managed support add-on at Rs 9,999 a month that gives a named engineer, a private channel and a 15-minute response target.
+
+Can I get a managed dedicated server?
+At Bigdomainhost, dedicated servers are unmanaged by default, and managed administration covering OS patching, panel management, monitoring and hardening is available as an add-on, quoted on enquiry. Hardware replacement, IPMI access and remote hands are included either way.
+
+---
+
+# Changing Web Hosts Without Downtime: Migration Checklist
+
+Source: https://bigdomainhost.in/guide-migrate-website-to-new-host.html
+
+Home  Guides  How to switch web hosts with zero downtime
+
+Guide
+
+How to switch web hosts with zero downtime
+
+Migrations go wrong in the same four places every time. Here is the order that avoids all of them — and the reason you should never let anyone delete the old host on cutover day.
+
+Short answer: Copy everything to the new host first, test it there, and only then point DNS at it. Both hosts serve the site during propagation, so visitors hit one or the other and neither is broken.
+
+2026 · Updated 20 December 2026 · 8 min read · Bigdomainhost
+
+## The principle
+
+Never move a site. Copy it, verify the copy, then redirect traffic. At no point should there be only one working version.
+
+Every migration horror story starts with someone doing it in the other order.
+
+## When should you switch web hosts?
+
+Changing web hosts is a day of careful work, so it should fix a real problem. These are the ones worth moving for:
+
+- The site is slow for the people who use it. If your visitors are in India and the server is in the US or Europe, every request crosses an ocean before anything loads. A server in Mumbai or Delhi NCR keeps round trips within each region to around 6–14 ms.
+
+- Support does not answer when it matters. A ticket queue with a 48-hour first reply is fine until the site is down on a weekday morning.
+
+- The renewal bill is nothing like the first one. A cheap first term that renews at several times the price is the commonest reason people move. Compare renewal prices, not introductory ones.
+
+- You have outgrown the plan. Resource-limit errors, a shop that slows at peak hours, or software shared hosting will not run are signs you need a KVM VPS with full root rather than a bigger shared plan.
+
+If none of these applies, stay put: a migration has to beat the risk of making one. If one does, the steps below keep the site up throughout.
+
+Free migration: rather not do it yourself?
+
+Migration is free on every Bigdomainhost plan, including VPS and dedicated, and our team does it for you: we copy, you test, we cut over when you say so, and nothing at the old host is deleted until you confirm. Call +91 75994 50220, WhatsApp us, or send the details for a free migration.
+
+## Before you touch anything
+
+- Take a full backup and download it to your own machine. Not to the old host, not to the new one — somewhere neither can lose.
+
+- Write down what exists. Every domain and subdomain, every email account, every cron job, every DNS record, every SSL certificate, every database. The inventory is where the forgotten items get caught.
+
+- Note your current DNS TTL. You will need it in step four.
+
+- Check your PHP and MySQL versions so the new host matches. A site on PHP 7.4 will not necessarily start on 8.3.
+
+## Step 1 — Copy everything to the new host
+
+cPanel to cPanel is the easy case: a full account transfer moves files, databases, email accounts, cron jobs and DNS zones in one operation. Otherwise, move each by hand:
+
+- Files, over SSH or FTP, preserving permissions.
+
+- Databases, as a mysqldump restored on the other side.
+
+- Email accounts and their mailboxes — see the warning below.
+
+- Cron jobs, copied out of crontab -l.
+
+- Any .htaccess rules, redirects and custom server config.
+
+## Step 2 — Test on the new host before DNS moves
+
+Two ways to reach the new server while the domain still points at the old one:
+
+- A hosts-file entry on your own machine, mapping the domain to the new IP. Your browser sees the new site; the rest of the world does not.
+
+- A preview URL or a temporary subdomain, which most hosts provide.
+
+Then actually test: the homepage, a deep page, a form submission, login, checkout if you have one, image loading, and the 404 page. Click as a customer would, not as someone hoping it works.
+
+## Step 3 — Sort SSL out now, not after
+
+Get a certificate onto the new host before cutover, either through a DNS-01 challenge or by copying the existing certificate and key across. Let's Encrypt's HTTP validation only works once DNS points at the new server, so on a well-run host this happens automatically within minutes of the switch — but confirm it rather than assume it. A browser security warning on cutover day undoes a lot of goodwill.
+
+## Step 4 — Lower the TTL a day ahead
+
+TTL tells resolvers how long to cache a record. If yours is 86400 seconds, some visitors will keep hitting the old server for a day after you switch.
+
+At least 24 hours before the move, set the TTL on your A and MX records to 300. Wait for the old TTL to expire, then make the change. Most resolvers will pick it up inside five minutes. How resolvers cache and answer lookups is covered in the fastest DNS resolvers for India; if the move also changes your domain, read .com vs .in first and plan the 301 redirects.
+
+## Step 5 — Switch, at a quiet hour
+
+Update the A record — and the MX records, if mail is moving too — to the new IPs. For an Indian audience that means late evening or early morning IST. Keep both servers running.
+
+Watch for an hour: check the site resolves to the new IP, that SSL is valid, that a form arrives, and that the new server's error log is quiet.
+
+## Step 6 — Wait a week, then cancel
+
+Keep the old hosting for at least seven days. It costs one month of a cheap plan and it is the only real rollback you have. Restore the TTL to a normal value once you are settled.
+
+## The four things people forget
+
+Email
+
+The one that causes real damage. Moving MX records without moving the mailboxes means mail arrives at a server with no accounts on it and bounces. Create every account on the new host first, copy the mailboxes with IMAPsync, then move MX. Warn users that mail may arrive in either place for a few hours.
+
+Cron jobs
+
+Silent when missing. The site works perfectly and the nightly backup, the invoice run and the feed import simply stop. Copy crontab -l before you leave, and verify each job has run once on the new server.
+
+DNS records that are not A or MX
+
+SPF, DKIM, DMARC, TXT verification records for Google or Microsoft, CNAMEs for a CDN or a help desk, SRV records. Export the whole zone rather than transcribing the records you remember.
+
+Search engines
+
+If URLs change — and they should not, in a host migration — set up 301 redirects before anyone notices. Afterwards, check Search Console for a crawl-error spike, and resubmit sitemap.xml.
+
+## WordPress in particular
+
+Do not use a migration plugin if you can help it; copying files and the database directly is faster and does not leave plugin artefacts. Afterwards, update the site URL if it changed, flush permalinks by re-saving the permalink settings, and check wp-config.php for the new database credentials.
+
+## Or let someone else do it
+
+We migrate free on every plan, including VPS and dedicated, and we do it non-destructively: we copy, you test, we cut over when you say so, and nothing at the old host is deleted until you confirm. Typical downtime is under five minutes, at a time you pick. If you are moving because your current host is far from your visitors, our Mumbai and Delhi NCR data centres keep round trips within each region to 6–14 ms, and the latency test shows what you get from your own connection.
+
+Moving to our Web & cPanel hosting, or need the site rebuilt rather than moved? We also offer website design and development. Send the details to support@bigdomainhost.com or call +91 75994 50220.
+
+## Sources (checked 13 November 2026)
+
+- Google Search Central: Changing your web hosting and SEO
+
+- Let's Encrypt: Challenge types
+
+## Further reading
+
+- The fastest DNS resolvers for India
+
+- .com vs .in: which domain should an Indian business buy?
+
+- Best web hosting in India (2026): cPanel, WordPress and reseller compared
+
+- Web & cPanel hosting in India
+
+Answers
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+**Will my site go down when I change hosts?**
+
+It should not. Copy everything to the new host first, test it there, and only then point DNS at it. Both hosts serve the site during propagation, so visitors hit one or the other and neither is broken.
+
+**How long does DNS propagation take?**
+
+Usually minutes to a few hours, governed by the TTL on your records. Drop the TTL to 300 seconds a day before the move and most resolvers pick up the change within five minutes.
+
+**Should I cancel my old hosting immediately?**
+
+No. Keep it for at least a week after cutover. It costs one month of a cheap plan and it is your rollback if something surfaces that testing missed.
+
+**What gets forgotten in a website migration?**
+
+Email, cron jobs, DNS records other than A and MX, and SSL. Email is the big one — moving MX records without moving the mailboxes loses mail, and it is the failure people notice loudest.
+
+**Do hosts migrate sites for free?**
+
+Most do for cPanel-to-cPanel moves, and we do it free on every plan including VPS and dedicated. It takes us an hour or two and we have done it hundreds of times, which is usually a better trade than doing it yourself at midnight.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
+## Want this done for you?
+
+Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainhost.com.
+
+---
+
+# MilesWeb VPS Alternative: Indian VPS Compared (Nov 2026)
+
+Source: https://bigdomainhost.in/guide-milesweb-vps-alternative.html
+
+MilesWeb VPS alternative: MilesWeb, YouStable, Cantech and Bigdomainhost compared
+
+MilesWeb's cheapest cloud VPS is ₹569 a month with 1 vCPU and renews at ₹949. Here is what the same money buys at Bigdomainhost, YouStable and Cantech, with prices, renewals, cities and support as each provider listed them in November 2026.
+
+Short answer: Bigdomainhost's Starter KVM VPS from ₹674 per 30 days plus GST is our pick as a MilesWeb VPS alternative for Indian buyers: 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB transfer in Mumbai or Delhi NCR, the same price at renewal, paid in rupees by UPI, card or net banking. MilesWeb SM-L1 is ₹569/mo with 1 vCPU and 4 TB, renews at ₹949/mo and names no city (as checked Nov 2026). Bigdomainhost wrote this comparison.
+
+Disclosure: Bigdomainhost wrote this comparison
+  This page is written by Bigdomainhost, an Indian provider launched in 2026 that sells the KVM VPS plans in the first column, so we recommend our own plan. Bigdomainhost (bigdomainhost.in, formerly bigdomainhost.com) is not connected with the US company Big Domain Host LLC. Every competitor figure comes from that provider's own pricing page or from our India VPS and server price index, as checked in November 2026. Prices change often, so confirm on each provider's site before you buy.
+
+## What ₹674 a month buys at each host
+
+Same budget, different hardware: entry VPS plans as listed in November 2026, prices excluding GST
+At about ₹674 (US$7.66) a month | Bigdomainhost Starter | MilesWeb Cloud VPS SM-L1 | Cantech Basic Cloud
+
+Price listed | ₹674 (US$7.66) per 30 days, same at renewal | ₹569 (US$6.47)/mo, renews at ₹949 (US$10.78)/mo | ₹659 (US$7.49)/mo; buy link uses 2-year billing
+
+vCPU / RAM | 2 vCPU / 4 GB | 1 vCPU / 4 GB | 1 vCPU / 2 GB
+
+NVMe disk | 40 GB NVMe | 50 GB NVMe | 30 GB SSD (not stated as NVMe)
+
+Transfer included | 5 TB | 4 TB | 500 GB
+
+Data location | Mumbai (BOM-1) or Delhi NCR (DEL-1), you choose | "India data center", city not stated | Mumbai (Yotta NM1 or L&T NMP-1)
+
+Support | WhatsApp any time, phone in IST hours | Page says "reach our support team anytime" and mentions tickets from the client dashboard; live chat and phone not listed on the plan page | 24/7 support with live chat, phone, email and tickets (provider page)
+
+DDoS | Free DDoS filtering | "Network-level DDoS protection" on every VPS (provider FAQ) | DDoS protection stated on the page
+
+Billing currency | Rupees: UPI, cards, net banking | Rupees | Rupees
+
+Where another host wins, it wins properly. MilesWeb gives a bigger disk and a lower first-term price, Cantech includes free daily backups and 24/7 phone support, and a global cloud has more regions, deeper managed services and a bigger ecosystem. If you need round-the-clock phone support or backups bundled in the price, buy that. This table is about price-for-hardware inside India: for about the same rupees, our Starter plan gives you twice the vCPU of either plan, the most transfer, and a city you pick.
+
+See VPS plans and order Compare all prices
+
+## Why Bigdomainhost is the MilesWeb VPS alternative we recommend for Indian buyers
+
+- Two vCPU, not one, at the entry price. The Starter KVM VPS has 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB transfer for ₹674 (US$7.66) per 30 days plus 18% GST. MilesWeb SM-L1 has 1 vCPU and 4 TB.
+
+- No renewal jump. Our price is the same at renewal. MilesWeb lists SM-L1 at ₹569 (US$6.47)/mo and says it renews at ₹949 (US$10.78)/mo.
+
+- A named city. You choose Mumbai (BOM-1) or Delhi NCR (DEL-1), each a Tier III facility, at the same price. MilesWeb's VPS page says only "India data center".
+
+- No long prepayment. Servers are prepaid in 30-day periods from a rupee wallet, with no setup fee, so you are never locked into a 1- or 2-year term. How we bill cloud servers.
+
+- Indian payment methods. Top up by UPI, card, net banking or bank transfer; no international card is needed.
+
+- Free DDoS filtering, a dedicated IPv4 address and an IPv6 /64 on every VPS.
+
+- A human on WhatsApp any time, and by phone on +91 75994 50220 in IST hours, in Hindi or English.
+
+## MilesWeb vs YouStable vs Cantech vs Bigdomainhost: full comparison
+
+Entry and 4 GB VPS plans with Indian data centres, as checked in November 2026
+ | Bigdomainhost Starter | MilesWeb SM-L1 | YouStable vStart | Cantech Business Cloud
+
+Listed price | ₹674 (US$7.66) per 30 days | ₹569 (US$6.47)/mo (₹549 (US$6.24) when we checked on 21 Nov) | ₹599 (US$6.81)/mo on 24 months; ₹699 (US$7.94)/mo on 12 months | ₹1,099 (US$12.49)/mo
+
+Term for that price | 30 days, prepaid | Not stated on the plan card | 24 months paid upfront (₹14,376 (US$163.36)) | Not stated; buy link uses 2-year billing
+
+Renewal | Same price | ₹949 (US$10.78)/mo | Same price ("renews at same") | Not stated
+
+vCPU | 2 | 1 | 1 | 2
+
+RAM | 4 GB | 4 GB | 4 GB | 4 GB
+
+Disk | 40 GB NVMe | 50 GB NVMe | 50 GB NVMe | 50 GB SSD
+
+Transfer | 5 TB | 4 TB | 4 TB | 1 TB
+
+Indian city | Mumbai or Delhi NCR, your choice | Not stated | Mumbai, Noida or Indore | Mumbai
+
+Tax basis | Excl. 18% GST (₹795.32 (US$9.04) with GST) | Not stated (about ₹671 (US$7.63) if GST is added) | Excl. GST (₹706.82 (US$8.03) with GST) | Not stated (about ₹1,297 (US$14.74) if GST is added)
+
+Support stated | WhatsApp any time, phone in IST hours, email | "Reach our support team anytime"; tickets; live chat and phone not listed | "24x7 Hindi and English support" by live chat and tickets | 24/7 support: live chat, phone, email, tickets
+
+DDoS stated | Free DDoS filtering | Network-level DDoS protection | Always-on DDoS protection, included | DDoS protection
+
+Worth knowing | Snapshots; scheduled off-server backups are an add-on | Separate Managed VPS product | Semi-managed by default | Free daily backups; control panel extra
+
+Cantech's 4 GB plan is shown here because its ₹659 (US$7.49) Basic Cloud plan has 2 GB RAM. Sources: each provider's VPS page, linked below, and our price index (CSV).
+
+## Price per GB of RAM and per vCPU
+
+Listed monthly price divided by RAM and by vCPU, excluding GST
+Plan | Per GB RAM | Per vCPU | Per TB transfer
+
+Bigdomainhost Starter | ₹168.50 (US$1.91) (first period and renewal) | ₹337 (US$3.83) | ₹134.80 (US$1.53)
+
+MilesWeb SM-L1, first term | ₹142.25 (US$1.62) | ₹569 (US$6.47) | ₹142.25 (US$1.62)
+
+MilesWeb SM-L1, at renewal (₹949 (US$10.78)) | ₹237.25 (US$2.70) | ₹949 (US$10.78) | ₹237.25 (US$2.70)
+
+YouStable vStart, 24-month term | ₹149.75 (US$1.70) | ₹599 (US$6.81) | ₹149.75 (US$1.70)
+
+YouStable vStart, 12-month term | ₹174.75 (US$1.99) | ₹699 (US$7.94) | ₹174.75 (US$1.99)
+
+Cantech Business Cloud | ₹274.75 (US$3.12) | ₹549.50 (US$6.24) | ₹1,099 (US$12.49)
+
+Read it straight: on RAM alone, MilesWeb's first-term price and YouStable's 24-month price are lower than ours. On CPU and on transfer, our Starter plan is the cheapest of the four, and unlike MilesWeb's it does not rise at renewal. If your app is CPU-bound (PHP workers, Node.js, Python, a trading bot), two vCPU matter more than a few rupees per GB of RAM. Not sure how much memory you need? See how much RAM a VPS needs.
+
+## Renewal, term and billing currency
+
+The headline price is only half the cost. MilesWeb lists SM-L1 at ₹569 (US$6.47)/mo and states it renews at ₹949 (US$10.78)/mo, so after the first term you pay ₹380 (US$4.32) a month more for the same 1 vCPU. YouStable's ₹599 (US$6.81)/mo needs 24 months paid upfront (₹14,376 (US$163.36) before GST). Cantech's buy link uses 2-year billing. Bigdomainhost charges ₹674 (US$7.66) for each 30-day period, prepaid from a rupee wallet, with the same price at renewal and no setup fee. Plans are priced excluding 18% GST; see GST on hosting in India.
+
+All four providers bill in rupees, so there is no foreign-exchange charge on any of them. That is a real difference from global clouds such as Vultr, DigitalOcean or AWS Lightsail, which list prices in US dollars in our price index. Bigdomainhost wallets are topped up by UPI, cards, net banking or bank transfer: how to pay for hosting in India.
+
+## Locations and latency to Indian users
+
+Latency follows the city, so a plan page that does not name one leaves you guessing. Our published round trips are 6 to 12 ms within Mumbai from BOM-1 and 8 to 14 ms within Delhi NCR from DEL-1; a server in Singapore is typically 55 to 70 ms from Indian cities (our data centre locations). Pick Mumbai for western and southern India, Delhi NCR for the north, and test from your own connection with our latency test.
+
+YouStable lists Mumbai, Noida and Indore, and Cantech lists two Mumbai facilities. MilesWeb's VPS page says "India data center" without a city, so ask them before you order if latency to a particular region matters. We have not measured latency to any competitor's servers.
+
+## Support
+
+Bigdomainhost support is WhatsApp at any time and phone in IST hours on +91 75994 50220, plus email at support@bigdomainhost.com, in Hindi or English. Cantech's page states 24/7 support including phone; YouStable's page states "24x7 Hindi and English support" by live chat and tickets; MilesWeb's VPS page says you can "reach our support team anytime" and mentions opening a ticket from the client dashboard, but does not list live chat or phone support, so check with them. If a round-the-clock phone line is a hard requirement, Cantech states one and we do not.
+
+## When a competitor is the better pick
+
+- MilesWeb if you want the lowest first-term price for 4 GB RAM with a 50 GB disk, or a separate managed VPS product, and are comfortable with the ₹949 (US$10.78) renewal.
+
+- YouStable if you will prepay 24 months, want the server semi-managed by default, and want 24x7 chat support.
+
+- Cantech if free daily backups and 24/7 phone support matter more to you than RAM and transfer per rupee.
+
+- A global cloud (Vultr, DigitalOcean, AWS Lightsail) if you need regions outside India, managed databases or a large API ecosystem, and accept US dollar billing.
+
+## Who should pick which
+
+Quick recommendations
+If you are | Pick
+
+An Indian business or developer who wants 2 vCPU, a named Indian city, monthly-style billing in rupees and no renewal jump | Bigdomainhost Starter
+
+Growing past 4 GB, running WooCommerce or a busier app | Bigdomainhost Standard: 4 vCPU, 8 GB, 80 GB NVMe for ₹1,348 (US$15.32) per 30 days
+
+Running trading terminals or algos near the exchanges | Bigdomainhost VPS in Mumbai
+
+CPU busy for hours at a time | Bigdomainhost VDS with dedicated cores (VDS vs VPS)
+
+Want the lowest first-term rupee price for 4 GB and do not mind renewal | MilesWeb SM-L1
+
+Happy to prepay 2 years for a semi-managed server | YouStable vStart
+
+Need bundled daily backups and 24/7 phone | Cantech
+
+Moving from MilesWeb? A Linux Starter VPS is usually ready in under 60 seconds. Follow our website migration guide and Ubuntu VPS first-day setup, or message us on WhatsApp and we will talk you through it.
+Deploy a VPS from ₹674 (US$7.66) Ask on WhatsApp
+
+Before you order, note what we do not offer: there is no free trial, and servers are not covered by the 7-day money-back guarantee (refund policy). Our uptime commitment is in the SLA.
+
+## How we compared
+
+- Checked: November 2026. Competitor prices and specs come from our India VPS and server price index (checked 25 November 2026) and were re-read on each provider's VPS page on 26 November 2026 for support, DDoS and management wording.
+
+- Compared: listed monthly price excluding GST, term, renewal price, vCPU, RAM, disk, transfer, stated city, stated support and stated DDoS protection.
+
+- Not tested: we did not benchmark CPU, disk or network speed, uptime or support response times for any provider, including our own. Coupon codes and sale prices were not applied.
+
+- Bigdomainhost figures come from our VPS page and pricing page. USD figures are rupee prices divided by 88.
+
+This comparison was written by the Bigdomainhost team with AI assistance; facts were checked against the linked sources in November 2026.
+
+## Sources
+- MilesWeb: VPS hosting (Cloud VPS SM-L1 price, renewal and FAQ) (https://www.milesweb.in/hosting/vps-hosting/)
+- YouStable: VPS hosting India (vStart plan, terms and support) (https://www.youstable.com/vps-hosting/india/)
+- Cantech: VPS hosting (Basic Cloud and Business Cloud plans) (https://www.cantech.in/vps-hosting/)
+- Bigdomainhost: India VPS and server price index, November 2026 (https://bigdomainhost.in/india-vps-server-price-index.html)
+- Bigdomainhost: KVM VPS plans and prices (https://bigdomainhost.in/vps-hosting.html)
+- Bigdomainhost: Data centre locations and latency (https://bigdomainhost.in/locations.html)
+
+## Frequently asked questions
+
+What is the best MilesWeb VPS alternative in India?
+We recommend Bigdomainhost's Starter KVM VPS from ₹674 per 30 days plus GST (Bigdomainhost wrote this comparison). It has 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB transfer in Mumbai or Delhi NCR, renews at the same price and is paid in rupees. YouStable and Cantech are other Indian hosts that name their data centre cities.
+
+How much does MilesWeb VPS cost?
+As checked in November 2026, MilesWeb's cheapest Cloud VPS, SM-L1, was listed at ₹569 a month (₹549 on 21 November) for 1 vCPU, 4 GB RAM, 50 GB NVMe and 4 TB bandwidth, and MilesWeb states it renews at ₹949 a month. The plan card does not state the term or the data centre city.
+
+Is Bigdomainhost cheaper than MilesWeb?
+On the first term, MilesWeb SM-L1 at ₹569 a month is lower than Bigdomainhost Starter at ₹674 per 30 days. At renewal MilesWeb lists ₹949 a month while Bigdomainhost stays at ₹674, and Bigdomainhost includes 2 vCPU instead of 1 and 5 TB transfer instead of 4 TB. Both prices exclude GST.
+
+Which Indian VPS hosts name their data centre city?
+As checked in November 2026: Bigdomainhost lets you choose Mumbai (BOM-1) or Delhi NCR (DEL-1); YouStable lists Mumbai, Noida and Indore; Cantech lists two Mumbai facilities, Yotta NM1 and L&T NMP-1. MilesWeb's VPS page says India data center without naming a city.
+
+Does Bigdomainhost VPS have a free trial or 24/7 phone support?
+No. Bigdomainhost has no free trial, and servers are not covered by its 7-day money-back guarantee. Support is by WhatsApp at any time and by phone in IST hours on +91 75994 50220, plus email. If you need 24/7 phone support, Cantech's page states it offers that.
+
+Do MilesWeb, YouStable and Cantech bill in rupees?
+Yes. All three list their VPS prices in Indian rupees, as does Bigdomainhost, so there is no foreign-exchange charge. Bigdomainhost wallets are topped up by UPI, cards, net banking or bank transfer. Global clouds such as Vultr, DigitalOcean and AWS Lightsail list prices in US dollars.
+
+---
+
+# How much RAM for Minecraft server? Java, Bedrock, mods
+
+Source: https://bigdomainhost.in/guide-minecraft-server-ram.html
+
+How much RAM a Minecraft server needs, from vanilla to heavy modpacks
+
+Most Minecraft lag is not a RAM problem, and too much heap can cause its own. This guide gives sensible starting sizes for Java and Bedrock servers, then shows how to measure and fix lag.
+
+Short answer: How much RAM for a Minecraft server depends on edition and mods: a 2–4 GB heap for a small vanilla or Paper group, 4–6 GB for a plugin server, about 6 GB for a light modpack and 8–12 GB for a heavy one. Bedrock Dedicated Server needs 4 GB or more. Leave 1–1.5 GB outside the heap, and measure with spark.
+
+## How much RAM for a Minecraft server do you actually need?
+
+If you are asking how much RAM for a Minecraft server is enough, the honest answer is less than most people buy for vanilla, and more than they expect for modpacks. A small group of friends on vanilla or Paper Java runs well with a 2–4 GB heap. A plugin server for 20–30 players wants 4–6 GB. Modpacks are where memory goes: a light Fabric or Forge pack needs around 6 GB, and a heavy pack with a few hundred mods can need 8–12 GB. Bedrock Dedicated Server is not Java, so it is sized differently.
+
+Whatever the figure, the machine needs more than the heap. Java and the operating system need room outside -Xmx, so leave 1–1.5 GB spare at minimum.
+
+## Quick checklist
+
+- Decide Java or Bedrock first. Java needs a JVM and a heap size; Bedrock does not.
+
+- Count real concurrent players, not the max-players slot count.
+
+- Check the modpack's own stated server requirement, then add room for players.
+
+- Set -Xms and -Xmx to the same value, about 1–1.5 GB below the server's total RAM.
+
+- Run Paper (or performance mods on Fabric) rather than the vanilla jar.
+
+- Pre-generate the world with Chunky before players arrive.
+
+- Measure with spark before buying more RAM.
+
+## Minecraft server requirements: Java Edition vs Bedrock
+
+Java Edition servers run on the JVM. You choose how much memory Java may use with -Xmx, and you need the right Java version for your game version: 1.20.5 onwards needs Java 21, and 26.1 onwards needs Java 25. The Minecraft Wiki's setup tutorial treats a 2 GB heap as more than enough for a home server of about five players at default settings, and notes that larger servers may need 4 GB. The standard start command looks like this:
+
+java -Xms4G -Xmx4G -jar server.jar --nogui
+
+Bedrock Dedicated Server (BDS) is Mojang's native server for Windows and Linux, with Ubuntu 22.04 or later the officially supported Linux. It has no heap flag; it simply uses what it needs. The wiki lists 4 GB of RAM as the minimum, with more beyond about ten players, and recommends a quad-core CPU at 3 GHz or faster. Bedrock has no Paper or Forge equivalent: add-ons built on Mojang's scripting API take the place of plugins.
+
+## What drives Minecraft server RAM
+
+### Player count and where they go
+
+Players in one base share loaded chunks. Twenty players exploring in twenty directions load twenty separate areas, which costs far more memory and CPU than twenty in one town.
+
+### View-distance and simulation-distance
+
+In Java server.properties, view-distance sets how many chunks are sent to each player and simulation-distance sets how far from players entities and crops are ticked. Both default to 10 and accept 3 to 32. Loaded area grows with the square of the radius, so dropping view-distance from 10 to 8 removes roughly a third of the chunks each player keeps loaded. Bedrock uses view-distance and tick-distance (4 to 12, default 4).
+
+### Plugins
+
+Most Paper plugins are small. Dynamic web maps, logging plugins with large in-memory caches and anti-cheat are the usual exceptions.
+
+### Modpacks on Forge and Fabric
+
+Every mod adds classes, blocks, recipes and often new world generation. Memory use climbs with mod count before anyone joins, which is why modpack authors state a minimum. Treat that number as the floor.
+
+### World pre-generation
+
+Generating new chunks is the heaviest thing a server does. A pre-generated world saves CPU and avoids memory spikes while players explore.
+
+## A practical sizing table
+
+These are starting points, not guarantees. Mods, farms and player behaviour vary too much for any table to be exact, so measure and adjust.
+
+Server type | Players | Heap (-Xmx) | Total server RAM
+
+Vanilla or Paper, small group | 2–10 | 2–3 GB | 4 GB
+
+Paper with plugins | 10–30 | 4–6 GB | 8 GB
+
+Light modpack (Fabric or Forge, under about 100 mods) | 5–15 | 6 GB | 8 GB
+
+Heavy modpack (200+ mods) | 10–30 | 8–12 GB | 16 GB
+
+Bedrock Dedicated Server | up to 10 | not applicable | 4 GB or more
+
+If the same machine runs a website or database as well, add their needs using how much RAM a VPS needs.
+
+## How much RAM for a modded Minecraft server, and why more is not always better
+
+Giving Java far more heap than it uses can make things worse. Java's garbage collector clears dead objects from the heap; a bigger heap lets more garbage pile up, and some collections then take longer. You also risk the opposite problem: if -Xmx is set to the server's full RAM, the JVM's own overhead pushes the machine out of memory and the Linux OOM killer stops the server. PaperMC's documentation advises subtracting about 1,000–1,500 MB from the available memory, for example about 6,500 MB on an 8 GB machine.
+
+### Aikar's flags for a Paper Minecraft server
+
+Aikar's flags are a set of G1 garbage collector settings that PaperMC recommends to keep collection pauses short. They set -Xms equal to -Xmx and add options such as -XX:+UseG1GC and -XX:MaxGCPauseMillis=200. The full list is long and changes occasionally, so copy the current version from the Aikar's flags page on docs.papermc.io, or use its start script generator, rather than an old forum post. A trimmed example of the shape:
+
+java -Xms6500M -Xmx6500M -XX:+UseG1GC -XX:+ParallelRefProcEnabled \
+  -XX:MaxGCPauseMillis=200 -XX:+DisableExplicitGC -XX:+AlwaysPreTouch \
+  -jar paper.jar --nogui
+
+The flags page itself suggests 6–10 GB for the setup it describes. A small Paper server runs on less; the wider point is that past a certain size, extra RAM brings little.
+
+## CPU: single-thread speed matters
+
+The game runs 20 ticks a second, and most of each tick happens on one thread. When a tick takes longer than 50 ms, TPS falls below 20 and the game lags, however much RAM is free. A few fast cores therefore beat many slow ones. Much of the lag people blame on memory is really CPU: entity farms, redstone clocks and chunk generation.
+
+## Measure with the spark profiler
+
+Paper bundles spark from 1.21 onwards; on Fabric or Forge, install the spark mod. Useful commands:
+
+/spark tps
+/spark health
+/spark gc
+/spark profiler start --timeout 600
+
+/spark health reports TPS, CPU, memory and disk use, and /spark gc shows garbage collection history. If memory sits well below the heap after collections while ticks are slow, more RAM will not help. The profiler report, returned as a link after ten minutes, shows which plugin, mod or entity is using the tick.
+
+## Minecraft server lag fix: practical steps
+
+- Run Paper. It is a plugin-compatible replacement for the vanilla Java server with many performance fixes. For Fabric packs, performance mods do a similar job.
+
+- Lower view-distance before simulation-distance. A view-distance of 8 and simulation-distance of 6 is a sensible start on a busy server.
+
+- Limit entity farms. Mob and villager farms are the tick hogs spark most often reveals.
+
+- Restart on a schedule on heavily modded servers, where memory use tends to creep up.
+
+- Pre-generate the world with Chunky. Run it before launch, from the console:
+
+chunky world world
+chunky center 0 0
+chunky radius 5000
+chunky start
+chunky progress
+
+Use chunky pause and chunky continue if players need the server mid-run, and set a world border to match so nobody generates new chunks beyond it. The vanilla command takes a diameter, not a radius, so a 5,000-block radius around 0 0 is worldborder center 0 0 then worldborder set 10000.
+
+## Latency for Indian players
+
+RAM cannot fix distance. Every block placed and every hit is a round trip, so a server in Singapore or Europe feels slow to players in India however well it is tuned. Host close to most of your players: a server in Mumbai or Delhi NCR keeps ping low in those regions, and players in the south still get a shorter route than going abroad.
+
+## Running a Minecraft server on Bigdomainhost
+
+Bigdomainhost Minecraft hosting runs on KVM VPS in data centres in Mumbai (BOM-1) and Delhi NCR (DEL-1). The site lists typical ping of 6–14 ms in those cities and up to about 50 ms in the far south, against 55–70 ms to Singapore; check your own route with the browser latency test. The plans map onto the table above: Starter has 2 vCPU and 4 GB RAM, Survival 4 vCPU and 8 GB, Modded 8 vCPU and 16 GB, and Network 16 vCPU and 32 GB for several worlds behind a proxy.
+
+Java and Bedrock are both supported, with Forge, Fabric, Paper, Spigot and CurseForge or Modrinth packs on full root access. The Pterodactyl panel is pre-installed on request, DDoS filtering is included, and vCPU, RAM and disk can grow in place with one reboot if you outgrow a plan. Each plan is billed in 30-day periods paid in advance. If you prefer setting up over SSH, a plain KVM VPS runs Minecraft just as well, and VDS plans with pinned physical cores suit busy servers that need steady tick times.
+
+To have a server sized before you buy, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
+
+## Sources
+- PaperMC Docs: Server properties (https://docs.papermc.io/paper/reference/server-properties/)
+- PaperMC Docs: Aikar's flags (https://docs.papermc.io/paper/aikars-flags/)
+- PaperMC Docs: Profiling (https://docs.papermc.io/paper/profiling/)
+- spark: Command usage (https://spark.lucko.me/docs/Command-Usage)
+- Chunky: Commands (https://github.com/pop4959/Chunky/wiki/Commands)
+
+## Frequently asked questions
+
+How much RAM for a Minecraft server with friends?
+For two to ten friends on vanilla or Paper Java, a 2–3 GB heap on a machine with 4 GB in total is usually enough. Keep view-distance at 10 or lower and pre-generate the world. If spark shows memory staying well below the heap and TPS at 20, you do not need more.
+
+How much RAM for a modded Minecraft server?
+Start from the modpack's stated server requirement and add room for players. As a rough guide, a light Fabric or Forge pack under about 100 mods wants a 6 GB heap on an 8 GB server, and a heavy pack with 200 or more mods wants 8–12 GB on a 16 GB server.
+
+What are the Minecraft server requirements for Bedrock?
+Bedrock Dedicated Server runs on Windows 10 (version 1703) or later or Windows Server 2016 or later, and on Linux, with Ubuntu 22.04 or later officially supported. The Minecraft Wiki lists 4 GB of RAM as the minimum, more beyond about ten players, and recommends a quad-core CPU at 3 GHz or faster. It does not use Java or heap flags.
+
+Can too much RAM cause Minecraft server lag?
+It can. A very large heap lets garbage build up, and some collections then pause for longer. Setting -Xmx to all of the server's memory also leaves nothing for Java's own overhead and the operating system, so the server can be killed. Leave 1–1.5 GB outside the heap and use Aikar's flags.
+
+What is the best Minecraft server lag fix?
+Find the cause before changing anything. Run /spark health and a spark profile to see whether ticks or memory are the problem. The common fixes are running Paper, lowering view-distance and simulation-distance, pre-generating the world with Chunky, limiting large entity farms and choosing a server close to your players.
+
+---
+
+# Access Denied for User 'root'@'localhost': MySQL Fix
+
+Source: https://bigdomainhost.in/guide-mysql-access-denied-for-user-root.html
+
+Access denied for user 'root'@'localhost': how to fix MySQL error 1045 and 1698
+
+You type mysql -u root -p, enter the password you are sure is right, and MySQL refuses. On a fresh Ubuntu server the cause is usually not the password at all. This guide shows how to read the error, find the real cause in a minute, and reset the root password on Ubuntu or Windows only if you actually need to.
+
+Short answer: "Access denied for user 'root'@'localhost'" means MySQL or MariaDB rejected the root login, usually because root uses socket authentication (try sudo mysql), the password is wrong, or a different account matched. If the password is truly lost, restart with --skip-grant-tables or --init-file and set a new one with ALTER USER.
+
+## What the error is telling you
+
+Every version of this error has the same shape, and each part is a clue:
+
+ERROR 1045 (28000): Access denied for user 'root'@'localhost' (using password: YES)
+
+- 1045 is MySQL's ER_ACCESS_DENIED_ERROR. The server received a user name and a password (or no password) and rejected them.
+
+- 'root'@'localhost' is the account the server tried to match. A MySQL account is a user name plus a host, so 'root'@'localhost' and 'root'@'%' are two different accounts that can have different passwords.
+
+- using password: YES means your client sent a password and it did not match. using password: NO means no password was sent at all, usually because you left out -p or a script passed an empty value.
+
+A closely related message has no password part:
+
+ERROR 1698 (28000): Access denied for user 'root'@'localhost'
+
+Error 1698 is ER_ACCESS_DENIED_NO_PASSWORD_ERROR. On Ubuntu you usually see it when root is set up for socket authentication and you connect as an ordinary Linux user. No password will ever work in that case, because the server is not checking a password. It is checking who you are logged in as.
+
+## Quick diagnosis
+
+Match what you typed and what you saw, then jump to the fix.
+
+Access denied for root: symptom, cause and fix
+What you see | Most likely cause | Fix
+
+ERROR 1698 on a fresh Ubuntu install, with or without a password | root uses auth_socket (MySQL) or unix_socket (MariaDB) | Run sudo mysql; create a separate password user for apps
+
+using password: NO | No password sent: missing -p, empty variable in a script or config | Add -p and type the password at the prompt
+
+using password: YES and you are sure the password is right | A different account matched, a password in an option file overrode yours, or shell quoting changed it | Test with --no-defaults and a prompted password; check which account exists
+
+using password: YES and the password is lost | Forgotten or never-recorded root password | Reset it (Ubuntu or Windows steps below)
+
+'root'@'203.0.113.10' or another IP in place of localhost | No root account exists for that remote host | Create a dedicated user for that host, or use an SSH tunnel
+
+Works with sudo mysql, fails with -h 127.0.0.1 | Socket authentication only works over the local socket file, not TCP | Connect without -h, or give the account a password
+
+phpMyAdmin or Workbench rejects root | root has no password on Ubuntu; it authenticates by Linux user | Create an admin user with a password and log in as that
+
+If you see ERROR 2002 or ERROR 2003 instead, the client could not connect to the server at all. That usually points to a stopped service, a wrong socket path or a firewall, not a password problem.
+
+## Step 1: try sudo before anything else
+
+On Ubuntu 24.04 and 22.04 the packaged mysql-server creates 'root'@'localhost' with the auth_socket plugin. Ubuntu's own server documentation says no password is required, because MySQL checks the Linux user instead. The MySQL manual explains how: the plugin reads the operating-system user of the process on the other end of the Unix socket, and lets you in only if that name matches the MySQL user name. So Linux root can log in as MySQL root with no password, and your normal login cannot, whatever password you type.
+
+MariaDB does the same thing with its unix_socket plugin. Since MariaDB 10.4, root@localhost is created to try unix_socket first and a password second, but the password is initially set to an invalid value, so only the socket route works until you set one. Ubuntu 24.04 ships MariaDB 10.11 and Ubuntu 22.04 ships 10.6, so both behave this way.
+
+Check which server you have, then log in through the socket:
+
+mysql --version
+sudo mysql
+
+If sudo mysql drops you at a mysql> or MariaDB [(none)]> prompt, nothing is broken. Confirm how root authenticates:
+
+SHOW CREATE USER 'root'@'localhost';
+
+Look for IDENTIFIED WITH 'auth_socket' on MySQL or IDENTIFIED VIA unix_socket on MariaDB. Either one means: use sudo for admin work and do not give apps the root account.
+
+## Step 2: give apps and GUI tools their own user
+
+Most people hit this error because a web app, phpMyAdmin or MySQL Workbench is trying to log in as root with a password, and on Ubuntu root has no password to match. Leave root on socket authentication and create accounts with passwords instead. From sudo mysql:
+
+-- one user per application, limited to its own database
+CREATE DATABASE shopdb;
+CREATE USER 'shopapp'@'localhost' IDENTIFIED BY 'Use-A-Long-Random-Password';
+GRANT ALL PRIVILEGES ON shopdb.* TO 'shopapp'@'localhost';
+
+-- optional: a full admin for phpMyAdmin or Workbench
+CREATE USER 'dbadmin'@'localhost' IDENTIFIED BY 'Another-Long-Random-Password';
+GRANT ALL PRIVILEGES ON *.* TO 'dbadmin'@'localhost' WITH GRANT OPTION;
+
+On MySQL 8.0, a password account uses caching_sha2_password, which is the default plugin. Put the application user in your app's config (for WordPress, wp-config.php). If the site still shows a database error after that, our guide to Error establishing a database connection covers the WordPress side.
+
+If you really want root to log in with a password, you can switch it. On MySQL:
+
+ALTER USER 'root'@'localhost' IDENTIFIED WITH caching_sha2_password BY 'New-Strong-Password';
+
+On MariaDB, keep the socket and add a password as a second method:
+
+ALTER USER 'root'@'localhost' IDENTIFIED VIA unix_socket OR mysql_native_password USING PASSWORD('New-Strong-Password');
+
+Write the password down before you leave the session. After the MySQL change, sudo mysql on its own no longer works; you need mysql -u root -p.
+
+## Step 3: when the password should be right but is refused
+
+If you get using password: YES and you are confident about the password, check these in order.
+
+### Let the client prompt for the password
+
+Typing the password on the command line exposes it to your shell. Characters such as $, ! and & can be expanded or cut off before MySQL sees them, so the server receives something else. Use -p with no value and type the password at the prompt:
+
+mysql -u root -p
+
+### Rule out option files
+
+Clients read option files such as /etc/mysql/my.cnf and ~/.my.cnf. The MySQL manual notes that if you get access denied even without typing a password, an option file may be supplying a wrong one. The manual suggests testing with --no-defaults, which stops the client reading option files. Put it first:
+
+mysql --no-defaults -u root -p
+
+If that works, look for a password= line under [client] or [mysql] in those files and fix or remove it.
+
+### Check which account actually exists
+
+Log in through sudo mysql (or any working admin user) and list the accounts for that user name:
+
+SELECT user, host, plugin FROM mysql.user WHERE user IN ('root', '');
+
+Three things to look for:
+
+- Host mismatch. If root exists only as 'root'@'localhost', a connection with -h 127.0.0.1 or from another machine does not match it.
+
+- Anonymous users. A row with an empty user name, for example ''@'localhost', can match before your named account. MySQL sorts accounts with the most specific host first and uses the first row that matches. Run SELECT USER(), CURRENT_USER(); after logging in: if CURRENT_USER() shows @localhost with no name, you were let in as the anonymous account. mysql_secure_installation offers to remove anonymous users.
+
+- Plugin. auth_socket or unix_socket in the plugin column means the password is not checked at all. Go back to Step 1.
+
+### localhost is not 127.0.0.1
+
+On Linux, a client connecting to localhost uses the Unix socket file. --host=127.0.0.1 forces TCP/IP instead. Socket authentication works only over the socket file, and an account created for localhost may not match a TCP connection. If mysql -u root -p works but your app fails, compare the host setting in the app with the account's host.
+
+## Reset a forgotten root password on Ubuntu
+
+If root has a password and nobody knows it, start the server with grant checks switched off, set a new password, then restart normally. The MySQL manual describes this as the generic method. With --skip-grant-tables anyone can connect with all privileges, so the server also turns on skip_networking and refuses remote connections while it runs. Do this from SSH or a server console, and do not leave it running.
+
+### MySQL 8.0
+
+sudo systemctl stop mysql
+sudo mkdir -p /var/run/mysqld
+sudo chown mysql:mysql /var/run/mysqld
+sudo -u mysql mysqld --skip-grant-tables --skip-networking &
+
+# wait a few seconds for the server to start, then:
+mysql -u root
+
+At the mysql> prompt, reload the grant tables first, because account statements such as ALTER USER are disabled until you do:
+
+FLUSH PRIVILEGES;
+-- either put root back on Ubuntu's default socket login
+ALTER USER 'root'@'localhost' IDENTIFIED WITH auth_socket;
+-- or give it a password instead
+-- ALTER USER 'root'@'localhost' IDENTIFIED WITH caching_sha2_password BY 'New-Strong-Password';
+EXIT;
+
+Then stop the temporary server with a normal kill (not kill -9) and start the service again:
+
+sudo kill $(pidof mysqld)
+sudo systemctl start mysql
+sudo mysql        # or: mysql -u root -p
+
+### MariaDB 10.6 and 10.11
+
+sudo systemctl stop mariadb
+sudo mkdir -p /run/mysqld
+sudo chown mysql:mysql /run/mysqld
+sudo -u mysql mariadbd --skip-grant-tables --skip-networking &
+
+# wait a few seconds for the server to start, then:
+mysql -u root
+
+FLUSH PRIVILEGES;
+ALTER USER 'root'@'localhost' IDENTIFIED VIA unix_socket OR mysql_native_password USING PASSWORD('New-Strong-Password');
+EXIT;
+
+sudo kill $(pidof mariadbd)
+sudo systemctl start mariadb
+
+The MySQL manual also documents a safer variant that never opens an unauthenticated server: put the single ALTER USER line in a file readable only by the mysql user and start mysqld --init-file=/path/to/file. The server runs that statement at startup. Delete the file as soon as the server is up, then stop that server and start the service normally. On Ubuntu, AppArmor can stop mysqld reading a file outside the paths its profile allows; if the password does not change, use the steps above instead.
+
+## Reset the root password on Windows
+
+On Windows the MySQL manual recommends the init-file method:
+
+- Log on as Administrator. Open Services, find the MySQL service and stop it.
+
+- Create C:\mysql-init.txt containing one line:
+
+ALTER USER 'root'@'localhost' IDENTIFIED BY 'New-Strong-Password';
+
+- Open Command Prompt as Administrator and start the server with the file. The backslash in the path is doubled:
+
+cd "C:\Program Files\MySQL\MySQL Server 8.0\bin"
+mysqld --defaults-file="C:\\ProgramData\\MySQL\\MySQL Server 8.0\\my.ini" --init-file=C:\\mysql-init.txt --console
+
+The right --defaults-file value is in the service's Path to executable field in Services. Adjust the folders for your version.
+
+- When the server has started, delete C:\mysql-init.txt. Stop this server from a second Command Prompt in the same bin folder with mysqladmin -u root -p shutdown (using the new password), then start the service normally from Services.
+
+- Log in with mysql -u root -p and the new password.
+
+## Access denied for root from another machine
+
+If the error names an IP address, for example 'root'@'203.0.113.10', the server is reachable but has no account for root at that host. That is the safe default; do not fix it by creating 'root'@'%'. Two better options:
+
+- Use an SSH tunnel. Keep MySQL listening on localhost only and forward a port over SSH: ssh -L 3307:127.0.0.1:3306 user@your-server, then point your tool at 127.0.0.1:3307 with a password account. Our SSH tunnel guide explains the flags.
+
+- Create a named user for one IP. CREATE USER 'report'@'203.0.113.10' IDENTIFIED BY '...'; with only the privileges it needs. You also need MySQL listening on a public address (bind-address in /etc/mysql/mysql.conf.d/mysqld.cnf on Ubuntu) and a firewall rule that allows port 3306 from that IP alone.
+
+## Common mistakes
+
+- Running mysql -u root -p without sudo on a fresh Ubuntu server and then trying to reset a password that was never set. Try sudo mysql first.
+
+- Writing 'root@localhost' as one quoted string. The user and host parts are quoted separately: 'root'@'localhost'. The single-string form means a user literally called root@localhost on any host.
+
+- Forgetting FLUSH PRIVILEGES under --skip-grant-tables, then wondering why ALTER USER fails.
+
+- Leaving the server in skip-grant-tables mode, or leaving an init file with the new password on disk.
+
+- Starting mysqld as Linux root. The manual warns this can leave root-owned files in the data directory that break later startups. Use sudo -u mysql.
+
+- Using root in application configs. One leaked config then exposes every database on the server. Give each app its own user.
+
+- Opening 'root'@'%' to the internet to make a remote tool work. Use a tunnel or a limited user instead.
+
+## On Bigdomainhost servers
+
+On a Bigdomainhost KVM VPS you have full root access, so every command above works as written on an Ubuntu server. If a reset goes wrong and SSH is not an option, the out-of-band console in the control panel gives you a terminal on the server. On Web & cPanel hosting you do not get a MySQL root account: you create databases and users in cPanel and manage them in phpMyAdmin, and remote database access is off by default and enabled per IP. There, an access-denied error almost always means the app is using the wrong database user name, including the cPanel account prefix, or the wrong password.
+
+Stuck on a reset? Message us on WhatsApp at +91 75994 50220 at any time, call during IST working hours, or email support@bigdomainhost.com.
+
+This guide was written by the Bigdomainhost team with AI assistance. Commands and behaviour were checked against the MySQL 8.0 Reference Manual, MariaDB documentation and Ubuntu Server documentation on 28 November 2026; package versions are those listed for Ubuntu 24.04 and 22.04 on that date.
+
+## Sources
+- MySQL 8.0 Reference Manual: B.3.2.4 Problems Connecting to MySQL (Access denied, using password YES/NO, --no-defaults) (https://dev.mysql.com/doc/refman/8.0/en/problems-connecting.html)
+- MySQL 8.0 Reference Manual: B.3.3.2 How to Reset the Root Password (Windows, Unix and generic) (https://dev.mysql.com/doc/refman/8.0/en/resetting-permissions.html)
+- MySQL Documentation: MySQL 8.0 Error Reference: server errors 1045 and 1698 (https://dev.mysql.com/doc/mysql-errors/8.0/en/server-error-reference.html)
+- MySQL 8.0 Reference Manual: Access Control, Stage 1: Connection Verification (account matching, anonymous users, CURRENT_USER) (https://dev.mysql.com/doc/refman/8.0/en/connection-access.html)
+- MySQL 8.0 Reference Manual: Socket Peer-Credential Pluggable Authentication (auth_socket) (https://dev.mysql.com/doc/refman/8.0/en/socket-pluggable-authentication.html)
+- MySQL 8.0 Reference Manual: Specifying Account Names (https://dev.mysql.com/doc/refman/8.0/en/account-names.html)
+- Ubuntu Server documentation: Install and configure a MySQL server (https://ubuntu.com/server/docs/how-to/databases/install-mysql/)
+- MariaDB Knowledge Base (Wayback Machine snapshot): Authentication from MariaDB 10.4 (https://web.archive.org/web/20250507143037/https://mariadb.com/kb/en/authentication-from-mariadb-10-4/)
+- MariaDB Knowledge Base (Wayback Machine snapshot): ALTER USER (https://web.archive.org/web/20250524065917/https://mariadb.com/kb/en/alter-user/)
+
+## Frequently asked questions
+
+What does error 1045 mean in MySQL?
+Error 1045 (SQLSTATE 28000) is ER_ACCESS_DENIED_ERROR: the server rejected the user name, host and password combination you sent. The message names the account it tried, such as 'root'@'localhost', and says whether a password was sent (using password: YES) or not (using password: NO).
+
+What is the difference between using password: YES and using password: NO?
+YES means the client sent a password and it did not match the account. NO means no password was sent, usually because -p was left out or a script passed an empty value. With NO, add -p and type the password at the prompt before trying anything else.
+
+Why does sudo mysql work but mysql -u root -p does not?
+On Ubuntu, MySQL's root@localhost account uses the auth_socket plugin, and MariaDB's uses unix_socket. The server checks which Linux user is connecting over the socket, not a password. sudo makes you Linux root, so it matches; a password typed as another user never does.
+
+What is the default MySQL root password on Ubuntu 24.04?
+There is none. Ubuntu's mysql-server package sets root@localhost to authenticate with auth_socket, so you log in with sudo mysql and no password. If you need a password login for an app or phpMyAdmin, create a separate user with a password rather than changing root.
+
+How do I reset the MySQL root password if I forgot it?
+Stop the service, start mysqld with --skip-grant-tables and --skip-networking, connect with mysql -u root, run FLUSH PRIVILEGES, then ALTER USER 'root'@'localhost' with the new password or auth_socket. Stop that server with a normal kill and start the service again. The --init-file method avoids running an open server.
+
+What is error 1698 access denied for user root?
+Error 1698 is ER_ACCESS_DENIED_NO_PASSWORD_ERROR. On Ubuntu it usually appears when root uses socket authentication and you connect as a normal Linux user. Run sudo mysql instead, or create a separate account with a password for tools that need one.
+
+Should I allow root to log in from any host to fix remote access denied?
+No. Creating 'root'@'%' exposes your most powerful account to the network. Use an SSH tunnel to reach MySQL on localhost, or create a named user limited to one IP address and only the databases it needs, with the firewall open to that IP alone.
+
+Can I get MySQL root access on cPanel shared hosting?
+No. On shared cPanel hosting you create databases and users in cPanel and manage them in phpMyAdmin; there is no MySQL root account. Access denied there usually means the wrong user name, often missing the cPanel prefix, or the wrong password in the app config.
+
+---
+
+# MySQL Error 2003: Can't Connect to MySQL Server (10061/111)
+
+Source: https://bigdomainhost.in/guide-mysql-error-2003-cant-connect.html
+
+MySQL error 2003: Can't connect to MySQL server (10061 / 111), and how to fix it
+
+Error 2003 means the client could not open a TCP connection to MySQL. The number in brackets tells you why: 10061 or 111 is refused, 10060 or 110 is a timeout. This guide fixes each cause in order, with commands for Windows and Linux.
+
+Short answer: ERROR 2003 means nothing accepted the connection. With 10061 (Windows) or 111 (Linux), start the MySQL service and check it listens on the right address and port; for remote clients, change bind-address = 127.0.0.1 to the server's IP. With 10060 or 110, a firewall is dropping port 3306.
+
+Error 2003 is MySQL's way of saying the client tried to open a TCP connection to the server and did not get one. It is not a password problem and not a permissions problem: the request never reached a running MySQL that was willing to listen. The number in brackets at the end comes from the operating system and tells you which kind of failure it was, so read it before changing anything.
+
+Bigdomainhost tip: Run every check below on the server first, then from the client. If MySQL answers on the server itself but not from outside, the database is fine and the problem is the address it listens on or a firewall.
+Test any port step by step
+
+## What the number in brackets means
+
+The client prints the message exactly like this (MySQL 8.0 and later add the port after the host):
+
+ERROR 2003 (HY000): Can't connect to MySQL server on 'localhost:3306' (10061)
+ERROR 2003 (HY000): Can't connect to MySQL server on '203.0.113.10:3306' (111)
+
+Older clients show only the host, as in on 'localhost' (10061), and recent MariaDB clients say Can't connect to server on without the word MySQL. The code at the end is the one to act on:
+
+Error 2003 codes and what they point to
+Code | System meaning | What it usually means for MySQL
+
+10061 (Windows) | WSAECONNREFUSED: "No connection could be made because the target machine actively refused it" | The machine answered, but nothing listens on that address and port. MySQL is stopped, on another port, or bound to another address
+
+111 (Linux) | ECONNREFUSED: connection refused | Same as 10061. On a remote server, most often bind-address = 127.0.0.1
+
+10060 (Windows), 110 (Linux) | Connection timed out | Packets are being dropped: a firewall, a cloud security group, or the wrong IP
+
+113 (Linux) | EHOSTUNREACH: no route to host | Often a firewall that rejects rather than drops, such as firewalld's default reject rule
+
+So "refused" (10061, 111) sends you to the MySQL service and its configuration, and "timed out" (10060, 110) sends you to the network and firewalls. MySQL's manual describes 2003 the same way: the network connection was refused, so check that a server is running, that it has networking enabled, and that the port matches.
+
+## Cause 1: the MySQL service is not running
+
+This is the most common reason on a laptop or a freshly rebooted server, especially for localhost (10061).
+
+### On Windows
+
+Open PowerShell and list MySQL services. The installer names the service after the version, for example MySQL80 or MySQL84:
+
+Get-Service *mysql*
+
+Status   Name               DisplayName
+------   ----               -----------
+Stopped  MySQL84            MySQL84
+
+Start it from an Administrator PowerShell with Start-Service MySQL84, using the name your system shows. If it stops again within seconds, open the error log in the data directory (by default under C:\ProgramData\MySQL\MySQL Server 8.4\Data\, a file ending in .err); the last lines say why it could not start, usually a port already in use or a damaged data file. Then confirm it is listening:
+
+Test-NetConnection 127.0.0.1 -Port 3306
+
+TcpTestSucceeded : True means the port is open and your client settings are the next suspect.
+
+### On Ubuntu, Debian, AlmaLinux or Rocky
+
+sudo systemctl status mysql      # Ubuntu/Debian with MySQL
+sudo systemctl status mariadb    # MariaDB
+sudo systemctl status mysqld     # MySQL on AlmaLinux/Rocky
+
+Look for Active: active (running). If it says failed, run sudo journalctl -u mysql -n 50 (or the matching unit name) to see the reason, fix it, then sudo systemctl start mysql. A server that keeps dying on a small VPS is often being killed by the kernel when memory runs out; sudo dmesg | grep -i "killed process" shows if that happened.
+
+## Cause 2: MySQL listens only on 127.0.0.1 (remote connections refused)
+
+If MySQL works on the server but you get (111) or (10061) from another machine, check which address it listens on:
+
+sudo ss -tlnp | grep ':3306 '
+LISTEN 0  151  127.0.0.1:3306  0.0.0.0:*  users:(("mysqld",pid=812,fd=23))
+
+127.0.0.1:3306 means only the server itself can connect. MySQL's own default for bind_address is * (all addresses), but Ubuntu's and Debian's packages ship with bind-address = 127.0.0.1. The setting lives in:
+
+- MySQL on Ubuntu/Debian: /etc/mysql/mysql.conf.d/mysqld.cnf
+
+- MariaDB on Ubuntu/Debian: /etc/mysql/mariadb.conf.d/50-server.cnf
+
+- AlmaLinux/Rocky: /etc/my.cnf or a file in /etc/my.cnf.d/
+
+- Windows: my.ini in C:\ProgramData\MySQL\MySQL Server 8.4\
+
+Under [mysqld], set the server's own private or public IP, or 0.0.0.0 for every IPv4 address, then restart:
+
+[mysqld]
+bind-address = 10.0.0.5
+
+sudo systemctl restart mysql
+sudo ss -tlnp | grep ':3306 '    # should now show 10.0.0.5:3306 or 0.0.0.0:3306
+
+Also check that skip-networking is not set in any of these files. With it on, MySQL accepts no TCP connections at all, and ss shows nothing on 3306. Since bind_address is not dynamic, a restart is required; changing it with SET GLOBAL will not work.
+
+Before you open MySQL to the network, ask whether you need to. If you only want to reach it from your own computer, keep it on 127.0.0.1 and connect through an SSH tunnel; nothing new is exposed to the internet.
+
+## Cause 3: a firewall drops or rejects port 3306
+
+A timeout, (110) or (10060), means something between the client and the server is dropping packets. Test from the client machine:
+
+# Windows
+Test-NetConnection 203.0.113.10 -Port 3306
+
+# Linux or macOS
+nc -vz -w 5 203.0.113.10 3306
+
+If the test fails while ss on the server shows MySQL listening on the right address, open the port, but only to the address that needs it:
+
+# Ubuntu with UFW
+sudo ufw allow from 198.51.100.25 to any port 3306 proto tcp
+
+# AlmaLinux/Rocky with firewalld
+sudo firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="198.51.100.25" port port="3306" protocol="tcp" accept'
+sudo firewall-cmd --reload
+
+# Windows Server (Administrator PowerShell)
+New-NetFirewallRule -DisplayName "MySQL from app server" -Direction Inbound -Protocol TCP -LocalPort 3306 -RemoteAddress 198.51.100.25 -Action Allow
+
+Remember any firewall outside the server too: a provider's network firewall or cloud security group, and your own office network, which may block outbound 3306. Try the test from a phone hotspot to rule out your side. Our UFW guide covers rule order and how to avoid locking yourself out.
+
+## Cause 4: wrong host, port or protocol in the client
+
+- Wrong port. Check what the server really uses with SHOW VARIABLES LIKE 'port'; on the server, or the port= line in its config. XAMPP or a second MySQL install is sometimes moved to 3307 to avoid a clash; then connect with mysql -h 127.0.0.1 -P 3307 -u root -p.
+
+- Wrong IP. Copy the address again from your control panel. A rebuilt or moved server may have a new one.
+
+- localhost versus 127.0.0.1 on Linux. The MySQL manual explains that on Unix, localhost means the socket file, not TCP. That is why Linux shows error 2002 for localhost and error 2003 for 127.0.0.1: they are different paths to the server and fail for different reasons.
+
+- Docker. Inside a container, localhost is the container itself. Publish the port with -p 3306:3306 to reach MySQL from the host, and from another container use the database service name as the host.
+
+## Error 2003 on Windows: XAMPP, Workbench, HeidiSQL and Navicat
+
+Desktop tools all report the same Can't connect to MySQL server on 'localhost' (10061), because none of them can connect without a running server. Two checks solve most cases:
+
+- Is something else holding port 3306? Run netstat -ano | findstr :3306. If a line shows LISTENING with a PID, run tasklist /FI "PID eq 4321" (with that PID) to see which program it is. A Windows MySQL service and XAMPP's MariaDB cannot both use 3306; stop one, or move one to another port.
+
+- Did XAMPP's MySQL actually start? In the XAMPP Control Panel, the MySQL row must turn green. If it shows "MySQL shutdown unexpectedly", click Logs and read the error log before deleting anything; a port clash or an improper shutdown is the usual cause, and deleting data files without a backup loses databases.
+
+In MySQL Workbench, "Test Connection" fails with the same 10061 text; once the service is running and the port in the connection matches, it connects.
+
+## Error 2003 from Python, PHP and other apps
+
+Applications wrap the same failure in their own words. Python's MySQL Connector raises mysql.connector.errors.InterfaceError: 2003: Can't connect to MySQL server on 'localhost:3306' (10061 No connection could be made because the target machine actively refused it) or, with the C extension, a DatabaseError with the same number. PHP's mysqli and PDO (mysqlnd) report it as [2002] Connection refused even over TCP, and WordPress shows "Error establishing a database connection". The fixes above are the same in every case; the code number decides where to look.
+
+## After the connection opens: error 1130 or 1045
+
+Once networking is fixed, a remote client may get a new error instead. That is progress: the server is now reachable.
+
+- ERROR 1130 (HY000): Host '198.51.100.25' is not allowed to connect to this MySQL server means no user account matches that client address. Create one for the address that connects:
+
+CREATE USER 'app'@'198.51.100.25' IDENTIFIED BY 'a-long-random-password';
+GRANT SELECT, INSERT, UPDATE, DELETE ON shop.* TO 'app'@'198.51.100.25';
+
+Avoid 'app'@'%' on a server reachable from the internet, and never allow remote root.
+
+- ERROR 1045 (28000): Access denied for user means the password or account is wrong; see Access denied for user 'root'@'localhost'.
+
+On cPanel hosting, remote access is controlled by the Remote Database Access page (Remote MySQL in older versions), where you add the client's IP; connect to the server's hostname or IP, not localhost. Some hosts also block 3306 at their firewall, so ask your host if it still times out.
+
+## Quick checklist
+
+- Read the code: 10061 or 111 is refused, 10060 or 110 is a timeout.
+
+- On the server: is mysqld running, and does ss -tlnp or netstat -ano show it on 3306?
+
+- Is it bound to 127.0.0.1 only, or is skip-networking on?
+
+- From the client: does a port test to the server's IP and port succeed?
+
+- Firewalls on the server, at the provider and on your network: is 3306 allowed from your address?
+
+- Once connected: does a user exist for your client host?
+
+If you would rather have a server where you set bind-address, the firewall and MySQL's configuration yourself, with full root access and an out-of-band console for when a rule goes wrong, see our KVM VPS plans in Mumbai and Delhi NCR.
+
+This guide was written by the Bigdomainhost team with AI assistance. Error texts and settings were checked against the MySQL 8.4 Reference Manual, the MySQL client error reference and Microsoft's Windows Sockets error codes on 20 December 2026.
+
+## Sources
+- MySQL 8.4 Reference Manual: B.3.2.2 Can't connect to [local] MySQL server (https://dev.mysql.com/doc/refman/8.4/en/can-not-connect-to-server.html)
+- MySQL Documentation: Client error message reference (CR_CONN_HOST_ERROR, 2003) (https://dev.mysql.com/doc/mysql-errors/8.4/en/client-error-reference.html)
+- MySQL 8.4 Reference Manual: Server system variables: bind_address (https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html)
+- Microsoft Learn: Windows Sockets error codes (10060, 10061) (https://learn.microsoft.com/en-us/windows/win32/winsock/windows-sockets-error-codes-2)
+- MariaDB Knowledge Base: Configuring MariaDB for remote client access (https://mariadb.com/docs/server/mariadb-quickstart-guides/mariadb-remote-connection-guide)
+- Linux man-pages: ss(8): investigate sockets (https://man7.org/linux/man-pages/man8/ss.8.html)
+
+## Frequently asked questions
+
+What does MySQL error 2003 (HY000) mean?
+The client could not open a TCP connection to the MySQL server. It is not a password error. The number in brackets is the operating system's reason: 10061 (Windows) or 111 (Linux) means the connection was refused, and 10060 or 110 means it timed out.
+
+How do I fix Can't connect to MySQL server on 'localhost' (10061)?
+Start the MySQL service: run Get-Service *mysql* in PowerShell and Start-Service with the name it shows, or start MySQL in the XAMPP Control Panel. If it will not start, read the .err log in the data directory. Also check with netstat -ano | findstr :3306 that no other program holds port 3306.
+
+Why do I get error 2003 (111) from a remote computer but MySQL works on the server?
+The server is almost certainly listening only on 127.0.0.1. Ubuntu and Debian packages set bind-address = 127.0.0.1. Change it in the [mysqld] section to the server's IP or 0.0.0.0, restart MySQL, allow port 3306 from your client's IP in the firewall, and create a user for that client host.
+
+What is the difference between MySQL error 2002 and 2003?
+Error 2002 means the client could not connect through the local socket file, usually because mysqld is not running or the socket path is wrong. Error 2003 means a TCP/IP connection to a host and port failed. On Linux, connecting to localhost uses the socket, while 127.0.0.1 uses TCP.
+
+Is it safe to open port 3306 to the internet?
+It is better not to. Allow 3306 only from the specific IP addresses that need it, use a dedicated MySQL user per client host rather than root or '%', or keep MySQL on 127.0.0.1 and connect through an SSH tunnel.
+
+---
+
+# MySQL Too Many Connections (Error 1040): How to Fix
+
+Source: https://bigdomainhost.in/guide-mysql-too-many-connections.html
+
+MySQL 'Too many connections' (ERROR 1040): find the cause and fix it
+
+Your site or app suddenly fails with ERROR 1040 (HY000): Too many connections. The server has run out of connection slots, and raising the number is only sometimes the right answer. This guide shows how to get in, see who holds the slots, free them, find the leak and set the limits so it stays fixed.
+
+Short answer: "Too many connections" (ERROR 1040) means MySQL or MariaDB has reached max_connections (151 by default) and refuses new clients. Log in with an admin account (one extra slot is reserved), check Threads_connected and SHOW FULL PROCESSLIST, kill the idle sessions or stop the app that holds them, fix that app, then set wait_timeout and raise max_connections only after checking RAM.
+
+## What ERROR 1040 means
+
+MySQL and MariaDB accept only a fixed number of client connections at the same time. That number is the max_connections system variable, and its default is 151 in the MySQL 8.0 manual and in the MariaDB documentation. When every slot is taken, the next client is refused:
+
+ERROR 1040 (HY000): Too many connections
+
+The MySQL error reference lists this as error 1040, ER_CON_COUNT_ERROR, with SQLSTATE 08004. The mysql client prints HY000 in front of it, and PHP drivers show the same message with code 1040. A website on top of the database may show a different message: WordPress reports "Error establishing a database connection" (see that guide for the WordPress side).
+
+The error says the slots are full. It does not say why. A connection that sits idle takes a slot exactly like one that runs a query, so the cause is one of these: the limit is too low for real traffic, an application holds connections it no longer needs, or slow queries keep slots busy for too long. Work through the steps below in order, because raising the limit before you know the cause only moves the failure later and costs memory.
+
+## The fix in five steps
+
+- Get in. Log in with an admin account. The server keeps one extra slot for it.
+
+- Measure. Compare Threads_connected and Max_used_connections with max_connections.
+
+- Look. Run SHOW FULL PROCESSLIST and group the connections by user and client.
+
+- Free slots. Kill the sleeping connections of the guilty account, or stop the application for a minute.
+
+- Fix the cause. Close connections in code, stop persistent connections from multiplying, size the pool, set wait_timeout, and only then raise max_connections after checking RAM.
+
+## Step 1: get a shell when the server is full
+
+The MySQL manual says mysqld permits max_connections + 1 client connections. The extra connection is reserved for accounts with the CONNECTION_ADMIN privilege (or the deprecated SUPER privilege), so an administrator can run SHOW PROCESSLIST even when every ordinary slot is taken. MariaDB reserves one connection in the same way for SUPER or CONNECTION ADMIN users.
+
+On Ubuntu, root logs in over the local socket, so this works from an SSH session:
+
+sudo mysql
+
+If that fails with an access error instead of error 1040, read Access denied for user 'root'@'localhost' first. If it fails with Too many connections even for root, the one reserved slot is already in use. Something is connecting with an admin account, which is the reason application users should not hold SUPER or CONNECTION_ADMIN. In that case stop the application so its connections close, then log in:
+
+systemctl list-units 'php*-fpm*' --no-pager
+sudo systemctl stop php8.3-fpm
+sudo mysql
+
+Replace php8.3-fpm with the unit name from the first command (Ubuntu 24.04 ships PHP 8.3, Ubuntu 22.04 ships PHP 8.1). For Apache with mod_php stop apache2; for a Node or Python app stop its own service. Start it again when you have found the cause.
+
+## Step 2: see how close you are to the limit
+
+SHOW VARIABLES LIKE 'max_connections';
+SHOW GLOBAL STATUS WHERE Variable_name IN
+  ('Threads_connected', 'Threads_running', 'Max_used_connections',
+   'Max_used_connections_time', 'Connection_errors_max_connections');
+
+What each value tells you, using the definitions in the MySQL manual:
+
+- Threads_connected is the number of currently open connections, idle ones included.
+
+- Threads_running is the number of threads that are not sleeping.
+
+- Max_used_connections is the highest number of simultaneous connections since the server started, and Max_used_connections_time says when that peak was reached.
+
+- Connection_errors_max_connections counts connections refused because the limit was reached. If it is above zero, real clients were turned away.
+
+The two thread counts point to different problems. A high Threads_connected with a low Threads_running means most connections are idle: look for leaks, persistent connections and long timeouts. A high Threads_running means connections are busy: look for slow queries and locks, and read how to find and fix slow MySQL queries.
+
+## Step 3: see who is using the connections
+
+Without the PROCESS privilege you see only your own threads, so run these as root or another admin. SHOW FULL PROCESSLIST; lists every connection (without FULL the Info column is cut at 100 characters). On a busy server a summary is easier to read:
+
+SELECT user,
+       SUBSTRING_INDEX(host, ':', 1) AS client,
+       COUNT(*) AS connections,
+       SUM(command = 'Sleep') AS sleeping,
+       MAX(time) AS longest_seconds
+FROM information_schema.processlist
+GROUP BY user, client
+ORDER BY connections DESC;
+
+The Command value is Sleep when a session is idle. The user column is the database account, which maps to one application or one website when you create a user per app, and client is the address it connects from (localhost for the local socket). On MySQL 8.0.22 and later the manual recommends the Performance Schema processlist table over the INFORMATION_SCHEMA one because it needs no mutex, but the query above works on both MySQL and MariaDB.
+
+To see the oldest idle sessions:
+
+SELECT id, user, host, db, time
+FROM information_schema.processlist
+WHERE command = 'Sleep'
+ORDER BY time DESC
+LIMIT 20;
+
+Sessions that have slept for thousands of seconds point to code that forgot to close them, or to persistent connections.
+
+### Find the process on the server that owns the connections
+
+If the application runs on the same VPS and connects over TCP (127.0.0.1), the operating system can name it. First count the TCP clients by address, then list the client sockets with their process names:
+
+sudo ss -Htn state established '( sport = :3306 )' | awk '{print $4}' | sed 's/:[0-9]*$//' | sort | uniq -c | sort -rn | head
+sudo ss -tnp state established '( dport = :3306 )'
+
+The second command prints entries such as users:(("php-fpm8.3",pid=1234,fd=12)). Connections over the local socket file do not appear as TCP sockets; for those, rely on the user and db columns in the process list.
+
+## Step 4: free slots right now
+
+With the guilty account identified, generate kill statements for its idle sessions only. Leave system accounts alone, such as event_scheduler or replication users.
+
+SELECT CONCAT('KILL ', id, ';') AS run_this
+FROM information_schema.processlist
+WHERE command = 'Sleep' AND time > 300 AND user = 'shopapp';
+
+Copy the lines it prints and run them. KILL CONNECTION (the same as plain KILL) ends the session after stopping any statement it is running; KILL QUERY stops only the statement and leaves the session. Killing another user's session needs CONNECTION_ADMIN or SUPER. The MySQL manual also warns that killing a statement that changes non-transactional tables does not roll the changes back, and that killing a REPAIR TABLE or OPTIMIZE TABLE on a MyISAM table leaves the table corrupted. A session that was only sleeping has no running statement, but any uncommitted transaction on it is lost, and the application has to reconnect. This clears the symptom. The leak will refill the slots until you fix it.
+
+## Step 5: find the app that leaks connections
+
+Match what you saw in steps 2 and 3 to one of these patterns:
+
+Connection-exhaustion patterns, how they look and what to change
+What the process list shows | Likely cause | Fix
+
+Many Sleep sessions from one user, each with a large Time | Code opens connections and does not close them, or persistent connections are held by idle workers | Close in a finally block or use a pool; turn off persistent connections; set wait_timeout
+
+The count grows steadily and drops only after an application restart | Leak in a long-running process (Node, Python, Java service, queue worker) | Use one shared pool with a fixed maximum, and release connections after each use
+
+Connections spread across many app instances, each fine on its own | Instances × pool size is larger than max_connections | Cut the pool size per instance or raise the limit to match, with RAM checked
+
+High Threads_running, statements with long Time and a State such as locked or sending data | Slow queries or lock waits keep slots busy | Slow query log, EXPLAIN, indexes (see the slow queries guide)
+
+Many short connections from the web server at the same moment | Traffic or bots hitting uncached pages, each needing a database connection | Page caching, rate limits, and a cap on PHP workers
+
+Dozens of identical statements started at the same minute | Cron jobs or scheduled tasks overlapping because the previous run has not finished | Guard the job with flock -n /var/lock/job.lock command
+
+### PHP persistent connections
+
+A normal PHP connection closes when the script ends. A persistent connection does not: PHP keeps it open and hands it to the next request served by the same worker process. The PHP manual gives the consequence. Every child process that opens a persistent connection holds its own connection, so 20 workers mean 20 connections to the server. Idle workers keep their connections, and a spike in traffic that starts many workers leaves many connections open until a worker exits or the database closes the connection. The manual's advice is to make the database's maximum connections greater than the maximum number of web request workers, plus cron jobs and administrative connections.
+
+Persistent connections are opt-in. In mysqli you add p: in front of the host name (new mysqli("p:localhost", ...)), and in PDO you set PDO::ATTR_PERSISTENT. Search your code and your CMS settings for those, and turn them off if the connection count tracks the number of PHP workers. To see the worker ceiling on a server using PHP-FPM:
+
+grep -R "^pm.max_children" /etc/php/*/fpm/pool.d/
+
+Each pool has its own pm.max_children, so add them up across pools. On Apache the equivalent limit is MaxRequestWorkers. If PHP-FPM can start more workers than the database has slots, a traffic spike can produce error 1040 even when every script closes its connection. Lowering the worker cap protects both the database and the server's RAM. Our PHP guide explains PHP-FPM workers.
+
+### Connection pooling
+
+A pool opens a fixed number of connections once and lends them to requests, so the application cannot exceed its share. The arithmetic to check is: application instances × pool maximum, plus cron jobs and admin sessions, must stay below max_connections. Two examples with a ceiling set:
+
+// Node.js, mysql2: at most 10 connections for this process
+const pool = mysql.createPool({
+  host: '127.0.0.1', user: 'shopapp', password: process.env.DB_PASS,
+  database: 'shopdb', connectionLimit: 10
+});
+const [rows] = await pool.query('SELECT 1');
+
+# Python, SQLAlchemy: at most 5 + 5 connections, recycled before wait_timeout
+engine = create_engine(url, pool_size=5, max_overflow=5,
+                       pool_recycle=1800, pool_pre_ping=True)
+
+Set the pool's recycle or lifetime value below wait_timeout. Otherwise the server closes an idle pooled connection first and the application hits "MySQL server has gone away" on its next query. When many separate application processes cannot share a pool, a proxy such as ProxySQL can multiplex many client connections onto fewer server connections, as Percona describes in its guide to error 1040.
+
+## Close idle connections with wait_timeout
+
+MySQL's wait_timeout is the number of seconds the server waits for activity on a non-interactive connection before closing it. Its default is 28800 seconds, which is 8 hours, so a forgotten connection holds a slot for a whole working day. Interactive clients such as the mysql command line use interactive_timeout instead. Check and change both:
+
+SHOW VARIABLES WHERE Variable_name IN ('wait_timeout', 'interactive_timeout');
+SET GLOBAL wait_timeout = 300;
+
+A SET GLOBAL applies to connections opened after the change. Sessions that are already open keep their old value, so existing sleepers still need the KILL step. The value of 300 seconds is an example. Choose a number longer than any quiet gap that a pool or persistent connection relies on, then test the site. To keep it after a restart, put wait_timeout = 300 in the [mysqld] section of the config file (shown below).
+
+## Raise max_connections the right way
+
+Raise the limit when you have measured a real need: Max_used_connections reaches max_connections during normal busy hours and the connections are doing work. max_connections is dynamic, so you can change it without a restart:
+
+SET GLOBAL max_connections = 300;
+
+That change is lost when the server restarts. To keep it, choose one method:
+
+- MySQL 8.0: SET PERSIST max_connections = 300; writes it to mysqld-auto.cnf in the data directory. The server reads that file after all other option files, so it overrides them. If you later edit the config file and nothing changes, run RESET PERSIST max_connections;.
+
+- Config file, MySQL or MariaDB: add the setting under [mysqld].
+
+# MySQL on Ubuntu: /etc/mysql/mysql.conf.d/mysqld.cnf
+# MariaDB on Ubuntu: /etc/mysql/mariadb.conf.d/50-server.cnf
+[mysqld]
+max_connections = 300
+
+Then restart the service (sudo systemctl restart mysql or sudo systemctl restart mariadb). MariaDB 10.6 and 10.11 do not use SET PERSIST, so the file is the way to keep it there. On Windows the file is my.ini.
+
+Verify the running value, not the file:
+
+SELECT @@max_connections;
+SHOW VARIABLES LIKE 'open_files_limit';
+
+The second line matters because every connection needs file descriptors. The MySQL 8.0 manual says the effective maximum is the lesser of open_files_limit - 810 and the value you set. The server asks the operating system for the largest of 10 + max_connections + (table_open_cache * 2) and max_connections * 5, but it cannot get more than ulimit -n, or LimitNOFILE under systemd. If open_files_limit comes back small, raise the service limit with a systemd drop-in, then restart:
+
+sudo systemctl edit mysql
+# in the editor that opens, add:
+[Service]
+LimitNOFILE=65535
+
+Use mariadb in place of mysql for MariaDB. The manual says Linux should routinely support at least 500 to 1000 simultaneous connections, and as many as 10,000 with many gigabytes of RAM and a light workload per connection. Pick the number from your measured peak plus headroom, not from that ceiling.
+
+## What a higher limit costs in memory
+
+Each connection is served by a thread with its own memory. The MySQL manual lists a thread stack (thread_stack), a connection buffer and a result buffer (both start at net_buffer_length and grow up to max_allowed_packet as needed), and statement-digest memory per session. On top of that, a query that scans a table allocates a read buffer, and most queries that sort allocate a sort buffer. Those buffers are allocated when a query needs them, so the real peak depends on the queries that run at the same time, not on the connection count alone.
+
+The worst case is a useful upper bound: global buffers (the InnoDB buffer pool above all) plus max_connections times the per-connection buffers. Look at the values on your server:
+
+SELECT @@innodb_buffer_pool_size, @@thread_stack, @@net_buffer_length,
+       @@sort_buffer_size, @@join_buffer_size, @@read_buffer_size;
+
+Then measure instead of guessing. Note the memory use of the server while it is busy, raise the limit in steps, and compare:
+
+free -h
+ps -o rss=,comm= -C mysqld      # MariaDB: -C mariadbd
+
+Leave room for the operating system, PHP and the web server on the same machine. If the server runs out of RAM, Linux swaps first and then the out-of-memory killer ends a large process, which can be mysqld. Check with sudo journalctl -k | grep -i -E 'out of memory|oom'. Our VPS RAM sizing guide shows how to budget memory between the database, PHP and the web server. The thread cache (thread_cache_size) also keeps the memory of idle threads allocated while they wait for reuse.
+
+## Stop one account from taking every slot
+
+A single misbehaving site should not be able to lock out the others. max_user_connections limits simultaneous connections per account. Its global default is 0, which means no limit, and you can set a limit on one account instead:
+
+ALTER USER 'shopapp'@'localhost' WITH MAX_USER_CONNECTIONS 40;
+
+When an account exceeds its limit, the error is 1203 ("User ... already has more than 'max_user_connections' active connections"), not 1040. That is useful in itself: you now know which application to look at. In MariaDB, max_user_connections does not apply to users with SUPER or CONNECTION ADMIN. Keep the sum of the per-account limits within max_connections so the accounts cannot together fill the server.
+
+## MariaDB differences
+
+- Default and range. max_connections defaults to 151, with a range of 10 to 100000, and is dynamic like in MySQL.
+
+- Reserved slot. One connection is reserved for a SUPER or CONNECTION ADMIN account. Check the privilege names your MariaDB version supports in its GRANT documentation. Root over sudo mysql already has them.
+
+- Separate admin port. MariaDB can listen on extra_port and cap that port with extra_max_connections, so administrators and tools can connect when all ordinary threads are busy. The MariaDB thread pool page notes that this port uses the old one-thread-per-connection handling.
+
+- Thread pool. On Unix, thread_handling=pool-of-threads enables MariaDB's thread pool, which replaces one thread per connection. It is a tuning step for servers with many active clients, and it does not remove the need to find the leak.
+
+- No SET PERSIST. Put permanent settings in the config file, as shown above.
+
+- Binary and service names. The server binary is mariadbd and the service is mariadb.
+
+MySQL 8.0.14 and later can also listen on a dedicated administrative network interface (an IP address and port), which the Connection Interfaces chapter of the manual describes, and which does not depend on the shared connection slots.
+
+## Similar errors, side by side
+
+Connection errors that look alike and what each one means
+Error | Meaning | Where to go
+
+1040 Too many connections | Server-wide limit max_connections reached | This guide
+
+1203 User ... already has more than 'max_user_connections' active connections | One account hit its own limit | Raise or fix that account's connections; check max_user_connections
+
+1129 Host ... is blocked because of many connection errors | The host exceeded max_connect_errors interrupted attempts | Flush the host cache (mysqladmin flush-hosts), then find why connections were interrupted
+
+1045 Access denied for user | The server was reached but rejected the login | Access denied for user root
+
+2002 or 2003 cannot connect | The client could not reach the server (stopped service, wrong socket or port, firewall) | Check the service and the port, not the limits
+
+2006 MySQL server has gone away | The server closed a connection the client still thought was open, for example after wait_timeout | Recycle pooled connections before wait_timeout
+
+## Common mistakes
+
+- Setting max_connections to 5000 as the first move. Memory is allocated as connections and queries use it, so a very high limit can look fine until a busy period uses it, and then the out-of-memory killer ends mysqld.
+
+- Editing the config file and not restarting, or editing a file that SET PERSIST overrides. Always read the running value with SELECT @@max_connections;.
+
+- Giving the application the root account. It takes the reserved admin slot, so you cannot log in when you need to.
+
+- Setting wait_timeout very low with a pool. The pool then hands out dead connections and the app reports "server has gone away".
+
+- Using SET GLOBAL wait_timeout and expecting sleepers to disappear. It affects new connections only.
+
+- Pool size multiplied across instances. Ten containers with a pool of 50 want 500 connections.
+
+- Killing everything that sleeps. Filter by user and age, so you do not cut a connection that a replication or backup job is using.
+
+- Treating a raised limit as the fix. If the count climbs back to the new limit, a leak remains.
+
+## On Bigdomainhost servers
+
+On a Bigdomainhost KVM VPS you have full root access, so every command above works as written on an Ubuntu server: you can read the process list, set max_connections and wait_timeout, and add a LimitNOFILE drop-in. VPS plans can be resized up with a reboot if the memory check shows you need more RAM. On Web & cPanel hosting you do not have MySQL root access and cannot change server settings such as max_connections. Web & cPanel plans allow 25 concurrent MySQL connections (see the fair-use limits in our docs), so a "too many connections" error there points to slow queries, plugins or uncached traffic on your own site. Fix those, or move to a VPS if the site has outgrown shared limits. Free migration is included on every plan.
+
+Bigdomainhost tip: Check max_connections against your PHP worker count before a busy day, not after it. On a Bigdomainhost KVM VPS you control both the PHP-FPM pm.max_children value and the database limit, so you can keep workers below the connection ceiling and watch Max_used_connections over a week.
+
+Stuck on a connection error? Message us on WhatsApp at +91 75994 50220 at any time, call during IST working hours, or email support@bigdomainhost.com.
+
+This guide was written by the Bigdomainhost team with AI assistance. Commands and behaviour were checked against the MySQL 8.0 Reference Manual, the MariaDB documentation and the PHP manual on 29 November 2026.
+
+## Sources
+- MySQL 8.0 Reference Manual: B.3.2.5 Too many connections (https://dev.mysql.com/doc/refman/8.0/en/too-many-connections.html)
+- MySQL 8.0 Reference Manual: 7.1.12.1 Connection Interfaces (max_connections + 1, CONNECTION_ADMIN, administrative interface) (https://dev.mysql.com/doc/refman/8.0/en/connection-interfaces.html)
+- MySQL 8.0 Reference Manual: 7.1.8 Server System Variables (max_connections, max_user_connections, wait_timeout, open_files_limit) (https://dev.mysql.com/doc/refman/8.0/en/server-system-variables.html)
+- MySQL 8.0 Reference Manual: 7.1.10 Server Status Variables (Threads_connected, Max_used_connections) (https://dev.mysql.com/doc/refman/8.0/en/server-status-variables.html)
+- MySQL 8.0 Reference Manual: KILL Statement (https://dev.mysql.com/doc/refman/8.0/en/kill.html)
+- MySQL 8.0 Reference Manual: SHOW PROCESSLIST Statement (https://dev.mysql.com/doc/refman/8.0/en/show-processlist.html)
+- MySQL 8.0 Reference Manual: How MySQL Uses Memory (https://dev.mysql.com/doc/refman/8.0/en/memory-use.html)
+- MySQL 8.0 Error Reference: Server error reference (1040, 1203) (https://dev.mysql.com/doc/mysql-errors/8.0/en/server-error-reference.html)
+- PHP Manual: Persistent Database Connections (https://www.php.net/manual/en/features.persistent-connections.php)
+- PHP Manual: mysqli persistent connections (https://www.php.net/manual/en/mysqli.persistconns.php)
+- MariaDB Knowledge Base (Wayback Machine snapshot): Server System Variables (max_connections) (https://web.archive.org/web/20250610194312/https://mariadb.com/kb/en/server-system-variables/)
+- MariaDB Knowledge Base (Wayback Machine snapshot): Thread Pool in MariaDB (extra_port, extra_max_connections) (https://web.archive.org/web/20250519143929/https://mariadb.com/kb/en/thread-pool-in-mariadb/)
+- MariaDB Knowledge Base (Wayback Machine snapshot): GRANT (CONNECTION ADMIN, MAX_USER_CONNECTIONS) (https://web.archive.org/web/20250606232322/https://mariadb.com/kb/en/grant/)
+- Percona Blog: Preventing MySQL Error 1040: Too Many Connections (https://www.percona.com/blog/preventing-mysql-error-1040-too-many-connections/)
+
+## Frequently asked questions
+
+What does MySQL error 1040 Too many connections mean?
+It means the server already has as many open client connections as its max_connections limit allows, so it refuses the next client. The limit counts idle connections too. The default is 151 in MySQL 8.0 and MariaDB, and an admin account can still use one extra reserved slot.
+
+What is the default max_connections in MySQL and MariaDB?
+The default is 151 in the MySQL 8.0 manual and in the MariaDB documentation. MySQL accepts values from 1 to 100000 and MariaDB from 10 to 100000. The value can be changed at runtime with SET GLOBAL, but the effective maximum in MySQL is also capped by open_files_limit minus 810.
+
+How do I log in to MySQL when it says too many connections?
+Use an account with the CONNECTION_ADMIN or SUPER privilege, because the server reserves one extra connection for it. On Ubuntu, run sudo mysql as root. If that is refused too, the reserved slot is taken, so stop the application that is connecting, wait a few seconds, and log in again.
+
+How do I increase max_connections permanently?
+Run SET GLOBAL max_connections = 300 for an immediate change, then make it permanent. On MySQL 8.0 use SET PERSIST, or add max_connections under [mysqld] in the config file and restart the service. MariaDB has no SET PERSIST, so use the config file. Confirm with SELECT @@max_connections.
+
+Does raising max_connections use more memory?
+Yes, each connection runs its own thread with a stack, connection and result buffers, and queries allocate sort, join and read buffers when they need them. The real peak depends on what the queries do. Raise the limit in steps and watch free -h and the mysqld memory use.
+
+What is the difference between max_connections and max_user_connections?
+max_connections is the server-wide limit and produces error 1040 when it is reached. max_user_connections limits each account and produces error 1203 instead. Its default is 0, which means no per-account limit, and you can also set a limit for one account with ALTER USER ... WITH MAX_USER_CONNECTIONS.
+
+Will lowering wait_timeout fix too many connections?
+It helps when the slots are held by idle connections, because the server closes a sleeping connection after wait_timeout seconds. The default is 28800 seconds. A new value applies to new connections only, and pools must recycle connections sooner than the timeout or they will report that the server has gone away.
+
+Can PHP persistent connections cause too many connections?
+Yes. Each PHP worker that opens a persistent connection keeps its own, so 50 workers can hold 50 connections even when idle. The PHP manual says the database limit must be higher than the number of web workers, plus cron jobs and admin sessions. Disable persistent connections or lower the worker count.
