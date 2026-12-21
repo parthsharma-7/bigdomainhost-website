@@ -237,7 +237,7 @@ const INDEX = [
   { title: 'Terms of service', desc: 'Ordering, billing, suspension and jurisdiction', kind: 'Legal', href: 'terms.html', keys: 'terms tos agreement legal contract jurisdiction gst fair use' },
   { title: 'Privacy policy', desc: 'What we collect and your DPDP Act rights', kind: 'Legal', href: 'privacy.html', keys: 'privacy data dpdp gdpr personal information rights erase consent' },
   { title: 'Refund & cancellation policy', desc: '7-day money-back guarantee and what is excluded', kind: 'Legal', href: 'refund.html', keys: 'refund money back cancel guarantee return chargeback pro rata' },
-  { title: 'Acceptable use policy', desc: 'What may and may not run on our servers', kind: 'Legal', href: 'aup.html', keys: 'aup acceptable use abuse spam malware mining torrent prohibited' },
+  { title: 'Acceptable use policy', desc: 'What may and may not run on our services', kind: 'Legal', href: 'aup.html', keys: 'aup acceptable use abuse spam malware mining torrent prohibited' },
   { title: 'Service level agreement', desc: '99.9% uptime and the credit schedule', kind: 'Legal', href: 'sla.html', keys: 'sla uptime availability credit downtime guarantee maintenance' },
   { title: 'Cookie policy', desc: 'Every cookie we set, by name and lifetime', kind: 'Legal', href: 'cookies.html', keys: 'cookies tracking analytics consent localstorage' },
   { title: 'DMCA & abuse policy', desc: 'Copyright takedown notices and counter-notices', kind: 'Legal', href: 'dmca.html', keys: 'dmca copyright takedown infringement counter notice report abuse' },
