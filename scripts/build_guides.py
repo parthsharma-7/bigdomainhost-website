@@ -2,6 +2,9 @@
 and wire them into blog.html, docs.html, feed.xml, search.js, llms.txt, llms-full.txt and sitemap.xml.
 
 Usage: python scripts/build_guides.py <drafts-folder> [--date YYYY-MM-DD]
+Each draft needs a "cta" key naming the product band above the footer (a key of "bands" in scripts/cta_bands.json:
+vps, vps-app, web, wordpress, windows, dedicated, tally, minecraft, trading, reseller, or a -hi-latin / -hi-deva one).
+Guides already in the "pages" map of that file may leave it out.
 Idempotent: re-running rebuilds the pages and skips integrations that are already present.
 """
 import datetime, glob, html, json, os, re, sys
@@ -10,6 +13,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public_ht
 os.chdir(ROOT)
 TEMPLATE = 'guide-cpanel-port-numbers.html'
 T_SLUG = 'guide-cpanel-port-numbers'
+T_BAND = 'Need cPanel or WHM with the ports already sorted?'   # the template's own CTA band, swapped on every guide
+CTA = json.load(open(os.path.join('..', 'scripts', 'cta_bands.json'), encoding='utf8'))
 
 drafts = sys.argv[1]
 date = (sys.argv[sys.argv.index('--date') + 1] if '--date' in sys.argv
@@ -32,6 +37,17 @@ def rw(path, fn):
         open(path, 'w', encoding='utf8', newline='\n').write(t)
         return True
     return False
+
+
+def swap_band(s, slug, key):
+    """Replace the template's cPanel band with the band for this guide's product cluster."""
+    key = key or CTA['pages'].get(f'{slug}.html')
+    if key == 'keep':
+        return s
+    assert key in CTA['bands'], f'{slug}: "cta" must be one of {sorted(CTA["bands"])}, got {key!r}'
+    old = [b for b in re.findall(r' *<section class="section section--tight">\s*<div class="cta-band reveal">.*?</section>', s, re.S) if T_BAND in b]
+    assert len(old) == 1, f'{slug}: expected the template band once, found {len(old)}'
+    return s.replace(old[0], CTA['page_html'].get(f'{slug}.html') or CTA['bands'][key]['html'], 1)
 
 
 def build_page(sp):
@@ -116,7 +132,8 @@ def build_page(sp):
     </div>
   </section>'''
     s = s[:start] + body + s[end:]
-    leftovers = [k for k in (f'https://bigdomainhost.in/{T_SLUG}.html', f'og-{T_SLUG}-v3.png', t_title, t_desc[:60]) if k in s]
+    s = swap_band(s, slug, sp.get('cta'))
+    leftovers = [k for k in (f'https://bigdomainhost.in/{T_SLUG}.html', f'og-{T_SLUG}-v3.png', t_title, t_desc[:60], T_BAND) if k in s]
     assert not leftovers, f'template leftovers in {slug}: {leftovers}'
     open(f'{slug}.html', 'w', encoding='utf8', newline='\n').write(s)
     return slug
