@@ -836,55 +836,71 @@ Use a console that does not depend on SSH, such as your VPS provider's web conso
 # VDS vs VPS: Dedicated Cores vs Shared vCPU, India Prices
 
 Source: https://bigdomainhost.in/guide-vds-vs-vps.html
+Updated: 2026-12-24
 
-VDS vs VPS: dedicated CPU cores or shared vCPU?
+> VDS vs VPS explained: dedicated CPU cores vs shared vCPU, CPU steal time and how to check it, when each fits, and real VPS and VDS prices in India per 30 days.
 
-A VPS and a VDS look the same once you log in. The difference is whether your CPU cores are shared with other customers. This guide explains what that changes, how to spot it with steal time, and when each one is worth paying for, with real prices from our own plans.
+# VDS vs VPS: dedicated CPU cores or shared vCPU?
+
+VDS vs VPS comes down to the CPU. A VPS (virtual private server) shares physical CPU cores with other customers; a VDS (virtual dedicated server) gets whole physical cores that only your server uses. Both look the same once you log in. This guide explains what that changes, how to spot shared cores with steal time, and when each one is worth paying for, using the prices of our KVM VPS plans and VDS plans.
 
 Short answer: A VPS shares physical CPU cores between servers; a VDS pins whole physical cores to yours, so CPU performance stays steady. Pick a VPS for bursty work such as websites and a VDS for long CPU-heavy jobs. At Bigdomainhost, KVM VPS from ₹674 per 30 days; VDS 4 (4 dedicated cores, 16 GB RAM, 240 GB NVMe) is ₹11,673, plus GST.
 
+Bigdomainhost tip: Both run in Mumbai and Delhi NCR at the same price. KVM VPS plans are ordered online on the VPS hosting page; Linux VDS 4, VDS 8, VDS 12 and VDS 16, and Windows VDS 4 and VDS 8, are set up by enquiry from the VDS hosting plans. Not sure which fits? WhatsApp us any time with your workload.
+
+26 November 2026 · 8 min read · Bigdomainhost
+
+## What is a VDS?
+
+A VDS (virtual dedicated server) is a virtual machine with whole physical CPU cores reserved for one customer. It still runs under a hypervisor on a host that other customers use, so it sits between a VPS and a dedicated server.
+
+The name is not standardised, and some hosts use VDS and VPS for the same product. Go by what the plan says about CPU cores, not by the label. In this guide, as in our VDS hosting plans, VDS always means pinned physical cores.
+
 ## VDS vs VPS: the difference in one table
 
-A VPS and a VDS are both virtual machines on the same kind of host. You get your own kernel, root or Administrator access, reserved RAM and NVMe storage on both. The difference is the CPU: on a VPS your vCPUs take turns on physical cores that other customers also use, and on a VDS whole physical cores are reserved for you. Here they are at the same core count, using our own plans in Mumbai and Delhi NCR.
+A VPS and a VDS both give you your own kernel, root or Administrator access, reserved RAM and NVMe storage. The CPU is what differs. Here they are at the same core count, using our own plans in Mumbai and Delhi NCR.
 
 KVM VPS Standard vs VDS 4 at Bigdomainhost, prices per prepaid 30-day period, excluding 18% GST
- | VPS (shared vCPU) | VDS (dedicated cores)
 
-CPU | 4 vCPU, fair-share on physical cores other instances also use | 4 physical cores pinned to your server, never shared
-
-CPU model the server sees | A generic virtual CPU | The host's own CPU model and instruction set (for example AVX2)
-
-CPU steal time | Can appear when neighbours are busy | Should stay near zero, because no other instance runs on your cores
-
-Noisy neighbours | Can slow CPU-heavy jobs at busy times | No effect on your cores; L3 cache, memory bandwidth, disk and network are still shared
-
-RAM | 8 GB, reserved | 16 GB, reserved
-
-NVMe / transfer | 80 GB / 5 TB | 240 GB / 10 TB
-
-Price | ₹1,348 (US$15.32) | ₹11,673 (US$132.65)
-
-Ordering | Online, usually ready in under 60 seconds | By enquiry
-
-Best for | Websites, APIs, WordPress, staging, small databases | Builds, video encoding, game servers, ERP, long reports
+|  | VPS (shared vCPU) | VDS (dedicated cores) |
+| --- | --- | --- |
+| CPU | 4 vCPU, fair-share on physical cores other instances also use | 4 physical cores pinned to your server, never shared |
+| CPU model the server sees | A generic virtual CPU | The host's own CPU model and instruction set (for example AVX2) |
+| CPU steal time | Can appear when neighbours are busy | Should stay near zero, because no other instance runs on your cores |
+| Noisy neighbours | Can slow CPU-heavy jobs at busy times | No effect on your cores; L3 cache, memory bandwidth, disk and network are still shared |
+| RAM | 8 GB, reserved | 16 GB, reserved |
+| NVMe / transfer | 80 GB / 5 TB | 240 GB / 10 TB |
+| Price | ₹1,348 | ₹11,673 |
+| Ordering | Online, usually ready in under 60 seconds | By enquiry |
+| Best for | Websites, APIs, WordPress, staging, small databases | Builds, video encoding, game servers, ERP, long reports |
 
 ## Dedicated cores vs shared vCPU
 
 On a VPS, each vCPU is a thread that the hypervisor schedules onto whichever physical core is free. Most of the time a core is free the moment you need it, because most servers spend most of their time idle. That sharing is what makes a VPS cheap, and it suits bursty work: a web request uses the CPU for a few milliseconds and then waits on the database or the network.
 
-On a VDS, each of your vCPUs is pinned to a physical core that no other customer's server is scheduled on. On KVM this is done with CPU pinning; in libvirt, for example, the vcpupin setting names the host physical CPUs a guest vCPU is pinned to. A VDS does not make a single core faster. What it removes is the waiting: when your job needs the CPU, its cores are there, every minute of the day.
+On a VDS, each of your vCPUs is pinned to a physical core that no other customer's server is scheduled on. On KVM this is done with CPU pinning; in libvirt, for example, the `vcpupin` setting names the host physical CPUs a guest vCPU is pinned to. A VDS does not make a single core faster. What it removes is the waiting: when your job needs the CPU, its cores are there, every minute of the day.
 
-Some things stay shared even on a VDS. The L3 cache, memory bandwidth, disks and network belong to the whole host, so a VDS is far steadier than a VPS but not identical to a dedicated server, where the whole machine is yours.
+### VPS vs VDS vs dedicated server: what you share
+
+What is yours alone and what is shared on each type of server at Bigdomainhost
+
+|  | VPS | VDS | Dedicated server |
+| --- | --- | --- | --- |
+| What you rent | A virtual machine | A virtual machine with pinned cores | A whole physical machine |
+| CPU cores | Shared | Yours alone | Yours alone |
+| RAM | Reserved for you | Reserved for you | All of it is yours |
+| L3 cache, memory bandwidth and disks | Shared with the host | Shared with the host | Yours alone |
+| Fits | Bursty work | Steady, CPU-heavy work | Work that needs the whole machine, specific hardware or a licence tied to physical cores |
+
+A VDS also shares the host's network connection. It is steadier than a VPS under load, but it is not a bare metal server. Our VPS vs dedicated server guide covers when a whole machine is worth it.
 
 ## What is CPU steal time, and how to check it
 
-Steal time is the time your virtual CPU was ready to run but had to wait while the hypervisor served another virtual machine. The Linux kernel's /proc documentation calls it "involuntary wait", and the top manual describes the st figure as time stolen from the VM by the hypervisor. You can see it on any Linux VPS:
+Steal time is the time your virtual CPU was ready to run but had to wait while the hypervisor served another virtual machine. The Linux kernel's `/proc` documentation calls it "involuntary wait", and the `top` manual describes the `st` figure as time stolen from the VM by the hypervisor. You can see it on any Linux VPS:
 
-- vmstat: run vmstat 5 during a busy period and read the st column at the far right.
-
-- top: the st value is on the CPU line; press 1 to see it for each vCPU.
-
-- mpstat: from the sysstat package, mpstat -P ALL 5 shows %steal for each CPU.
+- vmstat: run `vmstat 5` during a busy period and read the `st` column at the far right.
+- top: the `st` value is on the CPU line; press `1` to see it for each vCPU.
+- mpstat: from the sysstat package, `mpstat -P ALL 5` shows `%steal` for each CPU.
 
 A few percent now and then is normal on any shared vCPU. Steal that stays high for minutes while your own jobs slow down means your server is waiting for the CPU, and adding more shared vCPU may not help. That is the case a VDS is built for.
 
@@ -896,17 +912,14 @@ Your load comes in bursts: a business website, WordPress or WooCommerce, an API,
 
 ### Choose a VDS when
 
-A core is busy for minutes or hours at a time and you need run times to stay the same from one day to the next: CI runners and build servers, video transcoding, a game server's tick loop, a busy MSSQL or reporting database, or an ERP or Tally deployment that a whole office uses all day.
+A core is busy for minutes or hours at a time and you need run times to stay the same from one day to the next: CI runners and build servers, video transcoding, a game server's tick loop, a busy MSSQL or reporting database, or an ERP or Tally deployment that a whole office uses all day. If Tally is the only workload, a hosted Tally cloud server is sized by how many people have it open at once.
 
 ### When to move from a VPS to a VDS
 
-- Your monitoring shows steal time that stays high during your busy hours.
-
-- The same job takes noticeably longer at some times of day than others, with no change in your own load.
-
-- CPU, not RAM or disk, is what runs out first.
-
-- You need the host CPU's instruction set, such as AVX2, which a generic virtual CPU may not expose.
+1. Your monitoring shows steal time that stays high during your busy hours.
+2. The same job takes noticeably longer at some times of day than others, with no change in your own load.
+3. CPU, not RAM or disk, is what runs out first.
+4. You need the host CPU's instruction set, such as AVX2, which a generic virtual CPU may not expose.
 
 If none of these apply, stay on a VPS. Measure first: run the workload on a VPS for a period and move only when the numbers say so.
 
@@ -914,57 +927,76 @@ If none of these apply, stay on a VPS. Measure first: run the workload on a VPS 
 
 These are Bigdomainhost's own prices, so you can see what dedicated cores cost against shared vCPU from one provider. Every price covers one 30-day period, paid in advance, with no setup fee and the same price at renewal, and excludes 18% GST. Both regions, Mumbai (BOM-1) and Delhi NCR (DEL-1), cost the same.
 
-Bigdomainhost KVM VPS and VDS plans, checked 25 November 2026
-Plan | CPU | RAM | NVMe | Transfer | Price per 30 days
+Bigdomainhost KVM VPS and VDS plans, checked 23 December 2026
 
-VPS Starter | 2 shared vCPU | 4 GB | 40 GB | 5 TB | ₹674 (US$7.66)
+| Plan | CPU | RAM | NVMe | Transfer | Price per 30 days |
+| --- | --- | --- | --- | --- | --- |
+| VPS Starter | 2 shared vCPU | 4 GB | 40 GB | 5 TB | ₹674 |
+| VPS Standard | 4 shared vCPU | 8 GB | 80 GB | 5 TB | ₹1,348 |
+| VPS Performance | 8 shared vCPU | 16 GB | 160 GB | 5 TB | ₹2,696 |
+| VPS Power | 16 shared vCPU | 32 GB | 240 GB | 5 TB | ₹5,017 |
+| VDS 4 | 4 dedicated cores | 16 GB | 240 GB | 10 TB | ₹11,673 |
+| VDS 8 | 8 dedicated cores | 32 GB | 400 GB | 10 TB | ₹22,598 |
+| VDS 12 | 12 dedicated cores | 48 GB | 600 GB | 10 TB | ₹33,896 |
+| VDS 16 | 16 dedicated cores | 64 GB | 800 GB | 10 TB | ₹45,195 |
+| Windows VDS 4 | 4 dedicated cores | 16 GB | 240 GB | 10 TB | ₹4,499, licence included |
+| Windows VDS 8 | 8 dedicated cores | 32 GB | 400 GB | 10 TB | ₹9,199, licence included |
 
-VPS Standard | 4 shared vCPU | 8 GB | 80 GB | 5 TB | ₹1,348 (US$15.32)
+Read the table across, not down. For less than half the price of VDS 4 you could rent a 16 vCPU VPS Power with twice the RAM, which wins for memory-hungry or bursty work. VDS 4 wins when four cores must be available all the time. For comparison, our entry dedicated server is ₹21,500 a month plus a one-time setup fee. That is more than Linux VDS 4 but less than Linux VDS 8, so if you need 8 or more dedicated cores on Linux, check the dedicated server plans before you decide.
 
-VPS Performance | 8 shared vCPU | 16 GB | 160 GB | 5 TB | ₹2,696 (US$30.64)
+## What to ask before you buy a VDS server in India
 
-VPS Power | 16 shared vCPU | 32 GB | 240 GB | 5 TB | ₹5,017 (US$57.01)
+- Are the cores physical and pinned? Ask for it in writing, because "dedicated resources" does not always mean whole cores. On our VDS plans, whole physical cores are pinned to your server.
+- Where does the server run? Ours run in Mumbai or Delhi NCR, on a partner platform, at the same price in both.
+- What will the bill be? Check GST, setup, renewal and the Windows licence. We add 18% GST, charge no setup fee on a VDS and renew at the same price. Windows VDS 4 and VDS 8 include the licence.
+- What happens if you cancel early? Our VDS plans are prepaid for 30 days, and unused days are not refunded.
 
-VDS 4 | 4 dedicated cores | 16 GB | 240 GB | 10 TB | ₹11,673 (US$132.65)
-
-VDS 8 | 8 dedicated cores | 32 GB | 400 GB | 10 TB | ₹22,598 (US$256.80)
-
-Windows VDS 4 | 4 dedicated cores | 16 GB | 240 GB | 10 TB | ₹4,499 (US$51.13), licence included
-
-Windows VDS 8 | 8 dedicated cores | 32 GB | 400 GB | 10 TB | ₹9,199 (US$104.53), licence included
-
-Read the table across, not down. For less than half the price of VDS 4 you could rent a 16 vCPU VPS Power with twice the RAM, which wins for memory-hungry or bursty work. VDS 4 wins when four cores must be available all the time. For comparison, our entry dedicated server is ₹21,500 (US$244.32) a month: worth it only when you need the whole machine, specific hardware or a licence tied to physical cores.
+Once the server is yours, run your heaviest job (on Linux) and watch the `st` figure. If the job is slow and steal is near zero, the cause is somewhere else; our guide to high CPU and load average helps you find it.
 
 KVM VPS plans are ordered online from the cloud panel. VDS plans are set up after an enquiry; tell us the workload and the region, and we will tell you if a VPS would do the same job for less.
 
-Bigdomainhost wrote this guide and sells both products compared here. Prices are our own, as listed on 25 November 2026.
+Bigdomainhost wrote this guide and sells the servers compared here. Prices are our own, as listed on 23 December 2026.
 
-## Sources
-- The Linux Kernel documentation: The /proc Filesystem (steal: involuntary wait) (https://docs.kernel.org/filesystems/proc.html)
-- man7.org: top(1), Linux manual page (https://man7.org/linux/man-pages/man1/top.1.html)
-- man7.org: vmstat(8), Linux manual page (https://man7.org/linux/man-pages/man8/vmstat.8.html)
-- man7.org: mpstat(1), Linux manual page (https://man7.org/linux/man-pages/man1/mpstat.1.html)
-- libvirt: Domain XML format: CPU tuning (vcpupin) (https://libvirt.org/formatdomain.html)
+## Sources (checked 26 November 2026)
+
+- The Linux Kernel documentation: The /proc Filesystem (steal: involuntary wait)
+- man7.org: top(1), Linux manual page
+- man7.org: vmstat(8), Linux manual page
+- man7.org: mpstat(1), Linux manual page
+- libvirt: Domain XML format: CPU tuning (vcpupin)
 
 ## Frequently asked questions
 
-What is the difference between a VDS and a VPS?
-Both are virtual machines with root access, reserved RAM and NVMe storage. On a VPS, your vCPUs share physical cores with other customers' servers. On a VDS, whole physical cores are pinned to your server and never shared, so CPU performance stays steady when neighbours are busy. Cache, memory bandwidth, disks and network are still shared on the host.
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
 
-Is a VDS faster than a VPS?
-Not core for core. A VDS does not make one core faster; it stops you waiting for one. Under steady, CPU-heavy load a VDS gives more consistent run times, while for bursty websites a VPS, with more vCPU and RAM for less money, is usually the better buy.
+Q: What is the difference between a VDS and a VPS?
+A: Both are virtual machines with root access, reserved RAM and NVMe storage. On a VPS, your vCPUs share physical cores with other customers' servers. On a VDS, whole physical cores are pinned to your server and never shared, so CPU performance stays steady when neighbours are busy. Cache, memory bandwidth, disks and network are still shared on the host.
 
-What is CPU steal time on a VPS?
-Steal time is the time your virtual CPU was ready to run but waited while the hypervisor served another virtual machine. It shows as st in top and vmstat, and as %steal in mpstat. Occasional low steal is normal; steal that stays high during your busy hours is a sign to move to dedicated cores.
+Q: Why does a VDS cost more than a VPS?
+A: Because a reserved core can be sold only once. VPS customers rarely all need the CPU at the same moment, so a host can share each physical core between several servers and charge less for each. On a VDS the core stays yours even while it is idle, and the price reflects that.
 
-How much does a VDS cost compared with a VPS in India?
-At Bigdomainhost, VDS 4, with 4 pinned physical cores and 16 GB RAM, is ₹11,673 per prepaid 30-day period plus 18% GST, and a 4 vCPU / 8 GB KVM VPS costs well under half that; current VPS prices are in the table above. VDS 8, with 8 pinned physical cores and 32 GB RAM, is ₹22,598. Windows VDS plans with the licence included are ₹4,499 and ₹9,199.
+Q: Is a VDS faster than a VPS?
+A: Not core for core. A VDS does not make one core faster; it stops you waiting for one. Under steady, CPU-heavy load a VDS gives more consistent run times, while for bursty websites a VPS, with more vCPU and RAM for less money, is usually the better buy.
 
-Do I need a VDS for a website?
-Usually not. Most websites, including WordPress and WooCommerce, are bursty and run well on a VPS. Choose a VDS when a CPU-heavy job runs for long stretches, such as builds, encoding, a game server or an ERP, and your monitoring shows steal time or uneven run times.
+Q: What is CPU steal time on a VPS?
+A: Steal time is the time your virtual CPU was ready to run but waited while the hypervisor served another virtual machine. It shows as st in top and vmstat, and as %steal in mpstat. Occasional low steal is normal; steal that stays high during your busy hours is a sign to move to dedicated cores.
 
-Can I move from a VPS to a VDS later?
-Yes, but a VDS is a separate plan ordered by enquiry, so it is a migration rather than a one-click resize. Tell us the server you have and we will plan the move with you.
+Q: How much does a VDS cost compared with a VPS in India?
+A: At Bigdomainhost, VDS 4, with 4 pinned physical cores and 16 GB RAM, is ₹11,673 per prepaid 30-day period plus 18% GST, and a 4 vCPU / 8 GB KVM VPS costs well under half that; current VPS prices are in the table above. VDS 8, with 8 pinned physical cores and 32 GB RAM, is ₹22,598. Linux VDS 12 (12 dedicated cores, 48 GB RAM) is ₹33,896/mo and VDS 16 (16 dedicated cores, 64 GB RAM) is ₹45,195/mo. Windows VDS 4 and VDS 8 with the licence included are ₹4,499 and ₹9,199; larger Windows sizes are quoted on enquiry.
+
+Q: Do I need a VDS for a website?
+A: Usually not. Most websites, including WordPress and WooCommerce, are bursty and run well on a VPS. Choose a VDS when a CPU-heavy job runs for long stretches, such as builds, encoding, a game server or an ERP, and your monitoring shows steal time or uneven run times.
+
+Q: Can I move from a VPS to a VDS later?
+A: Yes, but a VDS is a separate plan ordered by enquiry, so it is a migration rather than a one-click resize. Tell us the server you have and we will plan the move with you.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
+## Need a server with full root access?
+
+A KVM VPS in Mumbai or Delhi NCR starts at ₹674 per 30 days + 18% GST, with NVMe storage and one dedicated IPv4 address. To compare all four sizes, see cloud server plans in India.
 
 ---
 
