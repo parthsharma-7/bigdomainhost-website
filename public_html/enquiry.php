@@ -64,7 +64,8 @@ const PLANS = [
     'Dedicated Server - Storage', // old label, still accepted from bookmarked links
     'Dedicated Server - Storage — ₹51,999/mo', // old label, still accepted from bookmarked links
     'Application Hosting - Entry — ₹749/mo',
-    'Tally on Cloud — ₹1,899/mo',
+    'Tally on Cloud — ₹1,348/mo',
+    'Tally on Cloud — ₹1,899/mo', // old label, still accepted from bookmarked links
     'GPU Server',
     'SSL Certificate',
     'Web Development - Landing page',
