@@ -50,6 +50,18 @@ def swap_band(s, slug, key):
     return s.replace(old[0], CTA['page_html'].get(f'{slug}.html') or CTA['bands'][key]['html'], 1)
 
 
+def freshen(s):
+    """The template page is older than the rest of the site: use today's nav label, company schema wording and email markers."""
+    s = re.sub(r'<a href="web-development.html">Web [Dd]evelopment</a>', '<a href="development.html">Development</a>', s)
+    s = s.replace('servers from data centres in Mumbai', 'servers from partner data centres in Mumbai')
+    s = s.replace('company with data centres in Mumbai', 'company with partner data centres in Mumbai')
+    cur = re.search(r'"knowsAbout": \[.*?\]', open('guide-what-is-dns.html', encoding='utf8').read(), re.S).group(0)
+    s = re.sub(r'"knowsAbout": \[.*?\]', lambda m: cur, s, count=1, flags=re.S)
+    if 'email_off' not in s:   # stops Cloudflare turning mailto links into /cdn-cgi/ URLs that 404 for crawlers
+        s = re.sub(r'(<body[^>]*>)', r'\1<!--email_off-->', s, count=1).replace('</body>', '<!--/email_off--></body>')
+    return s
+
+
 def build_page(sp):
     slug = sp['slug']
     url = f'https://bigdomainhost.in/{slug}.html'
@@ -136,6 +148,7 @@ def build_page(sp):
     s = swap_band(s, slug, sp.get('cta'))
     leftovers = [k for k in (f'https://bigdomainhost.in/{T_SLUG}.html', f'og-{T_SLUG}-v3.png', t_title, t_desc[:60], T_BAND) if k in s]
     assert not leftovers, f'template leftovers in {slug}: {leftovers}'
+    s = freshen(s)
     open(f'{slug}.html', 'w', encoding='utf8', newline='\n').write(s)
     return slug
 
