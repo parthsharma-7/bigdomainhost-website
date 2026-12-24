@@ -1,0 +1,915 @@
+# Bigdomainhost — full site content: Hindi guides (part 5 of 6)
+
+> Part of the plain-text copy of bigdomainhost.in, split by topic so that each file stays under 200 KB.
+> Index of all parts: https://bigdomainhost.in/llms-full.txt. Structured index: https://bigdomainhost.in/llms.txt.
+> Prices exclude 18% GST; servers are billed in 30-day periods.
+
+Updated: 2026-12-20
+
+Pages in this file (5):
+
+- https://bigdomainhost.in/guide-ssl-kaise-lagaye.html
+- https://bigdomainhost.in/guide-url-kya-hota-hai.html
+- https://bigdomainhost.in/guide-vpn-kya-hai.html
+- https://bigdomainhost.in/guide-vps-kaise-use-kare.html
+- https://bigdomainhost.in/guide-vps-server-kya-hai.html
+
+# SSL Kaise Lagaye? Website Par HTTPS Kaise Kare (cPanel, VPS)
+
+Source: https://bigdomainhost.in/guide-ssl-kaise-lagaye.html
+
+SSL kaise lagaye? Website par HTTPS kaise karein: cPanel aur VPS
+
+Address bar mein "Not secure" dikh raha hai aur site ko https:// par chalana hai? Is guide mein cPanel par AutoSSL, VPS par Let's Encrypt Certbot, HTTP se HTTPS redirect aur mixed content ka fix step by step aasan Hinglish mein hai.
+
+Short answer: cPanel hosting par SSL/TLS Status kholein aur check karein ki AutoSSL ka free certificate har domain par laga hai, phir Domains mein Force HTTPS Redirect on karein. VPS par Certbot install karke sudo certbot --nginx -d example.in -d www.example.in chalayein, jo Let's Encrypt ka free certificate lagata aur renew karta hai. Aakhir mein mixed content (http:// se load hone wali images ya scripts) theek karein.
+
+Website par SSL lagane ka sabse aasan tareeka hosting par depend karta hai. cPanel hosting par aam taur par kuch karna hi nahi padta: AutoSSL har domain ke liye free DV certificate khud laga deta hai, aapko sirf SSL/TLS Status check karna hai aur Domains section mein Force HTTPS Redirect on karna hai. VPS par Let's Encrypt ka free certificate Certbot tool se ek command mein lagta hai. Dono jagah aakhri kaam hai mixed content theek karna, taaki poori site par padlock dikhe. SSL hota kya hai, yeh pehle samajhna ho to SSL certificate kya hai guide padhein.
+
+Bigdomainhost tip: Hamare Web & cPanel aur WordPress hosting ke har plan par free SSL har domain ke liye apne aap issue aur renew hota hai. Kahin atak jaayein to WhatsApp par +91 75994 50220 par kabhi bhi message karein, ya IST working hours mein call karein.
+cPanel hosting plans dekhein
+
+## SSL lagane se pehle: 3 cheezein check karein
+
+- Domain sahi server par point ho: domain ka A record (aur agar hai to AAAA record) aapke hosting ya VPS ke IP par hona chahiye. Certificate dene wala CA domain ko internet se check karta hai; DNS galat hai to certificate nahi milega. DNS samajhne ke liye DNS kya hai guide dekhein.
+
+- Port 80 aur 443 khule hon: Let's Encrypt ka sabse common HTTP-01 challenge port 80 par chalta hai, aur HTTPS site port 443 par.
+
+- www aur bina www dono: example.in aur www.example.in dono ke liye certificate chahiye, warna ek version par warning aayegi.
+
+## Tareeka 1: cPanel mein SSL kaise lagayein (AutoSSL)
+
+AutoSSL cPanel ka feature hai jo hosting account ke domains ke liye Domain-Validated (DV) certificate khud issue aur renew karta hai. Agar aapke hosting provider ne AutoSSL on rakha hai, to aapko certificate kharidna ya upload karna nahi padta.
+
+- cPanel mein login karein aur Security section mein SSL/TLS Status kholein.
+
+- Har domain aur subdomain ke saamne status dekhein. AutoSSL DV certificate wala status matlab certificate laga hua hai.
+
+- Kisi domain par AutoSSL problem dikhe, to wahan likhi wajah padhein. Sabse aam wajah: domain abhi is server ke IP par resolve nahi ho raha. DNS theek karke AutoSSL dobara chalayein, ya hosting provider se chalwayein.
+
+- Ab Domains page kholein aur domain ke saamne Force HTTPS Redirect toggle on karein (yeh toggle tabhi on hota hai jab domain par valid SSL certificate laga ho). Isse http:// wale visitors apne aap https:// par chale jaate hain.
+
+- Browser mein site kholein aur address bar ke icon par click karke certificate details dekhein.
+
+Redirect on karne ke baad page baar-baar reload ho raha hai, to aam taur par redirect do jagah lage hain (jaise .htaccess, plugin aur Cloudflare). Iska fix ERR_TOO_MANY_REDIRECTS guide mein hai.
+
+## Tareeka 2: VPS par Let's Encrypt SSL kaise lagayein (Certbot)
+
+VPS par control panel nahi hota, to Electronic Frontier Foundation (EFF) ka Certbot Let's Encrypt se free certificate lene ka sabse aam tool hai. Ubuntu par Nginx ke liye aam steps yeh hain (Certbot ki site par apna web server aur OS chunkar exact commands dekhein):
+
+sudo snap install --classic certbot
+sudo ln -s /snap/bin/certbot /usr/local/bin/certbot
+sudo certbot --nginx -d example.in -d www.example.in
+
+Apache chala rahe hain to --nginx ki jagah --apache likhein. Certbot email aur terms poochta hai, certificate leta hai aur use web server config mein khud jod deta hai, jisse HTTPS ek hi step mein chalu ho jaata hai. Config dekh kar confirm karein ki HTTP se HTTPS ka redirect bhi laga hai; nahi laga to neeche wala redirect section dekhein. Renewal ke liye Certbot apna timer saath laata hai; check karne ke liye:
+
+sudo certbot renew --dry-run
+
+Server par login karne ka tareeka SSH kaise karein guide mein hai. Nginx ke har step, firewall, AAAA record aur Certbot errors ki poori English guide Let's Encrypt on Nginx with Certbot hai.
+
+Ek zaroori baat: Let's Encrypt certificate abhi default roop se 90 din chalta hai, aur Let's Encrypt ne ise aage 64 aur phir 45 din karne ki ghoshna ki hai. Isliye renewal hamesha automatic rakhein, haath se nahi.
+
+## Website par HTTPS kaise karein: HTTP se HTTPS redirect
+
+Certificate lagna aur site ka HTTPS par chalna do alag cheezein hain. Redirect ke bina log purane http:// link se aayenge aur "Not secure" dekhenge. Redirect sirf ek jagah lagayein:
+
+- cPanel: Domains page ka Force HTTPS Redirect toggle.
+
+- VPS (Nginx ya Apache): Certbot ka redirect, ya port 80 wale server block mein 301 redirect.
+
+- Cloudflare use karte hain: SSL/TLS mode "Full (strict)" rakhein, "Flexible" nahi, warna redirect loop ho sakta hai ya Cloudflare se server tak ka hissa bina encryption ke reh sakta hai. Cloudflare ke 521/522 errors ke liye yeh guide dekhein.
+
+## Mixed content kya hai aur kaise theek karein
+
+Certificate laga hai, phir bhi padlock nahi dikh raha ya page tuta hua lag raha hai? Aksar wajah mixed content hoti hai: page HTTPS par hai, lekin koi image, script ya CSS abhi bhi http:// se load ho raha hai. MDN ke mutabik browsers images jaisi cheezein HTTPS par upgrade karne ki koshish karte hain aur scripts jaisi khatarnak cheezein block kar dete hain, isliye page ka design ya features bigad sakte hain.
+
+- Site kholein, F12 se DevTools ka Console tab dekhein. "Mixed Content" warning mein exact URL likha hota hai.
+
+- Theme, page builder ya code mein jahan http://aapkadomain likha hai, use https:// ya relative path se badlein.
+
+- Bahar ki script ya font ka HTTPS version use karein; jo service HTTPS nahi deti, use hata dein.
+
+- Cache (plugin, server aur Cloudflare) clear karke dobara check karein.
+
+### WordPress par HTTPS
+
+- Settings > General mein WordPress Address (URL) aur Site Address (URL) dono https:// se karein.
+
+- Purane posts aur database mein bache http:// URL badalne ke liye pehle backup lein, phir WP-CLI ka command chalayein: wp search-replace 'http://example.in' 'https://example.in' --all-tables, ya koi bharosemand search-replace plugin use karein.
+
+- Admin aur login ko hamesha HTTPS par rakhne ke liye wp-config.php mein define( 'FORCE_SSL_ADMIN', true ); jod sakte hain.
+
+VPS par WordPress khud chala rahe hain to WordPress on a VPS guide mein SSL ka step bhi hai.
+
+## Free SSL kaafi hai ya paid lena chahiye?
+
+Blog, business site, WordPress aur zyadatar online stores ke liye free Let's Encrypt DV certificate wahi encryption deta hai jo paid DV deta hai. Paid certificate tab dekhein jab company ka verified naam (OV ya EV), warranty ya koi khaas wildcard setup chahiye. Poora comparison free vs paid SSL guide mein hai. Certificate expire ho jaaye to browser NET::ERR_CERT_DATE_INVALID dikhata hai; uska fix wahan hai.
+
+## Bigdomainhost par SSL
+
+Hamare Web & cPanel hosting aur managed WordPress hosting (Mumbai, BOM-1) ke har plan mein free SSL har domain par apne aap issue aur renew hota hai, saath mein free migration. cPanel hosting ₹49 (US$0.56)/mo se hai (3-year term par; monthly billing par ₹149 (US$1.69)/mo), aur WordPress hosting ₹149 (US$1.69)/mo se (3-year term par), plus 18% GST. Hosting plans par 7-din ki money-back guarantee refund policy ki sharton ke saath milti hai.
+
+VPS chahiye to Mumbai (BOM-1) ya Delhi NCR (DEL-1) ke partner platform par cloud server ₹674 (US$7.66) per 30 din se shuru hai, plus 18% GST, bina setup fee ke aur renewal par wahi price, dedicated IPv4 aur IPv6 /64 ke saath. Unmanaged VPS par SSL aap Certbot se khud lagate hain; atak jaayein to WhatsApp par kabhi bhi pooch sakte hain. Servers money-back guarantee mein nahi aate. Hum domain registration nahi karte; domain kisi bhi domain registrar se lekar uska DNS hamare server par point kiya ja sakta hai. Plans cPanel hosting, WordPress hosting aur VPS hosting pages par hain.
+
+Yeh guide Bigdomainhost team publish karti hai. AutoSSL, Force HTTPS Redirect, Certbot, Let's Encrypt validity, mixed content aur WordPress HTTPS ki jaankari cPanel, EFF, Let's Encrypt, MDN aur WordPress ke official documentation se 3 December 2026 ko check ki gayi.
+
+## Sources
+- cPanel Docs: SSL/TLS Status (AutoSSL) (https://docs.cpanel.net/cpanel/security/ssl-tls-status/)
+- cPanel Docs: Domains: Force HTTPS Redirect (https://docs.cpanel.net/cpanel/domains/domains/)
+- EFF Certbot: Certbot instructions (https://certbot.eff.org/instructions)
+- Let's Encrypt: Challenge types (HTTP-01, DNS-01) (https://letsencrypt.org/docs/challenge-types/)
+- Let's Encrypt: Decreasing certificate lifetimes to 45 days (https://letsencrypt.org/2025/12/02/from-90-to-45)
+- MDN Web Docs: Mixed content (https://developer.mozilla.org/en-US/docs/Web/Security/Mixed_content)
+- WordPress Developer Resources: HTTPS (Advanced Administration) (https://developer.wordpress.org/advanced-administration/security/https/)
+- WordPress Developer Resources: wp search-replace (WP-CLI) (https://developer.wordpress.org/cli/commands/search-replace/)
+
+## Frequently asked questions
+
+Website par SSL kaise lagaye?
+cPanel hosting par AutoSSL har domain par free certificate khud lagata hai; SSL/TLS Status mein check karein aur Domains mein Force HTTPS Redirect on karein. VPS par Certbot se Let's Encrypt ka free certificate ek command mein lagta hai. Uske baad mixed content theek karein.
+
+Kya SSL certificate free mein mil sakta hai?
+Haan. Let's Encrypt free DV certificate deta hai jo browsers mein trusted hai. cPanel ka AutoSSL aur VPS par Certbot dono isi tarah ke free certificate lagate aur automatic renew karte hain.
+
+SSL lagane ke baad bhi Not secure kyon dikh raha hai?
+Aam wajahein: HTTP se HTTPS redirect nahi laga, certificate www ya bina www wale naam ko cover nahi karta, ya page par mixed content hai yaani koi image ya script http:// se load ho rahi hai. Browser ke Console tab mein Mixed Content warning exact URL batati hai.
+
+Let's Encrypt certificate kitne din chalta hai?
+December 2026 mein Let's Encrypt ka default certificate 90 din ka hai. Let's Encrypt ne ise February 2027 se 64 din aur February 2028 se 45 din karne ki ghoshna ki hai, isliye automatic renewal zaroori hai.
+
+WordPress site ko HTTPS par kaise karein?
+Pehle certificate lagayein, phir Settings > General mein WordPress Address aur Site Address https:// karein. Backup lekar database ke purane http:// URL WP-CLI ke wp search-replace command ya kisi search-replace plugin se badlein, aur cache clear karein.
+
+Kya Bigdomainhost hosting par SSL free hai?
+Haan. Web & cPanel hosting aur managed WordPress hosting ke har plan par free SSL har domain par apne aap issue aur renew hota hai. Unmanaged VPS par aap Certbot se free certificate khud laga sakte hain, aur sawal ho to WhatsApp par kabhi bhi pooch sakte hain.
+
+---
+
+# URL Kya Hota Hai? Full Form, Parts aur Examples Hindi Mein
+
+Source: https://bigdomainhost.in/guide-url-kya-hota-hai.html
+
+URL क्या होता है? फ़ुल फ़ॉर्म, हिस्से और उदाहरण
+
+Browser की address bar में जो पता दिखता है, वही URL है। यह गाइड URL का full form, उसके हर हिस्से का मतलब, domain और IP से उसका फ़र्क़ और सुरक्षित इस्तेमाल आसान हिंदी में समझाती है।
+
+Short answer: URL kya hota hai: URL का full form Uniform Resource Locator है, और यह इंटरनेट पर किसी पेज, फ़ोटो या फ़ाइल का पूरा पता होता है। इसमें scheme (जैसे https), domain, path और ज़रूरत पड़ने पर port, query और fragment होते हैं। उदाहरण: https://www.example.com/blog/url-kya-hai।
+
+## URL kya hota hai: छोटा जवाब
+
+URL kya hota hai, इसका सीधा जवाब है: URL इंटरनेट पर मौजूद किसी भी चीज़ का पूरा पता है, चाहे वह वेब पेज हो, फ़ोटो हो, वीडियो हो या कोई फ़ाइल। Browser की address bar में आप जो https://www.example.com/contact जैसा पता देखते हैं, वही URL है। MDN के अनुसार हर सही URL एक अलग resource की ओर इशारा करता है।
+
+जैसे चिट्ठी पहुँचाने के लिए शहर, गली और मकान नंबर चाहिए, वैसे ही browser को सही server और सही पेज तक पहुँचने के लिए URL चाहिए।
+
+## URL ka full form
+
+URL का full form Uniform Resource Locator है। Uniform का मतलब है एक तय, समान ढाँचा। Resource वह चीज़ है जिस तक पहुँचना है। Locator यानी उसका पता बताने वाला। URL का ढाँचा दो दस्तावेज़ों में तय है: IETF का RFC 3986 और WHATWG का URL Standard, जिसे browser मानते हैं।
+
+## URL ke parts: एक उदाहरण से समझें
+
+इस URL को हिस्सों में तोड़कर देखते हैं:
+
+https://www.example.com:443/blog/url-kya-hai?lang=hi&page=2#parts
+
+हिस्सा | उदाहरण में | मतलब
+
+Scheme (protocol) | https | browser किस protocol से बात करेगा
+
+Host (domain) | www.example.com | किस server पर जाना है
+
+Port | 443 | server का कौन-सा दरवाज़ा; standard port हो तो लिखा नहीं जाता
+
+Path | /blog/url-kya-hai | server पर कौन-सा पेज या फ़ाइल
+
+Query | ?lang=hi&page=2 | अतिरिक्त जानकारी, key=value जोड़ों में, & से अलग
+
+Fragment | #parts | पेज के अंदर का ख़ास हिस्सा
+
+- Scheme और host के बीच :// आता है।
+
+- Port: HTTP का standard port 80 और HTTPS का 443 है। इसीलिए आम URL में port नहीं दिखता।
+
+- Query: खोज के शब्द, filter या पेज नंबर जैसी चीज़ें यहीं जाती हैं।
+
+- Fragment: # के बाद का हिस्सा server को भेजा ही नहीं जाता। Browser उसे खुद इस्तेमाल करके पेज के उस हिस्से तक स्क्रॉल करता है।
+
+Domain के भी हिस्से होते हैं। www.example.com में com top-level domain है, example रजिस्टर किया हुआ नाम है और www एक subdomain है।
+
+हर URL https से शुरू नहीं होता। Scheme बदलने से browser का काम बदल जाता है। mailto:info@example.com ईमेल ऐप खोलता है, tel:+911234567890 फ़ोन का डायलर खोलता है, और file: आपके अपने कंप्यूटर की फ़ाइल दिखाता है। वेबसाइट के पेजों के लिए लगभग हमेशा http या https ही इस्तेमाल होता है।
+
+एक छोटी बात और: URL में space नहीं होता, और पूरा पता एक ही लाइन में लिखा जाता है। किसी को URL बोलकर बताना हो, तो हर बिंदु (dot), hyphen और slash साफ़ बोलें, क्योंकि एक अक्षर की ग़लती भी आपको ग़लत पेज पर या error पर पहुँचा सकती है।
+
+## URL, domain और IP address में अंतर
+
+Domain सिर्फ़ वेबसाइट का नाम है, IP address server का अंकों वाला पता है, और URL किसी एक पेज या फ़ाइल का पूरा पता है, जिसमें domain भी शामिल होता है।
+
+ | URL | Domain | IP address
+
+क्या है | किसी resource का पूरा पता | वेबसाइट का याद रखने लायक नाम | नेटवर्क पर server का अंकों वाला पता
+
+उदाहरण | https://example.com/pricing | example.com | 192.0.2.10
+
+किसके काम का | browser और यूज़र | यूज़र और ब्रांड | कंप्यूटर और router
+
+जब आप URL खोलते हैं, तो DNS पहले domain को IP address में बदलता है, फिर browser उस IP वाले server से path वाला पेज माँगता है। Domain और होस्टिंग का रिश्ता domain vs hosting गाइड में समझाया गया है।
+
+## URL में HTTP और HTTPS का फ़र्क़
+
+http:// वाले URL में browser और server के बीच डेटा बिना encryption के जाता है, जबकि https:// में वह TLS से encrypt होता है। HTTPS में पासवर्ड, कार्ड की जानकारी और फ़ॉर्म का डेटा रास्ते में पढ़ा नहीं जा सकता, और browser सर्टिफ़िकेट से जाँचता है कि server सचमुच उसी domain का है।
+
+ध्यान रखें: HTTPS का मतलब सिर्फ़ यह है कि कनेक्शन सुरक्षित है। इससे यह साबित नहीं होता कि वेबसाइट ईमानदार है। ठगी वाली साइट भी HTTPS पर हो सकती है, इसलिए domain का नाम हमेशा पढ़ें। SSL के बारे में free vs paid SSL गाइड में पढ़ें, और protocol की बुनियादी बात protocol kya hai में।
+
+## Absolute और relative URL
+
+Absolute URL में scheme और domain समेत पूरा पता होता है। Relative URL में सिर्फ़ वह हिस्सा होता है जो मौजूदा पेज के हिसाब से बदलता है, और browser बाक़ी हिस्सा मौजूदा पेज के URL से जोड़ लेता है।
+
+absolute
+domain की जड़ से relative
+मौजूदा फ़ोल्डर से relative
+एक फ़ोल्डर ऊपर से relative
+
+अपनी ही साइट के अंदर के लिंक में relative URL चल जाते हैं। किसी दूसरी साइट, ईमेल, sitemap या सोशल मीडिया में हमेशा absolute URL दें, क्योंकि वहाँ जोड़ने के लिए कोई मौजूदा पेज नहीं होता।
+
+## SEO के लिए अच्छा URL कैसा हो
+
+अच्छा URL छोटा, पढ़ने लायक और पेज के विषय को बताने वाला होता है। Google Search Central की URL structure गाइड के आधार पर ये बातें अपनाएँ:
+
+- सरल, वर्णन करने वाले शब्द रखें। /web-hosting-kya-hai अच्छा है, /page?id=48213 नहीं।
+
+- शब्दों के बीच hyphen (-) लगाएँ, underscore (_) नहीं। Google hyphen की सलाह देता है।
+
+- छोटे अक्षर (lowercase) रखें। Google के अनुसार URL case sensitive हैं, यानी /Apple और /apple दो अलग URL माने जाते हैं। हमेशा lowercase रखने से दोहराव की गड़बड़ी नहीं होती।
+
+- URL छोटा रखें। जो parameter पेज का कंटेंट नहीं बदलते, उन्हें हटा दें।
+
+- कंटेंट बदलने के लिए fragment का इस्तेमाल न करें। Google Search आम तौर पर fragment को सपोर्ट नहीं करता।
+
+- एक पेज, एक URL। पुराना URL बदलें तो उस पर 301 redirect लगाएँ, ताकि पुराने लिंक टूटें नहीं।
+
+RFC 3986 के अनुसार scheme और host में बड़े-छोटे अक्षर का फ़र्क़ नहीं पड़ता, यानी EXAMPLE.com और example.com एक ही हैं। फ़र्क़ path और उसके बाद के हिस्से में पड़ सकता है।
+
+## URL encoding क्या है
+
+URL में हर अक्षर सीधे नहीं लिखा जा सकता। Space, हिंदी के अक्षर और ?, #, & जैसे ख़ास मतलब वाले चिह्न जब डेटा के रूप में भेजने हों, तो उन्हें percent-encoding से बदला जाता है: % के बाद दो hexadecimal अंक। उदाहरण के लिए space %20 बन जाता है, और gemüse शब्द gem%C3%BCse बनता है, क्योंकि गैर-ASCII अक्षर पहले UTF-8 bytes में बदलते हैं। Browser यह काम अपने-आप करता है, इसलिए address bar में हिंदी दिखती है, पर copy करने पर लंबा %E0%A4... जैसा रूप मिल सकता है। यह गड़बड़ी नहीं है, वही URL है।
+
+## फ़ोन और कंप्यूटर पर URL कैसे copy करें
+
+### कंप्यूटर पर
+
+- Browser की address bar पर क्लिक करें; पूरा URL चुन लिया जाता है। Windows पर Ctrl + L और Mac पर Cmd + L से भी यही होता है।
+
+- Ctrl + C (Mac पर Cmd + C) दबाएँ।
+
+- जहाँ चाहिए वहाँ Ctrl + V से paste करें।
+
+किसी लिंक का URL बिना खोले चाहिए, तो लिंक पर right-click करके link address copy करने का विकल्प चुनें।
+
+### फ़ोन पर
+
+- Browser में ऊपर या नीचे दिख रही address bar पर टैप करें।
+
+- Copy का बटन दबाएँ, या पते को देर तक दबाकर Copy चुनें।
+
+- WhatsApp या किसी और ऐप में देर तक दबाकर Paste करें।
+
+ज़्यादातर ऐप में Share बटन के अंदर भी Copy link का विकल्प मिलता है।
+
+## Short URL और सुरक्षा
+
+Short URL एक छोटा पता होता है जो खुलते ही आपको असली, लंबे URL पर redirect कर देता है। SMS और सोशल मीडिया में ये काम के हैं, पर इनमें असली domain छिपा रहता है, और ठग इसी का फ़ायदा उठाते हैं।
+
+क्लिक करने से पहले यह चेकलिस्ट देखें:
+
+- लिंक किसने भेजा है? अनजान नंबर से आए KYC, इनाम या बिजली बिल वाले लिंक न खोलें।
+
+- खुलने के बाद address bar में domain पढ़ें। असली domain पहले / से ठीक पहले वाला हिस्सा होता है। example.com.login-verify.in में असली domain login-verify.in है, example.com नहीं।
+
+- स्पेलिंग की बारीक ग़लतियाँ देखें, जैसे अक्षर l की जगह अंक 1।
+
+- बैंक या UPI का काम लिंक से नहीं, सीधे आधिकारिक ऐप से या खुद पता टाइप करके करें।
+
+- पासवर्ड या OTP तभी भरें जब domain सही हो और URL https:// से शुरू हो।
+
+## Bigdomainhost पर आपकी साइट का URL
+
+Bigdomainhost की Web & cPanel hosting में मुफ़्त Let's Encrypt SSL शामिल है, इसलिए आपकी साइट के URL https:// से खुल सकते हैं। Hosting Linux पर LiteSpeed के साथ मुंबई (BOM-1) में होस्ट होती है, और cPanel से आप subdomain और redirect बना सकते हैं। WordPress hosting में WordPress पहले से इंस्टॉल मिलता है, जहाँ Settings में Permalinks से पढ़ने लायक URL चुने जा सकते हैं।
+
+Domain आप किसी भी रजिस्ट्रार से लें, क्योंकि Bigdomainhost डोमेन नहीं बेचता। मदद के लिए +91 75994 50220 पर IST कामकाजी घंटों में फ़ोन करें, उसी नंबर पर WhatsApp कभी भी करें, या support@bigdomainhost.com पर लिखें।
+
+## Sources
+- WHATWG: URL Standard (https://url.spec.whatwg.org/)
+- IETF (RFC Editor): RFC 3986: Uniform Resource Identifier (URI): Generic Syntax (https://www.rfc-editor.org/rfc/rfc3986.html)
+- MDN Web Docs: What is a URL? (https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Web_mechanics/What_is_a_URL)
+- MDN Web Docs: Percent-encoding (https://developer.mozilla.org/en-US/docs/Glossary/Percent-encoding)
+- Google Search Central: URL structure best practices for Google Search (https://developers.google.com/search/docs/crawling-indexing/url-structure)
+
+## Frequently asked questions
+
+URL kya hota hai?
+URL इंटरनेट पर किसी पेज, फ़ोटो या फ़ाइल का पूरा पता होता है, जो browser की address bar में दिखता है। इसमें scheme, domain और path होते हैं, जैसे https://www.example.com/contact। इसी पते से browser सही server और सही पेज तक पहुँचता है।
+
+URL ka full form kya hai?
+URL का full form Uniform Resource Locator है। Uniform का मतलब समान ढाँचा, Resource वह चीज़ जिस तक पहुँचना है, और Locator उसका पता बताने वाला। हिंदी में इसे वेब पता भी कहा जाता है।
+
+URL ke parts kaun se hote hain?
+एक URL में छह हिस्से हो सकते हैं: scheme (जैसे https), host या domain, port, path, query और fragment। हर URL में सब हिस्से ज़रूरी नहीं होते। आम तौर पर scheme, domain और path दिखते हैं, और port तभी लिखा जाता है जब वह standard न हो।
+
+URL aur domain mein kya antar hai?
+Domain सिर्फ़ वेबसाइट का नाम है, जैसे example.com। URL उस वेबसाइट के किसी एक पेज का पूरा पता है, जिसमें scheme, domain और path सब शामिल होते हैं। यानी हर URL में domain होता है, पर domain अकेला पूरा URL नहीं है।
+
+URL kya hai aur HTTPS wala URL surakshit kyon hai?
+URL किसी वेब resource का पता है, और https से शुरू होने वाले URL में browser और server के बीच का डेटा TLS से encrypt होता है। इससे पासवर्ड और भुगतान की जानकारी रास्ते में पढ़ी नहीं जा सकती। फिर भी domain का नाम ज़रूर जाँचें, क्योंकि HTTPS वेबसाइट की ईमानदारी की गारंटी नहीं है।
+
+Short URL par click karna safe hai ya nahi?
+Short URL में असली domain छिपा रहता है, इसलिए अनजान लोगों से आए short link न खोलें। भरोसेमंद स्रोत से आया हो, तो खुलने के बाद address bar में domain पढ़ें और तभी आगे बढ़ें। बैंक या UPI का काम हमेशा आधिकारिक ऐप से करें, लिंक से नहीं।
+
+---
+
+# VPN Kya Hai? वीपीएन क्या है, कैसे काम करता है, जोखिम
+
+Source: https://bigdomainhost.in/guide-vpn-kya-hai.html
+
+वीपीएन क्या है? VPN कैसे काम करता है, प्रकार, free VPN के जोखिम और भारत के नियम
+
+VPN का नाम ads में "पूरी privacy" के वादे के साथ आता है, जबकि इसका असली काम उससे छोटा और ज़्यादा साफ़ है। यह गाइड बताती है कि VPN क्या बचाता है, क्या नहीं बचाता और इसे सही तरीक़े से कैसे इस्तेमाल करें।
+
+Short answer: VPN यानी Virtual Private Network आपके device और VPN server के बीच internet पर एक सुरक्षित tunnel बनाता है। Traffic इसी tunnel से encrypt होकर जाता है, इसलिए public Wi-Fi चलाने वाला उसे पढ़ नहीं पाता और website को आपके IP की जगह VPN server का IP दिखता है। दफ़्तर इससे कर्मचारियों को अपने network से जोड़ते हैं। VPN आपको पूरी तरह गुमनाम नहीं बनाता।
+
+## VPN kya hai: आसान भाषा में
+
+मान लीजिए आप postcard भेजते हैं। रास्ते में जिसके हाथ वह आए, वह पढ़ सकता है। अब वही postcard एक बंद लिफ़ाफ़े में रखकर किसी भरोसेमंद दोस्त को भेजिए, जो लिफ़ाफ़ा खोलकर उसे आगे डाक में डाल दे। रास्ते वालों को सिर्फ़ इतना दिखा कि आपने दोस्त को कुछ भेजा। VPN server वही दोस्त है और encryption वही लिफ़ाफ़ा।
+
+इस उदाहरण में एक बात छिपी है, जो ads नहीं बताते: दोस्त को सब पता है कि आप किसे लिख रहे हैं। इसलिए VPN में सबसे बड़ा सवाल यह है कि उसे चलाने वाला कौन है।
+
+VPN का full form Virtual Private Network है। अमेरिकी संस्था NIST इसे मौजूदा networks के ऊपर बना ऐसा virtual network बताती है, जो networks के बीच जाने वाले data और IP जानकारी को सुरक्षित रास्ता दे सकता है।
+
+## VPN कैसे काम करता है
+
+- आप VPN चालू करते हैं। आपका device VPN server से जुड़ता है और अपनी पहचान साबित करता है, जैसे password या key से।
+
+- दोनों encryption की keys तय करते हैं और tunnel बन जाता है।
+
+- आप website खोलते हैं। Request पहले encrypt होकर VPN server तक जाती है।
+
+- VPN server उसे खोलकर website को भेजता है। Website को VPN server का IP address दिखता है।
+
+- जवाब इसी रास्ते से वापस आता है।
+
+ध्यान दें कि VPN की encryption VPN server पर ख़त्म हो जाती है। उसके आगे website तक की सुरक्षा HTTPS से आती है। इसलिए VPN चालू हो, तब भी address में https:// देखना ज़रूरी है। इसका कारण SSL certificate गाइड में है।
+
+HTTPS website खोलते समय किसे क्या दिखता है
+कौन | VPN के बिना | VPN के साथ
+
+Public Wi-Fi चलाने वाला | आम तौर पर यह कि आप किस site से जुड़े हैं, पेज का content नहीं | सिर्फ़ यह कि आप एक VPN server से जुड़े हैं
+
+आपकी internet company | वही, जो ऊपर लिखा है | VPN server का address और कितना data गया
+
+VPN चलाने वाला | कुछ नहीं | आप किन sites से जुड़ रहे हैं
+
+Website | आपका public IP | VPN server का IP, और login किया हो तो आपकी पहचान भी
+
+Bigdomainhost सुझाव: आप अपना server चलाते हैं, तो उसका admin login सारी दुनिया के लिए खुला न छोड़ें। हमारे KVM VPS में पूरा root access है, इसलिए firewall में SSH सिर्फ़ अपने office के static IP के लिए खोल सकते हैं।
+VPS plans देखें
+
+## VPN का सही इस्तेमाल कहाँ है
+
+- घर से office का काम: Files, ERP या internal website सिर्फ़ company के network में खुलती हो, तो VPN laptop को उस network से जोड़ देता है।
+
+- दो शाखाओं को जोड़ना: दिल्ली और पुणे के office internet के ऊपर एक सुरक्षित network की तरह काम कर सकते हैं।
+
+- Station, hotel या cafe का Wi-Fi: अनजान network पर आपके traffic और बाक़ी लोगों के बीच एक परत और आ जाती है।
+
+- Server का admin panel: Panel को public internet पर रखने के बजाय सिर्फ़ VPN से जुड़े लोगों के लिए खोलना।
+
+## VPN के प्रकार
+
+NIST की IPsec VPN गाइड बनावट के हिसाब से मुख्य रूप से ये प्रकार बताती है:
+
+प्रकार | किसे जोड़ता है | उदाहरण
+
+Remote access (host-to-gateway) | एक device को company के network से | घर से काम करता कर्मचारी
+
+Site-to-site (gateway-to-gateway) | दो पूरे networks को | Head office और branch office
+
+Host-to-host | दो तय computers को | Admin का computer और एक ख़ास server
+
+Mesh | कई computers को एक-दूसरे से सीधे | एक team के कई servers
+
+Play Store पर मिलने वाली VPN app को लोग अक्सर personal या consumer VPN कहते हैं। वह बनावट में remote access जैसी है, फ़र्क़ यह है कि दूसरे सिरे पर आपकी company नहीं, VPN बेचने वाली company होती है।
+
+WireGuard, OpenVPN और IPsec के नाम भी सुनने को मिलेंगे। ये tunnel बनाने की तकनीकों के नाम हैं। जैसे WireGuard दोनों सिरों को public key से पहचानता है और data को UDP packets में भेजता है। UDP और port जैसे शब्द protocol kya hai गाइड में समझाए गए हैं।
+
+## VPN और proxy में क्या फ़र्क़ है
+
+बात | VPN | Proxy
+
+दायरा | आम तौर पर पूरे device का traffic | अक्सर एक browser या app
+
+Encryption | Device से VPN server तक | Proxy आम तौर पर खुद नहीं जोड़ता, HTTPS अपना काम करता है
+
+Website को दिखने वाला IP | VPN server का | Proxy का
+
+आम काम | Office से जुड़ना, public Wi-Fi | Filtering, caching, traffic बाँटना
+
+Microsoft भी अपने support पेज पर VPN को proxy से ज़्यादा सुरक्षित connection बताता है। Forward और reverse proxy का पूरा हिसाब proxy server kya hai गाइड में है। Firewall तीसरी चीज़ है: वह रास्ता नहीं बनाता, तय करता है कि कौन अंदर आए। उसके लिए firewall kya hai पढ़ें।
+
+## VPN kaise use kare: phone और computer में
+
+Office का VPN हो, तो IT team से server address, VPN का type और login पहले ले लें। अपने मन से कुछ न भरें।
+
+### Windows 11 और 10
+
+- Settings > Network & internet > VPN खोलें।
+
+- Add VPN चुनें। Windows 10 में यह Add a VPN connection लिखा मिलता है।
+
+- VPN provider में Windows (built-in) रखें।
+
+- Connection name, server address, VPN type और sign-in की जानकारी भरकर Save करें।
+
+- उसी पेज पर connection के आगे Connect दबाएँ।
+
+### Android
+
+- Settings > Network & internet > VPN खोलें। न मिले, तो Settings में "VPN" search करें।
+
+- ऊपर बने add के निशान पर tap करके admin से मिली जानकारी भरें और save करें।
+
+- VPN के नाम पर tap करें, username और password डालें और Connect करें।
+
+कई companies अपनी app देती हैं। तब setting app के अंदर होती है।
+
+### चल रहा है या नहीं, कैसे जाँचें
+
+VPN बंद रखकर "what is my IP" search करें और IP लिख लें। फिर VPN चालू करके दोबारा देखें। IP बदल गया, तो browser का traffic VPN से जा रहा है। Office के VPN में IP न बदले, तो घबराएँ नहीं: कई companies सिर्फ़ office वाला traffic tunnel से भेजती हैं। इसे split tunnelling कहते हैं।
+
+## Free VPN के जोखिम
+
+VPN app को आप अपना सारा internet traffic देखने का मौक़ा देते हैं। अमेरिकी संस्था FTC ने VPN apps पर अपनी 2018 की सलाह में लगभग 300 apps की एक study का ज़िक्र किया है। उसमें कुछ apps encryption ही नहीं कर रही थीं, कुछ ऐसी संवेदनशील permissions माँग रही थीं जिनकी उम्मीद user को न हो और कुछ data दूसरी companies से साझा कर रही थीं। FTC यह भी कहती है कि कई free apps अंदर ads दिखाकर या users की जानकारी साझा करके कमाती हैं।
+
+Free का मतलब हमेशा बुरा नहीं और paid का मतलब हमेशा अच्छा नहीं। Install करने से पहले यह देखें:
+
+- App किस company की है और उसकी अपनी website पर पता और contact है या नहीं।
+
+- Privacy policy में क्या लिखा है: कौन-सा data रखा जाता है और किसे दिया जाता है।
+
+- Permissions काम से मेल खाती हैं या नहीं। VPN को आपके SMS या contacts पढ़ने की ज़रूरत क्यों होगी?
+
+- App साफ़ बताती है या नहीं कि वह traffic को कैसे encrypt करती है।
+
+- किसी बाहरी, स्वतंत्र जाँच की report मौजूद है या नहीं।
+
+जिस app पर इन सवालों का जवाब न मिले, उसे चालू रखकर banking या UPI न करें। APK किसी WhatsApp या Telegram link से install न करें।
+
+## भारत में VPN के नियम: CERT-In, IT मंत्रालय और स्थानीय आदेश
+
+28 April 2022 को CERT-In ने IT Act की धारा 70B(6) के तहत निर्देश जारी किए। उनका पाँचवाँ बिंदु data centres, VPS और cloud providers के साथ VPN service providers पर भी लागू है। इन्हें ग्राहक की यह जानकारी दर्ज करनी होती है और registration ख़त्म होने के बाद भी 5 साल, या क़ानून कहे तो उससे ज़्यादा, रखनी होती है:
+
+- जाँचा हुआ नाम, पता और contact number
+
+- Service कब से कब तक ली और किस काम के लिए
+
+- ग्राहक को दिए गए IP address
+
+- Registration के समय का email, IP address और समय
+
+- ग्राहक व्यक्ति है, company है या कुछ और (ownership pattern)
+
+27 June 2022 के आदेश से नाम, पते और contact number की जाँच वाला हिस्सा 25 September 2022 से लागू हुआ। CERT-In के FAQ में दो बातें और साफ़ की गई हैं: ये निर्देश आम नागरिकों पर लागू नहीं होते, और VPN वाला बिंदु companies के अपने enterprise VPN के लिए नहीं, आम लोगों को VPN से "internet proxy जैसी" service देने वालों के लिए है।
+
+2026 में दो बातें और जुड़ीं। April में IT मंत्रालय (MeitY) ने advisory जारी करके VPN providers से कहा कि उनकी service से blocked betting और prediction market sites तक पहुँच न मिले। July की media reports के मुताबिक़ सरकार VPN providers के लिए और कड़े नियमों पर विचार कर रही थी। इसलिए कोई फ़ैसला लेने से पहले ताज़ा स्थिति देख लें।
+
+स्थानीय रोक पर ख़ास ध्यान दें। कुछ इलाक़ों में ज़िला प्रशासन VPN के इस्तेमाल पर ही रोक लगा देता है, और वह आम लोगों पर भी लागू होती है। जैसे सितंबर 2026 में जम्मू-कश्मीर के डोडा ज़िले में BNSS की धारा 163 के तहत दो महीने की रोक लगी थी। यात्रा पर हों, तो वहाँ के ज़िला प्रशासन के आदेश देख लें।
+
+जो काम क़ानूनन ग़लत है, वह VPN के साथ भी ग़लत है। Office, college और websites के अपने नियम भी मानने होते हैं। यह सामान्य जानकारी है, क़ानूनी सलाह नहीं। अपने मामले में मूल दस्तावेज़ पढ़ें या वकील से पूछें।
+
+## VPN क्या नहीं कर सकता और आम ग़लतफ़हमियाँ
+
+लोग सोचते हैं | असल में
+
+VPN से मैं गुमनाम हूँ | Login, cookies और form में भरा email पहचान बता देते हैं। भरोसा बस internet company से हटकर VPN company पर चला जाता है
+
+VPN virus रोकता है | यह antivirus नहीं है। ख़राब file tunnel से भी आ सकती है
+
+Phishing से बचा लेगा | नक़ली bank पेज पर password आपने खुद डाला, तो VPN कुछ नहीं कर सकता
+
+Internet तेज़ हो जाएगा | रास्ता लंबा होता है, इसलिए speed अक्सर थोड़ी घटती है
+
+Website नहीं खुल रही, VPN लगा लो | ख़राबी server में हो, तो VPN से भी नहीं खुलेगी। पहले error code पढ़ें
+
+VPN चालू रहने से उल्टी दिक्कत भी आती है। Bank की app या कोई website VPN वाले IP को रोक सकती है। ऐसे में VPN बंद करके, अपने mobile data से कोशिश करें।
+
+## Sources
+- CERT-In: Directions under section 70B(6) of the IT Act, 28 April 2022 (PDF) (https://www.cert-in.org.in/PDF/CERT-In_Directions_70B_28.04.2022.pdf)
+- CERT-In: FAQs on the Cyber Security Directions of 28 April 2022 (PDF) (https://www.cert-in.org.in/PDF/FAQs_on_CyberSecurityDirections_May2022.pdf)
+- CERT-In: Extension of timelines for MSMEs and customer validation, 27 June 2022 (PDF) (https://www.cert-in.org.in/PDF/CERT-In_directions_extension_MSMEs_and_validation_27.06.2022.pdf)
+- NIST: SP 800-77 Rev. 1: Guide to IPsec VPNs (https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-77r1.pdf)
+- US Federal Trade Commission: In the market for a VPN app? (https://www.ftc.gov/business-guidance/blog/2018/02/market-vpn-app)
+- Microsoft Support: Connect to a VPN in Windows (https://support.microsoft.com/en-us/windows/connect-to-a-vpn-in-windows-3d29aeb1-f497-f6b7-7633-115722c1009c)
+- Microsoft Support: Use a proxy server in Windows (https://support.microsoft.com/en-us/windows/use-a-proxy-server-in-windows-03096c53-0554-4ffe-b6ab-8b1deee8dae1)
+- Inc42: MeitY warns VPN firms over enabling access to illegal betting platforms, 29 April 2026 (https://inc42.com/buzz/meity-warns-vpn-firms-over-enabling-access-to-illegal-betting-platforms/)
+- Inc42: Centre plans new legal framework to tighten oversight of VPN providers (https://inc42.com/buzz/centre-plans-new-legal-framework-to-tighten-oversight-of-vpn-providers/)
+- ThePrint / PTI: VPN use banned for two months in J&K's Doda, 6 Sept 2026 (https://theprint.in/india/vpn-use-banned-for-two-months-in-j-ks-doda/3035289/)
+
+## Frequently asked questions
+
+VPN kya hai?
+VPN यानी Virtual Private Network। यह आपके device और VPN server के बीच सुरक्षित tunnel बनाता है, जिससे traffic encrypt होकर जाता है। Website को आपके IP address की जगह VPN server का IP दिखता है।
+
+वीपीएन का full form क्या है?
+VPN का full form Virtual Private Network है। हिंदी में इसे आभासी निजी नेटवर्क कह सकते हैं, पर बोलचाल में VPN या वीपीएन ही चलता है।
+
+VPN kaise use kare?
+Windows में Settings, फिर Network & internet, फिर VPN खोलकर Add VPN चुनें और IT team से मिली जानकारी भरें। Android में भी Settings के Network & internet में VPN मिलता है। Company की अपनी app हो, तो उसी से connect करें।
+
+क्या free VPN safe है?
+हर free VPN ख़राब नहीं, पर जोखिम असली है। FTC के अनुसार कई free apps ads दिखाकर या users की जानकारी साझा करके कमाती हैं। Company, privacy policy, permissions और encryption जाँचे बिना install न करें।
+
+VPN aur proxy mein kya antar hai?
+VPN आम तौर पर पूरे device का traffic encrypted tunnel से भेजता है। Proxy अक्सर एक browser या app की request आगे भेजता है और आम तौर पर खुद encryption नहीं जोड़ता। दोनों में website को बीच वाले server का IP दिखता है।
+
+क्या India में VPN चलाना legal है?
+CERT-In के April 2022 के निर्देश VPN service देने वालों पर हैं, और उसका FAQ कहता है कि ये आम नागरिकों पर लागू नहीं होते। पर कुछ ज़िलों में प्रशासन VPN पर अस्थायी रोक लगाता है, जैसे सितंबर 2026 में डोडा में, और उसे मानना ज़रूरी है। ग़लत काम VPN के साथ भी ग़लत है। यह क़ानूनी सलाह नहीं है।
+
+क्या VPN से पहचान पूरी तरह छिप जाती है?
+नहीं। Website आपको login, cookies या form में भरी जानकारी से पहचान सकती है, और VPN चलाने वाला देख सकता है कि आप किन sites से जुड़े। VPN भरोसा हटाता नहीं, उसे VPN company पर ले जाता है।
+
+VPN hamesha on rakhna chahiye?
+ज़रूरी नहीं। Office के काम या अनजान public Wi-Fi पर इसे चालू रखना समझदारी है। घर के अपने network पर HTTPS websites पहले से encrypted होती हैं। VPN से speed घट सकती है और कुछ bank apps रुक सकती हैं।
+
+---
+
+# VPS Kaise Use Kare? Login, Update, Firewall, Website Deploy
+
+Source: https://bigdomainhost.in/guide-vps-kaise-use-kare.html
+
+VPS kaise use kare? Pehla login, update, firewall aur website deploy
+
+Naya VPS liya hai aur samajh nahi aa raha ki shuru kahan se karein? Is guide mein SSH ya Remote Desktop se pehla login, system update, naya user aur SSH key, firewall, website ya app deploy aur backup, sab step by step aasan Hinglish mein samjhaya gaya hai.
+
+Short answer: VPS use karne ke liye order ke baad mile IP address aur root password se Linux VPS mein SSH se login karein (Windows VPS mein Remote Desktop se), apt update aur upgrade chalayein, ek sudo user aur SSH key banayein, UFW firewall mein SSH, 80 aur 443 allow karke on karein, aur phir Nginx lagakar apni website ya app deploy karein.
+
+VPS use karne ka seedha tareeka: order ke baad mile IP address aur root password se Linux VPS mein SSH se login karein (Windows VPS ho to Remote Desktop se), sabse pehle system update karein, ek naya sudo user aur SSH key banayein, firewall on karein, aur phir Nginx ya Apache lagakar apni website ya app deploy karein. Pehli baar mein yeh sab lagbhag 30 se 60 minute ka kaam hai. Neeche har step Ubuntu 24.04 ke commands ke saath aasan Hinglish mein samjhaya gaya hai.
+
+Bigdomainhost tip: Pehli baar VPS chala rahe hain aur kahin atak gaye? WhatsApp par +91 75994 50220 par kabhi bhi message karein, ya IST working hours mein call karein. Firewall galti se band ho jaaye to control panel ke console se bhi server mein ja sakte hain.
+VPS plans dekhein
+
+## VPS use karne se pehle kya chahiye
+
+VPS ek virtual server hai jisme aapko poora root (ya Windows par Administrator) access milta hai. Shared hosting ki tarah yahan sab kuch pehle se set nahi hota; OS, security aur software aap khud sambhalte hain. VPS ka basic concept samajhna ho to pehle VPS server kya hai guide padhein. Shuru karne ke liye yeh cheezein ready rakhein:
+
+- Server ki details: public IPv4 address aur username (Linux par root, Windows par Administrator). Linux VPS ke liye behtar hai ki order karte waqt hi apni SSH public key paste kar dein; tab pehle boot se password login band rehta hai. Key nahi di to login ke liye password milta hai.
+
+- Ek SSH client: Windows 10/11, Mac aur Linux mein ssh command pehle se hai. Phone se bhi SSH app se kaam chal jaata hai.
+
+- Domain (agar website lagani hai): uske DNS mein A record server ke IP par point karna hoga.
+
+- Kaam ka idea: WordPress site, Node.js ya Python app, bot, ya Windows software. Isi se tay hoga ki Linux lena hai ya Windows.
+
+## Step 1: VPS mein pehli baar login karein (SSH ya RDP)
+
+Linux VPS (SSH): Windows par PowerShell ya Command Prompt kholein, Mac ya Linux par Terminal, aur likhein:
+
+ssh root@AAPKA_SERVER_IP
+
+Pehli baar "fingerprint" confirm karne ko poochega; yes likhein, phir password daalein (type karte waqt screen par kuch nahi dikhta, yeh normal hai). Login hone ke baad prompt root@...:~# jaisa dikhega. SSH ke basics Hinglish mein SSH kaise karein guide mein hain, aur Windows, Mac, Linux ke alag-alag tareeke, keys aur errors how to SSH into a server guide (English) mein.
+
+Windows VPS (RDP): Start menu mein mstsc likhein, server ka IP daalein, Connect dabayein aur Administrator ka password daalein. Mac ya phone se Microsoft ka Windows App use karein. Login ke baad aapko normal Windows Server desktop milega.
+
+## Step 2: System update karein
+
+Naye server par sabse pehla kaam updates hai, kyunki OS image banne ke baad bhi security patches aate rehte hain:
+
+apt update && apt upgrade -y
+reboot
+
+Reboot ke baad dobara SSH se login karein. Aage ke security patches apne aap lagte rahein, iske liye Ubuntu ka unattended-upgrades package on rakhein. Windows VPS par Settings mein Windows Update chalayein aur restart karein.
+
+## Step 3: Naya user banayein aur SSH secure karein
+
+Roz ka kaam root se karna risky hai. Ek alag user banakar use sudo access dein:
+
+adduser rahul
+usermod -aG sudo rahul
+
+Ab apne computer par SSH key banayein (ssh-keygen -t ed25519) aur public key server par bhejein (ssh-copy-id rahul@AAPKA_SERVER_IP). Naye user aur key se login check ho jaaye, uske baad hi password login aur root login band karein: /etc/ssh/sshd_config.d/ mein ek nayi file, jaise 00-hardening.conf, banakar PasswordAuthentication no aur PermitRootLogin no likhein, sudo sshd -T | grep -i -E 'passwordauth|permitroot' se check karein ki setting lagi hai (kisi purani file mein PasswordAuthentication yes ho to woh pehle padhi jaati hai), aur sudo systemctl reload ssh chalayein. Poori checklist, Fail2ban aur automatic updates ke saath, Ubuntu VPS initial setup guide (English) mein step by step hai.
+
+## Step 4: Firewall on karein
+
+Ubuntu mein UFW sabse aasan firewall hai. Dhyan rahe: firewall on karne se pehle SSH allow karna zaroori hai, warna aap khud bahar ho jaayenge.
+
+sudo ufw allow OpenSSH
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+sudo ufw enable
+sudo ufw status
+
+Sirf wahi ports kholein jinki zaroorat hai, jaise website ke liye 80 aur 443. Database port (3306, 5432) public internet ke liye kabhi na kholein. IPv6, rate limiting aur lockout se bachne ke tips UFW firewall on Ubuntu guide mein hain. Windows VPS par Windows Defender Firewall mein RDP port sirf apne IP ke liye kholein; uske commands how to secure RDP on a Windows Server VPS guide mein hain.
+
+## Step 5: Website ya app deploy karein
+
+Ab server kaam ke liye ready hai. Ek simple website ke liye Nginx web server lagayein:
+
+sudo apt install nginx -y
+
+Browser mein server ka IP kholein; Nginx ka welcome page dikhe to web server chal raha hai. Apni HTML files /var/www/ mein rakhein aur Nginx mein ek server block banayein. Uske baad domain ka A record server ke IP par point karein aur Certbot se free Let's Encrypt SSL lagayein, taaki site https:// par khule. Aapke kaam ke hisaab se poori guides:
+
+- WordPress: Nginx, PHP, MariaDB aur SSL ke saath host WordPress on a VPS.
+
+- Node.js app: PM2 aur Nginx reverse proxy ke saath deploy a Node.js app on a VPS.
+
+- Python app (Django, Flask, FastAPI): Gunicorn aur Nginx ke saath deploy a Python app on a VPS.
+
+Command line se kaam nahi karna? cPanel, Plesk ya CyberPanel jaisa control panel VPS par lagaya ja sakta hai, jisse sites, email accounts aur databases browser se manage hote hain. cPanel ki licence alag lagti hai, vendor price par.
+
+## Step 6: Backup aur monitoring na bhoolein
+
+- Snapshot: koi bada badlav karne se pehle control panel se snapshot lein, taaki galti hone par wapas ja sakein. Bigdomainhost par snapshot ₹5 per GB mahina ke hisaab se alag lagta hai.
+
+- Off-server backup: database aur files ki copy server ke bahar bhi rakhein. Ek hi server par rakha backup, server kharab hone par kaam nahi aata. Hamare yahan scheduled off-server backups ek add-on hain, plan mein shamil nahi.
+
+- Resources dekhein: htop se CPU aur RAM, df -h se disk check karein. RAM baar-baar bhar rahi ho to bada plan lene ka time hai.
+
+- Logs: journalctl aur /var/log/ mein errors aur failed logins dikhte hain.
+
+## VPS use karte waqt aam galtiyan
+
+Naye VPS users ki aam galtiyan aur unka hal
+Galti | Kya hota hai | Kya karein
+
+SSH allow kiye bina firewall on karna | Aap server se lock out ho jaate hain | Pehle ufw allow OpenSSH, phir ufw enable; galti ho jaaye to panel console use karein
+
+Kamzor root password rakhna | Bots din-raat password guess karte hain | SSH key lagayein aur password login band karein
+
+Updates na chalana | Purani security kamiyon se hack ka khatra | Updates chalayein aur unattended-upgrades on rakhein
+
+Backup na lena | Ek galat command se poora data ja sakta hai | Snapshot aur off-server backup dono rakhein
+
+## Bigdomainhost par VPS India mein
+
+Hamare KVM VPS Mumbai (BOM-1) ya Delhi NCR (DEL-1) ke partner data centres mein chalte hain, full root access, NVMe storage, dedicated IPv4 address, IPv6 /64 aur free DDoS filtering ke saath. Linux VPS order ke baad aam taur par 60 second ke andar ready ho jaata hai (Windows ko 5 se 10 minute lagte hain), aur control panel mein out-of-band console milta hai, jisse firewall ki galti ke baad bhi aap server mein ja sakte hain.
+
+Bigdomainhost KVM VPS plans, hamare apne pages par di gayi keemat
+Plan | vCPU / RAM / storage | Per 30 din, + 18% GST
+
+Starter | 2 vCPU / 4 GB, 40 GB NVMe | ₹674 (US$7.66)
+
+Standard | 4 vCPU / 8 GB, 80 GB NVMe | ₹1,348 (US$15.32)
+
+Performance | 8 vCPU / 16 GB, 160 GB NVMe | ₹2,696 (US$30.64)
+
+Power | 16 vCPU / 32 GB, 240 GB NVMe | ₹5,017 (US$57.01)
+
+Starter VPS ₹674 (US$7.66) per 30 din se shuru hai, plus 18% GST (GST ke saath lagbhag ₹795), bina setup fee ke, aur renewal par wahi price. Billing prepaid 30-din ke periods mein hai; koi free trial ya free tier nahi hai, aur server 7-din ki money-back guarantee mein nahi aate. Windows Server bhi VPS par mil sakta hai (kam se kam 8 GB RAM wala plan chahiye), licence price mein shamil; Windows VPS ki keemat enquiry par batayi jaati hai, details Windows VPS India page par hain. Free migration har plan par hai. WhatsApp par hum kabhi bhi milte hain, aur phone support IST working hours mein hai. Saare VPS server plans aur unke daam VPS hosting page par dekhein.
+
+Yeh guide Bigdomainhost team publish karti hai. Commands Ubuntu 24.04 LTS ke liye hain aur Ubuntu Server documentation ke hisaab se likhe gaye.
+
+## Sources
+- Ubuntu Server documentation: OpenSSH server (https://ubuntu.com/server/docs/how-to/security/openssh-server/)
+- Ubuntu Server documentation: Firewalls (UFW) (https://ubuntu.com/server/docs/how-to/security/firewalls/)
+- Ubuntu Server documentation: Automatic updates (https://ubuntu.com/server/docs/how-to/software/automatic-updates/)
+- Ubuntu Manpages: sshd_config(5), Ubuntu 24.04 (noble) (https://manpages.ubuntu.com/manpages/noble/man5/sshd_config.5.html)
+
+## Frequently asked questions
+
+VPS mein pehli baar login kaise karein?
+Linux VPS mein apne computer ke Terminal ya PowerShell se ssh root@SERVER_IP likhein aur login karein: order ke waqt SSH key di thi to key se seedha login hoga, warna mila hua password daalein. Windows VPS ke liye mstsc (Remote Desktop Connection) kholein, server ka IP daalein aur Administrator ke password se login karein.
+
+VPS lene ke baad sabse pehle kya karna chahiye?
+Sabse pehle apt update aur apt upgrade se system update karein, ek naya sudo user aur SSH key banayein, password aur root login band karein, aur UFW firewall mein sirf SSH, 80 aur 443 allow karke usse on karein. Iske baad hi website ya app lagayein.
+
+Kya VPS chalane ke liye coding aani zaroori hai?
+Programming zaroori nahi hai, lekin Linux ke basic commands aane chahiye, jaise apt, nano, systemctl aur ufw. Command line se bachna ho to VPS par cPanel, Plesk ya CyberPanel jaisa control panel lagaya ja sakta hai, jisse sites aur databases browser se manage hote hain.
+
+Firewall on karne ke baad server se lock out ho gaye to kya karein?
+Agar ufw enable karne se pehle SSH allow nahi kiya, to SSH connect nahi hoga. Bigdomainhost VPS par control panel mein out-of-band console milta hai; usse login karke ufw allow OpenSSH chalayein aur SSH wapas khul jaayega.
+
+VPS par website kaise host karein?
+Server par Nginx ya Apache install karein, apni files /var/www mein rakhein, Nginx server block banayein, domain ka A record server ke IP par point karein aur Certbot se free Let's Encrypt SSL lagayein. WordPress, Node.js aur Python ke liye alag step-by-step guides hain.
+
+Bigdomainhost par VPS ki keemat kya hai?
+Starter KVM VPS (2 vCPU, 4 GB RAM, 40 GB NVMe) 674 rupaye per 30 din se shuru hai, plus 18% GST (GST ke saath lagbhag 795 rupaye), bina setup fee ke aur renewal par wahi price. Server Mumbai ya Delhi NCR mein hote hain, dedicated IPv4 aur IPv6 /64 ke saath. Koi free trial nahi hai.
+
+---
+
+# VPS Server Kya Hai? वीपीएस और Shared Hosting में अंतर
+
+Source: https://bigdomainhost.in/guide-vps-server-kya-hai.html
+
+VPS सर्वर क्या है? फ़ुल फ़ॉर्म, काम करने का तरीका और सही इस्तेमाल
+
+Shared hosting छोटी पड़ने लगे या अपना software चलाना हो, तो सबसे पहले VPS का नाम आता है। इस गाइड में VPS का मतलब, KVM कैसे काम करता है, shared और dedicated से फ़र्क़, खर्च और पहला server लेने के बाद के कदम आसान हिंदी में समझाए गए हैं।
+
+Short answer: VPS server kya hai: VPS यानी Virtual Private Server, एक बड़े physical server का software से अलग किया गया हिस्सा, जिसमें आपको अपना operating system, तय RAM और storage, अपना IP address और full root access मिलता है। यह shared hosting से ज़्यादा कंट्रोल देता है और dedicated server से सस्ता है। Apps, कई websites, Tally, trading bots, n8n या game server चलाने के लिए VPS सही रहता है।
+
+## VPS server kya hai: full form और आसान मतलब
+
+VPS का full form है Virtual Private Server, यानी वर्चुअल प्राइवेट सर्वर। यह एक बड़े physical server का ऐसा हिस्सा है जिसे software की मदद से अलग किया जाता है और जो आपको एक पूरे, अलग server की तरह मिलता है: अपना operating system, तय RAM और storage, अपना IP address और full root access। आसान शब्दों में, VPS shared hosting से ज़्यादा आज़ादी देता है और dedicated server से काफ़ी सस्ता पड़ता है।
+
+### हाउसिंग सोसाइटी वाला उदाहरण
+
+Shared hosting को एक PG की तरह समझिए: कई लोग, साझा रसोई और बाथरूम, और नियम मालिक के। एक व्यक्ति ज़्यादा पानी इस्तेमाल कर ले, तो बाकी सबको दिक्कत होती है।
+
+VPS एक housing society के फ़्लैट जैसा है। Building (physical server) एक ही है, लेकिन हर फ़्लैट की अपनी चाबी, अपनी दीवारें और अपना बिजली का मीटर है। अंदर फ़र्नीचर कैसे रखना है, कौन-सा AC लगाना है, यह आप तय करते हैं। Dedicated server पूरा अपना बंगला है: सब कुछ आपका, लेकिन किराया भी सबसे ज़्यादा।
+
+तीनों शब्दों का मतलब भी यही कहता है:
+
+- Virtual: यह software से बनी machine है, अलग से रखा हुआ कोई physical box नहीं।
+
+- Private: इसकी RAM, disk और login सिर्फ़ आपके पास हैं। दूसरे ग्राहक आपकी files नहीं देख सकते।
+
+- Server: यह data centre में लगातार इंटरनेट से जुड़ा computer है, जो आपकी website, app या software चलाता है।
+
+अगर hosting की बुनियादी बातें अभी साफ़ नहीं हैं, तो पहले "वेब होस्टिंग क्या है" वाली गाइड पढ़ लें। अंग्रेज़ी में यही विषय What is a VPS? गाइड में है।
+
+Bigdomainhost सुझाव: Bigdomainhost का KVM VPS मुंबई या दिल्ली NCR में मिलता है, full root access और NVMe storage के साथ। Order के समय अपनी SSH key जोड़ दें, और Linux server आम तौर पर 60 सेकंड के अंदर तैयार हो जाता है।
+VPS प्लान देखें
+
+## VPS कैसे काम करता है: hypervisor और KVM
+
+Data centre में एक ताक़तवर physical server होता है, जिसमें कई CPU cores, बहुत सारी RAM और NVMe disks लगी होती हैं। इस server पर एक ख़ास software चलता है जिसे hypervisor कहते हैं। Hypervisor इस machine के resources को बाँटकर कई virtual machines (VM) बनाता है और हर VM को उसका अपना हिस्सा देता है।
+
+Red Hat के documentation के अनुसार hypervisor दो तरह के होते हैं। Type 1 hypervisor सीधे hardware पर चलता है और data centres व servers में सबसे ज़्यादा इसी का इस्तेमाल होता है। Type 2 hypervisor आपके laptop के operating system के ऊपर एक app की तरह चलता है। KVM एक Type 1 hypervisor है।
+
+### KVM क्या है?
+
+KVM का full form है Kernel-based Virtual Machine। यह Linux kernel का ही हिस्सा है: इसका मुख्य module kvm.ko है, और processor के हिसाब से साथ में kvm-intel.ko या kvm-amd.ko लोड होता है। इसके लिए CPU में Intel VT या AMD-V virtualization extensions होने चाहिए। KVM पर हर VM को अपना अलग virtual hardware मिलता है, जैसे network card और disk, और हर VPS अपना ख़ुद का kernel boot करता है।
+
+### KVM बनाम container वाला VPS
+
+हर VPS एक जैसा नहीं होता। कुछ VPS OpenVZ या LXC जैसे containers पर बनते हैं, जहाँ सारे VPS host machine का एक ही kernel साझा करते हैं। ऐसे में आप अपना kernel या kernel modules नहीं बदल सकते, और operating system भी वही चल सकता है जो host के kernel पर चले। KVM VPS पर आप अपनी पसंद का Linux, Windows Server या अपना custom ISO चला सकते हैं, और Docker बिना किसी ख़ास setting के सीधे चलता है (container VPS पर यह अक्सर provider की setting पर निर्भर करता है)। ख़रीदने से पहले virtualization का प्रकार पूछ लें।
+
+VPS पर operating system आप ख़ुद चुनते हैं। OS असल में करता क्या है, यह "operating system क्या है" गाइड में आसान भाषा में समझाया गया है।
+
+## VPS vs shared hosting vs dedicated server
+
+तीनों में फ़र्क़ इस बात का है कि server कितने लोगों में बँटा है और उस पर आपका कितना कंट्रोल है। नीचे की table में Bigdomainhost की शुरुआती कीमतें उदाहरण के तौर पर हैं। सभी कीमतों पर 18% GST अलग से जुड़ता है।
+
+बात | Shared hosting | VPS | Dedicated server
+
+Server किसका है | कई websites एक server और एक OS साझा करती हैं | एक physical server पर कई VPS, हर एक का अपना OS | पूरी physical machine सिर्फ़ एक ग्राहक की
+
+Root access | नहीं, सिर्फ़ cPanel जैसा control panel | हाँ, full root | हाँ, full root और IPMI से out-of-band access
+
+RAM और CPU | साझा, plan की limits के साथ | RAM आपके लिए reserved, vCPU fair-share | पूरी machine के cores और RAM आपके
+
+Software | Hosting कंपनी तय करती है, आम तौर पर PHP और MySQL | जो चाहें install करें | जो चाहें install करें
+
+Server कौन संभालता है | Hosting कंपनी | Unmanaged में आप, managed में कंपनी | डिफ़ॉल्ट रूप से आप, managed add-on के साथ कंपनी
+
+Bigdomainhost पर शुरुआती कीमत | ₹49/माह 3 साल के प्लान पर, मासिक भुगतान पर ₹149/माह | ₹674 प्रति 30 दिन | ₹21,500/माह से, enquiry पर
+
+VPS और dedicated server के बीच एक और विकल्प है: VDS, जिसमें vCPU साझा नहीं होते बल्कि पूरे physical cores आपके server के लिए तय होते हैं। Bigdomainhost पर VDS enquiry से मिलता है। Shared और VPS की विस्तृत तुलना VPS vs shared hosting गाइड में है।
+
+## VPS का use कब करें
+
+एक छोटे blog या business website के लिए shared hosting अक्सर काफ़ी होती है। VPS तब काम आता है जब आपको अपना software चलाना हो, server पर पूरा कंट्रोल चाहिए, या shared plan की limits बार-बार आड़े आ रही हों। भारत में VPS के आम इस्तेमाल ये हैं:
+
+- बड़ी या कई websites: कई WordPress sites, WooCommerce store या Laravel app, जहाँ database और caching पर अपना कंट्रोल चाहिए।
+
+- Apps और APIs: Node.js, Python या Docker वाले projects। Shared cPanel plans PHP sites और WordPress के लिए बने हैं, इसलिए ऐसे apps के लिए VPS सही जगह है।
+
+- Tally: TallyPrime एक Windows software है। Windows Server वाले VPS पर इसे Remote Desktop (RDP) से कहीं से भी खोला जा सकता है। अगर server ख़ुद नहीं संभालना, तो Bigdomainhost की अलग managed Tally cloud सेवा देखें।
+
+- Trading bots और terminals: MT5 या algo trading bot को लगातार चालू रहना होता है, जो घर के PC पर मुश्किल है। MT5 Windows software है, इसलिए इसके लिए Windows Server वाला VPS चुनें (Tally की तरह RDP से); Python/API वाले bots Linux VPS पर चल जाते हैं। अगर आपका broker API orders सिर्फ़ registered IP से लेता है, तो VPS का अपना public IPv4 address इस काम आता है।
+
+- n8n और automation: n8n जैसे workflow automation tool को अपने VPS पर self-host करके WhatsApp, Google Sheets और CRM के काम अपने आप चलाए जा सकते हैं।
+
+- Minecraft server: दोस्तों या community के लिए game server, जिसमें mods और plugins आप ख़ुद तय करते हैं।
+
+VPS कब न लें: अगर आपकी एक छोटी website है और आपके पास server update करने, firewall और backups देखने का समय या जानकारी नहीं है। ऐसे में shared hosting सस्ती भी है और आसान भी।
+
+## Managed vs unmanaged VPS, और कितनी RAM चाहिए
+
+Unmanaged VPS सबसे सस्ता तरीका है। Hosting कंपनी hardware, network और hypervisor को ठीक रखती है, लेकिन operating system से ऊपर की हर चीज़ आपकी ज़िम्मेदारी है: updates, firewall, web server, database और backups। अगर आप SSH और Linux commands से सहज हैं, तो यह सही है।
+
+Managed VPS में OS patching, security hardening और monitoring जैसे काम कंपनी के engineers करते हैं; अक्सर इसके साथ cPanel या Plesk जैसा control panel भी मिलता है, जिसका licence अलग से लगता है। अगर server पर clients की websites रहेंगी या आपका समय server संभालने में नहीं लगना चाहिए, तो managed लेना समझदारी है।
+
+### कितनी RAM चाहिए?
+
+RAM का सही अंदाज़ा आपके workload से आता है, किसी एक नियम से नहीं। Bigdomainhost के VPS पेज पर दी गई sizing guide मोटे तौर पर यह कहती है:
+
+- 2 vCPU, 4 GB: कुछ WordPress या Laravel sites, staging environment, एक Node API या छोटा game server।
+
+- 4 vCPU, 8 GB: उसी server पर database के साथ एक production site, या cPanel के पीछे 10 से 20 छोटी sites।
+
+- 8 vCPU, 16 GB: busy WooCommerce, Redis या Elasticsearch node, CI runners।
+
+अगर आपके पास पहले से कोई Linux server है, तो free -h चलाकर देखें कि असल में कितनी memory इस्तेमाल हो रही है। हर workload के हिसाब से विस्तार "VPS को कितनी RAM चाहिए" गाइड में है। छोटे plan से शुरू करना ठीक है: Bigdomainhost पर upgrade करने पर vCPU, RAM और disk उसी server पर बढ़ जाते हैं, बस एक reboot होता है।
+
+## VPS का खर्च India में: 30-day prepaid billing कैसे काम करती है
+
+भारत में VPS की कीमत RAM, CPU, storage, location, managed या unmanaged, और licence पर निर्भर करती है। सिर्फ़ सबसे कम कीमत न देखें, यह भी देखें कि renewal पर कीमत वही रहेगी या नहीं।
+
+Bigdomainhost के VPS plans:
+
+Plan | vCPU | RAM | NVMe | Transfer | हर 30 दिन
+
+Starter | 2 | 4 GB | 40 GB | 5 TB | ₹674
+
+Standard | 4 | 8 GB | 80 GB | 5 TB | ₹1,348
+
+Performance | 8 | 16 GB | 160 GB | 5 TB | ₹2,696
+
+Power | 16 | 32 GB | 240 GB | 5 TB | ₹5,017
+
+सभी कीमतों पर 18% GST अलग से जुड़ता है। कोई setup fee नहीं है, और renewal उसी कीमत पर होता है जिस पर आपने order किया था। Billing ऐसे चलती है:
+
+- Wallet: आपके account में एक prepaid रुपया wallet होता है, जिसे UPI, card, net banking या bank transfer से top-up किया जाता है।
+
+- Order: Server deploy करते ही पहले 30 दिन का पैसा wallet से कटता है। 30 दिन उसी पल से गिने जाते हैं, महीने की पहली तारीख़ से नहीं।
+
+- Renewal: जिन 30 दिनों का भुगतान हो चुका है, उनके ख़त्म होने से 3 दिन पहले renewal invoice बनता है। Auto-renew पहले से चालू रहता है, इसलिए wallet में पैसा हो तो server बिना रुके चलता रहता है।
+
+- पहले से renew: चाहें तो 1, 3, 6 या 12 periods एक साथ renew कर सकते हैं। इस पर कोई छूट नहीं है।
+
+- भुगतान न होने पर: Due date के 2 दिन बाद server suspend होता है, और suspension के 7 दिन बाद data के साथ हटा दिया जाता है।
+
+- बीच में delete करने पर: बचे हुए दिनों का पैसा वापस नहीं मिलता। ज़रूरत ख़त्म हो जाए तो period के अंत में cancel सेट करना बेहतर है।
+
+- Upgrade: बड़े plan पर जाने का पैसा बचे हुए period के हिसाब से (pro rata) लगता है।
+
+ध्यान रखें: VPS का कोई free trial नहीं है, और 7 दिन की money-back guarantee सिर्फ़ shared hosting पर है, servers पर नहीं। एक दिन की testing के लिए भी 30 दिन का भुगतान होता है। पूरी जानकारी server billing कैसे होती है पेज पर है।
+
+## पहला VPS लेने के बाद क्या करें
+
+Unmanaged VPS मिलते ही कुछ बुनियादी काम कर लेने चाहिए, ताकि server सुरक्षित रहे। नीचे के commands Ubuntu के लिए हैं। नवंबर 2026 में Ubuntu का सबसे नया LTS version 26.04 है, जो अप्रैल 2026 में आया था, और हर LTS release को 5 साल का standard security maintenance मिलता है। Bigdomainhost पर अभी Ubuntu 24.04 LTS image मिलती है; नीचे के commands 24.04 और 26.04 दोनों पर एक जैसे चलते हैं।
+
+- SSH key बनाएँ: Order से पहले अपने computer पर key बना लें और उसकी public key (.pub file) order के समय paste करें।
+
+- Login करें: Control panel में दिख रहे IP address पर root user से SSH करें।
+
+- Updates चलाएँ: पहले package list update करें, फिर installed packages upgrade करें। अगर /var/run/reboot-required file मौजूद है, तो server reboot करें, ताकि नया kernel लागू हो।
+
+- अलग user बनाएँ: रोज़ के काम के लिए एक नया user बनाकर उसे sudo group में डालें, और root की SSH key इस user को भी copy करें।
+
+- Firewall चालू करें: ufw में पहले SSH को allow करें, उसके बाद ही firewall enable करें, वरना आप ख़ुद server से बाहर हो सकते हैं।
+
+# अपने laptop/PC पर (Ed25519 key)
+ssh-keygen -t ed25519
+
+# server पर login (203.0.113.10 की जगह अपना IP डालें)
+ssh root@203.0.113.10
+
+# server पर, root के रूप में
+apt update
+apt upgrade
+[ -f /var/run/reboot-required ] && reboot
+
+# reboot के बाद फिर root से login करें
+adduser deploy
+adduser deploy sudo
+rsync --archive --chown=deploy:deploy ~/.ssh /home/deploy
+ufw allow ssh
+ufw enable
+ufw status
+
+Root वाला session बंद करने से पहले एक नया terminal खोलें और ssh deploy@203.0.113.10 से login करके sudo -v चलाएँ। यह चल जाए, तभी root session बंद करें या SSH hardening शुरू करें।
+
+अगर firewall की किसी गलती से SSH बंद हो जाए, तो Bigdomainhost के control panel में out-of-band console से server में फिर से जाया जा सकता है। कोई बड़ा बदलाव करने से पहले snapshot ले लेना अच्छी आदत है। SSH hardening, swap और automatic updates जैसे अगले कदम "Ubuntu VPS initial setup" गाइड में हैं।
+
+## Bigdomainhost VPS: मुंबई और दिल्ली NCR
+
+Bigdomainhost सितंबर 2026 से काम कर रही एक भारतीय hosting कंपनी है। Bigdomainhost के KVM VPS मुंबई (BOM-1) और दिल्ली NCR (DEL-1) के data centres में चलते हैं, दोनों भारत के अंदर।
+
+- हर VPS एक KVM virtual machine है: अपना kernel, reserved RAM, NVMe storage और full root access।
+
+- Ubuntu, Debian, Rocky, AlmaLinux, CentOS Stream और Windows Server images, साथ में snapshots।
+
+- Order के समय SSH key, control panel में out-of-band console, और Linux server आम तौर पर 60 सेकंड के अंदर तैयार।
+
+- ₹674 प्रति 30 दिन से (2 vCPU, 4 GB RAM, 40 GB NVMe), साथ में 18% GST, 30 दिन के prepaid periods में। कोई free trial नहीं। Order से पहले ताज़ा कीमतों के लिए pricing page देख लें।
+
+- Dedicated cores वाले VDS और dedicated servers enquiry से।
+
+- सपोर्ट: WhatsApp पर +91 75994 50220 कभी भी, उसी नंबर पर फ़ोन IST working hours में, हिंदी या अंग्रेज़ी में।
+
+यह गाइड Bigdomainhost टीम की है। इसके तथ्य और commands नीचे दिए official sources से 23 November 2026 को जाँचे गए।
+
+## Sources
+- KVM project: Kernel Virtual Machine (KVM) main page (https://web.archive.org/web/20261113153030/http://www.linux-kvm.org/page/Main_Page)
+- The Linux Kernel documentation: KVM (https://docs.kernel.org/virt/kvm/index.html)
+- Red Hat: What is a hypervisor? (https://www.redhat.com/en/topics/virtualization/what-is-a-hypervisor)
+- Ubuntu: Ubuntu release cycle (https://ubuntu.com/about/release-cycle)
+- Ubuntu Server documentation: Firewalls (ufw) (https://ubuntu.com/server/docs/how-to/security/firewalls/)
+- Ubuntu Server documentation: User management (https://ubuntu.com/server/docs/how-to/security/user-management/)
+
+## Frequently asked questions
+
+VPS server kya hai?
+VPS यानी Virtual Private Server एक बड़े physical server का वह हिस्सा है जिसे hypervisor software से अलग करके एक पूरे server की तरह दिया जाता है। इसमें आपका अपना operating system, reserved RAM, storage, IP address और full root access होता है। आप इस पर अपनी पसंद का software install कर सकते हैं।
+
+VPS ka full form kya hai?
+VPS का full form Virtual Private Server है। Virtual का मतलब है कि यह software से बनी machine है, Private का मतलब है कि इसके resources और login सिर्फ़ आपके हैं, और Server वह computer है जो आपकी website या app चलाता है।
+
+VPS aur shared hosting mein kya antar hai?
+Shared hosting में कई websites एक ही server, एक ही OS और उसके resources साझा करती हैं, और आपको सिर्फ़ cPanel जैसा panel मिलता है। VPS में आपका अपना OS, reserved RAM और root access होता है, इसलिए आप कोई भी software चला सकते हैं। छोटी website के लिए shared hosting सस्ती और आसान है, apps और बड़ी sites के लिए VPS बेहतर है।
+
+KVM VPS क्या होता है?
+KVM यानी Kernel-based Virtual Machine, Linux kernel में बना एक Type 1 hypervisor है। KVM VPS में हर server अपना kernel boot करता है और उसे अपना virtual hardware मिलता है, इसलिए आप Linux, Windows Server या custom ISO चला सकते हैं। Container वाले VPS में सभी ग्राहक host का एक ही kernel साझा करते हैं।
+
+क्या VPS पर Tally और Windows चल सकता है?
+हाँ, KVM VPS पर Windows Server चल सकता है, और उस पर TallyPrime को Remote Desktop से इस्तेमाल किया जा सकता है। Bigdomainhost पर Windows Server images उपलब्ध हैं। अगर server ख़ुद नहीं संभालना चाहते, तो managed Tally on Cloud सेवा अलग से मिलती है।
+
+VPS kitne ka milta hai aur kya free trial hai?
+Bigdomainhost पर सबसे छोटा VPS plan (2 vCPU, 4 GB RAM, 40 GB NVMe) ₹674 प्रति 30 दिन का है, साथ में 18% GST। भुगतान prepaid wallet से 30 दिन के periods में होता है। VPS पर कोई free trial नहीं है और बीच में server delete करने पर बचे दिनों का पैसा वापस नहीं मिलता।

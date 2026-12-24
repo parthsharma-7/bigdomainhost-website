@@ -26,6 +26,7 @@ EN_PAIRS = {
     'guide-cpanel-kya-hai.html': 'guide-what-is-cpanel.html',
     'guide-ssh-kaise-kare.html': 'guide-how-to-ssh-into-server.html',
     'guide-404-error-kya-hai.html': 'guide-404-not-found.html',
+    'guide-this-site-cant-be-reached-hindi.html': 'guide-this-site-cant-be-reached.html',
 }
 ARROW = '<span aria-hidden="true">→</span>'
 BAR_RE = re.compile(r'<div class="lang-bar">.*?</div>\n', re.S)

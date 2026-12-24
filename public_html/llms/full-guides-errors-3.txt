@@ -8,194 +8,16 @@ Updated: 2026-12-20
 
 Pages in this file (10):
 
-- https://bigdomainhost.in/guide-err-ssl-version-or-cipher-mismatch.html
 - https://bigdomainhost.in/guide-err-too-many-redirects.html
 - https://bigdomainhost.in/guide-error-establishing-database-connection.html
 - https://bigdomainhost.in/guide-net-err-cert-date-invalid.html
 - https://bigdomainhost.in/guide-ssh-connection-refused.html
 - https://bigdomainhost.in/guide-ssl-tls-handshake.html
 - https://bigdomainhost.in/guide-this-site-cant-be-reached.html
+- https://bigdomainhost.in/guide-this-site-cant-be-reached-hindi.html
 - https://bigdomainhost.in/guide-wordpress-japanese-keyword-hack.html
 - https://bigdomainhost.in/guide-wordpress-plugin-not-working.html
 - https://bigdomainhost.in/guide-wordpress-white-screen-of-death.html
-
-# ERR_SSL_VERSION_OR_CIPHER_MISMATCH: causes and fixes
-
-Source: https://bigdomainhost.in/guide-err-ssl-version-or-cipher-mismatch.html
-
-How to fix ERR_SSL_VERSION_OR_CIPHER_MISMATCH
-
-This error stops a page before a single byte of it loads, because the browser and the server could not agree on how to encrypt the connection. Here is how to tell in a minute whether the fault is yours or the website's, and how a site owner fixes it for good.
-
-Short answer: ERR_SSL_VERSION_OR_CIPHER_MISMATCH means the browser and the server have no TLS version or cipher suite in common, so the secure handshake fails. It is usually the server's fault: it offers only outdated TLS 1.0/1.1 or ciphers like RC4 and 3DES, has no certificate for that hostname, or sits behind a CDN certificate that is not active yet. Site owners should enable TLS 1.2 and 1.3 and test with openssl s_client or SSL Labs; visitors can only try another network, update the browser and turn off HTTPS scanning or VPNs.
-
-## What ERR_SSL_VERSION_OR_CIPHER_MISMATCH means
-
-ERR_SSL_VERSION_OR_CIPHER_MISMATCH (Chrome error -113) means the browser and the server could not agree on how to encrypt the connection. Every HTTPS visit starts with a TLS handshake: the browser lists the TLS versions and cipher suites it accepts, and the server picks one it also supports. If there is no overlap, or the server cannot complete its side of the handshake for that hostname, the handshake fails before any page is sent. Chrome and Edge then show "This site can't provide a secure connection" with this code. Firefox reports the same kind of failure as SSL_ERROR_NO_CYPHER_OVERLAP.
-
-In practice, an up-to-date browser is almost never the problem. Current Chrome connects only with TLS 1.2 or TLS 1.3 and modern ciphers. The error nearly always comes from one of these:
-
-- The server only offers old protocols. TLS 1.0 and 1.1 were formally deprecated by RFC 8996 in 2021, and current browsers no longer connect with them.
-
-- The server only offers obsolete ciphers such as RC4 or 3DES, which browsers have dropped.
-
-- No certificate is set up for that hostname. If the server has no certificate, or no matching virtual host, for the name the browser asks for through SNI, it may abort the handshake instead of sending a wrong certificate.
-
-- A CDN certificate is not active yet, for example on a newly added domain or a deep subdomain on Cloudflare.
-
-- Something in the middle, such as antivirus HTTPS scanning, a corporate proxy or an outdated VPN, is interfering with the handshake.
-
-If the browser receives a certificate and rejects it, you get a different error, such as NET::ERR_CERT_DATE_INVALID or NET::ERR_CERT_AUTHORITY_INVALID. A server that answers on port 443 with plain HTTP usually gives ERR_SSL_PROTOCOL_ERROR instead.
-
-## If you are a visitor
-
-Because the cause is usually the server, there is often nothing you can fix yourself. These checks, in order of likelihood, tell you quickly whether your side is involved.
-
-- Try another network and device. Open the site on your phone using mobile data with Wi-Fi switched off. If it fails there too, the website is at fault and you can stop here. If it works on Jio or Airtel mobile data but not on your office or home broadband, something on that network (a firewall, filter or proxy) is interfering.
-
-- Check the address. A typo in a subdomain, or an old link such as secure.example.in to a name that no longer has a certificate, can produce this error. Try the plain domain with https://.
-
-- Turn off antivirus HTTPS scanning, VPNs and proxies for a minute. Security suites with "web shield" or "HTTPS scanning" decrypt and re-encrypt your traffic, and an old version may not handle current TLS. Disconnect any VPN and retry.
-
-- Update your browser and operating system. Very old browsers, and old browsers built into some apps, may not support the TLS versions or ciphers a well-configured server now requires.
-
-- Try a private window. If it works there, an extension is likely interfering; disable extensions one by one.
-
-### Chrome on Windows
-
-- Update Chrome: open the three-dot menu, then Help > About Google Chrome, and relaunch.
-
-- Check for a proxy: Settings > Network & internet > Proxy. Switch off any manual proxy you did not set up.
-
-- Pause the HTTPS or web scanning feature in your antivirus, retry, then update the antivirus rather than leaving the feature off.
-
-- Confirm the date and time are correct under Settings > Time & language. A wrong clock causes other certificate errors and is worth ruling out.
-
-### Chrome on Android
-
-- Update Chrome and Android System WebView from the Play Store.
-
-- Switch between Wi-Fi and mobile data to see whether the error follows the network.
-
-- If you use a VPN, or an ad-blocking or "data saver" app that filters traffic, turn it off and retry.
-
-### Chrome on Mac
-
-- Update Chrome (Chrome > About Google Chrome) and macOS from System Settings > General > Software Update.
-
-- Check System Settings > Network > your connection > Details > Proxies for proxies you did not configure.
-
-- Quit any security software that inspects web traffic and retry.
-
-Do not try workarounds that weaken your browser's security. If a site still only works with TLS 1.0, the fix belongs to the site owner, and it is worth letting them know.
-
-## If you run the website
-
-Work through these in order. The first two steps cover most cases.
-
-### 1. See what your server actually offers
-
-From any machine with OpenSSL, test each TLS version separately. Always pass -servername so SNI is sent, as browsers do:
-
-openssl s_client -connect example.in:443 -servername example.in -tls1_2 A working result prints the certificate chain and the negotiated protocol and cipher, for example TLSv1.3 with TLS_AES_256_GCM_SHA384. A failure ends with a handshake alert or no peer certificate available. If both commands fail, the server is not offering TLS 1.2 or 1.3 for that name, which matches what Chrome sees.
-
-For a fuller picture, run the free Qualys SSL Labs server test at ssllabs.com/ssltest, or list every supported version and cipher with nmap:
-
-nmap --script ssl-enum-ciphers -p 443 example.in
-
-curl can also pin a version: curl -v --tlsv1.2 --tls-max 1.2 https://example.in/.
-
-### 2. Enable TLS 1.2 and TLS 1.3
-
-On nginx, set the protocols in the http block or in each server block that listens on 443:
-
-ssl_protocols TLSv1.2 TLSv1.3;
-ssl_ciphers HIGH:!aNULL:!MD5;
-
-Search all included files for older settings, because a leftover ssl_protocols or ssl_ciphers line elsewhere can override yours. Then test and reload:
-
-sudo grep -rn "ssl_protocols\|ssl_ciphers" /etc/nginx/
-sudo nginx -t && sudo systemctl reload nginx
-
-On Apache with mod_ssl:
-
-SSLProtocol -all +TLSv1.2 +TLSv1.3
-SSLCipherSuite HIGH:!aNULL:!MD5
-
-Check and reload with sudo apachectl configtest && sudo systemctl reload apache2 (the service is httpd on RHEL-based systems). TLS 1.3 needs OpenSSL 1.1.1 or newer; on a very old operating system, upgrading the OS is the real fix. If you are unsure what to put in the cipher line, Mozilla's SSL Configuration Generator produces tested settings for nginx, Apache and other servers.
-
-### 3. Make sure a certificate exists for this exact hostname
-
-Every name visitors use, including www and each subdomain, needs a server block or virtual host with a certificate that covers it. In nginx, a listen 443 ssl block without ssl_certificate and ssl_certificate_key cannot complete a handshake. Check which certificate is served for a name:
-
-openssl s_client -connect example.in:443 -servername shop.example.in /dev/null | openssl x509 -noout -subject -ext subjectAltName
-
-If the name is missing from the Subject Alternative Names, issue or extend the certificate. With Certbot on nginx that is sudo certbot --nginx -d example.in -d www.example.in -d shop.example.in. On cPanel, open SSL/TLS Status and run AutoSSL for the new subdomain.
-
-### 4. If the site is behind Cloudflare
-
-When the Cloudflare proxy is on, the browser's handshake is with Cloudflare, not with your server, so check Cloudflare first:
-
-- New domain or hostname: the edge certificate can take some time to be issued. Under SSL/TLS > Edge Certificates, confirm it shows as Active.
-
-- Deep subdomains: the free Universal SSL certificate covers the apex and first-level subdomains such as shop.example.in, not deeper names such as dev.shop.example.in. Those need an advanced or custom certificate, or set that DNS record to DNS only.
-
-- Minimum TLS version: if it is set to TLS 1.3, clients without TLS 1.3 will fail. TLS 1.2 is a sensible minimum.
-
-Remember that the visitor-to-Cloudflare connection and the Cloudflare-to-origin connection are separate handshakes: this error comes from the first one, while origin TLS problems show up as Cloudflare 5xx errors instead.
-
-### 5. Old servers, appliances and Windows
-
-Legacy control panels, routers, NAS boxes and old Windows Server builds often offer only TLS 1.0. Update the firmware or OS, enable TLS 1.2 in its settings, or put it behind a reverse proxy such as nginx that handles modern TLS for it. For a step-by-step view of the handshake itself, see the SSL/TLS handshake guide.
-
-## How to tell which side the problem is on
-
-What you see | Likely side | Next step
-
-Fails on every network and device, and SSL Labs reports a failure | Server | Fix protocols, ciphers or the certificate
-
-Fails only on one Wi-Fi or office network | That network | Check its firewall, proxy or filtering
-
-Fails on one computer only, works on other devices | Your device | Antivirus scanning, VPN, extensions, old browser
-
-Fails on one subdomain behind Cloudflare | CDN | Edge certificate status and subdomain depth
-
-openssl s_client -tls1_2 fails from two different networks | Server | Enable TLS 1.2 and 1.3 for that hostname
-
-The quickest single test is SSL Labs, or openssl s_client run from outside your network. If the server negotiates TLS 1.2 or 1.3 there, the website is fine and the problem is local to the visitor.
-
-## On Bigdomainhost
-
-On Web & cPanel hosting, Let's Encrypt certificates are issued automatically for every domain and subdomain and renew without any action from you. If a newly added subdomain shows this error, give AutoSSL time to run or check SSL/TLS Status in cPanel. On a KVM VPS you have root access and configure nginx or Apache yourself, so the owner-side steps above apply directly. If you are stuck, send support the hostname and your openssl s_client output on WhatsApp at +91 75994 50220 (any time), by phone in IST business hours, or at support@bigdomainhost.com.
-
-## Sources
-- Chromium: net/base/net_error_list.h (https://github.com/chromium/chromium/blob/main/net/base/net_error_list.h)
-- IETF: RFC 8996: Deprecating TLS 1.0 and TLS 1.1 (https://www.rfc-editor.org/rfc/rfc8996.html)
-- nginx.org: Module ngx_http_ssl_module: ssl_protocols (https://nginx.org/en/docs/http/ngx_http_ssl_module.html#ssl_protocols)
-- Apache HTTP Server: mod_ssl: SSLProtocol (https://web.archive.org/web/20261112060838/https://httpd.apache.org/docs/2.4/mod/mod_ssl.html#sslprotocol)
-- Cloudflare Docs: ERR_SSL_VERSION_OR_CIPHER_MISMATCH (https://developers.cloudflare.com/ssl/troubleshooting/version-cipher-mismatch/)
-
-## Frequently asked questions
-
-Is ERR_SSL_VERSION_OR_CIPHER_MISMATCH my fault or the website's?
-Usually the website's. Open the site on your phone using mobile data. If it fails there too, the server is offering outdated TLS settings or has no certificate for that name, and only the owner can fix it. If it works elsewhere, check antivirus HTTPS scanning, VPNs, proxies and your browser version.
-
-How do I fix ERR_SSL_VERSION_OR_CIPHER_MISMATCH in nginx?
-Set ssl_protocols TLSv1.2 TLSv1.3; and a modern ssl_ciphers value in the server block for port 443, make sure ssl_certificate and ssl_certificate_key are set for that hostname, remove any older ssl_protocols lines in included files, then run nginx -t and reload nginx.
-
-How do I check which TLS versions my server supports?
-Run openssl s_client -connect example.in:443 -servername example.in -tls1_2 and repeat with -tls1_3. A successful handshake prints the certificate and negotiated cipher. For a full report, use the Qualys SSL Labs server test or nmap --script ssl-enum-ciphers -p 443 example.in.
-
-Why do I get this error on a Cloudflare subdomain?
-Cloudflare's free Universal SSL certificate covers the root domain and first-level subdomains only, so a name like dev.shop.example.in is not covered. A newly added domain or hostname can also show the error until its edge certificate becomes active. Check SSL/TLS, Edge Certificates in the dashboard.
-
-Can I bypass ERR_SSL_VERSION_OR_CIPHER_MISMATCH in Chrome?
-Not safely, and current Chrome offers no option to re-enable TLS 1.0, TLS 1.1 or obsolete ciphers. The connection cannot be secured with what the server offers, so the server has to be updated. Contact the site owner if it is not your site.
-
-What is the Firefox equivalent of this error?
-Firefox usually shows SSL_ERROR_NO_CYPHER_OVERLAP, or a secure connection failed page, for the same problem. The causes and fixes are the same: the server needs to offer TLS 1.2 or 1.3 with modern ciphers and a certificate for the hostname being visited.
-
----
 
 # ERR_TOO_MANY_REDIRECTS: causes and fixes for redirect loops
 
@@ -1264,6 +1086,195 @@ Only when the code is a DNS one, such as DNS_PROBE_FINISHED_NXDOMAIN or ERR_NAME
 
 I own the website. What should I check first?
 Check that the domain resolves to the right IP with dig, that the web server is running and listening on ports 80 and 443 with systemctl status and ss -tlnp, that the firewall allows those ports, and then test from outside with curl -v to see which stage fails.
+
+---
+
+# This Site Can't Be Reached: मतलब और ठीक करने के तरीक़े
+
+Source: https://bigdomainhost.in/guide-this-site-cant-be-reached-hindi.html
+
+इस साइट तक क्यों नहीं पहुंचा जा सकता? This site can't be reached का मतलब और हल
+
+Chrome अलग-अलग दिक्कतों पर यही एक message दिखाता है। असली सुराग़ उसके नीचे छोटे अक्षरों में लिखा code है। यह गाइड पहले code पढ़ना सिखाती है, फिर बताती है कि phone, laptop या website में क्या ठीक करना है।
+
+Short answer: This site can't be reached का मतलब है कि Chrome website तक पहुँच नहीं पाया: या तो नाम का पता नहीं मिला, या connection नहीं बना, या बीच में टूट गया। पहले वही site दूसरे network से खोलें, जैसे Wi-Fi की जगह mobile data। वहाँ खुल जाए, तो दिक्कत आपके network या device में है। कहीं न खुले, तो उसे website का मालिक ही ठीक करेगा।
+
+## This site can't be reached meaning in Hindi
+
+सीधा अनुवाद है: "इस साइट तक नहीं पहुंचा जा सकता"। Phone या laptop में Chrome की भाषा हिंदी हो, तो screen पर यही लाइन दिखती है। दोनों एक ही error हैं।
+
+इसे किसी दोस्त के घर जाने जैसा समझिए। पता ही ग़लत हो, रास्ता बंद हो, या घर पहुँचकर दरवाज़ा न खुले, तीनों बार आप लौटकर यही कहेंगे कि "मिल नहीं पाया"। Chrome भी यही करता है। वजह वह heading में नहीं, नीचे के code में बताता है।
+
+इस message का मतलब यह नहीं कि आपके phone में virus है या website hack हो गई है। और अगर पेज पर 404, 500 या 503 लिखा है, तो मामला अलग है: वहाँ server ने जवाब दिया है। उसके लिए server down ka matlab गाइड देखें।
+
+## Chrome के error code का मतलब
+
+Heading के नीचे एक वाक्य और एक code होता है। दोनों से पता चलता है कि बात कहाँ अटकी।
+
+चार सबसे आम code
+Code | Chrome क्या लिखता है | असली मतलब | दिक्कत अक्सर कहाँ
+
+DNS_PROBE_FINISHED_NXDOMAIN | Check if there is a typo (देखें कि स्पेलिंग गलत तो नहीं है) | DNS ने कहा कि इस नाम का कोई domain नहीं है | ग़लत spelling, आपका DNS, या website का expire हुआ domain
+
+ERR_NAME_NOT_RESOLVED | server IP address could not be found (सर्वर आईपी पता नहीं मिल सका) | नाम से IP address नहीं मिला | आपका network या DNS, कभी-कभी website का DNS
+
+ERR_CONNECTION_TIMED_OUT | took too long to respond (लोड होने में बहुत ज़्यादा समय लगा) | IP मिला, पर उधर से कोई जवाब नहीं आया | Server, firewall या बीच का network
+
+ERR_CONNECTION_REFUSED | refused to connect (कनेक्ट करने से मना कर दिया है) | Address तक पहुँचे, पर उस port पर connection लेने वाला कोई नहीं था | Server पर बंद web server, कभी-कभी आपके computer का proxy
+
+पहले दो code DNS के हैं, यानी नाम को IP में बदलने वाला क़दम ही पूरा नहीं हुआ। यह क़दम कैसे होता है, वह DNS kya hai गाइड में है। बाद के दो में नाम मिल गया, connection नहीं बना। इसलिए timeout या refused पर DNS बदलने से आम तौर पर फ़ायदा नहीं होता।
+
+कुछ और code भी मिलते हैं: ERR_CONNECTION_RESET में connection बीच में काट दिया गया, ERR_CONNECTION_CLOSED में बिना data दिए बंद हो गया, और ERR_ADDRESS_UNREACHABLE में उस IP तक कोई रास्ता नहीं मिला। हर code की पूरी सूची This site can't be reached की English गाइड में है।
+
+## पहले 2 मिनट की जाँच: गड़बड़ी किसकी तरफ़ है
+
+- Address पढ़ें। .com की जगह .in, एक अक्षर छूटा हुआ, या बीच में space। WhatsApp पर आए link में ऐसा खूब होता है।
+
+- कोई दूसरी website खोलें। कुछ भी न खुले, तो internet ही नहीं चल रहा।
+
+- Network बदलें। Phone का Wi-Fi बंद करके वही site mobile data पर खोलें।
+
+- Incognito window में खोलें। वहाँ खुल जाए, तो कोई extension या पुराना data रुकावट है।
+
+क्या दिखा | दिक्कत कहाँ है | आगे क्या करें
+
+कोई site नहीं खुलती | आपका internet | Router restart, data pack और recharge जाँचें
+
+Mobile data पर खुलती है, Wi-Fi पर नहीं | Router, broadband या उसका DNS | Router restart, फिर DNS cache साफ़
+
+Phone पर खुलती है, laptop पर नहीं | Laptop की setting | Proxy, VPN, antivirus जाँचें
+
+सिर्फ़ Chrome में नहीं खुलती | Chrome | Extensions बंद करें, Chrome update करें
+
+कहीं नहीं खुलती | Website | इंतज़ार करें या मालिक को code बताएँ
+
+Bigdomainhost सुझाव: आपके phone या Wi-Fi की दिक्कत कोई hosting company ठीक नहीं कर सकती। पर आपकी अपनी website बार-बार बंद मिलती है, तो hosting मायने रखती है। हमारी Web & cPanel hosting में server हम संभालते हैं, और error code आप कभी भी WhatsApp पर भेज सकते हैं।
+Web hosting plans देखें
+
+## Mobile में this site can't be reached कैसे ठीक करें (Android)
+
+एक-एक करके करें और हर क़दम के बाद site दोबारा खोलें। Menu के नाम phone के हिसाब से थोड़े बदल सकते हैं।
+
+- Aeroplane mode: इसे चालू करें, 10 second रुकें और बंद करें। Google भी connection की दिक्कत में यह क़दम बताता है।
+
+- Phone restart करें और देखें कि data pack ख़त्म तो नहीं हुआ।
+
+- Wi-Fi का login पेज: Station, hotel या cafe के Wi-Fi में पहले sign in करना पड़ता है। Notification में "Sign in to network" पर tap करें।
+
+- Private DNS: Settings > Network & internet > Private DNS खोलें और Automatic चुनें। न मिले, तो Settings में "Private DNS" search करें। किसी ने यहाँ ग़लत hostname लिख दिया हो, तो सारी websites बंद हो जाती हैं।
+
+- VPN और ad-blocker app बंद करें। VPN का connection अटक जाए, तो सारा traffic वहीं रुक सकता है।
+
+- Chrome update करें और browsing data में से cached files साफ़ करें।
+
+## Laptop और computer में कैसे ठीक करें (Windows)
+
+### 1. Router restart करें
+
+Router का plug निकालें, 30 second रुकें, फिर लगाएँ। Lights वापस आने तक इंतज़ार करें।
+
+### 2. DNS cache साफ़ करें
+
+Website हाल में नए server पर गई हो, तो हो सकता है कि computer ने DNS का पुराना जवाब याद रखा हो। Start में cmd लिखकर Command Prompt खोलें और यह चलाएँ:
+
+ipconfig /flushdns
+
+इससे कोई file या password नहीं मिटता, सिर्फ़ DNS के याद रखे जवाब हटते हैं। Mac और दूसरे devices के तरीक़े DNS cache गाइड (English) में हैं।
+
+### 3. Proxy जाँचें
+
+Settings > Network & internet > Proxy खोलें। Manual proxy चालू हो और आपने या office ने उसे set न किया हो, तो बंद कर दें। कोई पुराना software इसे छोड़ गया हो, तो एक साथ सारी websites बंद हो सकती हैं।
+
+### 4. Extensions, antivirus और firewall
+
+सारे extensions बंद करके एक-एक चालू करें। Antivirus का web protection एक मिनट के लिए रोककर देखें और जाँच के बाद फिर चालू कर दें। इन्हें हमेशा के लिए बंद छोड़ना हल नहीं है।
+
+### 5. सिर्फ़ DNS वाले code पर resolver बदलें
+
+DNS_PROBE_FINISHED_NXDOMAIN या ERR_NAME_NOT_RESOLVED आ रहा हो और वही site दूसरे network पर खुलती हो, तो आपकी internet company का DNS resolver अटका हो सकता है। Google Public DNS के address 8.8.8.8 और 8.8.4.4 हैं। पुरानी setting पहले लिख लें, ताकि वापस जा सकें। Office या college के computer में बदलने से पहले IT team से पूछें।
+
+ध्यान रखें: कुछ sites सरकारी या अदालती आदेश से रोकी गई होती हैं और वे भी ऐसे ही error दिखा सकती हैं। वह ख़राबी नहीं है और ऊपर के क़दम उसके लिए नहीं हैं।
+
+## Website आपकी है तो क्या जाँचें
+
+Site कई networks से बंद हो, तो नीचे के क्रम में चलें: पहले domain, फिर DNS, फिर server।
+
+- Domain की expiry: Registrar के account में तारीख़ देखें। NXDOMAIN अचानक आने की यह आम वजह है।
+
+- A record: Domain सही server के IP पर जा रहा है या नहीं, इस command से देखें:
+
+nslookup example.in 8.8.8.8
+
+- AAAA record: IPv6 का record है, पर server IPv6 पर site नहीं चलाता, तो IPv6 network वाले कुछ visitors को site धीमी या बंद मिल सकती है, जबकि बाक़ी को चालू दिखेगी।
+
+- Web server: VPS हो, तो देखें कि Nginx या Apache चल रहा है और port 80 व 443 पर सुन रहा है:
+
+systemctl status nginx
+sudo ss -tlnp | grep -E ':(80|443)\b'
+
+- Firewall: Server के अपने firewall और hosting company के बाहरी firewall, दोनों में 80 और 443 खुले हों। तरीक़ा firewall kya hai गाइड में है।
+
+- बाहर से test: अपने laptop से curl.exe -v https://example.in/ चलाएँ। Output में दिखेगा कि बात नाम ढूँढने पर रुकी, connection पर या SSL पर।
+
+Visitors को क्या दिख रहा है | मालिक सबसे पहले क्या देखे
+
+NXDOMAIN | Domain की expiry, nameserver, A record
+
+TIMED_OUT | Server चालू है या नहीं, firewall packet गिरा तो नहीं रहा, A record में पुराना IP
+
+REFUSED | Nginx या Apache रुका हुआ, या ग़लत port पर
+
+Shared hosting में server के commands आपके हाथ में नहीं होते। तब domain और DNS जाँचकर hosting support को तीन चीज़ें भेजें: पूरा code, समय, और किन networks से test किया। सिर्फ़ "site नहीं चल रही" लिखने से जवाब में देर लगती है।
+
+## आम ग़लतियाँ
+
+- Code पढ़े बिना Chrome uninstall कर देना। Timeout server का हो, तो नया Chrome भी वही दिखाएगा।
+
+- बार-बार refresh करना। Server पर load हो, तो इससे हालत और बिगड़ती है।
+
+- Error ठीक करने के नाम पर अनजान "repair tool" या APK install कर लेना।
+
+- DNS record बदलकर तुरंत नतीजा माँगना। पुराना जवाब TTL के समय तक cache में रह सकता है।
+
+## आपकी site Bigdomainhost पर है तो
+
+Web & cPanel hosting में server हम संभालते हैं, इसलिए domain का DNS देखकर हमें error code भेज दें। KVM VPS में web server और firewall आपके हाथ में हैं, और ऊपर की जाँच आपको करनी होगी। +91 75994 50220 पर IST कामकाजी घंटों में फ़ोन करें या उसी नंबर पर कभी भी WhatsApp करें।
+
+## Sources
+- Chromium: net/base/net_error_list.h (https://chromium.googlesource.com/chromium/src/+/main/net/base/net_error_list.h)
+- Chromium: Error page strings (error_page_strings.grdp) (https://chromium.googlesource.com/chromium/src/+/main/components/error_page_strings.grdp)
+- Google Chrome Help: Fix connection errors (https://support.google.com/chrome/answer/6098869?hl=en)
+- Google Play Help: Fix internet connection problems on Android devices (https://support.google.com/googleplay/answer/2651367?hl=en)
+- Microsoft Learn: ipconfig (https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig)
+- Google Public DNS: Get started: configure your network settings (https://developers.google.com/speed/public-dns/docs/using)
+- Chromium: Hindi interface strings (components_strings_hi.xtb) (https://chromium.googlesource.com/chromium/src/+/main/components/strings/components_strings_hi.xtb)
+- Microsoft Support: Use a proxy server in Windows (https://support.microsoft.com/en-us/windows/use-a-proxy-server-in-windows-03096c53-0554-4ffe-b6ab-8b1deee8dae1)
+
+## Frequently asked questions
+
+This site can't be reached ka matlab kya hai?
+इसका मतलब है कि Chrome website तक पहुँच नहीं पाया। नाम का IP address नहीं मिला, connection नहीं बना या जवाब आने से पहले टूट गया। नीचे लिखा code बताता है कि इनमें से क्या हुआ।
+
+This site can't be reached को mobile में कैसे ठीक करें?
+Aeroplane mode 10 second के लिए चालू करके बंद करें, फिर Wi-Fi और mobile data बदलकर देखें। Private DNS को Automatic पर रखें, VPN बंद करें और phone restart करें। फिर भी न खुले, तो site दूसरे phone से जाँचें।
+
+इस साइट तक नहीं पहुंचा जा सकता, क्या यह virus है?
+नहीं। यह Chrome का सामान्य connection error है और अपने-आप में virus या hacking की निशानी नहीं है। इसे ठीक करने के नाम पर कोई अनजान app या repair tool install न करें।
+
+DNS_PROBE_FINISHED_NXDOMAIN ka matlab kya hai?
+DNS ने बताया कि इस नाम का कोई domain मौजूद नहीं है। पहले address की spelling देखें। दूसरे network पर site खुलती हो, तो आपका DNS जाँचें। कहीं न खुले, तो domain expire हुआ या उसका DNS ग़लत हो सकता है।
+
+ERR_CONNECTION_TIMED_OUT kaise theek kare?
+दूसरे network से वही site खोलें। वहाँ खुले, तो router restart करें और VPN, proxy व firewall जाँचें। कहीं न खुले, तो server बंद है, उस पर load है या उसका firewall रोक रहा है, और इसे website का मालिक ही ठीक करेगा।
+
+ERR_CONNECTION_REFUSED क्यों आता है?
+Address तक बात पहुँची, पर उस port पर connection लेने वाला program नहीं मिला या उसने मना कर दिया। एक site पर आए, तो अक्सर उसका web server रुका है। हर site पर error आए, तो अपने computer की proxy setting और security software जाँचें।
+
+एक ही website नहीं खुल रही, बाक़ी सब चल रही हैं, क्यों?
+वह website बंद हो सकती है, या आपके network से उस तक रास्ता नहीं बन रहा। Mobile data से खोलकर देखें। वहाँ खुल जाए, तो router restart करें और DNS cache साफ़ करें। वहाँ भी न खुले, तो थोड़ी देर बाद कोशिश करें।
+
+क्या DNS बदलने से this site can't be reached ठीक हो जाता है?
+सिर्फ़ तब, जब code DNS वाला हो, जैसे DNS_PROBE_FINISHED_NXDOMAIN या ERR_NAME_NOT_RESOLVED, और site दूसरे network पर खुलती हो। Timeout, refused या reset में DNS बदलने से आम तौर पर फ़र्क़ नहीं पड़ता।
 
 ---
 
