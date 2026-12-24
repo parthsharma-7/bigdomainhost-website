@@ -44,7 +44,7 @@ function gtag(){dataLayer.push(arguments);}
 
 <meta property="og:type" content="article">
 <meta property="article:published_time" content="2026-12-12">
-<meta property="article:modified_time" content="2026-12-12">
+<meta property="article:modified_time" content="2026-12-24">
 <meta property="og:site_name" content="Bigdomainhost">
 <meta property="og:locale" content="hi_IN">
 <meta property="og:title" content="SSL Kaise Lagaye? Website Par HTTPS Kaise Kare (cPanel, VPS)">
@@ -286,6 +286,30 @@ function gtag(){dataLayer.push(arguments);}
             "@type": "Answer",
             "text": "Haan. Web & cPanel hosting aur managed WordPress hosting ke har plan par free SSL har domain par apne aap issue aur renew hota hai. Unmanaged VPS par aap Certbot se free certificate khud laga sakte hain, aur sawal ho to WhatsApp par kabhi bhi pooch sakte hain."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "VPS पर SSL certificate कब expire होगा, कैसे देखें?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Server पर sudo certbot certificates चलाएँ। यह हर certificate का नाम, उसमें शामिल domains, expiry की तारीख़ और बचे हुए दिन दिखाता है। Browser में भी address bar के icon से certificate खोलकर तारीख़ देखी जा सकती है।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "क्या वही SSL certificate बार-बार बनवा सकते हैं?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "सीमा है। Let's Encrypt बिल्कुल एक जैसे नामों वाले certificate 7 दिन में 5 तक देता है, और यह सीमा सभी accounts को मिलाकर गिनी जाती है। इसलिए server दोबारा बनाते समय पुराने certificate का backup रखें और testing के लिए staging का इस्तेमाल करें।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "CAA record क्या है और क्या यह SSL रोक सकता है?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "CAA एक DNS record है, जो बताता है कि आपके domain के लिए कौन-सी CA certificate जारी कर सकती है। Record न हो, तो कोई भी public CA जारी कर सकती है। लेकिन CAA में सिर्फ़ किसी दूसरी CA का नाम हो, तो Let's Encrypt का certificate नहीं बनेगा; तब letsencrypt.org वाला issue record जोड़ें।"
+          }
         }
       ]
     },
@@ -295,7 +319,7 @@ function gtag(){dataLayer.push(arguments);}
       "description": "SSL certificate kaise lagaye: cPanel AutoSSL, VPS par Let's Encrypt Certbot, HTTPS redirect, mixed content aur WordPress HTTPS fix, step by step guide.",
       "url": "https://bigdomainhost.in/guide-ssl-kaise-lagaye.html",
       "datePublished": "2026-12-12",
-      "dateModified": "2026-12-12",
+      "dateModified": "2026-12-24",
       "inLanguage": "hi-IN",
       "author": {
         "@id": "https://bigdomainhost.in/#organization"
@@ -513,6 +537,31 @@ function gtag(){dataLayer.push(arguments);}
 <li><strong>www aur bina www dono:</strong> <code>example.in</code> aur <code>www.example.in</code> dono ke liye certificate chahiye, warna ek version par warning aayegi.</li>
 </ol>
 
+<h2>वेबसाइट पर SSL कैसे लगाएँ?</h2>
+<p>वेबसाइट पर SSL लगाने का तरीक़ा hosting से तय होता है। cPanel hosting में AutoSSL चालू हो, तो certificate अपने-आप लगता है; आप SSL/TLS Status में उसे जाँचते हैं और Force HTTPS Redirect चालू करते हैं। VPS पर Certbot से Let's Encrypt का free certificate लगाते हैं। पहली शर्त एक ही है: domain सही server की तरफ़ point हो।</p>
+<h3>आपकी site के लिए कौन-सा तरीक़ा सही है?</h3>
+<div class="prose-table"><table>
+<caption>Hosting और ज़रूरत के हिसाब से SSL का तरीक़ा</caption>
+<thead><tr><th>आपकी स्थिति</th><th>क्या करें</th></tr></thead><tbody>
+<tr><td>cPanel hosting, एक या ज़्यादा domain</td><td>AutoSSL का status देखें, फिर redirect चालू करें</td></tr>
+<tr><td>VPS, गिने-चुने नाम जैसे <code>example.in</code> और <code>www</code></td><td>Certbot में हर नाम <code>-d</code> के साथ लिखें</td></tr>
+<tr><td>बहुत सारे subdomain, यानी <code>*.example.in</code></td><td>Wildcard certificate लें। Let's Encrypt इसे सिर्फ़ DNS-01 challenge से देता है, जिसमें <code>_acme-challenge</code> नाम का TXT record जुड़ता है</td></tr>
+<tr><td>Server पर port 80 नहीं खोल सकते</td><td>HTTP-01 की जगह DNS-01 challenge चुनें</td></tr>
+</tbody></table></div>
+<p>DNS-01 में record हाथ से जोड़ेंगे, तो renewal अपने-आप नहीं होगा। अपने DNS provider का Certbot plugin लगाएँ, ताकि हर बार record खुद बन जाए।</p>
+<h3>SSL लगाने के बाद browser error दिखाए तो</h3>
+<div class="prose-table"><table>
+<caption>Chrome के certificate errors का मतलब</caption>
+<thead><tr><th>Error</th><th>मतलब</th><th>हल</th></tr></thead><tbody>
+<tr><td><code>ERR_CERT_COMMON_NAME_INVALID</code></td><td>Certificate किसी दूसरे नाम का है, अक्सर <code>www</code> छूट गया होता है</td><td>छूटा हुआ नाम जोड़कर certificate फिर से लें</td></tr>
+<tr><td><code>ERR_CERT_DATE_INVALID</code></td><td>Certificate की तारीख़ निकल गई या आपके device की घड़ी ग़लत है</td><td>पहले घड़ी देखें, फिर renewal</td></tr>
+<tr><td><code>ERR_CERT_AUTHORITY_INVALID</code></td><td>Browser जारी करने वाले पर भरोसा नहीं करता, जैसे self-signed certificate</td><td>Self-signed हटाकर Let's Encrypt जैसे मान्य CA का certificate लगाएँ</td></tr>
+</tbody></table></div>
+<h3>बार-बार कोशिश करने से पहले रुकें</h3>
+<p>Certbot fail हो, तो वही command दोहराते न रहें। Let's Encrypt एक account को एक नाम पर हर घंटे 5 failed validation तक ही देता है। पहले DNS और port 80 ठीक करें, फिर <code>--dry-run</code> से जाँचें, जो staging server पर test करता है:</p>
+<pre><code>sudo certbot certonly --nginx --dry-run -d example.in -d www.example.in</code></pre>
+<p>Test पास हो जाए, तभी असली certificate लें।</p>
+
 <h2>Tareeka 1: cPanel mein SSL kaise lagayein (AutoSSL)</h2>
 <p>AutoSSL cPanel ka feature hai jo hosting account ke domains ke liye Domain-Validated (DV) certificate khud issue aur renew karta hai. Agar aapke hosting provider ne AutoSSL on rakha hai, to aapko certificate kharidna ya upload karna nahi padta.</p>
 <ol>
@@ -603,6 +652,9 @@ sudo certbot --nginx -d example.in -d www.example.in</code></pre>
       <details><summary>Let's Encrypt certificate kitne din chalta hai?</summary><p>December 2026 mein Let's Encrypt ka default certificate 90 din ka hai. Let's Encrypt ne ise February 2027 se 64 din aur February 2028 se 45 din karne ki ghoshna ki hai, isliye automatic renewal zaroori hai.</p></details>
       <details><summary>WordPress site ko HTTPS par kaise karein?</summary><p>Pehle certificate lagayein, phir Settings &gt; General mein WordPress Address aur Site Address https:// karein. Backup lekar database ke purane http:// URL WP-CLI ke wp search-replace command ya kisi search-replace plugin se badlein, aur cache clear karein.</p></details>
       <details><summary>Kya Bigdomainhost hosting par SSL free hai?</summary><p>Haan. Web &amp; cPanel hosting aur managed WordPress hosting ke har plan par free SSL har domain par apne aap issue aur renew hota hai. Unmanaged VPS par aap Certbot se free certificate khud laga sakte hain, aur sawal ho to WhatsApp par kabhi bhi pooch sakte hain.</p></details>
+      <details><summary>VPS पर SSL certificate कब expire होगा, कैसे देखें?</summary><p>Server पर sudo certbot certificates चलाएँ। यह हर certificate का नाम, उसमें शामिल domains, expiry की तारीख़ और बचे हुए दिन दिखाता है। Browser में भी address bar के icon से certificate खोलकर तारीख़ देखी जा सकती है।</p></details>
+      <details><summary>क्या वही SSL certificate बार-बार बनवा सकते हैं?</summary><p>सीमा है। Let's Encrypt बिल्कुल एक जैसे नामों वाले certificate 7 दिन में 5 तक देता है, और यह सीमा सभी accounts को मिलाकर गिनी जाती है। इसलिए server दोबारा बनाते समय पुराने certificate का backup रखें और testing के लिए staging का इस्तेमाल करें।</p></details>
+      <details><summary>CAA record क्या है और क्या यह SSL रोक सकता है?</summary><p>CAA एक DNS record है, जो बताता है कि आपके domain के लिए कौन-सी CA certificate जारी कर सकती है। Record न हो, तो कोई भी public CA जारी कर सकती है। लेकिन CAA में सिर्फ़ किसी दूसरी CA का नाम हो, तो Let's Encrypt का certificate नहीं बनेगा; तब letsencrypt.org वाला issue record जोड़ें।</p></details>
     </div>
   </section>
 

@@ -1,4 +1,4 @@
-# Bigdomainhost — full site content: Hindi guides (part 1 of 3)
+# Bigdomainhost — full site content: Hindi guides (part 1 of 4)
 
 > Part of the plain-text copy of bigdomainhost.in, split by topic so that each file stays under 200 KB.
 > Index of all parts: https://bigdomainhost.in/llms-full.txt. Structured index: https://bigdomainhost.in/llms.txt.
@@ -6,16 +6,203 @@
 
 Updated: 2026-12-20
 
-Pages in this file (8):
+Pages in this file (7):
 
+- https://bigdomainhost.in/guide-404-error-kya-hai.html
 - https://bigdomainhost.in/guide-cloud-server-kya-hai.html
 - https://bigdomainhost.in/guide-cpanel-kya-hai.html
+- https://bigdomainhost.in/guide-data-center-kya-hai.html
 - https://bigdomainhost.in/guide-database-kya-hai.html
 - https://bigdomainhost.in/guide-dedicated-server-kya-hai.html
 - https://bigdomainhost.in/guide-dns-kya-hai.html
-- https://bigdomainhost.in/guide-ecommerce-kya-hai.html
-- https://bigdomainhost.in/guide-hosting-kaise-kharide.html
-- https://bigdomainhost.in/guide-operating-system-kya-hai.html
+
+# 404 Error Kya Hai? 404 एरर क्या है और कैसे ठीक करें
+
+Source: https://bigdomainhost.in/guide-404-error-kya-hai.html
+
+404 एरर क्या है? 404 Not Found का मतलब, कारण और ठीक करने का तरीक़ा
+
+Link खोला और सामने "404 Not Found" आ गया? यह गाइड बताती है कि इसका मतलब क्या है, visitor क्या कर सकता है, और अपनी वेबसाइट पर इसे cPanel, WordPress और 301 redirect से कैसे ठीक करें।
+
+Short answer: 404 error kya hai: 404 Not Found का मतलब है कि आप वेबसाइट के server तक पहुँच गए, पर उस URL पर कोई पेज नहीं मिला। Visitor पहले URL की spelling जाँचे, फिर साइट के home page या search से पेज खोजे। साइट मालिक पेज वापस लाए, टूटा link सुधारे या पुराने URL से नए URL पर 301 redirect लगाए। WordPress में हर post पर 404 आए, तो Settings > Permalinks खोलें।
+
+404 एक HTTP status code है। आपका browser server तक पहुँच गया, server ने जवाब भी दिया, पर जवाब यह था कि इस पते पर उसे कुछ नहीं मिला। यानी internet चल रहा है और वेबसाइट भी चालू है, गड़बड़ सिर्फ़ उस एक URL की है। इस गाइड में पहले visitor के लिए उपाय हैं, फिर वेबसाइट के मालिक के लिए।
+
+Bigdomainhost सुझाव: Hosting बदलते समय कोई file या rewrite rule छूट जाए, तो 404 दिखने लगते हैं। Migration के बाद अपने सबसे ज़रूरी 10-20 पुराने URL खोलकर ज़रूर जाँचें। हमारे हर plan में free migration शामिल है।
+Web hosting देखें
+
+## 404 error kya hai और 404 not found ka matlab
+
+मान लीजिए आप किसी अपार्टमेंट में पहुँचे और guard से कहा, "फ़्लैट 404 जाना है।" Guard ने रजिस्टर देखकर कहा, "इस नंबर का कोई फ़्लैट नहीं है।" बिल्डिंग मौजूद है, guard भी मौजूद है, बस वह फ़्लैट नहीं मिला। 404 Not Found का मतलब यही है।
+
+कोड के अंक भी कुछ बताते हैं। 4 से शुरू होने वाले कोड client error होते हैं, यानी server की नज़र में माँगी गई चीज़ या request में दिक़्क़त है। 5 से शुरू होने वाले कोड server की अपनी गड़बड़ी बताते हैं। HTTP का मानक RFC 9110 यह भी साफ़ करता है कि 404 से यह पता नहीं चलता कि पेज कुछ समय के लिए ग़ायब है या हमेशा के लिए।
+
+अलग-अलग साइट इसे अलग शब्दों में दिखाती हैं: "404 Not Found", "Error 404", "Page not found", "This page can't be found" या "The requested URL was not found on this server"। मतलब सबका एक है।
+
+## 404 और उससे मिलते-जुलते error
+
+कौन-सा error क्या बताता है
+क्या दिखा | मतलब | किसे ठीक करना है
+
+404 Not Found | Server मिला, पर यह पेज नहीं मिला | URL जाँचें; पेज हटा हो तो साइट मालिक
+
+410 Gone | पेज जानबूझकर हटाया गया है | आम तौर पर कुछ नहीं, साइट मालिक ने इसे जानबूझकर लगाया है
+
+403 Forbidden | Server ने पेज दिखाने से मना किया | साइट मालिक; देखें 403 Forbidden
+
+500 Internal Server Error | पेज बनाते समय server में गड़बड़ी हुई | साइट मालिक; देखें 500 error
+
+DNS_PROBE_FINISHED_NXDOMAIN | Domain का पता ही नहीं मिला, server तक बात पहुँची नहीं | Domain की spelling या DNS जाँचें
+
+## 404 error क्यों आता है
+
+- URL लिखने में ग़लती, जैसे /contact की जगह /contcat।
+
+- WhatsApp या SMS में link बीच से टूट गया, या आख़िर में पूर्ण विराम या bracket जुड़ गया।
+
+- पेज delete हुआ या उसका नाम बदला, पर पुराने पते से redirect नहीं लगाया गया।
+
+- Linux server पर Photo.jpg और photo.jpg दो अलग files हैं। Windows computer पर चलने वाला link live साइट पर टूट सकता है।
+
+- File ग़लत folder में upload हुई, जैसे public_html के बाहर।
+
+- WordPress में permalink के rules बिगड़ गए। इसकी पहचान है कि home page खुलता है, पर हर post पर 404 आता है।
+
+URL का कौन-सा हिस्सा domain है और कौन-सा path, यह समझना हो तो URL क्या होता है गाइड पढ़ें। 404 में दिक़्क़त लगभग हमेशा path वाले हिस्से में होती है।
+
+## Visitor हैं तो 404 error कैसे ठीक करें
+
+- URL ध्यान से पढ़ें। Spelling, फ़ालतू space और आख़िर में जुड़ा कोई चिह्न हटाएँ।
+
+- पेज एक बार reload करें। हो सकता है पेज अभी-अभी publish हुआ हो।
+
+- पता पीछे से छोटा करें। example.com/blog/2025/post-1 न खुले, तो example.com/blog/ और फिर example.com खोलें।
+
+- साइट के search box में खोजें। न हो, तो Google पर site:example.com के साथ पेज का विषय लिखें।
+
+- पुरानी copy देखें। Internet Archive की Wayback Machine में हटे हुए पेज की copy मिल सकती है।
+
+- साइट मालिक को बताएँ कि टूटा हुआ link आपको कहाँ मिला।
+
+Router restart करने या DNS बदलने से 404 आम तौर पर ठीक नहीं होता, क्योंकि आप server तक पहुँच चुके हैं। सरकारी result या form के पेज पर 404 आए, तो पुराने forward किए हुए link की जगह विभाग की official साइट के home page से जाएँ।
+
+## अपनी वेबसाइट पर 404 कैसे खोजें
+
+Google Search Console में Page indexing report खोलें। वहाँ "Not found (404)" और "Soft 404" अलग-अलग कारण के रूप में दिखते हैं। किसी एक URL का असली status देखने के लिए terminal में यह चलाएँ:
+
+curl -I https://example.com/purana-page
+
+पहली लाइन में 404 दिखे, तो server सचमुच 404 भेज रहा है। Windows PowerShell में curl.exe -I लिखें।
+
+### हर 404 ठीक करना ज़रूरी नहीं
+
+404 मिलने पर क्या करें
+स्थिति | सही क़दम
+
+पेज का पता बदला है | पुराने URL से नए URL पर 301 redirect
+
+पेज ग़लती से delete हुआ | Trash या backup से वापस लाएँ
+
+आपके ही menu या post में ग़लत link है | Link सुधारें
+
+पेज हमेशा के लिए गया, उसके जैसा दूसरा पेज नहीं | 404 रहने दें या 410 भेजें
+
+Search Console की help भी कहती है कि बिना विकल्प के हटाए गए पेज का 404 अपने-आप में समस्या नहीं है। पहले वे URL ठीक करें जिन पर आपकी अपनी साइट link करती है या जो आपके sitemap में हैं।
+
+## cPanel में 404 कैसे ठीक करें
+
+### 1. File सही जगह है या नहीं
+
+cPanel में File Manager खोलें और अपने domain का folder देखें। मुख्य domain के लिए यह आम तौर पर public_html होता है। example.com/about.html के लिए file public_html/about.html पर होनी चाहिए। नाम के छोटे-बड़े अक्षर भी मिलाएँ। File ग़लती से हटी हो, तो View Trash में जाकर Restore करें।
+
+### 2. 301 redirect लगाएँ
+
+- cPanel में Redirects खोलें।
+
+- Type में Permanent (301) चुनें।
+
+- Domain चुनें और पुराना path लिखें, जैसे purana-page.html।
+
+- "Redirects to" में नया पूरा पता https:// के साथ लिखें।
+
+- Redirect with or without www. चुनें, ताकि पुराने link के दोनों रूप चलें।
+
+- Add दबाएँ और पुराना URL खोलकर जाँचें।
+
+Redirect बाद में edit नहीं होता, उसे delete करके दोबारा बनाना पड़ता है। Browser पुराना redirect याद रख सकता है, इसलिए जाँच incognito window में करें। यही काम .htaccess में हाथ से भी हो सकता है:
+
+Redirect 301 /purana-page.html https://example.com/naya-page.html
+ErrorDocument 404 /404.html
+
+Status लिखना न भूलें। Apache में सिर्फ़ Redirect लिखने पर 302 यानी अस्थायी redirect बनता है। पहली लाइन पुराने पेज को नए पर भेजती है, दूसरी आपका अपना 404 पेज दिखाती है।
+
+### 3. अपना 404 पेज बनाएँ
+
+cPanel के Error Pages में 404 चुनकर अपना संदेश डाल सकते हैं। अच्छे 404 पेज में साफ़ लिखा हो कि पेज नहीं मिला, और साथ में home page, search box और दो-चार ज़रूरी पेजों के link हों।
+
+## WordPress में post खोलने पर 404: permalinks ठीक करें
+
+- WordPress dashboard में Settings > Permalinks खोलें।
+
+- WordPress की documentation के अनुसार यह screen खुलते ही URL के rules दोबारा बन जाते हैं, कुछ save करना ज़रूरी नहीं। अब कोई post खोलकर देखें।
+
+- 404 फिर भी आए, तो कुछ बदले बिना नीचे Save Changes दबाएँ। इससे पता चलता है कि WordPress .htaccess में लिख पा रहा है या नहीं।
+
+- WordPress कहे कि .htaccess writable नहीं है, तो वह नीचे rules दिखाएगा। उन्हें copy करके .htaccess में डालें।
+
+cPanel के File Manager में .htaccess न दिखे, तो Settings में Show Hidden Files (dotfiles) चालू करें। बदलने से पहले file की एक copy ज़रूर रखें, क्योंकि इसमें एक ग़लत लाइन से पूरी साइट पर 500 error आ सकता है। Permalink का ढाँचा बिना वजह न बदलें, वरना सारे पुराने URL बदल जाएँगे।
+
+cPanel का redirect WordPress साइट पर असर न करे, तो हैरान न हों। cPanel की documentation के अनुसार हो सकता है कि WordPress जैसे apps के साथ ऐसे redirect ठीक से काम न करें, क्योंकि rules .htaccess में सबसे नीचे जुड़ते हैं। तब redirect plugin लगाएँ या नियम हाथ से जोड़ें। Nginx और Apache के बाक़ी उदाहरण 404 Not Found की अंग्रेज़ी गाइड में हैं।
+
+## Soft 404 क्या है और Google 404 को कैसे देखता है
+
+असली 404 में server का status code भी 404 होता है। Soft 404 में पेज पर लिखा होता है "पेज नहीं मिला" या पेज ख़ाली होता है, पर server 200 OK भेजता है, यानी कहता है कि सब ठीक है। Search Console ऐसे पेज को "Soft 404" के नाम से दिखाता है।
+
+- पेज सचमुच नहीं है, तो server से 404 या 410 भेजें।
+
+- पेज होना चाहिए, तो उसमें काम का content डालें और URL Inspection की live test में देखें कि Google को क्या दिख रहा है।
+
+- सारे 404 को home page पर redirect न करें। Google के अनुसार इससे users उलझते हैं और इसे soft 404 माना जा सकता है। हर पुराने URL को उसी विषय के पेज पर भेजें।
+
+असली 404 वाला URL Google की index से हट जाता है और उस पर crawling धीरे-धीरे घटती है। 301 को Google इस बात का मज़बूत संकेत मानता है कि नया URL देखा जाए। Redirect को कम से कम एक साल रखें, और पुराने URL को सीधे आख़िरी पते पर भेजें, एक redirect से दूसरे redirect पर नहीं।
+
+Hosting की वजह से 404 आ रहे हों और कारण समझ न आए, तो जिस URL पर error है, उसे लिखकर +91 75994 50220 पर कभी भी WhatsApp करें, या IST कामकाजी घंटों में फ़ोन करें।
+
+## Sources
+- RFC Editor: RFC 9110: HTTP Semantics (section 15.5.5, 404 Not Found) (https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.5)
+- MDN Web Docs: 404 Not Found (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/404)
+- Google Search Central: How HTTP status codes, and network and DNS errors affect Google Search (https://developers.google.com/search/docs/crawling-indexing/http-network-errors)
+- Google Search Central: Move a site with URL changes (redirect advice) (https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes)
+- Google Search Console Help: Page indexing report (https://support.google.com/webmasters/answer/7440203?hl=en)
+- cPanel Docs: Redirects (https://docs.cpanel.net/cpanel/domains/redirects/)
+- cPanel Docs: File Manager (https://docs.cpanel.net/cpanel/files/file-manager/)
+- Apache HTTP Server: mod_alias: Redirect directive (https://httpd.apache.org/docs/2.4/mod/mod_alias.html)
+- WordPress.org: Settings Permalinks screen (https://wordpress.org/documentation/article/settings-permalinks-screen/)
+
+## Frequently asked questions
+
+Error 404 kya hai hindi me?
+Error 404 का मतलब है "पेज नहीं मिला"। आपका browser वेबसाइट के server तक पहुँच गया, पर जो URL आपने खोला, उस पर server को कुछ नहीं मिला। वजह ग़लत spelling, हटाया गया पेज या बदला हुआ पता हो सकता है।
+
+404 not found ka matlab kya hota hai?
+Not Found का सीधा मतलब है "नहीं मिला"। 404 उसका HTTP status code है। इससे यह पता नहीं चलता कि पेज कुछ समय के लिए ग़ायब है या हमेशा के लिए। हमेशा के लिए हटाए गए पेज के लिए 410 Gone कोड होता है।
+
+404 error kaise thik kare mobile me?
+Mobile में address bar पर दबाकर पूरा URL देखें और आख़िर में जुड़े फ़ालतू चिह्न हटाएँ। फिर पेज reload करें। न खुले, तो साइट का home page खोलकर menu या search से पेज खोजें। पेज साइट से हट चुका हो, तो फ़ोन की कोई setting उसे वापस नहीं ला सकती।
+
+क्या 404 एरर मेरे इंटरनेट की वजह से आता है?
+आम तौर पर नहीं। 404 तभी दिखता है जब request server तक पहुँचकर जवाब वापस आ चुका हो, यानी internet काम कर रहा है। Internet या DNS की दिक़्क़त में browser अलग संदेश दिखाता है, जैसे DNS_PROBE_FINISHED_NXDOMAIN।
+
+WordPress me home page khulta hai par post par 404 kyon aata hai?
+अक्सर permalink के rewrite rules बिगड़ने से ऐसा होता है, ख़ासकर साइट को नए server पर ले जाने के बाद। Settings में Permalinks खोलें, इससे rules दोबारा बनते हैं। फिर भी 404 आए, तो बिना कुछ बदले Save Changes दबाएँ और देखें कि .htaccess file मौजूद और writable है या नहीं।
+
+Soft 404 kya hai?
+Soft 404 वह पेज है जो पढ़ने में "पेज नहीं मिला" जैसा या ख़ाली होता है, पर server उसके साथ 404 की जगह 200 OK भेजता है। पेज नहीं है, तो असली 404 या 410 भेजें। पेज होना चाहिए, तो उसमें काम का content डालें।
+
+404 error se Google ranking par asar padta hai?
+जिस URL पर 404 है, वह Google की index से हट जाता है। बिना विकल्प के हटाए गए पेज का 404 सामान्य बात है। पर किसी चलते हुए पेज का पता बदला है, तो 301 redirect ज़रूर लगाएँ, ताकि visitor और Google दोनों नए पेज तक पहुँचें।
+
+---
 
 # Cloud Server Kya Hai? Cloud Server vs VPS India Mein
 
@@ -327,6 +514,204 @@ cPanel licence की कीमत भारत में कितनी है
 
 cPanel लें या Plesk?
 भारत में Linux hosting पर cPanel सबसे आम है और लगभग हर tutorial और migration tool इसी को मानकर चलता है। Plesk Linux और Windows दोनों servers पर एक जैसे interface के साथ चलता है और उसका UI थोड़ा साफ़ है। Linux पर हैं और कोई ख़ास पसंद नहीं, तो cPanel सुरक्षित विकल्प है।
+
+---
+
+# Data Center Kya Hai? डाटा सेंटर के प्रकार और Tier 1 से 4
+
+Source: https://bigdomainhost.in/guide-data-center-kya-hai.html
+
+डाटा सेंटर क्या है? प्रकार, Tier 1 से 4, power, cooling और cloud से फ़र्क़
+
+आपका UPI payment, WhatsApp की photo और हर website किसी न किसी data center से होकर गुज़रती है। यह गाइड बताती है कि data center के अंदर क्या होता है, उसके प्रकार और tier क्या हैं, और भारत में मुंबई इसका सबसे बड़ा केंद्र क्यों है।
+
+Short answer: Data center एक ख़ास इमारत या जगह है, जहाँ बहुत सारे servers, storage और network उपकरण racks में लगाकर लगातार चालू रखे जाते हैं। यहाँ बिजली के backup, cooling, तेज़ internet और सुरक्षा का इंतज़ाम होता है। Websites, apps, बैंकिंग और cloud सेवाएँ यहीं से चलती हैं। इसकी मज़बूती को Uptime Institute के Tier 1 से Tier 4 तक के स्तर से समझा जाता है।
+
+## Data center kya hai: सीधा जवाब
+
+Data center (डाटा सेंटर) वह जगह है, जहाँ servers, storage और network उपकरण एक साथ, सुरक्षित और लगातार चालू रखे जाते हैं। International Energy Agency (IEA) भी इसे ऐसी facility बताती है, जहाँ servers, storage systems और networking उपकरण racks में लगे होते हैं और उन्हें चलाने वाला सहायक सामान भी वहीं होता है।
+
+उदाहरण से समझें। घर का फ्रिज आपका अपना खाना ठंडा रखता है, पर पूरे शहर की सब्ज़ी के लिए cold storage चाहिए, जहाँ बिजली का backup, तापमान पर नज़र और चौकीदार हों। Laptop और data center में यही फ़र्क़ है। एक server आप घर पर भी चला सकते हैं, पर बिजली जाते ही वह बंद हो जाएगा। Data center का पूरा काम यही है कि ऐसा न हो।
+
+## Data center me kya hota hai: अंदर के हिस्से
+
+हिस्सा | काम
+
+Racks और servers | लोहे की ऊँची अलमारियाँ (racks), जिनमें servers एक के ऊपर एक लगते हैं
+
+Storage | Files, database और backup रखने वाली SSD और hard disk के systems
+
+Network | Switches, routers और अलग-अलग कंपनियों की fiber लाइनें
+
+UPS और battery | Grid की बिजली जाने और generator चालू होने के बीच servers को चलाए रखना
+
+Generator | लंबी कटौती में बिजली देना
+
+Cooling | Servers की गर्मी बाहर निकालना
+
+सुरक्षा | CCTV, access card, visitor log, आग पहचानने और बुझाने का system
+
+Monitoring और staff | तापमान, बिजली और network पर नज़र, ख़राब पुर्ज़े बदलना
+
+जब आप phone पर कोई website खोलते हैं, तो request आपके mobile network और fiber से होकर data center के router तक पहुँचती है, वहाँ से सही server तक जाती है, और जवाब उसी तरह वापस आता है। यह सब आम तौर पर एक second से भी कम में हो जाता है।
+
+## Data center के प्रकार
+
+- Enterprise data center: कोई बैंक, सरकारी विभाग या बड़ी कंपनी अपने ही काम के लिए चलाती है।
+
+- Colocation data center: इमारत, बिजली और cooling एक कंपनी की, और racks में servers अलग-अलग ग्राहकों के। ग्राहक जगह किराए पर लेता है।
+
+- Hyperscale data center: बहुत बड़े center, जिन्हें बड़ी cloud और internet कंपनियाँ चलाती हैं।
+
+- Edge data center: छोटे center, जो users के शहर के पास रखे जाते हैं, ताकि जवाब जल्दी मिले।
+
+छोटे कारोबार को इनमें से कुछ भी बनाना नहीं पड़ता। Hosting कंपनियाँ ऐसे centers में चल रहे servers का हिस्सा या पूरी machine किराए पर देती हैं।
+
+## Tier 1, Tier 2, Tier 3 और Tier 4 data center
+
+Tier का मतलब यह है कि बिजली और cooling का ढाँचा ख़राबी या मरम्मत को कितना झेल सकता है। यह system Uptime Institute का है, जो इन्हें Roman अंकों में Tier I से Tier IV लिखता है।
+
+Tier | नाम | आसान मतलब
+
+Tier 1 | Basic capacity | UPS, cooling और generator हैं, पर अतिरिक्त पुर्ज़े नहीं। मरम्मत के लिए पूरी सेवा रोकनी पड़ती है
+
+Tier 2 | Redundant capacity | Power और cooling के कुछ पुर्ज़े अतिरिक्त हैं, पर अचानक बड़ी ख़राबी अब भी असर डाल सकती है
+
+Tier 3 | Concurrently maintainable | कोई भी हिस्सा मरम्मत के लिए बंद करें, servers चलते रहते हैं
+
+Tier 4 | Fault tolerant | कई अलग और स्वतंत्र systems, इसलिए अचानक आई एक ख़राबी से भी servers नहीं रुकते
+
+दो बातें अक्सर ग़लत बताई जाती हैं। पहली, हर tier के साथ जो uptime percent internet पर मिलता है, वह मौजूदा standard का हिस्सा नहीं है। Uptime Institute ने अनुमानित downtime के आँकड़े 2009 में हटा दिए थे। दूसरी, tier इमारत के ढाँचे के बारे में है, आपकी website के बारे में नहीं। Tier 4 में रखी site भी ग़लत plugin से बंद हो सकती है। दावा कैसे जाँचें, यह Tier 3 data centre गाइड में है।
+
+## Power और cooling इतनी ज़रूरी क्यों हैं
+
+Server जितनी बिजली लेता है, लगभग सब गर्मी बनकर निकलती है। Cooling रुक जाए, तो कुछ ही समय में machines खुद को बचाने के लिए धीमी या बंद होने लगती हैं। बिजली का क्रम आम तौर पर ऐसा होता है:
+
+- सामान्य समय में grid की बिजली UPS से होकर racks तक जाती है।
+
+- Grid जाते ही UPS की battery बिना रुकावट load उठा लेती है।
+
+- Generator चालू होकर battery से load ले लेता है।
+
+- Grid लौटने पर load वापस जाता है और battery फिर charge होती है।
+
+आपने N+1 भी सुना होगा। मान लीजिए cooling के लिए 4 units चाहिए (N = 4) और center में 5 लगे हैं, तो एक ख़राब होने पर भी काम चलता रहेगा।
+
+IEA के अनुसार data center की लगभग 60% बिजली औसतन servers लेते हैं। Cooling का हिस्सा कुशल hyperscale center में क़रीब 7% होता है, पर कम कुशल enterprise center में 30% से ऊपर जा सकता है।
+
+### PUE क्या है
+
+PUE यानी Power Usage Effectiveness बिजली की कुशलता नापने का तरीक़ा है: पूरी facility की बिजली को IT उपकरणों की बिजली से भाग दें। Center 150 kW ले रहा है और servers को 100 kW मिल रहा है, तो PUE 1.5 है। यह 1.0 के जितना पास, उतना अच्छा। Uptime Institute के 2025 के survey में औसत PUE 1.54 था।
+
+## Green data center क्या है
+
+Green data center वह है, जो कम बिजली और पानी में वही काम करे और जितना हो सके solar या wind जैसी renewable बिजली ले। इसके आम तरीक़े हैं गर्म और ठंडी हवा को अलग रखना, ठंडे मौसम में बाहर की हवा से cooling, पुराने servers हटाकर कम machines पर ज़्यादा काम, और e-waste की सही recycling। सिर्फ़ "green" शब्द पर भरोसा न करें। PUE, पानी की खपत और renewable बिजली के आँकड़े पूछें, क्योंकि PUE में पानी की गिनती नहीं होती।
+
+## AI data center क्या है
+
+AI data center में आम servers के साथ बड़ी संख्या में GPU या दूसरे accelerator वाले servers होते हैं, जो AI models को train करते और चलाते हैं। फ़र्क़ तीन जगह दिखता है:
+
+- बिजली: IEA के अनुसार एक आम AI-focused data center उतनी बिजली लेता है, जितनी 1 लाख घर।
+
+- Cooling: एक rack में ज़्यादा गर्मी बनती है, इसलिए हवा के साथ liquid cooling भी लगाई जाती है।
+
+- Network: हज़ारों GPU को आपस में बहुत तेज़ connection चाहिए।
+
+दुनिया के सारे data centers ने 2024 में क़रीब 415 TWh बिजली ली, जो कुल खपत का लगभग 1.5% है। छोटे कारोबार को AI के लिए पूरा center नहीं, अक्सर एक GPU server या किसी AI कंपनी की API ही काफ़ी होती है। चुनाव में AI server गाइड मदद करेगी।
+
+## Data center और cloud में क्या फ़र्क़ है
+
+Cloud कोई आसमान में रखी चीज़ नहीं है। वह भी data center में रखे servers पर ही चलता है। Data center जगह और मशीनें हैं, cloud उन मशीनों को internet से किराए पर देने का तरीक़ा है।
+
+बात | अपना data center या server room | Cloud या hosting
+
+शुरुआती ख़र्च | इमारत, बिजली, cooling, servers सब ख़रीदना | Plan का किराया
+
+बढ़ाना | नया hardware मँगाना और लगाना | बड़ा plan या नया server लेना
+
+Hardware की मरम्मत | आपकी टीम | Provider
+
+नियंत्रण | पूरा | सेवा के प्रकार पर निर्भर
+
+किसके लिए | बैंक, सरकार, बहुत बड़ी कंपनियाँ | Website, app, छोटे और मँझोले कारोबार
+
+बीच का रास्ता भी है: data center में रखी पूरी machine सिर्फ़ आपके लिए किराए पर लेना। इसे dedicated server कहते हैं। Virtual server वाला विकल्प cloud server kya hai गाइड में समझाया गया है।
+
+## भारत में मुंबई data center का hub क्यों है
+
+सूचना प्रौद्योगिकी मंत्रालय की 18 मार्च 2026 की PIB विज्ञप्ति के अनुसार भारत की data center क्षमता 2020 में 375 MW थी और 2025 तक 1,500 MW से ऊपर पहुँच गई। Industry sources के हवाले से उसमें शहरों की चालू क्षमता यह दी गई है:
+
+शहर | चालू क्षमता (MW)
+
+मुंबई / नवी मुंबई | 790
+
+चेन्नई | 305
+
+बेंगलुरु | 182
+
+हैदराबाद | 152
+
+दिल्ली NCR / नोएडा | 76
+
+अन्य (पुणे, कोलकाता) | 15
+
+मुंबई के आगे होने की बड़ी वजहें:
+
+- समुद्री internet cables: विदेश से आने वाली submarine cables समुद्र किनारे के landing stations पर उतरती हैं। उसी विज्ञप्ति में चालू की जा रही चारों नई cables का landing station मुंबई में है (एक का चेन्नई में भी)।
+
+- बैंक और शेयर बाज़ार: देश के कई बड़े वित्तीय संस्थान यहीं हैं, और RBI के निर्देश के अनुसार payment systems का पूरा data भारत में ही रखना होता है।
+
+- Networks का जमावड़ा: जहाँ पहले से ज़्यादा telecom और internet कंपनियाँ जुड़ी हों, वहाँ नए center को जोड़ना आसान होता है।
+
+उत्तर भारत के users के लिए दिल्ली NCR भी अच्छा विकल्प है, क्योंकि दूरी कम होने से जवाब जल्दी आता है।
+
+## Hosting लेते समय data center के बारे में क्या पूछें
+
+- Server किस शहर में है? आपके ज़्यादातर visitors के पास हो तो बेहतर।
+
+- Tier का दावा है, तो certificate design का है या बनी हुई facility का?
+
+- Uptime SLA लिखित है? रुकावट पर क्या मिलेगा?
+
+- Backup कहाँ रखे जाते हैं? उसी इमारत में रखा backup आग या बाढ़ में server के साथ ही नष्ट हो सकता है।
+
+- Center host का अपना है या partner का? दोनों ठीक हैं, पर जवाब साफ़ होना चाहिए।
+
+Bigdomainhost का जवाब साफ़ है: हम अपना data center नहीं चलाते। VPS, VDS और dedicated servers मुंबई (BOM-1) और दिल्ली NCR (DEL-1) के partner data centres में हैं, जिन्हें Tier III facilities बताया गया है और जहाँ N+1 power और cooling है। शहरों की जानकारी और latency locations पेज पर है। पूरी machine चाहिए, तो dedicated servers देखें, या +91 75994 50220 पर कभी भी WhatsApp करें। फ़ोन IST कामकाजी घंटों में उठाया जाता है।
+
+## Sources
+- Uptime Institute: Tier Classification System (https://uptimeinstitute.com/tiers)
+- Uptime Institute Journal: Explaining the Uptime Institute's Tier Classification System (https://journal.uptimeinstitute.com/explaining-uptime-institutes-tier-classification-system/)
+- Uptime Institute: Global Data Center Survey 2025 (executive summary, PDF) (https://uptimeinstitute.com/uptime_assets/cec7166957f7f529e48073bfcb5b0e99bf0dde906aa263aa7e834d33601db929-GA-2025-07-uptime-institute-global-data-center-survey-results-2025.pdf)
+- International Energy Agency: Energy and AI: Energy demand from AI (https://www.iea.org/reports/energy-and-ai/energy-demand-from-ai)
+- International Energy Agency: Energy and AI: Executive summary (https://www.iea.org/reports/energy-and-ai/executive-summary)
+- Press Information Bureau, Government of India: Data centre capacity in the country has grown from 375 MW in 2020 to more than 1500 MW (18 March 2026) (https://www.pib.gov.in/PressReleasePage.aspx?PRID=2241783)
+
+## Frequently asked questions
+
+Data center kya hota hai?
+Data center वह इमारत या जगह है, जहाँ बहुत सारे servers, storage और network उपकरण लगातार चालू रखे जाते हैं। वहाँ बिजली के backup, cooling, तेज़ internet और सुरक्षा का इंतज़ाम होता है। Websites, apps, बैंकिंग और cloud यहीं से चलते हैं।
+
+Data center me kya hota hai?
+अंदर racks में लगे servers, storage systems, switches और routers होते हैं। उनके साथ UPS, battery, generator, cooling units, CCTV, access control और आग से बचाव का system होता है। Staff तापमान, बिजली और network पर नज़र रखता है और ख़राब पुर्ज़े बदलता है।
+
+डाटा सेंटर कितने प्रकार के होते हैं?
+मुख्य रूप से चार: enterprise (कंपनी का अपना), colocation (जगह किराए पर), hyperscale (बड़ी cloud और internet कंपनियों का) और edge (users के पास छोटा center)। मज़बूती के हिसाब से इन्हें Tier 1 से Tier 4 में भी बाँटा जाता है।
+
+Tier 3 data center kya hai?
+Tier 3 data center में power और cooling का कोई भी हिस्सा मरम्मत के लिए बंद किया जा सकता है और servers चलते रहते हैं। इसे concurrently maintainable कहते हैं। अचानक आई किसी एक ख़राबी से भी servers न रुकें, यह Tier 4 का लक्ष्य है।
+
+Data center aur cloud mein kya fark hai?
+Data center असली इमारत और मशीनें हैं। Cloud उन्हीं मशीनों की ताक़त को internet से किराए पर देने का तरीक़ा है। यानी हर cloud किसी data center में चलता है, पर हर data center cloud सेवा नहीं देता।
+
+Green data center kya hai?
+Green data center कम बिजली और पानी में वही काम करने की कोशिश करता है और renewable बिजली का इस्तेमाल बढ़ाता है। बिजली की कुशलता PUE से नापी जाती है, जो 1.0 के जितना पास हो उतना अच्छा है।
+
+AI data center kya hota hai?
+AI data center में GPU जैसे accelerator वाले servers बड़ी संख्या में होते हैं, जिन पर AI models train होते और चलते हैं। इनमें प्रति rack बिजली और गर्मी ज़्यादा होती है, इसलिए मज़बूत power और अक्सर liquid cooling चाहिए।
+
+भारत में सबसे ज़्यादा data center कहाँ हैं?
+क्षमता के हिसाब से मुंबई और नवी मुंबई सबसे आगे हैं। मार्च 2026 की PIB विज्ञप्ति में industry sources के हवाले से इनकी चालू क्षमता 790 MW बताई गई है, और इसके बाद चेन्नई 305 MW पर है।
 
 ---
 
@@ -940,506 +1325,3 @@ DNS change होने में कितना समय लगता है?
 
 किसी domain के DNS records कैसे देखें?
 Windows पर nslookup -type=A example.com चलाएँ, और type को MX, TXT, NS या AAAA में बदलें। Linux और macOS पर dig example.com MX +short ज़्यादा तेज़ है, और dig example.com +trace root servers से domain के nameserver तक हर कदम दिखाता है।
-
----
-
-# Ecommerce Kya Hai? Prakar aur Business Kaise Kare, Hindi Mein
-
-Source: https://bigdomainhost.in/guide-ecommerce-kya-hai.html
-
-ई-कॉमर्स क्या है? प्रकार, काम करने का तरीका और शुरुआत
-
-ऑनलाइन सामान बेचना अब बड़े ब्रांड तक सीमित नहीं है। यह गाइड बताती है कि ई-कॉमर्स क्या है, इसके कौन-से प्रकार हैं, एक ऑर्डर कैसे पूरा होता है और भारत में अपना ऑनलाइन स्टोर कैसे शुरू करें।
-
-Short answer: Ecommerce kya hai: ई-कॉमर्स (electronic commerce) का मतलब है इंटरनेट के ज़रिए सामान या सेवाएँ खरीदना और बेचना। ग्राहक वेबसाइट या ऐप पर प्रोडक्ट चुनता है, UPI, कार्ड या cash on delivery से भुगतान करता है और सामान कूरियर से घर पहुँचता है। इसे आप किसी marketplace पर या अपने खुद के ऑनलाइन स्टोर से कर सकते हैं।
-
-## Ecommerce kya hai: छोटा जवाब
-
-Ecommerce kya hai, इसका सीधा जवाब है: ई-कॉमर्स यानी electronic commerce, जिसमें सामान या सेवाओं की खरीद और बिक्री इंटरनेट के ज़रिए होती है। ग्राहक वेबसाइट या मोबाइल ऐप पर प्रोडक्ट देखता है, ऑर्डर देता है और ऑनलाइन या डिलीवरी पर भुगतान करता है। दुकान की जगह वेबसाइट लेती है और काउंटर की जगह payment gateway।
-
-मोबाइल रिचार्ज, ट्रेन का टिकट, ऑनलाइन कोर्स और किराने की होम डिलीवरी, ये सब ई-कॉमर्स के ही रूप हैं। भारत में सस्ते मोबाइल डेटा और UPI ने छोटे शहरों के दुकानदारों के लिए भी ऑनलाइन बेचना आसान कर दिया है।
-
-## Ecommerce ke prakar
-
-कौन बेच रहा है और कौन खरीद रहा है, इसी से ई-कॉमर्स के प्रकार तय होते हैं।
-
-प्रकार | पूरा नाम | मतलब | भारतीय उदाहरण (सामान्य)
-
-B2C | Business to Consumer | कंपनी सीधे आम ग्राहक को बेचती है | बड़ा ऑनलाइन शॉपिंग ऐप, जहाँ से आप मोबाइल या कपड़े मँगाते हैं
-
-B2B | Business to Business | एक बिज़नेस दूसरे बिज़नेस को बेचता है | थोक पोर्टल, जहाँ दुकानदार फ़ैक्टरी से माल मँगाते हैं
-
-C2C | Consumer to Consumer | एक आम व्यक्ति दूसरे को बेचता है | पुराना फ़र्नीचर या बाइक बेचने वाली classifieds ऐप
-
-D2C | Direct to Consumer | ब्रांड बिना बिचौलिए के अपनी वेबसाइट से बेचता है | किसी स्किनकेयर या नमकीन ब्रांड का अपना ऑनलाइन स्टोर
-
-C2B | Consumer to Business | व्यक्ति अपनी सेवा या काम कंपनी को बेचता है | फ़्रीलांसर का किसी कंपनी के लिए डिज़ाइन बनाना
-
-B2G | Business to Government | बिज़नेस सरकारी विभाग को बेचता है | सरकारी ख़रीद पोर्टल पर सामान की आपूर्ति
-
-बेची जाने वाली चीज़ के हिसाब से भी फ़र्क़ होता है: भौतिक सामान (कपड़े, किताबें), डिजिटल प्रोडक्ट (ई-बुक, सॉफ़्टवेयर), सेवाएँ (बुकिंग, परामर्श) और subscription (हर महीने का सामान या सदस्यता)।
-
-## ऑनलाइन ऑर्डर कैसे चलता है
-
-एक ऑनलाइन ऑर्डर catalogue से शुरू होकर डिलीवरी पर ख़त्म होता है। बीच के चरण ये हैं:
-
-- Catalogue: स्टोर पर हर प्रोडक्ट का पेज होता है, जिसमें फ़ोटो, कीमत, विवरण और स्टॉक दिखता है।
-
-- Cart: ग्राहक पसंद की चीज़ें cart में डालता है और मात्रा तय करता है।
-
-- Checkout: ग्राहक नाम, फ़ोन, पता और पिन कोड भरता है। यहीं शिपिंग शुल्क जुड़ता है।
-
-- Payment: ग्राहक UPI, कार्ड, net banking या cash on delivery चुनता है। ऑनलाइन भुगतान payment gateway के ज़रिए होता है।
-
-- Order confirmation: भुगतान सफल होते ही ऑर्डर नंबर बनता है और ग्राहक और दुकानदार दोनों को सूचना जाती है।
-
-- Packing और shipping: दुकानदार सामान पैक करता है और shipping partner उसे उठाकर ग्राहक तक पहुँचाता है। ग्राहक को tracking नंबर मिलता है।
-
-- Delivery और return: सामान पहुँचता है। पसंद न आने या ख़राब निकलने पर स्टोर की return policy के हिसाब से वापसी या refund होता है।
-
-### Payment gateway और UPI
-
-Payment gateway वह सेवा है जो आपकी वेबसाइट को बैंकों और भुगतान नेटवर्क से जोड़ती है। भारत में ऐसी ज़्यादातर सेवाएँ payment aggregator के रूप में काम करती हैं, यानी आपको हर बैंक से अलग-अलग जुड़ना नहीं पड़ता, और ये RBI के दिशानिर्देशों के दायरे में आती हैं। ग्राहक का पैसा पहले aggregator के पास आता है और फिर तय समय में आपके बैंक खाते में पहुँचता है, जिसे settlement कहते हैं।
-
-UPI में ग्राहक अपने फ़ोन के UPI ऐप से सीधे बैंक खाते से भुगतान करता है, QR कोड स्कैन करके या ऐप में आई request मंज़ूर करके। कार्ड का नंबर भरने की ज़रूरत नहीं पड़ती, इसलिए भारत में checkout पर UPI का विकल्प रखना लगभग ज़रूरी हो गया है।
-
-## Marketplace या अपना ऑनलाइन स्टोर
-
-बेचने के दो रास्ते हैं: किसी बड़े marketplace पर seller बनना, या अपने डोमेन पर अपना स्टोर चलाना। बहुत से बिज़नेस दोनों साथ चलाते हैं।
-
- | Marketplace पर बेचना | अपना ऑनलाइन स्टोर
-
-ग्राहक | पहले से मौजूद भीड़ मिलती है | ट्रैफ़िक खुद लाना पड़ता है (SEO, सोशल मीडिया, विज्ञापन)
-
-शुल्क | हर बिक्री पर commission और दूसरे शुल्क | होस्टिंग, डोमेन और gateway शुल्क
-
-ब्रांड | ग्राहक marketplace को याद रखता है | ग्राहक आपके ब्रांड और वेबसाइट को याद रखता है
-
-ग्राहक का डेटा | सीमित पहुँच | ईमेल और फ़ोन की सूची आपके पास
-
-नियम | marketplace के नियम, जो बदल सकते हैं | कीमत, ऑफ़र और policy आप तय करते हैं
-
-शुरुआत | जल्दी | थोड़ा सेटअप लगता है
-
-## Ecommerce business kaise kare: भारत में शुरू करने के चरण
-
-- प्रोडक्ट और ग्राहक तय करें। ऐसी चीज़ चुनें जिसकी माँग हो, जिसे कूरियर से भेजना आसान हो और जिसमें शिपिंग के बाद भी मुनाफ़ा बचे।
-
-- रजिस्ट्रेशन और टैक्स के नियम जाँचें। बिज़नेस के रजिस्ट्रेशन और टैक्स के नियम आपके प्रोडक्ट, राज्य और बिक्री के तरीके पर निर्भर करते हैं। शुरू करने से पहले किसी CA से पूछ लें।
-
-- डोमेन लें। किसी भी रजिस्ट्रार से छोटा, याद रहने वाला नाम लें, जैसे example.in। डोमेन और होस्टिंग का फ़र्क़ domain vs hosting गाइड में है।
-
-- होस्टिंग चुनें। WordPress और WooCommerce के लिए PHP और MySQL वाली होस्टिंग चाहिए। छोटे catalogue के लिए WordPress hosting काफ़ी है। ज़्यादा प्रोडक्ट और ट्रैफ़िक के लिए VPS बेहतर रहता है।
-
-- स्टोर बनाएँ: WooCommerce या hosted builder। WooCommerce, WordPress के लिए एक ओपन सोर्स ई-कॉमर्स प्लगइन है। स्टोर आपकी होस्टिंग पर चलता है और पूरा डेटा आपके पास रहता है। Hosted builder में महीने का शुल्क देकर तैयार स्टोर मिलता है, पर आप उसी प्लेटफ़ॉर्म से बँधे रहते हैं। विस्तार के लिए what is WooCommerce पढ़ें।
-
-- Payment gateway जोड़ें। किसी भारतीय payment aggregator के साथ खाता खोलें, दस्तावेज़ जमा करें और उसका प्लगइन स्टोर में लगाएँ। UPI, कार्ड और net banking चालू रखें और test mode में एक ऑर्डर करके देखें।
-
-- Shipping partner चुनें। कूरियर कंपनी या shipping aggregator से जुड़ें। देखें कि वे आपके ग्राहकों के पिन कोड तक पहुँचते हैं या नहीं, और cash on delivery की सुविधा है या नहीं।
-
-- Policy पेज लिखें। Shipping, return और refund, privacy policy और terms के पेज साफ़ भाषा में बनाएँ। Payment gateway भी मंज़ूरी से पहले अक्सर ये पेज देखते हैं।
-
-- परखें और लॉन्च करें। मोबाइल से एक पूरा ऑर्डर करके देखें, फिर Google Search Console में साइट जोड़ें और प्रचार शुरू करें।
-
-वेबसाइट बनाने के बुनियादी चरण website kaise banaye गाइड में विस्तार से हैं।
-
-### लॉन्च से पहले की चेकलिस्ट
-
-- साइट https:// पर खुलती है और SSL सर्टिफ़िकेट सही है।
-
-- हर प्रोडक्ट में साफ़ फ़ोटो, कीमत, स्टॉक और डिलीवरी का अनुमानित समय है।
-
-- मोबाइल पर checkout बिना अटके पूरा होता है।
-
-- ऑर्डर की सूचना ग्राहक और आपको, दोनों को मिलती है।
-
-- संपर्क का फ़ोन या WhatsApp नंबर और policy पेज footer में हैं।
-
-- फ़ाइलों और database का बैकअप चालू है।
-
-## ई-कॉमर्स के फ़ायदे और सीमाएँ
-
-### फ़ायदे
-
-- दुकान 24 घंटे खुली रहती है और ग्राहक पूरे भारत से आ सकते हैं।
-
-- किराए की दुकान के मुक़ाबले शुरुआती खर्च कम होता है।
-
-- कौन-सा प्रोडक्ट ज़्यादा बिक रहा है, यह आँकड़ों से साफ़ दिखता है।
-
-- छोटे स्तर से शुरू करके धीरे-धीरे catalogue बढ़ा सकते हैं।
-
-### सीमाएँ
-
-- ग्राहक सामान छूकर नहीं देख सकता, इसलिए return ज़्यादा होते हैं।
-
-- शिपिंग का खर्च और देरी मुनाफ़े और भरोसे, दोनों पर असर डालती है।
-
-- Cash on delivery में ऑर्डर लौटने का जोखिम रहता है।
-
-- मुक़ाबला बहुत है, और ट्रैफ़िक लाने में समय या विज्ञापन का पैसा लगता है।
-
-- साइट की सुरक्षा, अपडेट और ग्राहक के डेटा की ज़िम्मेदारी आपकी होती है।
-
-## खर्च के मुख्य मद
-
-ऑनलाइन स्टोर का खर्च आपके प्रोडक्ट और पैमाने पर निर्भर करता है, इसलिए यहाँ सिर्फ़ मद दिए हैं, पक्की कीमतें नहीं।
-
-मद | कब लगता है | ध्यान दें
-
-डोमेन | हर साल | रिन्यूअल की कीमत पहले देख लें
-
-होस्टिंग | हर महीने या साल | catalogue और ट्रैफ़िक बढ़ने पर प्लान बढ़ाना पड़ता है
-
-थीम और प्लगइन | एक बार या हर साल | WooCommerce का मूल प्लगइन मुफ़्त है; कई extension पेड हैं
-
-Payment gateway शुल्क | हर सफल भुगतान पर | आम तौर पर रक़म का एक छोटा प्रतिशत; दरें कंपनी और तरीके के हिसाब से बदलती हैं
-
-Shipping और packing | हर ऑर्डर पर | वज़न, दूरी और COD के हिसाब से
-
-Marketing | लगातार | विज्ञापन, फ़ोटोग्राफ़ी, ऑफ़र
-
-डेवलपर (वैकल्पिक) | एक बार, फिर रखरखाव | काम शुरू होने से पहले लिखित quote लें
-
-## Bigdomainhost पर ऑनलाइन स्टोर
-
-Bigdomainhost की WordPress hosting में WordPress पहले से इंस्टॉल मिलता है और यह LiteSpeed और LSCache के साथ मुंबई में होस्ट होती है, इसलिए WooCommerce प्लगइन जोड़कर छोटा स्टोर शुरू किया जा सकता है। बड़े catalogue या ज़्यादा ट्रैफ़िक के लिए KVM VPS है, जिसमें पूरा root एक्सेस और NVMe स्टोरेज मिलता है, मुंबई या Delhi NCR में। VPS पर server की देखभाल आपको करनी होती है।
-
-अगर स्टोर खुद नहीं बनाना, तो web development सेवा में WooCommerce स्टोर तय लिखित quote पर बनाए जाते हैं। पहले एक मुफ़्त scoping call होती है और 1 साल की होस्टिंग शामिल रहती है। डोमेन आपको किसी रजिस्ट्रार से लेना होगा, क्योंकि Bigdomainhost डोमेन नहीं बेचता। बात करने के लिए +91 75994 50220 पर IST कामकाजी घंटों में फ़ोन करें, उसी नंबर पर WhatsApp कभी भी करें, या support@bigdomainhost.com पर लिखें।
-
-## Sources
-- WordPress.org Plugin Directory: WooCommerce (https://wordpress.org/plugins/woocommerce/)
-- WooCommerce Documentation: Start with WooCommerce in 5 steps (https://woocommerce.com/document/start-with-woocommerce-in-5-steps/)
-- WooCommerce Documentation: Setting up shipping zones (https://woocommerce.com/document/setting-up-shipping-zones/)
-- Reserve Bank of India: Guidelines on Regulation of Payment Aggregators and Payment Gateways (https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=11822)
-- Google Search Central: Best practices for ecommerce sites in Google Search (https://developers.google.com/search/docs/specialty/ecommerce)
-
-## Frequently asked questions
-
-Ecommerce kya hai?
-ई-कॉमर्स का मतलब है इंटरनेट के ज़रिए सामान या सेवाएँ खरीदना और बेचना। ग्राहक वेबसाइट या ऐप पर ऑर्डर देता है, UPI, कार्ड या cash on delivery से भुगतान करता है और सामान कूरियर से पहुँचता है। ऑनलाइन शॉपिंग, टिकट बुकिंग और ऑनलाइन कोर्स, सब इसके उदाहरण हैं।
-
-E commerce kya hai aur iske prakar kaun se hain?
-E-commerce यानी electronic commerce, जिसमें लेन-देन ऑनलाइन होता है। इसके मुख्य प्रकार B2C, B2B, C2C और D2C हैं, और इनके अलावा C2B और B2G भी गिने जाते हैं। प्रकार इस बात से तय होता है कि बेचने वाला और खरीदने वाला कौन है।
-
-Ecommerce business kaise kare?
-पहले प्रोडक्ट और ग्राहक तय करें और रजिस्ट्रेशन व टैक्स के नियम किसी CA से जाँच लें। फिर डोमेन और होस्टिंग लें, WooCommerce या किसी hosted builder पर स्टोर बनाएँ, payment gateway और shipping partner जोड़ें और policy पेज लिखें। लॉन्च से पहले मोबाइल से एक पूरा test ऑर्डर ज़रूर करें।
-
-Marketplace par bechna behtar hai ya apni website se?
-Marketplace पर ग्राहक जल्दी मिलते हैं, पर हर बिक्री पर commission देना पड़ता है और नियम उनके होते हैं। अपनी वेबसाइट पर ब्रांड और ग्राहक की सूची आपकी रहती है, पर ट्रैफ़िक खुद लाना पड़ता है। बहुत से बिज़नेस दोनों साथ चलाते हैं।
-
-Kya bina coding ke online store ban sakta hai?
-हाँ। WordPress पर WooCommerce प्लगइन लगाकर या किसी hosted store builder से बिना कोडिंग के स्टोर बन जाता है। प्रोडक्ट जोड़ना, कीमत बदलना और ऑर्डर देखना एक dashboard से होता है। ख़ास डिज़ाइन या सुविधा चाहिए हो तो डेवलपर की मदद लें।
-
-Ecommerce website ke liye kaun si hosting chahiye?
-छोटे स्टोर के लिए PHP और MySQL वाली WordPress hosting काफ़ी है। प्रोडक्ट और ट्रैफ़िक बढ़ने पर VPS लेना बेहतर है, क्योंकि उसमें RAM और CPU आपके लिए तय रहते हैं। सर्वर भारत में हो तो भारतीय ग्राहकों के लिए पेज आम तौर पर जल्दी खुलते हैं।
-
----
-
-# Hosting Kaise Kharide? India Mein Web Hosting Lene Ke Steps
-
-Source: https://bigdomainhost.in/guide-hosting-kaise-kharide.html
-
-Hosting kaise kharide? India mein web hosting lene ke 5 steps
-
-Pehli website ke liye hosting lena mushkil nahi hai, bas kuch baatein pehle se pata honi chahiye. Is guide mein plan chunne, billing term, UPI aur GST invoice ke saath payment, domain registrar se lene aur domain ko hosting se jodne ke steps aasan Hinglish mein samjhaye gaye hain.
-
-Short answer: Hosting kharidne ke liye website ke kaam ke hisaab se plan chunein (pehli site ke liye aam taur par cPanel wali shared hosting), billing term tay karein, aur rupees mein UPI, card ya net banking se payment karein. Price par 18% GST jodkar dekhein aur renewal price poochein. Domain kisi bhi registrar se alag lein aur uske nameservers hosting ki taraf point karein.
-
-Hosting kharidne ke liye pehle tay karein ki website kis kaam ki hai, phir us hisaab se plan chunein (pehli business site ya blog ke liye aam taur par cPanel wali shared hosting kaafi hoti hai), billing term chunein, aur rupees mein UPI, card ya net banking se payment karein. Domain alag se kisi bhi registrar se lein, aur uske nameservers hosting ki taraf point karein. Price hamesha 18% GST jodkar dekhein, renewal price poochein, aur payment ke baad invoice sambhal kar rakhein.
-
-Bigdomainhost tip: Kaunsa plan lein, yeh tay nahi ho raha? WhatsApp par +91 75994 50220 par kabhi bhi apni site ke baare mein batayein, ya IST working hours mein call karein. Chhoti site ke liye sabse chhota plan kaafi ho, to hum wahi batayenge.
-cPanel hosting plans dekhein
-
-## Hosting kharidne se pehle: domain aur hosting alag cheezein hain
-
-Domain aapki website ka pata hai, jaise example.in. Hosting woh server hai jahan aapki website ki files, database aur email rehte hain. Dono alag-alag kharide ja sakte hain, chahein to alag-alag companies se bhi. Hosting ka poora matlab samajhna ho to pehle web hosting kya hai guide padhein, aur dono ka farq domain vs hosting guide (English) mein hai.
-
-Saaf baat: Bigdomainhost domain nahi bechta. Domain kisi bhi accredited registrar se lein. India ke customers wale business ke liye .in achha rehta hai, jiski registry NIXI chalata hai; .com aur .in mein kaunsa lein, yeh .com vs .in guide (English) mein samjhaya gaya hai. Domain apne naam aur apni email par register karein, taaki uska control hamesha aapke paas rahe.
-
-## Step 1: Website kis kaam ki hai, yeh tay karein
-
-Plan ka size website ke kaam se tay hota hai, sabse bade number se nahi.
-
-- Business ya dukaan ki chhoti site (4-10 pages, contact form): sabse chhota cPanel plan aam taur par kaafi hai.
-
-- WordPress blog ya news site: LiteSpeed aur caching wali WordPress hosting pages ko tez rakhti hai.
-
-- Online store (WooCommerce): zyada storage, zyada RAM aur achhe backups chahiye.
-
-- Kai client sites chalane wali agency: reseller hosting, jisme aap har client ko alag cPanel account dete hain.
-
-- Custom app, Node.js, Python ya root access: yahan shared hosting nahi, VPS chahiye. Farq VPS vs shared hosting guide (English) mein hai.
-
-## Step 2: Plan chunte waqt kya check karein
-
-Har host ke plan page par yeh baatein dekhein. Jo cheez likhi na ho, woh order se pehle support se likhit mein poochein.
-
-Hosting plan chunte waqt check karne wali baatein
-Kya dekhein | Kyon zaroori hai
-
-Renewal price | Kai jagah pehla term sasta hota hai aur renewal kaafi mehnga
-
-GST ke saath ya bina | India mein hosting par 18% GST lagta hai; "excl. GST" price par 18% aur judega
-
-Kitni websites aur storage | 1 domain wala plan doosri site jodne nahi deta
-
-Server location | India ke visitors ke liye India ka server, jaise Mumbai, page jaldi kholta hai
-
-Backups | Kitne din ke backups hain, aur kya aap khud restore kar sakte hain
-
-SSL aur migration | Free SSL aur free migration se extra kharcha bachta hai
-
-Refund ki shartein | Money-back guarantee kis cheez par hai aur kis par nahi, padh lein
-
-Support | Phone kin ghanton mein hai, aur Hindi mein baat ho sakti hai ya nahi
-
-cPanel naam ka control panel aapko files, email accounts, database aur SSL ek jagah se sambhalne deta hai; iska matlab cPanel kya hai guide mein hai.
-
-## Step 3: Billing term chunein: monthly ya lamba term
-
-Zyaadatar hosts mein lambe term (1 ya 3 saal) par monthly rate kam dikhta hai, lekin poore term ka paisa ek saath dena padta hai. Monthly billing mein rate zyada hai, par ek baar mein kam paisa jaata hai. Pehli website ho aur pakka na ho ki site kitni chalegi, to chhota term lekar dekhna theek hai. Business ki site pakki ho, to lamba term sasta padta hai.
-
-## Step 4: Payment: UPI, card, net banking aur GST invoice
-
-India mein rupees mein bill karne wale host ko payment karna sabse aasan hai: UPI, debit ya credit card, net banking ya bank transfer. Videshi host par Indian card kai baar decline ho jaata hai, kyunki RBI ke niyam ke hisaab se naye cards par online aur international use by default band hota hai, aur upar se forex markup bhi lagta hai. Har tareeke ki limit, failed payment par kya karein aur renewal kaise katta hai, yeh sab India mein web hosting ka payment kaise karein guide (English) mein hai.
-
-- UPI: turant hota hai; aam taur par roz ki limit ₹1,00,000 tak hoti hai, bank aur app ke hisaab se.
-
-- Payment ke baad: UPI reference number ya transaction ID sambhal kar rakhein. Paisa kat gaya aur order unpaid dikhe, to yahi number support ko bhejein.
-
-- GST invoice: hosting par 18% GST lagta hai. Agar aapka business GST registered hai aur aap input tax credit lena chahte hain, to aapko aisa tax invoice chahiye jis par aapka GSTIN ho, aur supplier ne sale GSTR-1 mein report ki ho. Order se pehle host se yeh confirm karein aur billing details mein apna sahi business naam aur GSTIN daalein. Poori jaankari GST on web hosting guide (English) mein hai.
-
-## Step 5: Domain ko hosting se jodein aur website shuru karein
-
-- Welcome email dekhein: order activate hone par host aapko cPanel login aur nameservers bhejta hai.
-
-- Nameservers badlein: apne domain registrar ke panel mein jaakar domain ke nameservers hosting wale nameservers se badlein. Badlav har jagah dikhne mein kuch ghante lag sakte hain.
-
-- SSL on karein: free Let's Encrypt SSL lagne ke baad site https par khulegi. SSL ka matlab SSL certificate kya hai guide mein hai.
-
-- Website banayein ya laayein: nayi site ho to Softaculous se WordPress install karein; poora tareeka website kaise banaye guide mein hai. Purani site kisi aur host par hai, to migration karwayein.
-
-## Hosting kharidte waqt aam galtiyan
-
-- Sirf pehle term ka sasta price dekhkar order karna, renewal price nahi.
-
-- Domain kisi aur ke naam ya email par register karwa dena.
-
-- Chhoti site ke liye bina zaroorat VPS ya bada plan le lena.
-
-- GST ko budget mein na jodna, ya GSTIN wala invoice na maangna.
-
-## Bigdomainhost par hosting kaise kharidein
-
-Hamari web aur cPanel hosting Linux par chalti hai, Mumbai (BOM-1) ke servers par, poore cPanel, free SSL, 30 din ke free backups aur free migration ke saath. Prices bina GST ke hain aur 18% GST alag se judta hai. Har plan usi price par renew hota hai jis par aapne liya tha.
-
-Bigdomainhost hosting plans, hamare apne pages par di gayi keemat (+ 18% GST)
-Plan | Kiske liye | Keemat
-
-Web & cPanel hosting | Business site, blog, portfolio | ₹49 (US$0.56)/mo 3-year term par, ya ₹149 (US$1.69)/mo monthly
-
-WordPress hosting | WordPress aur WooCommerce sites, LiteSpeed ke saath | ₹149 (US$1.69)/mo 3-year term par, ya ₹299 (US$3.40)/mo monthly
-
-Reseller hosting | Agencies aur freelancers, Germany ke servers par | ₹499 (US$5.67)/mo 3-year term par, ya ₹1,099 (US$12.49)/mo monthly
-
-Sabse kam monthly rate tabhi lagta hai jab poora term pehle hi pay kiya jaaye. Order karne ke liye plan page par "Order now" dabayein, client area mein account banayein, aur prepaid rupee wallet mein Razorpay checkout (UPI, card, net banking, wallets), UPI QR code ya bank transfer se paise daalein. Order aur renewal wallet se pay hote hain, koi card store nahi hota, aur invoices client area mein milte hain. Domain aap apne registrar se lein; nameservers set karte waqt kahin atkein to WhatsApp par poochein.
-
-Naye hosting plans (web aur cPanel, WordPress, reseller) par activation se 7 din ki money-back guarantee hai, refund policy ki shartein ke saath: yeh pehle hosting order par ek baar milti hai, technical problem par pehle hum use 48 ghante mein theek karne ki koshish karte hain (theek na ho paaye to hosting fee poori wapas), aur jo kaam ho chuka hai ya add-on use ho chuka hai, uska paisa kat jaata hai. Servers is guarantee mein nahi aate. Free migration har plan par hai. Hum koi free trial ya free plan nahi dete. WhatsApp par hum kabhi bhi milte hain, aur phone support IST working hours mein hai.
-
-Yeh guide Bigdomainhost team publish karti hai. GST aur payment ki jaankari hamari GST aur payment guides se li gayi hai, jo CBIC, GST portal, RBI aur Google Pay Help ke documentation par aadharit hain.
-
-## Sources
-- MDN Web Docs: What is a domain name? (https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Web_mechanics/What_is_a_domain_name)
-- NIXI: .IN Registry (https://www.registry.in/)
-- CBIC: GST Acts (CGST Act and IGST Act) (https://cbic-gst.gov.in/gst-acts.html)
-- Goods and Services Tax Network: Goods & Services Tax portal (https://www.gst.gov.in/)
-- Google Pay India Help: Standard UPI transaction limits (https://support.google.com/pay/india/answer/7359498?hl=en)
-
-## Frequently asked questions
-
-Web hosting kaise le, pehli website ke liye?
-Pehli business site ya blog ke liye aam taur par cPanel wali shared hosting ka sabse chhota plan kaafi hota hai. Plan page par storage, websites ki sankhya, backups aur renewal price dekhein, rupees mein UPI ya card se payment karein, aur phir domain ke nameservers hosting ki taraf badlein.
-
-Kya domain aur hosting ek hi company se lena zaroori hai?
-Nahi. Domain kisi bhi registrar se aur hosting kisi bhi host se li ja sakti hai; domain ke nameservers ya DNS records badalkar dono jud jaate hain. Bigdomainhost domain nahi bechta, isliye domain apne pasand ke registrar se apne naam par lein.
-
-Hosting ka payment UPI se kar sakte hain?
-Haan, India mein rupees mein bill karne wale zyaadatar hosts UPI lete hain. Bigdomainhost par aap prepaid rupee wallet mein Razorpay checkout (UPI, card, net banking, wallets), UPI QR code ya bank transfer se paise daalte hain, aur order wallet se pay hota hai.
-
-Hosting par GST kitna lagta hai aur invoice kaise milega?
-India mein web hosting par 18% GST lagta hai. Input tax credit ke liye aapko aisa tax invoice chahiye jis par aapka GSTIN ho, aur supplier ne sale GSTR-1 mein report ki ho. Bigdomainhost par prices GST ke bina dikhte hain, 18% GST alag se judta hai, aur invoices client area mein milte hain.
-
-Monthly plan lein ya 3 saal ka?
-Lambe term par monthly rate kam hota hai, lekin poora paisa pehle dena padta hai. Site pakki na ho to chhota term theek hai; business site pakki ho to lamba term sasta padta hai. Dono mein renewal price zaroor check karein.
-
-Bigdomainhost par hosting ki keemat kya hai?
-Web aur cPanel hosting 3 saal ke term par 49 rupaye/mahina se, ya monthly billing par 149 rupaye/mahina hai. WordPress hosting 3 saal ke term par 149 rupaye/mahina se, ya monthly 299 rupaye/mahina hai; dono Mumbai ke servers par. Reseller hosting (Germany ke servers) 3 saal ke term par 499 rupaye/mahina se hai. Sab par 18% GST alag se judta hai, renewal usi price par hota hai, aur naye hosting plans par refund policy ki shartein ke saath 7 din ki money-back guarantee hai.
-
----
-
-# Operating System Kya Hai? OS Ke Prakar aur Karya Hindi Mein
-
-Source: https://bigdomainhost.in/guide-operating-system-kya-hai.html
-
-ऑपरेटिंग सिस्टम क्या है? कार्य, प्रकार और उदाहरण
-
-फ़ोन हो, लैपटॉप हो या वेबसाइट चलाने वाला server, हर मशीन एक ऑपरेटिंग सिस्टम पर चलती है। यह गाइड OS का मतलब, उसके काम, प्रकार और server पर Linux के इस्तेमाल को आसान हिंदी में समझाती है।
-
-Short answer: Operating system kya hai: ऑपरेटिंग सिस्टम (OS) वह मुख्य सॉफ़्टवेयर है जो कंप्यूटर के हार्डवेयर और आपके ऐप के बीच काम करता है। यह प्रोसेसर, मेमोरी, फ़ाइलों और डिवाइस को संभालता है, सुरक्षा देता है और आपको स्क्रीन या कमांड से मशीन चलाने देता है। Windows, Linux, macOS, Android और iOS इसके आम उदाहरण हैं।
-
-## Operating system kya hai: छोटा जवाब
-
-Operating system kya hai, इसका सीधा जवाब है: ऑपरेटिंग सिस्टम (OS) वह मुख्य सॉफ़्टवेयर है जो कंप्यूटर के हार्डवेयर और आपके ऐप के बीच पुल का काम करता है। यह प्रोसेसर, मेमोरी (RAM), स्टोरेज और जुड़े हुए डिवाइस को संभालता है और हर प्रोग्राम को उसका हिस्सा देता है। OS के बिना कंप्यूटर, फ़ोन या server चालू तो होगा, पर कोई काम नहीं कर पाएगा।
-
-जब आप फ़ोन पर कोई ऐप खोलते हैं, तो ऐप सीधे प्रोसेसर या स्क्रीन से बात नहीं करता। वह OS से कहता है, और OS हार्डवेयर से काम करवाता है। इसी वजह से एक ही ऐप अलग-अलग कंपनियों के फ़ोन पर चल पाता है।
-
-## Operating system ke karya: OS क्या-क्या करता है
-
-ऑपरेटिंग सिस्टम के छह मुख्य कार्य हैं। नीचे हर कार्य एक रोज़मर्रा के उदाहरण के साथ दिया है।
-
-कार्य | मतलब | उदाहरण
-
-Process management | कौन-सा प्रोग्राम प्रोसेसर पर कब और कितनी देर चलेगा | गाना चलते हुए browser में टाइप करना
-
-Memory management | हर प्रोग्राम को RAM देना और काम ख़त्म होने पर वापस लेना | बहुत सारे टैब खोलने पर सिस्टम का धीमा होना
-
-File management | फ़ाइल और फ़ोल्डर बनाना, सहेजना, खोजना और अनुमति तय करना | Downloads फ़ोल्डर में फ़ोटो सहेजना
-
-Device management | driver के ज़रिए कीबोर्ड, प्रिंटर, Wi-Fi कार्ड जैसे डिवाइस चलाना | पेन ड्राइव लगाते ही उसका दिखना
-
-Security | यूज़र खाते, पासवर्ड और अनुमतियाँ लागू करना | लॉक स्क्रीन, एडमिन अनुमति माँगना
-
-User interface | मशीन से बात करने का तरीका देना | आइकन वाली स्क्रीन (GUI) या कमांड लाइन (CLI)
-
-इनके अलावा OS नेटवर्क कनेक्शन संभालता है, गड़बड़ियों का रिकॉर्ड (log) रखता है और एक प्रोग्राम को दूसरे प्रोग्राम की मेमोरी में दख़ल देने से रोकता है।
-
-## OS ke prakar: ऑपरेटिंग सिस्टम के प्रकार
-
-काम करने के तरीके के हिसाब से ऑपरेटिंग सिस्टम के ये प्रकार पढ़ाए जाते हैं:
-
-- Batch OS: एक जैसे काम इकट्ठा करके एक के बाद एक चलाए जाते हैं, और बीच में यूज़र से बातचीत नहीं होती। पुराने mainframe में यही तरीका था। आज भी रात में चलने वाले बिलिंग या रिपोर्ट के काम इसी सोच पर चलते हैं।
-
-- Time-sharing (multitasking) OS: प्रोसेसर का समय छोटे टुकड़ों में कई प्रोग्राम और यूज़र में बाँटा जाता है, जिससे सब एक साथ चलते हुए लगते हैं। आज के Windows, Linux और macOS इसी तरह काम करते हैं।
-
-- Distributed OS: कई अलग कंप्यूटर नेटवर्क से जुड़कर एक सिस्टम की तरह काम करते हैं और काम आपस में बाँट लेते हैं।
-
-- Network OS: एक server पर चलता है और नेटवर्क के दूसरे कंप्यूटरों को फ़ाइल, प्रिंटर और यूज़र खाते जैसी सेवाएँ देता है।
-
-- Real-time OS (RTOS): हर काम को तय समय-सीमा के अंदर पूरा करने के लिए बना होता है। मशीनों के कंट्रोलर, मेडिकल उपकरण और गाड़ियों के सिस्टम में इसका इस्तेमाल होता है।
-
-- Mobile OS: फ़ोन और टैबलेट के लिए बना होता है, जहाँ टच स्क्रीन, बैटरी की बचत और मोबाइल नेटवर्क सबसे अहम हैं। Android और iOS इसके उदाहरण हैं।
-
-एक ही OS कई श्रेणियों में आ सकता है। उदाहरण के लिए Linux time-sharing भी है और server पर network OS की तरह भी काम करता है।
-
-## ऑपरेटिंग सिस्टम के उदाहरण
-
-OS | किसने बनाया | कहाँ ज़्यादा चलता है
-
-Windows | Microsoft | दफ़्तर और घर के PC, लैपटॉप
-
-Linux (Ubuntu, Debian, Rocky Linux, AlmaLinux) | ओपन सोर्स समुदाय; kernel की शुरुआत Linus Torvalds ने की | web server, VPS, dedicated server, डेवलपर के कंप्यूटर
-
-macOS | Apple | Mac कंप्यूटर
-
-Android | Google; Linux kernel पर आधारित | ज़्यादातर स्मार्टफ़ोन और टैबलेट
-
-iOS | Apple | iPhone
-
-kernel.org के अनुसार Linux, Unix ऑपरेटिंग सिस्टम का एक clone है, जिसे Linus Torvalds ने इंटरनेट पर जुड़े डेवलपरों की मदद से शुरू से लिखा। Linux के अलग-अलग पैकेज किए हुए रूप distribution कहलाते हैं, जैसे Ubuntu और Debian। Apple के दस्तावेज़ बताते हैं कि macOS की बुनियाद Darwin है, जो BSD और Mach पर आधारित है।
-
-## Kernel और shell में क्या अंतर है
-
-Kernel ऑपरेटिंग सिस्टम का सबसे अंदर का हिस्सा है, जो सीधे हार्डवेयर से बात करता है। Shell वह प्रोग्राम है जो आपकी लिखी कमांड पढ़ता है और उसे चलवाता है।
-
-इसे एक होटल की रसोई से समझें। Kernel रसोइया है, जो असली काम करता है। Shell वेटर है, जो आपका ऑर्डर लेकर रसोई तक पहुँचाता है और जवाब वापस लाता है। Linux पर सबसे आम shell Bash है, जिसे GNU प्रोजेक्ट ने बनाया है। जब आप terminal में यह कमांड लिखते हैं, तो Bash उसे पढ़ता है और kernel से जानकारी लेकर दिखाता है:
-
-uname -r
-
-यह कमांड चल रहे kernel का version दिखाती है। Ubuntu का version देखने के तरीके check Ubuntu version गाइड में हैं।
-
-## Desktop OS और server OS में फ़र्क़
-
-Desktop OS एक व्यक्ति के रोज़ के काम के लिए बना होता है, जबकि server OS बिना रुके कई यूज़र और सेवाओं को संभालने के लिए। दोनों का kernel एक जैसा हो सकता है, फ़र्क़ ऊपर लगे सॉफ़्टवेयर और सेटिंग में होता है।
-
- | Desktop OS | Server OS
-
-मक़सद | browser, दफ़्तर के ऐप, गेम, वीडियो | वेबसाइट, database, ईमेल, फ़ाइल सेवा
-
-इंटरफ़ेस | ग्राफ़िकल स्क्रीन (GUI) | अक्सर सिर्फ़ कमांड लाइन, SSH से दूर से
-
-चलने का समय | ज़रूरत पर चालू और बंद | महीनों तक लगातार चालू
-
-यूज़र | आम तौर पर एक समय में एक | एक साथ बहुत सारे कनेक्शन
-
-उदाहरण | Windows 11, macOS, Ubuntu Desktop | Ubuntu Server, Debian, Rocky Linux, AlmaLinux, Windows Server
-
-## ज़्यादातर web server Linux पर क्यों चलते हैं
-
-वेबसाइट होस्ट करने वाले server पर Linux बहुत आम है, और इसके पीछे सीधे कारण हैं:
-
-- लाइसेंस का खर्च नहीं: Ubuntu, Debian, Rocky Linux और AlmaLinux मुफ़्त में इंस्टॉल किए जा सकते हैं, जिससे होस्टिंग सस्ती रहती है।
-
-- GUI के बिना चलता है: server पर ग्राफ़िकल स्क्रीन की ज़रूरत नहीं होती, इसलिए RAM और CPU वेबसाइट के काम आते हैं।
-
-- दूर से संभालना आसान: SSH से पूरा server कमांड लाइन पर संभाला जा सकता है।
-
-- वेब का सॉफ़्टवेयर इसी पर बना है: Apache, Nginx, LiteSpeed, PHP, MySQL और cPanel जैसे टूल Linux पर चलते हैं।
-
-- ओपन सोर्स: कोड खुला है, इसलिए गड़बड़ियाँ बहुत से लोग देखते और सुधारते हैं।
-
-Windows Server की ज़रूरत तब पड़ती है जब ऐप ख़ास तौर पर Windows के लिए बना हो। web server क्या होता है, यह web server kya hai गाइड में पढ़ें।
-
-## 32-bit और 64-bit OS में अंतर
-
-32-bit और 64-bit बताते हैं कि प्रोसेसर और OS एक बार में कितने बड़े मेमोरी पते के साथ काम कर सकते हैं। 32-bit सिस्टम में पते 2 की घात 32 तक ही जा सकते हैं, यानी लगभग 4 GB। इसलिए 32-bit OS आम तौर पर 4 GB से ज़्यादा RAM का पूरा इस्तेमाल नहीं कर पाता। 64-bit OS इस सीमा से बहुत आगे जाता है।
-
-आज के लगभग सभी नए कंप्यूटर और server 64-bit हैं। Ubuntu की release cycle सूची में Ubuntu 24.04 LTS के लिए amd64 और arm64 जैसे आर्किटेक्चर दिए हैं, और पुराना 32-bit PC आर्किटेक्चर (i386) उस सूची में नहीं है। 64-bit OS पर 32-bit प्रोग्राम अक्सर चल जाते हैं, पर 32-bit OS पर 64-bit प्रोग्राम नहीं चलते।
-
-## सही OS चुनने की चेकलिस्ट
-
-- पहले देखें कि आपका ज़रूरी सॉफ़्टवेयर किस OS पर चलता है।
-
-- हार्डवेयर 64-bit है या नहीं और RAM कितनी है, यह जाँचें।
-
-- server के लिए LTS (long-term support) version चुनें, ताकि सुरक्षा अपडेट लंबे समय तक मिलें।
-
-- तय करें कि आपको GUI चाहिए या कमांड लाइन से काम चल जाएगा।
-
-- OS के अपडेट समय पर लगाते रहें; पुराना, बिना अपडेट का OS सबसे बड़ा जोखिम है।
-
-## Bigdomainhost पर कौन-सा OS मिलता है
-
-Bigdomainhost की cPanel वाली Linux hosting LiteSpeed web server पर चलती है और मुंबई (BOM-1) में होस्ट होती है। यहाँ OS की देखभाल आपको नहीं करनी पड़ती; आप cPanel से फ़ाइलें, database और SSL संभालते हैं।
-
-KVM VPS पर Ubuntu 24.04 image उपलब्ध है और पूरा root एक्सेस मिलता है। ऑर्डर के समय आप अपनी SSH key जोड़ सकते हैं, और control panel में out-of-band console मिलता है। VPS मुंबई या Delhi NCR में लिया जा सकता है। VPS की full form और मतलब समझने के लिए यह गाइड (अंग्रेज़ी में) पढ़ें।
-
-Dedicated servers पर handover से पहले Linux इंस्टॉल करके दिया जाता है: Ubuntu LTS, Debian, Rocky Linux या AlmaLinux, या IPMI से आपका अपना ISO। मदद के लिए +91 75994 50220 पर IST कामकाजी घंटों में फ़ोन करें, उसी नंबर पर WhatsApp कभी भी करें, या support@bigdomainhost.com पर लिखें।
-
-## Sources
-- The Linux Kernel documentation: Linux kernel release README: What is Linux? (https://www.kernel.org/doc/html/latest/admin-guide/README.html)
-- man7.org (Linux man-pages): bash(1): GNU Bourne-Again SHell manual page (https://man7.org/linux/man-pages/man1/bash.1.html)
-- Canonical: Ubuntu release cycle (https://ubuntu.com/about/release-cycle)
-- Android Open Source Project: Kernel overview (https://source.android.com/docs/core/architecture/kernel)
-- Apple Developer Documentation Archive: Kernel Programming Guide: Kernel Architecture Overview (https://developer.apple.com/library/archive/documentation/Darwin/Conceptual/KernelProgramming/Architecture/Architecture.html)
-- University of Wisconsin-Madison: Operating Systems: Three Easy Pieces (https://pages.cs.wisc.edu/~remzi/OSTEP/)
-
-## Frequently asked questions
-
-Operating system kya hai in Hindi?
-ऑपरेटिंग सिस्टम (OS) वह मुख्य सॉफ़्टवेयर है जो कंप्यूटर के हार्डवेयर और ऐप के बीच काम करता है। यह प्रोसेसर, RAM, फ़ाइलों और डिवाइस को संभालता है और आपको मशीन चलाने का इंटरफ़ेस देता है। Windows, Linux, macOS, Android और iOS इसके उदाहरण हैं।
-
-Operating system ke karya kya hain?
-OS के मुख्य कार्य हैं process management, memory management, file management, device management, security और user interface देना। यह तय करता है कि कौन-सा प्रोग्राम कब चलेगा और उसे कितनी मेमोरी मिलेगी। साथ ही यह यूज़र खातों और अनुमतियों से डेटा को सुरक्षित रखता है।
-
-OS ke prakar kitne hote hain?
-आम तौर पर छह प्रकार पढ़ाए जाते हैं: batch, time-sharing, distributed, network, real-time और mobile ऑपरेटिंग सिस्टम। एक ही OS कई श्रेणियों में आ सकता है। उदाहरण के लिए Linux time-sharing भी है और server पर network OS की तरह भी चलता है।
-
-Kernel aur shell mein kya antar hai?
-Kernel OS का अंदरूनी हिस्सा है जो सीधे हार्डवेयर से बात करता है और मेमोरी व प्रोसेसर बाँटता है। Shell वह प्रोग्राम है जो आपकी कमांड पढ़कर उसे चलवाता है। Linux पर सबसे आम shell Bash है।
-
-Web server ke liye kaun sa operating system achha hai?
-ज़्यादातर वेबसाइटों के लिए Linux का कोई LTS distribution, जैसे Ubuntu LTS, Debian, Rocky Linux या AlmaLinux, अच्छा विकल्प है। इसमें लाइसेंस का खर्च नहीं होता और PHP, MySQL, Nginx जैसे टूल इसी पर चलते हैं। Windows Server तभी चुनें जब आपका ऐप ख़ास तौर पर Windows के लिए बना हो।
-
-32-bit aur 64-bit operating system mein kya fark hai?
-32-bit OS लगभग 4 GB तक की मेमोरी के पते ही संभाल सकता है, जबकि 64-bit OS इससे बहुत ज़्यादा RAM इस्तेमाल कर सकता है। आज के लगभग सभी नए कंप्यूटर और server 64-bit हैं। 64-bit OS पर 32-bit प्रोग्राम अक्सर चल जाते हैं, पर इसका उलटा नहीं होता।
