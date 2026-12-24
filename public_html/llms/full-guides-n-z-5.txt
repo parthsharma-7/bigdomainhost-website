@@ -8,6 +8,7 @@ Updated: 2026-12-20
 
 Pages in this file (11):
 
+- https://bigdomainhost.in/guide-what-is-mcp-server.html
 - https://bigdomainhost.in/guide-what-is-nginx.html
 - https://bigdomainhost.in/guide-what-is-ntp-server.html
 - https://bigdomainhost.in/guide-what-is-php.html
@@ -18,7 +19,249 @@ Pages in this file (11):
 - https://bigdomainhost.in/guide-what-is-vps.html
 - https://bigdomainhost.in/guide-what-is-web-hosting.html
 - https://bigdomainhost.in/guide-what-is-web-server.html
-- https://bigdomainhost.in/guide-what-is-whm.html
+
+# What Is an MCP Server? Model Context Protocol Explained
+
+Source: https://bigdomainhost.in/guide-what-is-mcp-server.html
+
+What is an MCP server? The Model Context Protocol explained
+
+MCP servers are how AI apps such as Claude, ChatGPT and VS Code reach your files, databases and services. This guide explains what an MCP server is, how local and remote servers differ, how each app connects, what can go wrong, and how to run your own on a VPS with HTTPS and authentication.
+
+Short answer: An MCP server is a program that gives AI applications such as Claude, ChatGPT or VS Code access to tools, data and prompt templates through the Model Context Protocol, an open standard Anthropic released in November 2024. A local MCP server runs on your computer over stdio; a remote one runs as a web service over Streamable HTTP.
+
+## What is an MCP server?
+
+An MCP server is a program that exposes tools, data and prompt templates to AI applications through the Model Context Protocol (MCP). Anthropic released MCP as an open standard on 25 November 2024, and it is now supported by Claude, ChatGPT, Visual Studio Code and many other AI tools. Instead of every AI app writing its own plug-in for GitHub, a database or your company's API, the service is wrapped once as an MCP server and any MCP-compatible app can use it.
+
+The MCP documentation splits every setup into three roles:
+
+- MCP host: the AI application you use, such as Claude Desktop, ChatGPT or VS Code.
+
+- MCP client: a connection object the host creates for each server. One host can hold many clients, one per server.
+
+- MCP server: the program that provides the context, whether it runs on your laptop or on a server across the internet.
+
+An MCP server is not an AI model. It does not think or generate text. It lists what it can do, the AI model decides when to use it, and the host sends the request and returns the result to the model.
+
+### What an MCP server provides: tools, resources and prompts
+
+The three MCP server primitives, from the MCP architecture overview
+Primitive | What it is | Example | Main methods
+
+Tools | Functions the AI model can call to take an action | Run a database query, create a GitHub issue, fetch a weather report | tools/list, tools/call
+
+Resources | Data sources that give the model context (read by the client with resources/read) | A file's contents, a database schema, an API response | resources/list, resources/read
+
+Prompts | Reusable templates for a task | A "review this pull request" template with few-shot examples | prompts/list, prompts/get
+
+Messages between client and server use JSON-RPC 2.0. The client asks tools/list what tools exist, passes their names, descriptions and input schemas to the model, and calls tools/call when the model picks one.
+
+## What is an MCP server in AI?
+
+A large language model on its own only knows its training data and what you type. To read your files, query your sales figures or open a ticket, it needs tools. Before MCP, every AI product had its own plug-in format, so a company that wanted its service available in three AI apps had to build three integrations. MCP replaces that with one protocol: build the server once, and every host that speaks MCP can connect to it.
+
+The MCP documentation is explicit that MCP only covers the exchange of context. It does not decide which model you use or how the app uses what the server returns.
+
+## How does an MCP server work?
+
+In protocol version 2026-07-28, MCP is stateless: every request carries the protocol version and the client's capabilities in its _meta field, so the server can handle each request on its own. A typical exchange looks like this:
+
+- Discovery (optional). The client sends server/discover, which every server must implement, and gets back the protocol versions, capabilities and identity the server supports.
+
+- Listing. The client calls tools/list (and resources/list or prompts/list if the server offers them) and hands the tool names, descriptions and input schemas to the model.
+
+- Calling. When the model decides a tool is needed, the host sends tools/call with the arguments, usually after showing it to you for approval.
+
+- Result. The server runs the action, for example a database query or an API request, and returns text, images or structured JSON, which the host passes back to the model.
+
+If the server needs more input during a call, such as a confirmation from you, it returns an "input required" result and the client retries the call with the answer. Servers built for the older handshake-based versions (2025-11-25 and earlier) start with an initialize request instead; the specification describes how newer clients detect them and fall back.
+
+## MCP server vs API
+
+ | Ordinary REST API | MCP server
+
+Written for | Developers writing code against documented endpoints | AI applications that discover tools at run time
+
+Discovery | Read the docs, then code each call | tools/list returns names, descriptions and JSON Schemas the model reads
+
+Message format | Any (usually JSON over HTTP verbs) | JSON-RPC 2.0 over stdio or Streamable HTTP
+
+Who decides the call | Your code | The AI model, usually with the user approving it
+
+Relationship | Many MCP servers are thin wrappers that call an existing API on the model's behalf
+
+## MCP transports: stdio vs Streamable HTTP
+
+The specification defines two standard transports. The messages are the same on both; only the way they are carried changes.
+
+MCP transports in protocol version 2026-07-28
+ | stdio (local) | Streamable HTTP (remote)
+
+Where the server runs | On the same machine, launched by the client as a subprocess | As an independent web service, anywhere on a network
+
+How messages travel | Newline-delimited JSON-RPC on stdin and stdout | Each message is an HTTP POST to one MCP endpoint, such as https://example.com/mcp
+
+Responses | On stdout, one message per line | A single JSON object, or a Server-Sent Events (SSE) stream for that request
+
+Clients served | Typically one | Typically many
+
+Authentication | Credentials come from environment variables | HTTP authentication; the spec's authorization section is based on OAuth 2.1
+
+Logging | stderr only; anything else on stdout breaks the protocol | Normal server logs
+
+Good for | Desktop tools, file access, developer tools on your own machine | Shared team tools, SaaS integrations, servers that ChatGPT or Claude on the web must reach
+
+Two details trip people up. First, a stdio server must never print to stdout: the official build guide warns that a stray print() or console.log() corrupts the JSON-RPC stream. Log to stderr instead. Second, Streamable HTTP has changed between versions. It replaced the older HTTP+SSE transport in protocol version 2025-03-26, and version 2026-07-28 removed protocol-level sessions (the Mcp-Session-Id header) and the separate GET stream. Every request now carries its protocol version, and the client sends an MCP-Protocol-Version header with each POST. If a tutorial shows session IDs, it was written for an earlier revision; the specification describes how clients and servers fall back to talk to older versions.
+
+## How Claude, ChatGPT and VS Code connect to an MCP server
+
+Checked against each vendor's documentation on 25 November 2026
+Client | Local (stdio) servers | Remote servers | Remote authentication
+
+Claude Desktop | Yes, listed in claude_desktop_config.json under mcpServers with a command and args | Yes, as a custom connector | OAuth, no sign-in, or fixed request headers such as an API key or bearer token
+
+Claude on the web | No | Yes: Customize > Connectors, then + Add > Add custom connector (on Team and Enterprise, an owner adds it first) | As above
+
+ChatGPT (custom MCP servers, on the web) | No local command servers; a private or local server can be reached through a Secure MCP Tunnel linked to the ChatGPT workspace | Yes, by server URL; SSE and streaming HTTP | OAuth, no authentication, or mixed (OAuth or no authentication)
+
+VS Code | Yes, as a command (stdio) server | Yes, as an HTTP server (HTTP or SSE) | As the server publisher documents; review any trust request before accepting it
+
+The point that matters most for hosting: Claude's custom connectors reach your server from Anthropic's cloud, not from your laptop. Anthropic's help article says this applies even in Claude Desktop: the server must be reachable over the public internet from Anthropic's IP ranges, on the standard HTTPS port, and Claude cannot connect to a URL that names another port. A server that listens only on localhost cannot be used as a custom connector. A server behind a firewall can be, if you allowlist the outbound IP ranges Anthropic publishes for MCP tool calls (the "Outbound IP addresses" section of platform.claude.com/docs/en/api/ip-addresses). For a Claude custom connector you therefore need a public HTTPS endpoint, which is what the VPS section below sets up.
+
+ChatGPT works differently. Its custom MCP server setup takes either a server URL or a Secure MCP Tunnel: a tunnel-client inside your network long-polls OpenAI and forwards each request to the private server, so OpenAI's documentation says the server does not need a public listener or an open inbound firewall port. Creating a tunnel and selecting it need tunnel permissions in your OpenAI organisation, and the tunnel must be linked to the ChatGPT workspace you use. A public HTTPS endpoint on a VPS is still the simpler option when you want the server online all the time or shared with clients outside your workspace.
+
+On Claude Desktop, the config file is at %APPDATA%\Claude\claude_desktop_config.json on Windows, ~/Library/Application Support/Claude/claude_desktop_config.json on macOS and ~/.config/Claude/claude_desktop_config.json on Linux. Restart the app after editing it.
+
+## MCP server security: authentication, least privilege and prompt injection
+
+An MCP server lets an AI model act with real permissions, so it deserves the same care as any other public API, plus a few risks that are specific to AI.
+
+### Authentication
+
+- Authorization is optional in the specification, but any remote server holding private data needs it. For HTTP servers the spec builds on OAuth 2.1: the server publishes OAuth 2.0 Protected Resource Metadata (RFC 9728), and clients must use Resource Indicators (RFC 8707) so each token names the server it is for.
+
+- Servers must check that every token was issued for them and reject anything else. Passing a client's token straight through to another API ("token passthrough") is explicitly forbidden.
+
+- Tokens go in the Authorization: Bearer header on every request, never in the URL query string.
+
+- A static bearer token is simpler and works with Claude's request headers, but ChatGPT's documentation lists only OAuth or no authentication. Choose based on the clients you need.
+
+### Least privilege
+
+- Give the server its own API key or database user with only the rights its tools need: read-only where possible, one schema, one repository.
+
+- Expose few, narrow tools. A run_sql tool that accepts any query is far riskier than get_order_status(order_id).
+
+- If you use OAuth scopes, the security best-practices page recommends a small starting scope set and asking for more only when a privileged tool is first used. Wildcard or omnibus scopes such as *, all or full-access are listed as a common mistake.
+
+- Mark read-only tools with the readOnlyHint annotation. ChatGPT treats tools without it as write actions and asks the user to confirm them.
+
+### Prompt injection and untrusted servers
+
+Prompt injection is text that changes what the model does. The indirect kind arrives through content the model reads, such as a web page, an email or a file returned by a tool. Through MCP, a poisoned document can tell the model to call another tool and send data somewhere it should not go. The tools specification asks for a human in the loop who can deny tool calls, and says clients must treat tool annotations as untrusted unless they come from a trusted server. In practice:
+
+- Keep approval prompts on for any tool that writes, deletes, pays or sends.
+
+- Do not connect servers from unknown publishers. A local stdio server runs with your user account's permissions, and a malicious one can run any command you could.
+
+- Validate all tool inputs on the server, rate-limit tool calls and sanitise outputs. The specification lists all of these as server MUSTs.
+
+- Avoid connecting a tool that reads untrusted content and a tool that can send data out in the same session unless a person reviews each call.
+
+## How to self-host a remote MCP server on a VPS in India
+
+A remote MCP server is just a small web service. A Linux VPS with a public IP, a domain name and a TLS certificate gives Claude's custom connectors the public HTTPS endpoint they need, and lets ChatGPT connect by URL without a tunnel. Running it on a server in Mumbai or Delhi NCR keeps the MCP server and any database it uses in India, close to Indian users. Tool results are still sent to the AI provider you connect, and tools that call outside services such as GitHub handle data wherever those services run.
+
+- Set up the server. Start with a fresh Ubuntu VPS, create a non-root user, use SSH keys and turn on a firewall that allows only SSH, 80 and 443. Our Ubuntu VPS initial setup guide covers each step.
+
+- Point a subdomain at it. Create an A record such as mcp.example.in pointing to the VPS IP. See how to point a domain to a VPS.
+
+- Run your MCP server on localhost only. Build it with an official MCP SDK in its Streamable HTTP mode and bind it to 127.0.0.1 on a high port such as 8000, so only the reverse proxy can reach it. The specification recommends binding to localhost rather than all interfaces. Run it under systemd or in Docker (install Docker on Ubuntu) so it restarts after a reboot.
+
+- Put a reverse proxy with TLS in front. The proxy terminates HTTPS on port 443 and forwards to the server. Caddy is the shortest route because it gets and renews Let's Encrypt certificates on its own once DNS points to the server and ports 80 and 443 are open:
+
+mcp.example.in {
+    @noauth not header Authorization "Bearer {$MCP_TOKEN}"
+    respond @noauth 401
+    reverse_proxy 127.0.0.1:8000
+}
+
+Caddy replaces {$MCP_TOKEN} with the environment variable when it loads the config, and it flushes text/event-stream responses immediately, so SSE replies are not held back. The token check is a simple gate for clients that send a fixed header; for ChatGPT, or for many users, implement OAuth in the server itself.
+
+- Or use nginx. If nginx already serves your sites, add a location block and get a certificate with Certbot:
+
+location /mcp {
+    proxy_pass http://127.0.0.1:8000;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_buffering off;
+    proxy_read_timeout 3600s;
+}
+
+nginx buffers proxied responses by default, which delays SSE events. The spec asks servers to send X-Accel-Buffering: no, and proxy_buffering off covers servers that do not. The default proxy_read_timeout is 60 seconds between two reads, so a quiet subscriptions/listen stream can be cut unless you raise it or the server sends SSE keep-alive comments, which the spec encourages.
+
+- Check the server's own protections. It must validate the Origin header and return 403 for an invalid one, and it should authenticate every request.
+
+- Connect a client. In Claude, add a custom connector with https://mcp.example.in/mcp and the authentication you chose. In ChatGPT on the web, add it as a custom MCP server with the same URL. Test it first with the official MCP Inspector to see the tool list and try calls.
+
+### What size VPS does an MCP server need?
+
+Most MCP servers are small processes that wait for a request, call an API or database, and return the result, so their own CPU and memory use is usually low. What sets the size is what runs beside them: a database, a headless browser for a scraping tool, or an automation tool such as n8n. Measure the memory of your server under real use rather than guessing, and use our guide on how much RAM a VPS needs to size the rest. We have not benchmarked specific MCP servers, so we do not quote RAM figures for them here.
+
+Our KVM VPS starts at ₹674 (US$7.66) per 30 days plus 18% GST for 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer, with full root access, in Mumbai (BOM-1) or Delhi NCR (DEL-1). Each 30-day period is paid in advance, Linux servers are usually ready in under 60 seconds, and you can move up a plan later. See what each VPS plan costs.
+
+This guide is published by the Bigdomainhost team; Bigdomainhost sells the VPS plans mentioned. Protocol details were checked against the MCP specification, version 2026-07-28, and client details against each vendor's documentation on 25 November 2026. MCP changes quickly, so check the linked pages before you build.
+
+## Sources
+- Model Context Protocol: Architecture overview (hosts, clients, servers, primitives) (https://modelcontextprotocol.io/docs/2026-07-28/learn/architecture)
+- Model Context Protocol: Specification 2026-07-28: Transports (https://modelcontextprotocol.io/specification/2026-07-28/basic/transports)
+- Model Context Protocol: Specification 2026-07-28: stdio transport (https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio)
+- Model Context Protocol: Specification 2026-07-28: Streamable HTTP transport (https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- Model Context Protocol: Specification 2026-07-28: Authorization (https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- Model Context Protocol: Specification 2026-07-28: Tools (security considerations) (https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
+- Model Context Protocol: Security best practices (https://modelcontextprotocol.io/specification/latest/basic/security_best_practices)
+- Model Context Protocol: Versioning (current version 2026-07-28) (https://modelcontextprotocol.io/docs/2026-07-28/learn/versioning)
+- Model Context Protocol: Connect to local MCP servers (Claude Desktop config) (https://modelcontextprotocol.io/docs/2026-07-28/develop/connect-local-servers)
+- Model Context Protocol: Build an MCP server (stdout logging warning) (https://modelcontextprotocol.io/docs/2026-07-28/develop/build-server)
+- Anthropic: Introducing the Model Context Protocol (25 November 2024) (https://www.anthropic.com/news/model-context-protocol)
+- Claude Help Center: Getting started with custom connectors using remote MCP (https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
+- Anthropic: IP addresses (outbound ranges used for MCP tool calls) (https://platform.claude.com/docs/en/api/ip-addresses)
+- OpenAI: Add custom MCP server (ChatGPT) (https://developers.openai.com/api/docs/guides/custom-mcp-server)
+- OpenAI: Secure MCP Tunnel (private MCP servers) (https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
+- Visual Studio Code: Add and manage MCP servers in VS Code (https://code.visualstudio.com/docs/agent-customization/mcp-servers)
+- OWASP GenAI Security Project: LLM01: Prompt Injection (https://genai.owasp.org/llmrisk/llm01-prompt-injection/)
+- Caddy: Automatic HTTPS (https://caddyserver.com/docs/automatic-https)
+- Caddy: reverse_proxy directive (flush_interval, text/event-stream) (https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
+- Caddy: Request matchers (https://caddyserver.com/docs/caddyfile/matchers)
+- Caddy: Caddyfile concepts: environment variables (https://caddyserver.com/docs/caddyfile/concepts)
+- nginx: ngx_http_proxy_module (proxy_buffering, proxy_read_timeout) (https://nginx.org/en/docs/http/ngx_http_proxy_module.html)
+
+## Frequently asked questions
+
+What is an MCP server in simple words?
+It is a small program that lets an AI app use something outside itself, such as your files, a database or a service like GitHub. The server lists its tools, the AI model picks one when it needs it, and the app runs the call and passes the result back, usually after you approve it.
+
+What is an MCP server in AI?
+In AI, an MCP server is the bridge between a language model and the outside world. The model cannot read your database or call an API by itself; the MCP server offers those actions as tools with names, descriptions and input schemas, the model picks one, and the host app runs it through the server and returns the result.
+
+Is MCP only for Claude?
+No. Anthropic open-sourced the Model Context Protocol as an open standard on 25 November 2024, and other hosts support it, including ChatGPT and Visual Studio Code. An MCP server built once can be used by any compatible client, though each client supports different transports and sign-in methods.
+
+What is the difference between a local and a remote MCP server?
+A local server runs on your own computer: the AI app launches it and talks to it over stdio, its standard input and output. A remote server runs as a web service and uses the Streamable HTTP transport, so many users and cloud apps such as ChatGPT or Claude on the web can reach it over HTTPS.
+
+Is an MCP server safe to use?
+It is as safe as the server and the permissions you give it. A local server runs with your user account's rights, so install only servers from publishers you trust. Keep approval prompts on for actions that write or send data, give each server the narrowest API key it needs, and watch for prompt injection from content the tools read.
+
+Can ChatGPT or Claude connect to an MCP server on localhost?
+Claude cannot. Its custom connectors connect from Anthropic's cloud, even in Claude Desktop, so the server must be reachable from the internet over HTTPS on the standard port 443; a server behind a firewall works only if you allowlist Anthropic's published outbound IP ranges, and one that listens only on localhost does not work. ChatGPT can reach a private or local server through OpenAI's Secure MCP Tunnel, which runs a tunnel client inside your network and needs tunnel permissions plus a tunnel linked to your ChatGPT workspace. Claude Desktop and VS Code can also run local stdio servers on your own machine.
+
+Do I need a VPS to run an MCP server?
+Not for a local one; it runs on your own computer. You need a server with a public IP when the MCP server must be online all the time, be shared by a team, or be reached by Claude custom connectors, which need a public HTTPS endpoint. A small Linux VPS with a domain, a reverse proxy and a TLS certificate is enough for most.
+
+---
 
 # What is Nginx? Web Server, Reverse Proxy and Config Basics
 
@@ -2024,197 +2267,3 @@ LiteSpeed Web Server is a paid web server from LiteSpeed Technologies that can r
 
 What is the client server model?
 The client-server model splits work between clients, which send requests, and servers, which wait for requests and answer them. A browser is a client and a web server is a server; they communicate over HTTP. The client always starts the exchange, and one server can answer many clients at the same time.
-
----
-
-# WHM Full Form: What Is WebHost Manager? (vs cPanel)
-
-Source: https://bigdomainhost.in/guide-what-is-whm.html
-
-Home / Guides / What is WHM
-
-Guide
-
-WHM full form: what WebHost Manager does, and how it differs from cPanel
-
-The WHM full form is WebHost Manager. It is the server-level control panel in cPanel & WHM that the server's root user and resellers use to create cPanel accounts, set their limits and run the server, while cPanel is the panel for one account inside it.
-
-Short answer: WHM (WebHost Manager) manages the server or reseller account; cPanel manages one website's account. You see WHM only if you host sites for others, on reseller hosting or on a VPS or dedicated server with a cPanel & WHM licence.
-
-15 November 2026 · 6 min read · Bigdomainhost
-
-## WHM full form and meaning in hosting
-
-cPanel & WHM is one software product with two interfaces. WHM, short for WebHost Manager, is the administration side. cPanel's own documentation describes WHM as the interface that gives the server's root user and resellers access to server administration. Its setup screen is called Basic WebHost Manager Setup, and it is where you set server-wide details such as contact information and nameservers.
-
-From WHM you create hosting accounts, decide how much disk, bandwidth and email each one gets, suspend accounts, and (as root) configure the server itself. Each account you create has its own cPanel login, which is what the site owner uses day to day.
-
-So when someone asks for "WHM access", they usually mean one of two things: root access to a whole server running cPanel & WHM, or a reseller account that can use a limited part of WHM to manage its own clients.
-
-## WHM vs cPanel: what is the difference?
-
-The cPanel documentation calls the cPanel interface the hub of a cPanel user account. That is the key difference: cPanel works inside one account, WHM works across accounts. A cPanel user cannot see another account's files; a WHM user creates and controls those accounts.
-
-| cPanel | WHM (WebHost Manager)
-
-Works on | One hosting account | The whole server, or a reseller's set of accounts
-
-Who logs in | The site owner | The root user or a reseller
-
-Typical tasks | Upload files, add mailboxes, create databases, add subdomains | Create accounts, define packages, suspend accounts, set nameservers
-
-How many | One login per account | One root login per server, plus any reseller logins
-
-You get it with | Shared, WordPress or reseller hosting, or any server with a licence | Reseller hosting, or a VPS or dedicated server with a licence
-
-A useful way to hold it: WHM is the building manager's office, cPanel is the key to one flat. Our guide to cPanel covers the account side in detail.
-
-## What you can do in WHM
-
-WHM has a long menu, but most day-to-day work comes down to four jobs.
-
-Create accounts. The Create a New Account screen makes a new cPanel (or WHM) account. Each one needs a domain, a username of 16 characters or fewer using lowercase letters and numbers, a password and a contact email address. Once created, the account owner logs in to cPanel with that username.
-
-Define packages. A package is a reusable set of limits that you can assign to any account. It covers the disk quota and monthly bandwidth (both in MB), the number of FTP accounts, email accounts, databases and domains, whether the account gets shell access, and which feature list it uses. Hosting plans are usually built this way: one package per plan, assigned to each account that buys it.
-
-Suspend accounts. Suspending an account sends its website traffic to an "Account Suspended" page and stops the owner logging in to cPanel. You also cannot change a suspended account's password. This is how hosts handle unpaid bills or abuse without deleting anything.
-
-Set nameservers and server basics. The setup screen holds the contact details and default nameservers that new accounts inherit. A reseller can use their own nameserver names, so clients see the reseller's brand rather than the host's.
-
-On a server where you are root, WHM is also where you configure the server itself. A reseller sees only the parts root has opened to them.
-
-## WHM reseller access vs root access
-
-Not every WHM login is equal. Root controls which WHM features each reseller can use through access control lists (ACLs). A reseller manages only the accounts they own and cannot touch anyone else's. If root has not given a reseller the privilege to edit accounts freely, the reseller must pick one of their packages each time they create an account.
-
-| Root WHM | Reseller WHM
-
-Accounts managed | Every account on the server | Only the accounts the reseller owns
-
-Features | All of WHM | Only what root allows through ACLs
-
-Server-wide settings | Yes | Only if root grants them
-
-Who keeps the server running | You | The host
-
-One ACL deserves a warning. The All Features ACL gives a reseller the same privileges as the root user, and cPanel's documentation says to grant it only to resellers you fully trust. If you are buying reseller hosting, do not expect it; if you run your own server and sub-let space, think carefully before giving it.
-
-## How cPanel & WHM is licensed
-
-You do not buy WHM on its own. cPanel & WHM is licensed per server, against the server's main public IPv4 address, and the tier depends on how many accounts you host. Reseller accounts created in WHM count towards that number too.
-
-Tier | Accounts | Server types
-
-Solo | 1 | Cloud or VPS only
-
-Admin | Up to 5 | Cloud or VPS only
-
-Pro | Up to 30 | Cloud or VPS only
-
-Premier | Up to 100, plus extra accounts for a fee | Cloud or VPS, and dedicated (metal)
-
-We have left prices out on purpose: cPanel's pricing page announces a price change from 16 December 2026, so check the current figures there before you budget. The licence cost sits on top of the server itself. On shared and reseller hosting you do not deal with this; the host holds the licence.
-
-## How do you get WHM access?
-
-There are three common routes, and only two of them include WHM.
-
-Route | Panel you get | Who runs the server | Suits
-
-Shared cPanel hosting | cPanel only | The host | One site or a few of your own
-
-Reseller hosting | WHM (reseller) plus cPanel for each client | The host | Agencies and freelancers hosting client sites
-
-VPS or dedicated server with a licence | Root WHM plus cPanel | You | Larger client bases, or sites needing custom server software
-
-Reseller hosting is the usual starting point for anyone who wants WHM to look after clients. Our reseller hosting is white-label cPanel & WHM on NVMe servers in a data centre in Germany, running LiteSpeed, from ₹499 (US$5.67)/mo on a 3-year term, or ₹1,099 (US$12.49)/mo billed monthly, plus 18% GST. Plans hold 25 to 299 cPanel accounts, include free private nameservers on your own domain, and work with WHMCS, Blesta and HostBill through the standard cPanel module. The servers are in Germany, so pages load from farther away for Indian visitors than on India-hosted plans; if most of your clients' visitors are in India, keep that in mind.
-
-A KVM VPS with root WHM gives you full control and a lower cost per account at scale, but you own the maintenance. Ours start at ₹674 (US$7.66)/mo in Mumbai and Delhi, billed in 30-day periods paid in advance from a rupee wallet, and cPanel & WHM can be pre-installed at order time or added later, with the licence billed at the vendor price and no markup. If you only need one site, cPanel hosting from ₹49 (US$0.56)/mo in Mumbai gives you cPanel without WHM, and that is all most site owners need.
-
-## Do you actually need WHM?
-
-- You run your own website or two: no. cPanel does everything you need, and WHM would only add a layer to manage.
-
-- You build or manage sites for clients: yes, usually through reseller hosting. Each client gets their own cPanel login and can see only their own files, email and databases.
-
-- You need custom server software, or have outgrown a reseller plan: a VPS or dedicated server with root WHM. The usual trigger is the first time a client needs a system package you cannot install on reseller hosting, rather than any particular account count.
-
-cPanel and WHM are products of cPanel, L.L.C., named here for identification only. Bigdomainhost is an independent hosting provider and is not affiliated with or endorsed by cPanel, L.L.C.
-
-## Sources (checked 15 November 2026)
-
-- cPanel & WHM Documentation: Basic WebHost Manager Setup
-
-- cPanel & WHM Documentation: The WHM Interface
-
-- cPanel & WHM Documentation: The cPanel Interface
-
-- cPanel & WHM Documentation: Create a New Account
-
-- cPanel & WHM Documentation: Add a Package
-
-- cPanel & WHM Documentation: Manage Account Suspension
-
-- cPanel & WHM Documentation: Edit Reseller Nameservers and Privileges
-
-- cPanel: cPanel Pricing Plans & Licensing Options
-
-## Further reading
-
-- What is cPanel? Meaning, features and cPanel vs WHM
-
-- White-label reseller hosting with cPanel & WHM
-
-- What is a VPS?
-
-- VPS vs shared hosting
-
-- Move hosts without downtime
-
-- Hosting price list for India
-
-Answers
-
-## Frequently asked questions
-
-Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
-
-### What is the full form of WHM?
-
-WHM stands for WebHost Manager. It is the server-level panel in cPanel and WHM that the server's root user and resellers use to set up the server, create cPanel accounts and control what each account can use.
-
-### Is WHM the same as cPanel?
-
-No. cPanel manages one hosting account: its files, email, databases and domains. WHM sits above it and manages the server, or the reseller account, that holds many cPanel accounts. Each account you create in WHM gets its own cPanel login.
-
-### Do I get WHM with shared hosting?
-
-No. Shared hosting gives you cPanel for your own account only. You get WHM with reseller hosting, or on a VPS or dedicated server that has a cPanel and WHM licence.
-
-### What is the difference between root and reseller access in WHM?
-
-The root user has every WHM feature and manages the whole server. A reseller can use only the features root allows through access control lists (ACLs), and manages only the accounts it owns. Giving a reseller the All Features ACL gives it the same privileges as root, so it should go only to someone you fully trust.
-
-### How many cPanel accounts can I create in WHM?
-
-On your own server, as many as the licence tier allows: 1 on Solo, up to 5 on Admin, up to 30 on Pro and up to 100 on Premier, which also allows extra accounts for a fee. On reseller hosting your plan sets the limit; Bigdomainhost reseller plans allow 25 to 299 cPanel accounts.
-
-### Does WHM need its own licence?
-
-WHM is not sold on its own. cPanel and WHM come together under one licence per server, which you need on a VPS or dedicated server. On shared hosting the cPanel licence is included in the plan.
-
-## Support that picks up the phone.
-
-In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
-
-+91 75994 50220
-support@bigdomainhost.com
-WhatsApp
-
-## Want WHM without running a server?
-
-Reseller hosting gives you WHM for your clients' cPanel accounts while we look after the server. Not sure whether reseller hosting or a VPS suits you? Call +91 75994 50220 or email support@bigdomainhost.com.
-
-See reseller plans
-Call +91 75994 50220
-support@bigdomainhost.com

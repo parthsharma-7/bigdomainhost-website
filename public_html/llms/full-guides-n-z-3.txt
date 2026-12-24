@@ -6,8 +6,9 @@
 
 Updated: 2026-12-20
 
-Pages in this file (12):
+Pages in this file (11):
 
+- https://bigdomainhost.in/guide-static-ip-algo-trading-india.html
 - https://bigdomainhost.in/guide-streak-shutdown-alternatives.html
 - https://bigdomainhost.in/guide-tier-3-data-centre.html
 - https://bigdomainhost.in/guide-too-many-open-files-linux.html
@@ -18,8 +19,271 @@ Pages in this file (12):
 - https://bigdomainhost.in/guide-vps-india-3-year-cost.html
 - https://bigdomainhost.in/guide-vps-out-of-memory-oom-swap.html
 - https://bigdomainhost.in/guide-vps-vs-dedicated-server.html
-- https://bigdomainhost.in/guide-vps-vs-shared-hosting.html
-- https://bigdomainhost.in/guide-vultr-mumbai-alternative.html
+
+# Static IP for Algo Trading in India: VPS Guide
+
+Source: https://bigdomainhost.in/guide-static-ip-algo-trading-india.html
+
+Static IP for algo trading in India: broker rules, ISP vs VPS, and setup steps
+
+Since 1 April 2026, Indian brokers accept API orders only from an IP address you have registered with them. This guide explains the rule, how a static IP from your internet provider compares with the dedicated IPv4 on a VPS, and how to whitelist it with Zerodha, Upstox, Dhan, Kotak Neo, Angel One, Fyers and ICICI Direct.
+
+Short answer: If you place orders through a broker API from your own code, NSE's retail algo rules require the orders to come from a static IP registered with your broker, with an optional secondary IP, changeable at most once a calendar week. Market data calls work from any IP. You can use a true static IP from your ISP or the dedicated IPv4 address of a VPS; a VPS also keeps the bot running when your home PC or internet is off.
+
+Not investment advice. This guide covers the IP address and server your own trading code runs from, not whether any strategy, broker or platform suits you.
+
+## Why Indian brokers ask for a static IP
+
+SEBI's circular of 4 February 2025, Safer participation of retail investors in Algorithmic trading, asked the exchanges to set standards for orders placed through broker APIs. NSE's circular NSE/INVG/67858 (5 May 2025) turned that into a rule brokers now enforce: a client who sends orders through an API must give the broker a static IP, may add a secondary IP for redundancy, and may change it no more than once a calendar week. An IP is mapped to one client at a time, or shared within a family as SEBI defines it, on a written request from the registered email or with 2FA. The framework took full effect on 1 April 2026, after SEBI's glide-path circular of 30 September 2025.
+
+In practice this means three things:
+
+- Only order calls are checked. Zerodha, Upstox, Fyers and Kotak Neo say market data, positions, holdings and similar read-only calls still work from any IP. Placing, modifying and cancelling orders from an unregistered IP is rejected.
+
+- It applies to your own code. NSE's retail algo FAQ says that when you trade through an empanelled algo provider's platform hosted at your broker, the broker's server IP is used and you do not need your own.
+
+- It is meant for people who write their own algos. NSE circular NSE/INSP/77559 (20 November 2026) says personal static IPs are only for "tech-savvy" retail investors who develop their own algos, and brokers must take an undertaking from each such client. Renting a server does not put you in that category; ask your broker whether you qualify.
+
+If you do write your own code, the question becomes practical: where will your bot run, and which address will the broker see? There are two realistic answers: a static IP from your home or office internet provider, or the dedicated IPv4 address that comes with a server in a data centre.
+
+## ISP static IP or a VPS dedicated IPv4?
+
+Both satisfy the broker, as long as the address never changes without you knowing. Fyers staff have said in the Fyers Community (checked 23 November 2026) that a home connection works only if your ISP gives you a static IP. Many home broadband plans give you an address that changes, or one shared with other customers behind carrier-grade NAT (the 100.64.0.0/10 shared address space that RFC 6598 sets aside for this purpose). So the first job is to find out which kind you have.
+
+Where your registered static IP can come from (prices as listed by each provider, checked 26 November 2026)
+ | Bigdomainhost KVM VPS (dedicated IPv4) | Static IP from your home or office ISP | Cloud static or Elastic IP (AWS)
+
+Cost of the IP | Included: a dedicated IPv4 and an IPv6 /64 with every VPS, from ₹674 (US$7.66) per 30 days plus 18% GST | Depends on the ISP and plan; ask your ISP. Jio lists a public static IP on its Business Broadband Max plans but shows no price on that page | Lightsail: a static IP is included in all plans (Linux from $5 USD/mo). EC2: $0.005 USD per hour for each public IPv4, in use or idle
+
+Bot keeps running when your PC is off | Yes, the server runs in a data centre in Mumbai or Delhi NCR | Only if a PC at home stays on and online | Yes
+
+Power cut or broadband outage at home | Does not affect the server | Stops the bot until power and the line are back | Does not affect the server
+
+Risk of the address changing | Stays with the server; confirm with us before registering, and register a new one if you replace the server | Fixed only on a plan sold as a static IP; a normal plan can change on reconnect | Stays while the static or Elastic IP is kept on your account
+
+Billing | Rupees, prepaid in 30-day periods from a wallet (UPI, cards, net banking) | Rupees, with your broadband bill | Prices listed in US dollars; Indian accounts are invoiced in rupees by AWS India
+
+Help when something breaks | WhatsApp support any time, phone in IST hours | Your ISP's support | AWS support plans
+
+Bigdomainhost publishes this guide and sells the first column, so weigh that. A home static IP is perfectly valid if your PC is on all day and the line is reliable. A server is the better fit when you want the bot to keep running through power cuts, router restarts and Windows updates at home, and when you would rather not depend on one PC. For a wider comparison of providers with a static IP in India, including E2E Networks and Vultr, see our VPS for trading in India guide and the India VPS and server price index.
+
+### How to check whether your home IP is static
+
+- Open your router's status page and note the WAN IP (sometimes called Internet IP).
+
+- From a computer on the same connection, ask a public service which address it sees: curl -4 https://icanhazip.com (Windows 10 and 11 include curl.exe).
+
+- If the WAN IP is between 100.64.0.0 and 100.127.255.255, or differs from what the service shows, you are behind carrier-grade NAT and share the public address with other customers. You cannot register that address as your own.
+
+- If the two match, restart the router and check again over a few days. If the address changes, it is dynamic. Only a plan your ISP sells as a static IP stays fixed.
+
+## Find and verify your VPS's static IP
+
+On a Linux VPS, check the address on the network interface and the address the internet sees. They should be the same:
+
+# address on the server's interface
+ip -4 addr show scope global
+
+# address the outside world sees, over IPv4 and IPv6
+curl -4 https://icanhazip.com
+curl -6 https://icanhazip.com
+
+Register the IPv4 address from the first curl with your broker. On Windows Server, run curl.exe -4 https://icanhazip.com in PowerShell.
+
+### Watch out for IPv6 on a dual-stack server
+
+Our servers have both an IPv4 address and an IPv6 /64. By default, systems prefer IPv6: RFC 6724 says "The default policy table gives IPv6 addresses higher precedence than IPv4 addresses." If your broker's API hostname also has an IPv6 address, your bot's order may leave over IPv6, from an address you did not register, and be rejected. Check first:
+
+getent ahosts api.your-broker.example   # lists the host's IPv4 and IPv6 addresses
+
+You have three clean fixes:
+
+- Register both. Upstox and Dhan accept IPv4 or IPv6, so you can register your IPv4 as primary and one fixed IPv6 address from your /64 as secondary.
+
+- Prefer IPv4 for the whole server. RFC 6724, section 10.3, says an administrator can prefer IPv4 "by giving the ::ffff:0.0.0.0/96 prefix a higher precedence". On Linux with glibc, that is this line in /etc/gai.conf:
+
+precedence ::ffff:0:0/96  100
+
+- Force IPv4 in your code, for example by binding your HTTP client to the IPv4 address. This is the most explicit, but it has to be done in every script.
+
+Then confirm from the bot itself: log an icanhazip check over the same route at start-up, so you know which address your orders will come from before the market opens.
+
+## How to whitelist your static IP, broker by broker
+
+Each broker uses its own screens. These are the steps and limits each broker publishes, checked 26 November 2026 unless noted. Menus change, so follow the broker's page if it differs.
+
+Static IP rules for API orders by Indian broker (sources below)
+Broker | Where you register it | IPs | Change limit | Family sharing
+
+Zerodha (Kite Connect) | developers.kite.trade, Profile, IP Whitelist | Primary + optional secondary | Once per calendar week | Spouse, dependent children and dependent parents, through one developer account
+
+Upstox | My Apps in the developer portal, or the Update static IPs API | Primary + secondary, IPv4 or IPv6 | Once per calendar week; access tokens reset after a change | Linked family group of up to 5 (Upstox Community, Nov 2026)
+
+Dhan (DhanHQ) | DhanHQ static IP setup, or set_ip in the official Python SDK | Primary + secondary, IPv4 or IPv6 | Locked for 7 days after whitelisting | No: each person needs a unique IP
+
+Kotak Neo (Trade API) | Kotak Neo, More, Trade API, Create API Application, Add IP | Primary + optional secondary; IPv4 now | Once every 7 days, then start a new session | Up to 10 family members
+
+Angel One (SmartAPI) | Log in, Add App, enter your primary static IP | Primary + optional secondary | Not more than once a calendar week | Within a family as SEBI defines it, on written request with 2FA
+
+Fyers | Against your API app ("one app, one IP") | One per app | Not stated | Common family IP on request (Fyers Community)
+
+ICICI Direct (Breeze) | Given to ICICI Direct when you get your API key | Primary + secondary | Once per week | Not stated
+
+### Zerodha Kite Connect
+
+- Log in to the Kite Connect developer console at developers.kite.trade.
+
+- Open Profile at the top right.
+
+- Under IP Whitelist, enter your static IP, one per line (a primary and an optional secondary).
+
+- Select Update. Check the address carefully first: Zerodha notes that exchange rules allow one change per calendar week.
+
+For family members, Zerodha says to use one developer account, create separate apps, add each client ID, and confirm the declaration that the IPs are used only by you and your immediate family.
+
+### Upstox
+
+- Sign in to the Upstox developer portal and open My Apps (Manage API Apps).
+
+- Add a primary and, if you want, a secondary IP, in IPv4 or IPv6 notation.
+
+- Generate a new access token afterwards: Upstox says existing tokens are invalidated when the IPs change.
+
+Upstox also offers Get and Update static IP API endpoints, and checks the IP on place, modify and cancel order, multi-order, GTT and exit-all calls.
+
+### Dhan (DhanHQ)
+
+Set a primary and a secondary IP in the static IP setup described in the DhanHQ authentication docs, or from code with the official Python SDK, which exposes set_ip, modify_ip and get_ip:
+
+response = dhan_login.set_ip(access_token, "203.0.113.10", "PRIMARY")
+
+A whitelisted IP cannot be changed for 7 days, and Dhan requires a unique static IP per person (checked 21 November 2026).
+
+### Kotak Neo
+
+- Log in to Kotak Neo and go to More, then Trade API.
+
+- Select Create API Application if you have none.
+
+- Select Add IP and enter your primary static IP; add a secondary from the application details page if you want one.
+
+- Create the API session from the same IP that will send orders.
+
+### Angel One SmartAPI
+
+Angel One's instructions are to log in, select Add App, and enter your primary static IP, with an optional secondary for redundancy. API orders are accepted only from the registered IPs.
+
+### Fyers and ICICI Direct
+
+Fyers needs a static IP only for order placement. Its team describes the rule as "one app, one IP" in the Fyers Community (checked 23 November 2026). ICICI Direct's Breeze SDK says orders must come only from the static IP registered when you get your API key, and the primary or secondary can be updated once a week.
+
+## Run the bot on the server so it uses that IP
+
+Registering the IP is half the job; the order has to leave from it. On a Linux VPS, run the bot as a service so it starts on boot and restarts if it crashes. A minimal systemd unit:
+
+# /etc/systemd/system/tradebot.service
+[Unit]
+Description=Trading bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=trader
+WorkingDirectory=/home/trader/bot
+ExecStart=/home/trader/bot/.venv/bin/python main.py
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now tradebot
+journalctl -u tradebot -f    # follow the log
+
+Then lock the server down. The bot only makes outbound connections, so it needs no open inbound port of its own. Allow SSH only from your own address and use SSH keys; our Ubuntu VPS initial setup and SSH keys guides cover this step by step, and deploying a Python app on a VPS covers virtual environments. Keep your API secret in an environment file readable only by the bot's user, never in the code.
+
+If you run MetaTrader or another Windows program instead, use a Windows VPS, keep Network Level Authentication on and allow Remote Desktop only from your own IPs.
+
+## Running it on a Bigdomainhost VPS or dedicated server
+
+Bigdomainhost tip: Every KVM VPS comes with one dedicated IPv4 address, an IPv6 /64, reverse DNS you set yourself and free DDoS filtering, from ₹674 (US$7.66) per 30 days plus 18% GST. That IPv4 address is the one you register with your broker.
+
+For a single Python or Node.js bot, the Starter KVM VPS is enough to start: 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer for ₹674 (US$7.66) per 30 days plus GST. If you also store tick data or run several bots, the next size, with 4 vCPU, is ₹1,348 (US$15.32). Both are available in Mumbai (BOM-1) and Delhi NCR (DEL-1) at the same price, so choose by measured ping to your broker. Our latency test checks your own connection to each region.
+
+- A second address for the secondary slot. Most brokers let you register a secondary IP. An additional static IPv4 address is ₹319 (US$3.63) a month on our pricing page, or you can register the IPv6 address where your broker accepts IPv6.
+
+- Dedicated cores for heavy workloads. A VDS pins 4 dedicated cores, 16 GB RAM and 240 GB NVMe to your server from ₹11,673 (US$132.65) per 30 days plus GST, set up after an enquiry. A dedicated server, from ₹21,500 (US$244.32) a month plus GST, gives you the whole machine.
+
+- Billing you can plan around. Servers are prepaid in 30-day periods from a rupee wallet, paid by UPI, cards or net banking. There is no free trial, and an unpaid renewal suspends the server 2 days after the due date, which would stop your bot, so keep auto-renew on. How server billing works has the details.
+
+- Help in your hours. WhatsApp support any time, phone in IST hours, at +91 75994 50220.
+
+Before you register the address with your broker, message us to confirm it stays with your server. Moving a server to the other region is free, but a moved or replaced server may get a new IP, which you would then register again within your broker's weekly limit. The 99.9% uptime SLA pays service credits; it cannot undo a missed order, so make your bot handle a dropped connection safely.
+
+## Checklist before your first live order
+
+- Confirm with your broker that you are allowed your own static IP under NSE's rules.
+
+- Note the server's IPv4 from curl -4 https://icanhazip.com, and an IPv6 address if your broker takes it.
+
+- Register the IP in your broker's console and generate a fresh token or session afterwards.
+
+- Make sure orders cannot leave over an unregistered IPv6 address.
+
+- Run the bot as a service, with SSH limited to your IP and keys only.
+
+- Place a single small test order in market hours and check that it is accepted.
+
+- Write down the date you registered the IP, so you know when the weekly change window reopens.
+
+This guide is published by the Bigdomainhost team; broker rules and commands were checked against the linked sources on 26 November 2026, except where an earlier check date is given.
+
+## Sources
+- Securities and Exchange Board of India: Safer participation of retail investors in Algorithmic trading (4 Feb 2025) (https://www.sebi.gov.in/legal/circulars/feb-2025/safer-participation-of-retail-investors-in-algorithmic-trading_91614.html)
+- Securities and Exchange Board of India: Circular SEBI/HO/MIRSD/MIRSD-PoD/P/CIR/2025/132, glide path to 1 April 2026 (checked 23 Nov 2026) (https://www.sebi.gov.in/legal/circulars/sep-2025/extension-of-timeline-for-implementation-of-sebi-circular-dated-february-04-2025-on-safer-participation-of-retail-investors-in-algorithmic-trading-_96979.html)
+- National Stock Exchange of India: Circular NSE/INVG/67858 (5 May 2025), archived copy (checked 21 Nov 2026) (https://web.archive.org/web/20261014191203/https://nsearchives.nseindia.com/content/circulars/INVG67858.pdf)
+- National Stock Exchange of India: FAQ on Retail Algo (3 Nov 2025), archived copy (checked 23 Nov 2026) (https://web.archive.org/web/20260314230151/https://nsearchives.nseindia.com/web/sites/default/files/inline-files/FAQ_Retail%20Algo_03112025_NSE.pdf)
+- Zerodha Support: What is a static IP and how to add one to your developer account? (https://support.zerodha.com/category/trading-and-markets/general-kite/kite-api/articles/static-ip)
+- Upstox Developer API: Algo Registration & Static IP Requirement (https://upstox.com/developer/api-documentation/announcements/algo-trading-circular/)
+- Upstox Community: Can we use multiple accounts with single static IP, archived (checked 23 Nov 2026) (https://web.archive.org/web/20261128135647/https://community.upstox.com/t/can-we-use-multiple-accounts-with-single-static-ip/18482)
+- DhanHQ: API documentation: Authentication and static IP setup (checked 21 Nov 2026) (https://docs.dhanhq.co/api/v2/authentication/)
+- DhanHQ (GitHub): DhanHQ-py README: IP Management (set_ip, modify_ip, get_ip) (https://github.com/dhan-oss/DhanHQ-py)
+- Kotak Neo: Static IP Whitelisting for Retail Algo Trading (https://www.kotakneo.com/platform/kotak-neo-trade-api/static-ip-details/)
+- Angel One: What's Changing in Angel One's SmartAPI Access from April 1, 2026 (https://www.angelone.in/news/market-updates/what-s-changing-in-angel-one-s-smartapi-access-from-april-1-2026)
+- Fyers: FYERS Trading API (static IP FAQ) (https://fyers.in/products/api)
+- Fyers Community: Shared family IP, thread 22987, archived (checked 23 Nov 2026) (https://web.archive.org/web/20261127214403/https://fyers.in/community/t/shared-family-ip/22987)
+- Fyers Community: SEBI's new algo trading rules kick in on April 1, thread 12267, archived (checked 23 Nov 2026) (https://web.archive.org/web/20261128084542/https://fyers.in/community/t/sebis-new-algo-trading-rules-kick-in-on-april-1-here-is-what-changes-for-you/12267)
+- ICICI Direct (GitHub): Breeze Python SDK README, Regulatory Changes (https://github.com/Idirect-Tech/Breeze-Python-SDK)
+- IETF (RFC Editor): RFC 6598: IANA-Reserved IPv4 Prefix for Shared Address Space (100.64.0.0/10) (https://www.rfc-editor.org/rfc/rfc6598.html)
+- IETF (RFC Editor): RFC 6724: Default Address Selection for IPv6, section 10.3 (https://www.rfc-editor.org/rfc/rfc6724.html#section-10.3)
+- Linux man-pages: gai.conf(5): getaddrinfo configuration file (https://man7.org/linux/man-pages/man5/gai.conf.5.html)
+- Jio Business: Business Broadband Max (public static IP) (https://www.jio.com/business/services/connectivity/business-broadband-max/)
+- AWS: Amazon Lightsail pricing (static IP included in all plans) (https://aws.amazon.com/lightsail/pricing/)
+- AWS: Amazon VPC pricing, public IPv4 addresses (https://aws.amazon.com/vpc/pricing/)
+- AWS: Manage accounts in India (AWS India invoices in INR) (https://docs.aws.amazon.com/accounts/latest/reference/managing-accounts-india.html)
+
+## Frequently asked questions
+
+Do I need a static IP for algo trading in India?
+Only if you place orders through a broker API from code you wrote yourself. Since 1 April 2026, under SEBI's retail algo framework and NSE's standards, brokers accept API orders only from a registered static IP; market data and other read-only calls work from any IP. If you use an empanelled algo platform hosted at your broker, the broker's server IP is used and you need none.
+
+Can I use my home broadband IP for Zerodha or Upstox API orders?
+Only if your ISP sells you a true static IP. Many home plans give an address that changes, or one shared with other customers through carrier-grade NAT (100.64.0.0/10, RFC 6598), which you cannot register. Compare your router's WAN IP with what curl -4 https://icanhazip.com shows; if they differ, or the address changes after a router restart, it is not static.
+
+Does a VPS come with a static IP?
+Usually, but check the provider. Every Bigdomainhost KVM VPS includes one dedicated IPv4 address and an IPv6 /64, from Rs 674 per 30 days plus 18% GST in Mumbai or Delhi NCR; confirm with us that the address stays with your server before registering it. AWS Lightsail includes a static IP in all plans, and AWS EC2 charges $0.005 USD per hour for each public IPv4, as checked in November 2026.
+
+How often can I change my registered static IP?
+NSE's standard is no more than once a calendar week, and brokers apply it: Zerodha, Upstox and Angel One allow one change per calendar week, Kotak Neo once every 7 days, Dhan locks a whitelisted IP for 7 days, and ICICI Direct once a week. Upstox and Kotak Neo also require a new token or session after a change.
+
+Can family members share one static IP?
+It depends on the broker. Zerodha allows immediate family (spouse, dependent children, dependent parents) through one developer account; Upstox a linked family group of up to 5; Kotak Neo up to 10 family members; Angel One within a family as SEBI defines it, on written request with 2FA; Fyers a common family IP on request. Dhan requires a unique static IP per person.
+
+Why are my API orders rejected even though I registered my server's IP?
+The order is probably leaving from a different address. On a server with IPv6, the system prefers IPv6 by default (RFC 6724), so if the broker's API host has an IPv6 address your order may go out over an unregistered IPv6 address. Register the IPv6 address too where the broker allows it, or prefer IPv4 by adding 'precedence ::ffff:0:0/96 100' to /etc/gai.conf. Also generate a new token after any IP change.
+
+---
 
 # Streak shutting down: alternatives before 10 Dec 2026
 
@@ -2004,278 +2268,3 @@ KVM VPS starts at 674 rupees per 30 days, VDS 4 is 11,673 rupees and DS1 – Ent
 
 Can I upgrade from a VPS to a dedicated server later?
 Yes. Resizing within VPS plans needs only a reboot. Moving to a VDS or dedicated server is a migration: lower the DNS TTL, copy files and databases, test on the new server, then switch DNS. Free migration is included on every plan.
-
----
-
-# VPS vs Shared Hosting — Which Do You Need? | India Guide
-
-Source: https://bigdomainhost.in/guide-vps-vs-shared-hosting.html
-
-Home  Guides  VPS vs shared hosting: which one do you actually need?
-
-Guide
-
-VPS vs shared hosting: which one do you actually need?
-
-Shared hosting is the right answer far longer than hosting companies like to admit. Here is how to tell when it stops being the right answer.
-
-Short answer: On shared hosting, many customers run on one server and the operating system is managed for you — you get a cPanel account, not a machine. On a VPS you get a whole virtual machine with its own kernel, reserved RAM and disk plus a fair-share vCPU, and root access to do whatever you like with it.
-
-28 September 2026 · Updated 13 November 2026 · 8 min read · Bigdomainhost
-
-## The actual difference
-
-On shared hosting you rent an account on a server that hosts many customers. The host runs the operating system, the web server, PHP and MySQL; you get cPanel and a slice of the machine. It is cheap because the cost of the server is split many ways. Ours is Web & cPanel hosting, with WordPress plans built on the same servers.
-
-On a VPS you rent a virtual machine. With KVM virtualisation it boots its own kernel and gets a fair-share vCPU, with RAM and NVMe reserved for you. You get root. What runs on it, and whether it is patched, is your decision. See our KVM VPS hosting, or a VDS if you need CPU cores nobody else uses. To compare providers, read Best VPS hosting in India.
-
-## Side by side
-
-| Web & cPanel (shared) | KVM VPS |
-
-Starting price | ₹49/mo | ₹674/mo |
-
-Resources | Shared, with per-account limits | RAM and disk reserved; vCPU fair-share |
-
-Root access | No | Yes |
-
-Install any software | No — what the host provides | Yes — anything |
-
-Who patches the OS | The host | You, or us if managed |
-
-Noisy neighbours | Possible | Fewer (RAM/disk isolated; CPU fair-share — VDS for reserved cores) |
-
-Skill needed | None beyond cPanel | SSH, or pay for managed |
-
-Scales by | Changing plan | Resizing in a reboot |
-
-## Four signals it is time to move
-
-1. You need root
-
-A specific PHP extension, a Node or Python service, a custom cron running every ten seconds, Redis, a non-standard port. Shared hosting says no to all of these, politely, and there is no way around it. This is the clearest signal there is.
-
-2. You keep hitting plan limits
-
-cPanel's resource-usage page shows CPU, memory and entry-process limits. If you are being throttled at your busiest hour — not once a month, but routinely — you have outgrown the plan. Note the distinction: being throttled at the busy hour matters; a single spike does not.
-
-3. Downtime now costs money
-
-If an hour offline means lost orders rather than lost pride, buy the resources that make it less likely. This is a commercial decision, not a technical one, and it usually arrives before the technical signals do.
-
-4. You are hosting other people's sites
-
-Client work on a shared account means one client's mistake can throttle everyone. At that point either a reseller plan (isolated cPanel accounts, still managed for you) or a VPS with WHM is the right move. Reseller is usually the better first step.
-
-## What is not a signal
-
-- Traffic alone. A well-cached WordPress site serves tens of thousands of visits a month on shared hosting without complaint. What matters is uncached, dynamic work.
-
-- "I want it to be faster." If the site is slow because of unoptimised images and no caching, a VPS will be slow too — with a bigger invoice. Fix the site first.
-
-- Someone told you to. Upselling to VPS is how a lot of hosts make their margin. Ask what specific limit you are hitting.
-
-## Managed or unmanaged?
-
-This is the question most people actually mean when they ask about a VPS.
-
-An unmanaged VPS is the cheapest way to get your own server. We keep the hardware, network and hypervisor healthy; everything above the operating system is yours — updates, firewall, backups, the lot. Right if you are comfortable in a terminal.
-
-A managed VPS adds cPanel or Plesk, OS patching, hardening and our engineers. It feels like shared hosting with the resources of a VPS. Right if your time is worth more than the licence fee, or if the box will hold client sites.
-
-If you are unsure which you are, you want managed.
-
-## How to move without breaking anything
-
-- Provision the new server and copy everything across, leaving the old one running.
-
-- Test on a preview URL or a hosts-file entry until you are satisfied.
-
-- Lower your DNS TTL to 300 seconds a day ahead.
-
-- Switch DNS at a quiet hour.
-
-- Leave the old host running for a week before cancelling.
-
-We do all five for you, free, on any plan. Tell us on +91 75994 50220 which way you are leaning and we will tell you honestly whether you need to move at all.
-
-## Further reading
-
-- How much RAM does a VPS actually need?
-
-- Best VPS hosting in India (2026): an honest comparison
-
-- What is cPanel, and do you need it?
-
-- KVM VPS hosting in India
-
-Answers
-
-## Frequently asked questions
-
-Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
-
-**What is the difference between shared hosting and a VPS?**
-
-On shared hosting, many customers run on one server and the operating system is managed for you — you get a cPanel account, not a machine. On a VPS you get a whole virtual machine with its own kernel, reserved RAM and disk plus a fair-share vCPU, and root access to do whatever you like with it.
-
-**Is a VPS faster than shared hosting?**
-
-Under load, yes, and it is more consistent: your RAM and disk are reserved for you, and CPU time is shared fairly with burst headroom. A quiet shared server can serve a small site just as fast as a VPS. The difference shows up at your busiest hour, which is exactly when it matters.
-
-**When should I move from shared hosting to a VPS?**
-
-When you need root access, when you need software your host will not install, when you keep hitting CPU or entry-process limits, or when downtime starts costing more than the price difference. Traffic alone is a weaker signal than people think.
-
-**Is a VPS hard to manage?**
-
-An unmanaged one needs someone comfortable with SSH, firewalls and updates. A managed VPS with cPanel feels almost exactly like shared hosting, with the resources of a VPS behind it. Most people who "outgrow" shared hosting want the second one.
-
-**How much more does a VPS cost in India?**
-
-Web & cPanel hosting from ₹49/mo and a KVM VPS around ₹674/mo. The VPS costs more because you are buying your own kernel, root access and reserved RAM and disk rather than an account on a shared box. For most small sites that difference is not yet worth paying.
-
-## Support that picks up the phone.
-
-In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
-
-## Want this done for you?
-
-Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainhost.com.
-
----
-
-# Vultr Mumbai Alternative in India: Why Teams Switch
-
-Source: https://bigdomainhost.in/guide-vultr-mumbai-alternative.html
-
-Vultr Mumbai alternative: why teams switch to Bigdomainhost
-
-Looking for a Vultr India alternative? Bigdomainhost gives you the same 2 vCPU and 4 GB RAM as Vultr's US$20 plan for under 40% of the price, with 5 TB of transfer instead of 3 TB, free DDoS filtering instead of a US$10 add-on, and rupee pricing you can pay by UPI. Vultr plan prices checked 27 November 2026.
-
-Short answer: Bigdomainhost's Starter VPS gives you 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB of transfer in Mumbai or Delhi NCR for ₹674 per 30 days plus 18% GST, with free DDoS filtering and rupee billing by UPI. Vultr's 2 vCPU, 4 GB Cloud Compute plan in Mumbai is US$20 a month (about ₹1,760) with 3 TB, billed only in US dollars, and DDoS protection costs US$10 more.
-
-## Why people switch to Bigdomainhost from Vultr Mumbai
-
-- Under 40% of the price for 4 GB RAM. Our Starter plan is ₹674 (US$7.66) per 30 days for 2 vCPU and 4 GB RAM. Vultr's 2 vCPU, 4 GB Cloud Compute plan is US$20 a month, about ₹1,760.
-
-- 5 TB of transfer, not 3 TB. Vultr's 4 GB plan includes 3 TB. Ours includes 5 TB, and extra transfer costs ₹150 per TB against Vultr's US$0.01 per GB, about ₹880 for every 1,000 GB.
-
-- DDoS filtering included. Every Bigdomainhost VPS plan has free DDoS filtering. On Vultr, DDoS protection is an add-on at US$10 a month per instance.
-
-- Priced in rupees, paid by UPI. Vultr invoices only in US dollars and does not list UPI among its payment methods. We price in rupees and you top up a wallet by UPI, RuPay, Visa or Mastercard through Razorpay.
-
-- NVMe disks. Every VPS plan runs on NVMe storage. Vultr describes its regular Cloud Compute plans as previous-generation Intel CPUs with regular SSD.
-
-- Support on WhatsApp. WhatsApp support any time, phone in IST hours on +91 75994 50220, in Hindi or English, and email at support@bigdomainhost.com. Vultr's standard support is by ticket.
-
-Deploy a Starter VPS now or see every plan and price. You prepay 30 days at a time and can cancel any time; cancelling stops the next renewal.
-
-Bigdomainhost tip: Moving from Vultr? Keep the Vultr instance running, deploy the new server (a Linux VPS is usually ready in under 60 seconds), copy your files and database, then lower your DNS TTL and switch. Our guide to migrating a website to a new host walks through it, and you can message us on WhatsApp at any time. Destroy the Vultr instance once you have switched: Vultr keeps billing a stopped server until it is destroyed.
-Deploy a VPS All prices
-
-## What the same budget buys: Bigdomainhost vs Vultr Mumbai
-
-What about ₹674 (US$7.66) a month buys in India (competitor prices checked 27 November 2026; all before tax)
-At about ₹674 (US$7.66) a month | Bigdomainhost Starter | Vultr Cloud Compute vc2-1c-1gb (Mumbai, Delhi NCR or Bangalore)
-
-Price as listed | ₹674 (US$7.66) per 30 days + 18% GST | US$5 a month (about ₹440); the next plan up is US$10
-
-vCPU / RAM | 2 vCPU / 4 GB ✓ | 1 vCPU / 1 GB
-
-Disk | 40 GB NVMe ✓ | 25 GB SSD
-
-Transfer included | 5 TB ✓ | 1 TB
-
-Extra transfer | ₹150 per TB ✓ | US$0.01 per GB (about ₹880 per 1,000 GB)
-
-DDoS | Free DDoS filtering ✓ | Add-on, US$10 a month per instance
-
-Support | WhatsApp any time, phone in IST hours ✓ | Support tickets
-
-Billing currency | Rupees; UPI, RuPay, Visa, Mastercard ✓ | US dollars only; cards, PayPal, crypto, Alipay, UnionPay
-
-The budget is the price of our Starter plan. The Vultr column is the largest regular Cloud Compute plan that fits in about US$7.66 a month, because the next one up is US$10. For the same money, Bigdomainhost gives you four times the RAM, twice the vCPU and five times the transfer. See our India VPS and server price index for more providers.
-
-Deploy a 4 GB VPS for ₹674 (US$7.66) See all prices
-
-## Vultr Mumbai price vs Bigdomainhost, plan for plan
-
-If you already run a Vultr instance in Mumbai, Delhi NCR or Bangalore, this is the like-for-like table. Vultr's public plans list shows its regular Cloud Compute plans in all three Indian regions at the same dollar prices.
-
-Linux plans by RAM, checked 27 November 2026 (prices before tax, US$1 = ₹88)
-RAM | Bigdomainhost, per 30 days | Vultr Cloud Compute, per month
-
-4 GB | Starter: ₹674 (US$7.66), 2 vCPU, 40 GB NVMe, 5 TB ✓ | vc2-2c-4gb: US$20 (about ₹1,760), 2 vCPU, 80 GB SSD, 3 TB
-
-8 GB | Standard: ₹1,348 (US$15.32), 4 vCPU, 80 GB NVMe, 5 TB ✓ | vc2-4c-8gb: US$40 (about ₹3,520), 4 vCPU, 160 GB SSD, 4 TB
-
-16 GB | Performance: ₹2,696 (US$30.64), 8 vCPU, 160 GB NVMe, 5 TB ✓ | vc2-6c-16gb: US$80 (about ₹7,040), 6 vCPU, 320 GB SSD, 5 TB
-
-At every size the Bigdomainhost plan costs about 38% of the Vultr plan with the same RAM, with at least as much transfer and, at 16 GB, two more vCPU. Divided by RAM, Starter works out at ₹168.50 per GB against about ₹440 per GB for Vultr's 4 GB plan. Vultr gives you more disk per plan; if storage is what you need, check the disk column first. For sizing, see how much RAM a VPS needs.
-
-### Add DDoS protection and the gap widens
-
-Vultr's pricing page lists DDoS protection at US$10 a month per instance, adding 10 Gbps of mitigation capacity. A 4 GB Vultr instance with it comes to US$30 a month, about ₹2,640, before tax. Every Bigdomainhost VPS plan includes free DDoS filtering, so the Starter plan stays at ₹674 (US$7.66).
-
-## Bandwidth and overage
-
-Vultr's regular plans include 1 TB at US$5, 3 TB at US$20 and 4 TB at US$40, and charge US$0.01 per GB above the quota. Going 2,000 GB over on a Vultr plan adds about US$20, roughly ₹1,760. Every Bigdomainhost VPS plan includes 5 TB in each 30-day period. If you go over, traffic keeps flowing, overage is billed at ₹150 per TB on the next invoice, and we email you at 80% and 100% of the allowance, so 2 TB over costs ₹300.
-
-## Hourly dollars or rupee periods
-
-Vultr bills Cloud Compute by the hour, capped at 672 hours a month, and invoices on the 1st of each month. A stopped server is still billed until you destroy it. Invoices are in US dollars only, and prices exclude tax, which Vultr adds as a separate line. On an Indian card, every bill passes through your bank's exchange rate and any foreign-transaction fee.
-
-Bigdomainhost servers are prepaid in 30-day periods from a rupee wallet that you top up by UPI, RuPay, Visa or Mastercard through Razorpay. The listed price is one 30-day period, there is no setup fee and the plan renews at the same price. Prices exclude 18% GST, added at checkout. There is no free trial, and servers are not covered by the 7-day money-back guarantee; cancelling stops the next renewal and the server runs to the end of the paid period. Read how we bill cloud servers for the detail.
-
-## Mumbai and Delhi NCR, Tier III, same price
-
-Vultr lists three Indian regions: Mumbai, Delhi NCR and Bangalore. Bigdomainhost servers run in two, Mumbai (BOM-1) and Delhi NCR (DEL-1), rented space in Tier III facilities, at the same price in both. We publish typical round trips of 6 to 12 ms within Mumbai, 14 to 22 ms from Pune and 8 to 14 ms within Delhi NCR. Bangalore, Chennai and Hyderabad are served from Mumbai at 24 to 44 ms. Measure from your own connection with our latency test, and see VPS hosting in Mumbai and all locations. Network and power are covered by a 99.9% uptime SLA.
-
-## Where Vultr still wins
-
-Vultr has a Bangalore region, which suits latency-bound work in south India; it bills by the hour, so a server you test for an afternoon costs cents; its plans include more disk; and it runs in many countries if you need servers outside India. For a server that runs all month for users in India, Bigdomainhost costs less and includes more transfer and DDoS filtering.
-
-## Which Bigdomainhost server fits you
-
-Bigdomainhost servers for different needs
-If you need | Pick | Why
-
-A Vultr replacement for a website, app or API | Starter VPS | 2 vCPU, 4 GB RAM, 40 GB NVMe and 5 TB for ₹674 (US$7.66) per 30 days, ordered online
-
-More CPU and memory for a busier app or database | Standard VPS | 4 vCPU, 8 GB RAM and 80 GB NVMe for ₹1,348 (US$15.32) per 30 days; resize in place as you grow
-
-Steady CPU that is not shared | VDS | Whole physical cores pinned to your server; ordered by enquiry
-
-## How we compared
-
-Bigdomainhost (bigdomainhost.in) wrote this page and sells the Bigdomainhost plans in it; we are not connected with the US company Big Domain Host LLC (bigdomainhost.net). Vultr plan specs, prices and Indian regions come from Vultr's public plans and regions API, checked on 27 November 2026; DDoS and overage prices from Vultr's pricing page as archived on 17 October 2026; billing rules from Vultr's documentation. All are Linux list prices before tax, converted at ₹88 to US$1. Vultr says some locations can be priced differently and shows current prices in its control panel, so confirm there before you decide.
-
-## Sources
-- Vultr: Public plans API, Cloud Compute (vc2) plans, prices, bandwidth and Indian locations (https://api.vultr.com/v2/plans?type=vc2)
-- Vultr: Public regions API (Mumbai, Delhi NCR, Bangalore) (https://api.vultr.com/v2/regions)
-- Vultr: Vultr pricing: DDoS protection, bandwidth overage, regional pricing (archived 17 October 2026) (https://web.archive.org/web/20261017183308/https://www.vultr.com/pricing/)
-- Vultr Docs: How am I billed for my servers? (hourly, 672-hour cap) (https://docs.vultr.com/support/platform/billing/how-am-i-billed-for-my-servers)
-- Vultr Docs: Billing FAQ: payment methods, USD invoices, tax (https://docs.vultr.com/platform/billing/faq)
-- Vultr Docs: Vultr DDoS Protection (https://docs.vultr.com/ddos-protection)
-- Vultr Docs: How to create a Vultr support ticket (https://docs.vultr.com/platform/other/tickets/create)
-
-## Frequently asked questions
-
-How much does Vultr cost in Mumbai?
-As checked on 27 November 2026, Vultr's regular Cloud Compute plans in Mumbai start at US$5 a month for 1 vCPU, 1 GB RAM and 1 TB of transfer. The 2 vCPU, 4 GB plan is US$20 a month, about ₹1,760 at ₹88 to the dollar, before tax, with 3 TB. Bigdomainhost's 4 GB Starter VPS is ₹674 per 30 days plus 18% GST with 5 TB.
-
-What is a cheaper Vultr India alternative?
-Bigdomainhost's Starter VPS has the same 2 vCPU and 4 GB RAM as Vultr's US$20 plan, with 40 GB NVMe, 5 TB of transfer and free DDoS filtering, for ₹674 per 30 days plus 18% GST in Mumbai or Delhi NCR. That is about 38% of Vultr's price before tax, priced in rupees and payable by UPI.
-
-Does Vultr charge for DDoS protection?
-Yes. Vultr's pricing page lists DDoS protection as an add-on at US$10 a month per instance, adding 10 Gbps of mitigation capacity. That takes a 4 GB Vultr instance to US$30 a month, about ₹2,640 before tax. Every Bigdomainhost VPS plan includes free DDoS filtering at no extra cost.
-
-What does Vultr charge for extra bandwidth?
-Vultr charges US$0.01 per GB for bandwidth used above a plan's quota, about ₹880 for every 1,000 GB at ₹88 to the dollar. Bigdomainhost includes 5 TB in each 30-day period on every VPS plan and bills overage at ₹150 per TB on the next invoice, with email alerts at 80% and 100% of the allowance.
-
-Can I pay Vultr in rupees or by UPI?
-Vultr's billing FAQ says it uses US dollars and does not issue invoices in other currencies. Its listed payment methods are cards, PayPal, crypto, Alipay and UnionPay, without UPI. Bigdomainhost prices servers in rupees and you top up a wallet by UPI, RuPay, Visa or Mastercard through Razorpay.
-
-Does Bigdomainhost bill by the hour like Vultr?
-No. Bigdomainhost servers are prepaid in 30-day periods from a rupee wallet, with no setup fee and the same price at renewal, so a short test still costs one period. There is no free trial and servers are not covered by the 7-day money-back guarantee. Vultr bills hourly, capped at 672 hours a month.

@@ -61,6 +61,7 @@ def build_page(sp):
     # head
     s = s.replace(f'<title>{t_title}</title>', f'<title>{esct(sp["title"])}</title>', 1)
     s = s.replace(f'content="{t_title}"', f'content="{esc(sp["title"])}"')          # og/twitter title + image alt
+    s = re.sub(r'(<meta (?:property="og|name="twitter):image:alt" content=")[^"]*', lambda m: m.group(1) + esc(sp['title']), s)
     s = s.replace(f'content="{t_desc}"', f'content="{esc(sp["description"])}"')     # description, og, twitter
     s = s.replace(f'content="{t_kw}"', f'content="{esc(sp["keywords"])}"', 1)
     s = re.sub(r'(<meta property="article:(?:published|modified)_time" content=")[^"]*', r'\g<1>' + date, s)

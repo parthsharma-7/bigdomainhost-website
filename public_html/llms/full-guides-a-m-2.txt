@@ -6,12 +6,13 @@
 
 Updated: 2026-12-20
 
-Pages in this file (11):
+Pages in this file (12):
 
 - https://bigdomainhost.in/guide-check-ubuntu-version.html
 - https://bigdomainhost.in/guide-clear-dns-cache.html
 - https://bigdomainhost.in/guide-cloudflare-521-522-error.html
 - https://bigdomainhost.in/guide-com-vs-in-domain.html
+- https://bigdomainhost.in/guide-common-port-numbers.html
 - https://bigdomainhost.in/guide-contabo-vps-alternative-india.html
 - https://bigdomainhost.in/guide-cpanel-port-numbers.html
 - https://bigdomainhost.in/guide-cron-jobs.html
@@ -779,6 +780,216 @@ In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sal
 ## Want this done for you?
 
 Migration is free and we do it. Call +91 75994 50220 or email support@bigdomainhost.com.
+
+---
+
+# Common Port Numbers List: FTP, SSH, DNS, RDP, SQL
+
+Source: https://bigdomainhost.in/guide-common-port-numbers.html
+
+Common port numbers: the list for web, email, remote access and databases
+
+The most used port numbers are 21 for FTP, 22 for SSH, 25 for SMTP, 53 for DNS, 80 for HTTP, 443 for HTTPS, 3306 for MySQL and 3389 for Remote Desktop. This page lists the rest by job, says whether each uses TCP or UDP, and shows which popular ports are not officially assigned to the software that uses them.
+
+Short answer: A port number points network traffic at one service on a machine. Remember 21 FTP, 22 SSH, 25 SMTP, 53 DNS, 80 HTTP, 443 HTTPS, 587 mail submission, 993 IMAPS, 995 POP3S, 1433 SQL Server, 3306 MySQL and 3389 RDP. Ports 0 to 1023 are the well-known range, 1024 to 49151 are registered, and 49152 to 65535 are dynamic.
+
+A port number tells a computer which program should receive a piece of network traffic. The IP address finds the machine; the port finds the service on it. Numbers run from 0 to 65535, and the ones below are those you are most likely to meet when you run a website, a mail account or a server.
+
+Bigdomainhost tip: To see which ports are really open on your own Linux server, run sudo ss -tulpn. Anything you do not recognise should be looked up, then closed in the firewall.
+Set up a firewall on Ubuntu
+
+## The 12 ports worth remembering
+
+- 21 FTP
+- 22 SSH and SFTP
+- 25 SMTP between mail servers
+- 53 DNS
+- 80 HTTP
+- 443 HTTPS
+- 587 sending mail from an app
+- 993 IMAP over TLS
+- 995 POP3 over TLS
+- 1433 Microsoft SQL Server
+- 3306 MySQL
+- 3389 Remote Desktop (RDP)
+
+## Web, DNS and network service ports
+
+Ports for web and basic network services
+Port | Protocol | Service | What it is for
+
+80 | TCP | HTTP | Web pages without encryption; usually redirects to 443
+
+443 | TCP, UDP | HTTPS | Encrypted web pages. HTTP/3 uses UDP 443
+
+8080 | TCP | HTTP alternate | Second web server, proxy or app in testing
+
+53 | UDP, TCP | DNS | Domain name lookups
+
+853 | TCP, UDP | DNS over TLS (TCP) or QUIC (UDP) | Encrypted DNS
+
+123 | UDP | NTP | Clock sync
+
+67, 68 | UDP | DHCP | 67 on the server, 68 on the client; hands out IP addresses
+
+## Remote access and file transfer ports
+
+Ports for remote login, file transfer and file sharing
+Port | Protocol | Service | What it is for
+
+20, 21 | TCP | FTP | 21 for commands, 20 for data in active mode
+
+22 | TCP | SSH and SFTP | Remote login and file transfer on Linux
+
+23 | TCP | Telnet | Unencrypted remote login; avoid it
+
+69 | UDP | TFTP | Simple file transfer for network boot
+
+990 | TCP | FTPS (implicit) | FTP that starts encrypted
+
+445 | TCP | SMB | Windows file and printer sharing; keep it off the internet
+
+2049 | TCP, UDP | NFS | Linux file sharing
+
+3389 | TCP, UDP | RDP | Windows Remote Desktop
+
+5900 | TCP | VNC (RFB) | Remote screen sharing
+
+5985, 5986 | TCP | WinRM | Windows remote management: HTTP, then HTTPS
+
+FTP and FTPS also open a separate connection for each file transfer, on a range your server sets. That is why an FTP client can log in on port 21 and then hang when it lists files.
+
+## Email port numbers
+
+Ports for sending and reading email
+Port | Protocol | Service | What it is for
+
+25 | TCP | SMTP | Mail between servers; often blocked for ordinary users
+
+587 | TCP | SMTP submission | Sending from a mail app, STARTTLS
+
+465 | TCP | SMTP submission over TLS | Sending from a mail app, encrypted from the start
+
+143 | TCP | IMAP | Reading mail, STARTTLS
+
+993 | TCP | IMAPS | Reading mail, encrypted from the start
+
+110 | TCP | POP3 | Downloading mail, STARTTLS
+
+995 | TCP | POP3S | Downloading mail, encrypted from the start
+
+For a phone or Outlook, use 993 for reading and 465 or 587 for sending. The email port guide has the settings app by app.
+
+## Database and cache ports
+
+Default ports for databases, caches and queues
+Port | Protocol | Service | What it is for
+
+1433 | TCP | Microsoft SQL Server | Default instance
+
+3306 | TCP | MySQL and MariaDB | Database connections
+
+5432 | TCP | PostgreSQL | Database connections
+
+6379 | TCP | Redis | Cache and key-value store
+
+11211 | TCP | Memcached | Cache
+
+27017 | TCP | MongoDB | Database connections
+
+5672 | TCP | AMQP (RabbitMQ) | Message queue
+
+389, 636 | TCP | LDAP, LDAPS | Directory logins: plain or STARTTLS, then TLS
+
+Keep these closed to the internet. Let your app connect on the same machine or a private network, and use an SSH tunnel when you need access from your laptop.
+
+## Popular ports that are not officially theirs
+
+IANA keeps the official list of port assignments. We checked it for common hosting ports, and several well-known defaults are registered to a different product, or to nobody. They still work: registration is a record, not a lock. It matters when a scanner or firewall labels traffic by the official name, so port 2083 may show up as "radsec" when it is only cPanel.
+
+Common defaults compared with the IANA registry
+Port | What people use it for | What IANA lists on TCP
+
+1521 | Oracle Database listener | nCube License Manager
+
+2082, 2083 | cPanel (HTTP, HTTPS) | Infowave Mobility Server; Secure RADIUS Service
+
+2086, 2087 | WHM (HTTP, HTTPS) | GNUnet; ELI Event Logging Integration
+
+2095, 2096 | cPanel webmail (HTTP, HTTPS) | NBX SER; NBX DIR
+
+6443 | Kubernetes API server | Service Registry Default HTTPS Domain
+
+8443 | Alternate HTTPS, Tomcat, Plesk | PCsync HTTPS
+
+9000 | TallyPrime, PHP-FPM | CSlistener
+
+9200 | Elasticsearch HTTP | WAP connectionless session service
+
+25565 | Minecraft Java server | No entry
+
+51820 | WireGuard VPN | No entry
+
+## The three port ranges
+
+Port ranges defined in RFC 6335
+Range | Name | Used for
+
+0 to 1023 | System (well-known) ports | Core services such as SSH, DNS and HTTPS. On Linux, a program normally needs root or a special capability to listen here
+
+1024 to 49151 | User (registered) ports | Databases, apps and vendor software
+
+49152 to 65535 | Dynamic (private) ports | Never assigned by IANA; for temporary use
+
+Operating systems do not always follow that last range for outgoing connections. Linux uses 32768 to 60999 by default. You can see yours with cat /proc/sys/net/ipv4/ip_local_port_range.
+
+## How to check a port
+
+On Linux, list everything that is listening, then test one port from another machine:
+
+sudo ss -tulpn
+nc -zv example.com 443
+
+On Windows, use PowerShell:
+
+Get-NetTCPConnection -State Listen | Sort-Object LocalPort
+Test-NetConnection example.com -Port 443
+
+"Refused" means the machine answered but nothing is listening on that port, or a firewall rejected it. A timeout usually means a firewall dropped the traffic or the machine is unreachable. If the port is taken, see which process is using a port.
+
+## Which ports should be open on a web server?
+
+For a normal Linux website: 80 and 443 for everyone, and 22 for you, limited to your own IP address if it does not change. On a Windows server, limit 3389 in the same way. Everything else stays closed until something needs it.
+
+## Sources
+- IANA: Service Name and Transport Protocol Port Number Registry (https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml)
+- IETF: RFC 6335: procedures for the port number registry, and the three ranges (https://www.rfc-editor.org/rfc/rfc6335.html)
+- IETF: RFC 8314: TLS for email submission and access (ports 465, 993, 995) (https://www.rfc-editor.org/rfc/rfc8314.html)
+- Linux kernel documentation: ip_local_port_range (https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html)
+- Microsoft Learn: Test-NetConnection (https://learn.microsoft.com/en-us/powershell/module/nettcpip/test-netconnection)
+
+## Frequently asked questions
+
+What are the most common port numbers?
+21 for FTP, 22 for SSH, 25 for SMTP, 53 for DNS, 80 for HTTP, 110 for POP3, 143 for IMAP, 443 for HTTPS, 3306 for MySQL and 3389 for Remote Desktop. For encrypted email, use 993 for IMAP, 995 for POP3 and 465 or 587 for sending.
+
+How many port numbers are there?
+65,536 for TCP and the same number for UDP, numbered 0 to 65535. Port 0 is reserved, so 65,535 are usable for each protocol.
+
+What is the difference between port 80 and port 443?
+Port 80 carries HTTP, which is not encrypted. Port 443 carries HTTPS, which is encrypted with TLS. Most websites keep port 80 open only to redirect visitors to 443.
+
+Is port 443 TCP or UDP?
+Both. HTTP/1.1 and HTTP/2 use TCP 443. HTTP/3 runs over QUIC, which uses UDP 443. A website still works with only TCP 443 open, because browsers fall back to HTTP/2.
+
+What is the port number of RDP?
+3389. Remote Desktop uses TCP 3389 to connect and can also use UDP 3389 for a smoother picture. Limit it to your own IP address or put it behind a VPN, because the whole internet scans it.
+
+What port does SFTP use?
+22, the same as SSH, because SFTP runs inside an SSH connection. FTPS is a different protocol: it uses port 21 with explicit TLS, or 990 with implicit TLS.
+
+Which ports should I never open to the internet?
+Database and cache ports such as 1433, 3306, 5432, 6379, 11211 and 27017, plus SMB on 445 and Telnet on 23. Reach them over a private network, a VPN or an SSH tunnel instead.
 
 ---
 

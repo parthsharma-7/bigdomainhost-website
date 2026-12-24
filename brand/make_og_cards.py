@@ -229,6 +229,8 @@ TOPICS = {
     'guide-business-email-id-kaise-banaye': ('Guide (Hindi)', 'Business email ID kaise banaye? Step by step'),
     'guide-vpn-kya-hai': ('Guide (Hindi)', 'VPN kya hai? Kaise kaam karta hai aur prakar'),
     'guide-this-site-cant-be-reached-hindi': ('Guide (Hindi)', "This site can't be reached: matlab aur hal"),
+    'guide-common-port-numbers': ('Guide', 'Common port numbers: FTP, SSH, DNS, RDP and more'),
+    'guide-server-networking-full-forms': ('Guide', 'Server and networking full forms with meanings'),
     'guide-server-down-ka-matlab': ('Guide (Hindi)', 'Server down ka matlab, wajah aur kya kare'),
     'apps': ('Servers', 'One-click apps on a VPS or VDS in India'),
     'vds-hosting': ('Servers', 'VDS hosting in India: dedicated CPU cores'),
