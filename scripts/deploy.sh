@@ -67,7 +67,7 @@ done
 echo "Deployed. Backup: ~/deploy-backups/public_html-$STAMP.tgz"
 
 # ---------------------------------------------------------------------------
-# Mirror the FRONTEND to the second server (138.252.100.45: SFTP only, key
+# Mirror the FRONTEND to the second server (165.101.251.176, until 26 Dec 2026 138.252.100.45: SFTP only, key
 # only, no shell, no cron). The backend (enquiry.php, v.php, stats/) stays on
 # this server under api.bigdomainhost.com.
 #
@@ -84,7 +84,9 @@ echo "Deployed. Backup: ~/deploy-backups/public_html-$STAMP.tgz"
 # the next deploy retries (the manifest is only saved on success).
 # Skip with MIRROR=0. Override with MIRROR_HOST, MIRROR_USER, MIRROR_KEY.
 # ---------------------------------------------------------------------------
-MIRROR_HOST="${MIRROR_HOST:-138.252.100.45}"
+MIRROR_HOST="${MIRROR_HOST:-165.101.251.176}"
+# Same machine as before the address change, so its host keys are checked against the entry saved for the old address.
+MIRROR_KEY_ALIAS="${MIRROR_KEY_ALIAS:-138.252.100.45}"
 MIRROR_USER="${MIRROR_USER:-bigdomain}"
 MIRROR_KEY="${MIRROR_KEY:-$HOME/.ssh/bigdomain_frontend}"
 MIRROR_STATE="$HOME/.config/bigdomainhost"
@@ -112,7 +114,7 @@ mirror_frontend() {
 
   local puts rms
   puts="$(grep -c '^put ' "$batch" || true)"; rms="$(grep -c '^-rm ' "$batch" || true)"
-  if (cd "$stage" && sftp -q -i "$MIRROR_KEY" -o BatchMode=yes -o StrictHostKeyChecking=yes \
+  if (cd "$stage" && sftp -q -i "$MIRROR_KEY" -o BatchMode=yes -o StrictHostKeyChecking=yes -o HostKeyAlias="$MIRROR_KEY_ALIAS" \
         -b "$batch" "$MIRROR_USER@$MIRROR_HOST" >/dev/null 2> >(grep -v 'remote mkdir .*: Failure' >&2)); then
     cp "$newman" "$MIRROR_MANIFEST"
     echo "Mirrored frontend to $MIRROR_HOST: $puts uploaded, $rms removed."
