@@ -15,7 +15,7 @@ What it does:
    <link rel="alternate" type="text/plain" href="https://bigdomainhost.in/llms/<page>.txt">
    right after its canonical link.
 3. llms-full.txt split. The full site text is split by topic into llms/full-<topic>.txt files, each under
-   200 KB, with every page section kept verbatim; llms-full.txt becomes a short index of those parts
+   200 KB, with every page section rebuilt from its current HTML page; llms-full.txt becomes a short index of those parts
    (its header and intro lines are kept).
    Re-runs: when llms-full.txt is already the index, the sections are read back from the parts, plus any
    full sections appended to llms-full.txt since (scripts/build_guides.py appends new guides there), so the
@@ -479,6 +479,24 @@ def sections(text):
     return out, (text[:ms[0].start()] if ms else text)
 
 
+def fresh_section(url, sec, lastmods):
+    """The section rebuilt from the current HTML page, so the full text never keeps old prices or wording.
+    Falls back to the stored text when the page is gone."""
+    path = os.path.join(ROOT, slug_of(url) + '.html')
+    if not os.path.exists(path):
+        return sec
+    text, canonical = twin(slug_of(url), read(path), lastmods)
+    if canonical != url:
+        return sec
+    text = re.sub(r'\n' + re.escape(TWIN_NOTE) + r'[^\n]*\n', '', text, count=1).rstrip()
+    # plan tables that cloud-pricing/render.php refreshes every hour between its own markers: always carried over
+    blocks = [m.group(0) for m in re.finditer(r'<!--hosting:md:(\w+)-->\n.*?\n<!--/hosting:md:\1-->', sec, re.S)]
+    assert len(blocks) == sec.count('<!--hosting:md:'), f'broken plan table marker in the full text of {url}'
+    if blocks:
+        text += '\n\n## Plan prices by billing term\n\n' + '\n\n'.join(blocks)
+    return text
+
+
 def split_full():
     full_path = os.path.join(ROOT, 'llms-full.txt')
     full = read(full_path).replace('\r\n', '\n')
@@ -499,6 +517,8 @@ def split_full():
     if not all_secs:
         print('WARNING: llms-full.txt has no sections and no parts; split skipped')
         return []
+    lastmods = sitemap_lastmod()
+    all_secs = [(u, fresh_section(u, sec, lastmods)) for u, sec in all_secs]
     if len({u for u, _ in all_secs}) != len(all_secs):
         dup = {u for u, _ in all_secs if [x for x, _ in all_secs].count(u) > 1}
         sys.exit(f'ERROR: duplicate sections in llms-full.txt: {sorted(dup)}')
@@ -527,21 +547,23 @@ def split_full():
         secs_k = groups[key]
         if not secs_k:
             continue
-        # fewest parts, filled evenly: aim each part at total/n bytes, never over MAX_PART
-        total = sum(len(s.encode()) for _, s in secs_k)
-        n = 1
-        while True:
-            target = min(MAX_PART, total / n * 1.05 + 4000)
+        # fewest parts, filled evenly where that does not need an extra part; never over MAX_PART
+        def pack(target):
             chunks, cur = [], []
             for item in secs_k:
                 if cur and len(part_text(key, label, cur + [item]).encode()) > target:
                     chunks.append(cur)
                     cur = []
                 cur.append(item)
-            chunks.append(cur)
-            if len(chunks) <= n or n >= len(secs_k):
+            return chunks + [cur]
+
+        chunks = pack(MAX_PART)
+        total = sum(len(s.encode()) for _, s in secs_k)
+        for slack in (1.05, 1.1, 1.2, 1.3):
+            even = pack(min(MAX_PART, total / len(chunks) * slack + 4000))
+            if len(even) == len(chunks):
+                chunks = even
                 break
-            n += 1
         for i, ch in enumerate(chunks, 1):
             if len(chunks) == 1:
                 parts.append((key, label, ch))

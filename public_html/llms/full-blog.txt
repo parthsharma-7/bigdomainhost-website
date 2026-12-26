@@ -19,39 +19,38 @@ Pages in this file (7):
 # Online Disk Resize Without a Reboot: How It Works
 
 Source: https://bigdomainhost.in/post-disk-resize-without-reboot.html
+Updated: 2026-12-20
 
-Home  Guides  Disk resize without a reboot
+> Growing a volume used to mean a power cycle and a filesystem check. The sequence of operations that makes an online resize safe, layer by layer.
 
-Product
-
-Disk resize without a reboot
+# Disk resize without a reboot
 
 Growing a volume used to mean a power cycle and a filesystem check. It now happens online, in about four seconds — and the reason it is safe is the order the layers are touched in.
 
 2026 · 7 min read · Bigdomainhost engineering
 
+Bigdomainhost tip: On a Bigdomainhost KVM VPS the disk can grow without a reboot (it cannot shrink), so you can order the space you need today and add more when the data arrives.
+
 ## Four layers, and only one can be resized live in both directions
 
 A disk on a virtual machine is not one thing. It is a stack, and a resize has to walk it from the bottom up:
 
-- The backing volume on the host — the actual blocks.
-
-- The virtual block device the guest sees as /dev/vda.
-
-- The partition table, if the guest is partitioned.
-
-- The filesystem — ext4, XFS — and possibly LVM in between.
+1. The backing volume on the host — the actual blocks.
+2. The virtual block device the guest sees as `/dev/vda`.
+3. The partition table, if the guest is partitioned.
+4. The filesystem — ext4, XFS — and possibly LVM in between.
 
 Every layer must grow before the one above it can. Get the order wrong and you either achieve nothing or corrupt something.
 
 ## Why it used to need a reboot
 
-The guest kernel reads the block device's size when it attaches. Historically, growing the volume underneath changed nothing the guest could see — /dev/vda was still the old size until the device was re-enumerated, and the reliable way to do that was to reboot.
+The guest kernel reads the block device's size when it attaches. Historically, growing the volume underneath changed nothing the guest could see — `/dev/vda` was still the old size until the device was re-enumerated, and the reliable way to do that was to reboot.
 
-Modern virtio drivers handle a resize notification: the host signals that the device has changed, the kernel re-reads the capacity, and lsblk shows the new size without anything restarting.
+Modern virtio drivers handle a resize notification: the host signals that the device has changed, the kernel re-reads the capacity, and `lsblk` shows the new size without anything restarting.
 
 ## The sequence
 
+```
 # 1. host: grow the backing volume
 lvextend -L +50G /dev/vg0/instance-1234
 
@@ -67,24 +66,27 @@ growpart /dev/vda 1
 # 5. guest: grow the filesystem
 resize2fs /dev/vda1          # ext4
 xfs_growfs /                 # XFS, by mountpoint not device
+```
 
 Steps 4 and 5 run on a mounted, live filesystem. That still makes people nervous, and it should not: ext4 and XFS have both supported online growth for well over a decade, and the operation is journalled. If it is interrupted, it is replayed or rolled back — not left half-applied.
 
 ## Step 3 is the one that catches people
 
-If lsblk still shows the old size, everything after it silently does nothing useful. growpart will report no change, resize2fs will say the filesystem is already the requested size, and you will conclude the resize failed when in fact it never reached the guest.
+If `lsblk` still shows the old size, everything after it silently does nothing useful. `growpart` will report no change, `resize2fs` will say the filesystem is already the requested size, and you will conclude the resize failed when in fact it never reached the guest.
 
 On an older kernel or a device attached over SCSI rather than virtio, force the re-read:
 
+```
 echo 1 > /sys/class/block/sda/device/rescan
+```
 
-Then check lsblk again before going further. Verifying the layer below before touching the layer above is the whole discipline here.
+Then check `lsblk` again before going further. Verifying the layer below before touching the layer above is the whole discipline here.
 
 ## Shrinking is a different problem
 
 Growing is safe because the new space is empty. Shrinking means moving data that already exists, and nothing can do that safely on a mounted filesystem.
 
-XFS effectively cannot shrink: newer kernels can only trim unused space from the very end, as an experimental feature. ext4 can, but only unmounted, and it requires a full filesystem check first. Which is why our resizes are one-directional: disk grows, never shrinks. If you genuinely need a smaller disk, the answer is a new instance and a copy — and we will do that for you rather than attempt an offline shrink on live data.
+XFS effectively cannot shrink: newer kernels can only trim unused space from the very end, as an experimental feature. ext4 can, but only unmounted, and it requires a full filesystem check first. Which is why our resizes are one-directional: disk grows, never shrinks. If you genuinely need a smaller disk, the answer is a new instance and a copy — and we will do that for you rather than attempt an offline shrink on live data. On a Bigdomainhost VPS that makes the sizing rule simple: pick the disk you need now, not the one you might need in a year, and grow it later.
 
 ## What about the snapshot?
 
@@ -98,15 +100,9 @@ Growing the disk on a KVM VPS takes about four seconds and no downtime. RAM and 
 
 Ask for one on +91 75994 50220 or from the panel. If you are doing it yourself on your own hardware, the order above is the whole trick: bottom layer first, verify each before the next.
 
-## Further reading
+## How Bigdomainhost can help
 
-- Why a server takes 38 seconds and not four minutes
-
-- How server billing works: 30-day periods, paid in advance
-
-- How incremental snapshots work
-
-- KVM VPS hosting in India
+Bigdomainhost KVM VPS plans run on local NVMe in Mumbai (BOM-1) and Delhi NCR (DEL-1). Disk grows without a reboot, from the panel or on request, with a snapshot taken first; CPU and RAM upgrades apply with one reboot and are charged pro rata for the rest of the 30-day period. Questions before you resize? Our engineers answer the phone in IST hours and WhatsApp at any time.
 
 ## Support that picks up the phone.
 
@@ -121,16 +117,17 @@ Call +91 75994 50220. The people who wrote this are the people who answer.
 # Fast VPS Provisioning — Why Cloning Beats Installing
 
 Source: https://bigdomainhost.in/post-fast-provisioning.html
+Updated: 2026-12-20
 
-Home  Guides  Why a server takes 38 seconds and not four minutes
+> What happens in the minute between ordering a VPS and logging into it, why running an OS installer is the slow way, and where the last ten seconds hide.
 
-Engineering
-
-Why a server takes 38 seconds and not four minutes
+# Why a server takes 38 seconds and not four minutes
 
 What actually happens between clicking order and getting an SSH prompt. The short version is that nobody should be running an OS installer — and the last ten seconds are harder to remove than the first three minutes.
 
 2026 · 7 min read · Bigdomainhost engineering
+
+Bigdomainhost tip: A Linux Bigdomainhost KVM VPS is provisioned automatically and is usually ready in under 60 seconds: pick a region, add your SSH key and log in as root.
 
 ## The slow way, and why it is the obvious way
 
@@ -146,48 +143,40 @@ So it is done once. A golden image per operating system is built ahead of time: 
 
 Copying 2 GB still takes time, so the copy is avoided too. A copy-on-write layer over a shared read-only base means the new instance starts with an empty overlay and only writes blocks that actually change:
 
+```
 # the base, built once, never written to again
 /images/ubuntu-24.04-base.qcow2
 
 # a new instance: a few hundred KB, not 2 GB
 qemu-img create -f qcow2 \
--b /images/ubuntu-24.04-base.qcow2 -F qcow2 \
-/instances/vm-1234.qcow2 80G
+  -b /images/ubuntu-24.04-base.qcow2 -F qcow2 \
+  /instances/vm-1234.qcow2 80G
+```
 
 That command returns in milliseconds. The disk is logically 80 GB and physically almost nothing. Three minutes of installer just disappeared.
 
 ## Where the 38 seconds actually go
 
-Step | Roughly |
+| Step | Roughly |
+| --- | --- |
+| Validate order, pick a host with headroom | < 1 s |
+| Allocate IPv4 and IPv6, write DNS | ~2 s |
+| Create the copy-on-write disk | < 1 s |
+| Write the cloud-init seed (keys, hostname, network) | ~1 s |
+| Define and start the domain | ~2 s |
+| Guest boot to multi-user | ~18 s |
+| cloud-init: identity, keys, first-boot work | ~9 s |
+| Network converges, health check passes | ~4 s |
 
-Validate order, pick a host with headroom | < 1 s |
-
-Allocate IPv4 and IPv6, write DNS | ~2 s |
-
-Create the copy-on-write disk | < 1 s |
-
-Write the cloud-init seed (keys, hostname, network) | ~1 s |
-
-Define and start the domain | ~2 s |
-
-Guest boot to multi-user | ~18 s |
-
-cloud-init: identity, keys, first-boot work | ~9 s |
-
-Network converges, health check passes | ~4 s |
-
-Over two thirds of it is the guest booting and configuring itself. Nothing in the control plane is the bottleneck any more, which is the correct place to end up.
+Over two thirds of it is the guest booting and configuring itself. Nothing in the control plane is the bottleneck any more, which is the correct place to end up. The address step only stays at two seconds while the pool has free addresses, which is why we watch IP pools by time to exhaustion.
 
 ## The last ten seconds are the hard ones
 
 Cutting minutes was easy — it was one architectural decision. Cutting the remaining seconds means arguing with a Linux boot, and the wins are small and specific:
 
-- Disable services the image does not need. systemd-analyze blame is unglamorous and effective. On a stock cloud image there is usually four or five seconds of things nobody wants.
-
+- Disable services the image does not need. `systemd-analyze blame` is unglamorous and effective. On a stock cloud image there is usually four or five seconds of things nobody wants.
 - Do not wait for network-online.target unless something genuinely requires it. It is a common and expensive default.
-
 - Pre-seed the machine ID and SSH host keys per instance rather than generating them at first boot. Host key generation alone can cost a second or two of entropy-gathering.
-
 - Trim cloud-init modules to the ones that do something. The default set runs a great deal that is irrelevant on a first boot you control completely.
 
 Each is worth a second or two. Together they are the difference between 38 seconds and just under a minute, which is the difference between "that was fast" and "is it broken?".
@@ -200,19 +189,13 @@ Thirty-eight seconds is fast enough that nobody is waiting on it, and the altern
 
 ## Windows is its own thing
 
-Everything above describes Linux. Windows images are larger, sysprep is slow, and first boot does a lot of work that cannot be skipped. A Windows server takes five to ten minutes and we say so up front rather than quoting the Linux number and hoping.
+Everything above describes Linux. Windows images are larger, sysprep is slow, and first boot does a lot of work that cannot be skipped. A Windows server takes five to ten minutes and we say so up front rather than quoting the Linux number and hoping. Windows Server 2019 and 2022 are available on a Bigdomainhost VPS with full Administrator access over RDP, so if you need Windows, plan for that wait.
 
 You can watch the Linux number for yourself on any KVM VPS. If one ever takes materially longer, that is a fault and we would like to hear about it on +91 75994 50220.
 
-## Further reading
+## How Bigdomainhost can help
 
-- Disk resize without a reboot
-
-- How server billing works: 30-day periods, paid in advance
-
-- How incremental snapshots work
-
-- KVM VPS hosting in India
+Every Bigdomainhost KVM VPS is built this way. Choose Mumbai (BOM-1) or Delhi NCR (DEL-1), pick an image, paste your SSH key, and a Linux server is usually ready in under 60 seconds, with reserved RAM and local NVMe. If a build ever takes noticeably longer, tell us: our engineers answer the phone in IST hours and WhatsApp at any time.
 
 ## Support that picks up the phone.
 
@@ -227,18 +210,19 @@ Call +91 75994 50220. The people who wrote this are the people who answer.
 # VPS Billing in India: How 30-Day Prepaid Periods Work
 
 Source: https://bigdomainhost.in/post-how-we-bill-cloud-servers.html
+Updated: 2026-12-20
 
-Home  Guides  How we bill cloud servers: 30-day prepaid periods
+> How Bigdomainhost bills cloud servers: 30-day periods paid in advance from a rupee wallet, auto-renew, renewing ahead, upgrades and early deletion.
 
-Engineering
-
-How we bill cloud servers: 30-day prepaid periods
+# How we bill cloud servers: 30-day prepaid periods
 
 Cloud servers are billed in 30-day periods, paid in advance from your rupee wallet. Here is how ordering, renewal, upgrades and deletion work, and where this costs more than you might expect.
 
 2026 · Updated 20 December 2026 · 5 min read · Bigdomainhost engineering
 
 Updated 15 November 2026: this post earlier described hourly billing with a monthly cap. That was not how our panel bills: servers are billed in 30-day periods, as described below.
+
+Bigdomainhost tip: Our KVM VPS plans have no setup fee and renew at the price you signed up on, so the renewal amount is known the day you order. Current prices for every plan are on the pricing page.
 
 ## The short version
 
@@ -250,7 +234,7 @@ Your account has a prepaid wallet in rupees. You top it up by UPI, card, net ban
 
 ## Ordering a server
 
-When you deploy a server, its first 30 days are charged up front, from the wallet, at the moment you order. The period starts then, not on the first of the month, so a server ordered on 12 October is paid up to 11 November.
+When you deploy a server, its first 30 days are charged up front, from the wallet, at the moment you order. The period starts then, not on the first of the month, so a server ordered on 12 October is paid up to 11 November. You can order a KVM VPS at any time, and a Linux server is usually ready in under 60 seconds after that first charge.
 
 ## Renewal
 
@@ -278,7 +262,7 @@ Moving to a bigger plan, growing a disk or adding an add-on is charged pro rata 
 
 Every period is the same length, so every period costs the same and buys the same time. Calendar months are not like that: the same monthly price would buy 28 days in February and 31 in March. A 30-day period also starts when you order, so nobody pays a full month for a server ordered on the 29th.
 
-The price is predictable, too. You know the renewal amount the day you order, and it does not move with usage.
+The price is predictable, too. You know the renewal amount the day you order, and it does not move with usage. Our 3-year VPS cost comparison shows what that means against intro prices that renew higher. To total several periods with GST, use the VPS price calculator.
 
 ## Where this costs more
 
@@ -288,15 +272,9 @@ The honest trade-off: for a short test, 30-day billing costs more than an hourly
 
 30-day periods, paid in advance from the wallet, renewal invoice 3 days early, auto-renew on by default, renew ahead up to 12 periods, no refund on early deletion, upgrades pro rata. The prices those rules apply to are on the pricing page, and if an invoice ever looks wrong, call +91 75994 50220 and we will go through it with you.
 
-## Further reading
+## How Bigdomainhost can help
 
-- Disk resize without a reboot
-
-- Why a server takes 38 seconds and not four minutes
-
-- How incremental snapshots work
-
-- KVM VPS hosting in India
+Bigdomainhost KVM VPS plans are billed exactly as above: 30-day periods from a rupee wallet, no setup fee, and renewal at the price you signed up on. VDS plans, with dedicated cores, are ordered by enquiry. If you are unsure which size to start on, start small: an upgrade is charged pro rata for the rest of the period. Ask an engineer by phone in IST hours or on WhatsApp at any time.
 
 ## Support that picks up the phone.
 
@@ -311,16 +289,17 @@ Call +91 75994 50220. The people who wrote this are the people who answer.
 # Incremental Snapshots: Dirty Bitmaps, Chains & Restore Time
 
 Source: https://bigdomainhost.in/post-incremental-snapshots.html
+Updated: 2026-12-20
 
-Home  Guides  How incremental snapshots work
+> From full copies to incremental snapshots: how dirty bitmaps track changed blocks, why chain length is the real constraint, and why a snapshot is not a backup.
 
-Product
-
-How incremental snapshots work
+# How incremental snapshots work
 
 A full snapshot of an 80 GB disk copies 80 GB every time, most of it identical to last time. Incremental snapshots copy what changed — and introduce one new problem worth understanding before you rely on them.
 
 2026 · 7 min read · Bigdomainhost engineering
+
+Bigdomainhost tip: On a Bigdomainhost KVM VPS you can take a snapshot before a risky change and roll back in minutes, and scheduled off-server backups are an add-on, so you can have both a quick undo and a copy kept somewhere else.
 
 ## The problem with full snapshots
 
@@ -332,11 +311,13 @@ Do that daily and you are spending most of your I/O budget and most of your stor
 
 The fix is to know which blocks were written since last time. QEMU maintains a dirty bitmap: one bit per block, set on write, cleared when a snapshot consumes it.
 
+```
 # disk as blocks; 1 = written since last snapshot
 block:   0  1  2  3  4  5  6  7  8  9 ...
 bitmap:  0  0  1  0  0  1  1  0  0  0
 
 # the snapshot copies blocks 2, 5 and 6. Nothing else.
+```
 
 An 80 GB disk with 400 MB of daily change copies 400 MB rather than 80 GB. The snapshot takes seconds instead of minutes, and the storage cost of retention collapses.
 
@@ -348,29 +329,33 @@ Copying a disk that is being written to gives you a torn image — some blocks f
 
 So the instance is paused for a few milliseconds while a consistent point is established, then resumed. Copying happens afterwards, in the background, against that frozen point. The pause is short enough that a TCP connection does not notice, and it is what makes the snapshot a coherent moment rather than a smear across several seconds.
 
-This gives crash consistency — equivalent to pulling the power. Journalled filesystems and modern databases recover from that cleanly, because it is the case they are built for. What it is not is application consistency: a database mid-transaction will roll that transaction back on restore, correctly. If you need the transaction, quiesce the application before the snapshot. For most workloads, crash consistency is genuinely enough.
+This gives crash consistency — equivalent to pulling the power. Journalled filesystems and modern databases recover from that cleanly, because it is the case they are built for. What it is not is application consistency: a database mid-transaction will roll that transaction back on restore, correctly. If you need the transaction, quiesce the application before the snapshot. For most workloads, crash consistency is genuinely enough. Snapshots on a Bigdomainhost VPS are crash-consistent in exactly this way, so for a busy database also keep a regular dump inside the server.
 
 ## The new problem: chains
 
 Incrementals depend on what came before. A week of daily snapshots is a chain:
 
+```
 full ← inc¹ ← inc² ← inc³ ← inc⁴ ← inc⁵ ← inc⁶
+```
 
 Two consequences, and the second is the one people miss.
 
 Restoring the newest point means reading the whole chain. A long chain restores slowly, and restore speed is the number that matters — it is the one you find out about during an incident.
 
-A corrupt link breaks everything after it. Lose inc³ and points 4, 5 and 6 are unrecoverable, because each is defined in terms of its predecessor.
+A corrupt link breaks everything after it. Lose `inc³` and points 4, 5 and 6 are unrecoverable, because each is defined in terms of its predecessor.
 
 ## Which is why chains get collapsed
 
 Both problems have the same answer: merge periodically. A background job folds older incrementals into the base, so the chain never grows past a fixed length:
 
+```
 # before
 full ← inc¹ ← inc² ← inc³ ← inc⁴ ← inc⁵ ← inc⁶
 
 # after merging the oldest three into the base
 full' ← inc⁴ ← inc⁵ ← inc⁶
+```
 
 Restore time stays bounded, and the window in which a single corrupt link can hurt you stays short. The merge runs off-peak and does not touch the running instance.
 
@@ -388,39 +373,27 @@ You want both. Every VPS and dedicated server lets you take snapshots, and we se
 
 ## Using them
 
-Take one before anything risky. It costs seconds and it turns "I hope this works" into "I can undo this". Snapshots are available on every VPS and dedicated server, billed at [amount omitted] per GB per month for the space they use, and if a restore ever does not behave, +91 75994 50220 is answered by the NOC in IST hours, and WhatsApp on the same number replies at any time.
+Take one before anything risky. It costs seconds and it turns "I hope this works" into "I can undo this". Snapshots are available on every VPS and dedicated server, billed at ₹5 per GB per month for the space they use, and if a restore ever does not behave, +91 75994 50220 is answered by the NOC in IST hours, and WhatsApp on the same number replies at any time.
 
-## Further reading
+## How Bigdomainhost can help
 
-- Disk resize without a reboot
-
-- Why a server takes 38 seconds and not four minutes
-
-- How server billing works: 30-day periods, paid in advance
-
-- KVM VPS hosting in India
-
-Answers
+Snapshots come with every Bigdomainhost KVM VPS and dedicated server, billed for the space they use, and scheduled off-server backups are an add-on for the copy that lives elsewhere. Take one before an upgrade or a risky deploy, and keep your own independent copy of anything you cannot afford to lose. If a restore ever misbehaves, our engineers answer the phone in IST hours and WhatsApp at any time.
 
 ## Frequently asked questions
 
 Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
 
-**What is the difference between a snapshot and a backup?**
+Q: What is the difference between a snapshot and a backup?
+A: A snapshot usually lives on the same storage as the volume it came from, so it protects against your mistakes but not against that storage failing. A backup lives somewhere else. You want both, and conflating them is how people discover they had neither.
 
-A snapshot usually lives on the same storage as the volume it came from, so it protects against your mistakes but not against that storage failing. A backup lives somewhere else. You want both, and conflating them is how people discover they had neither.
+Q: How long does an incremental snapshot take?
+A: Seconds, because it copies only the blocks that changed since the last one. A first, full snapshot of an 80 GB disk takes minutes; the incrementals after it are typically a few seconds.
 
-**How long does an incremental snapshot take?**
+Q: Does taking a snapshot slow my server down?
+A: Briefly, and by very little. The instance pauses for a few milliseconds to establish a consistent point, then copying happens in the background while the server runs normally.
 
-Seconds, because it copies only the blocks that changed since the last one. A first, full snapshot of an 80 GB disk takes minutes; the incrementals after it are typically a few seconds.
-
-**Does taking a snapshot slow my server down?**
-
-Briefly, and by very little. The instance pauses for a few milliseconds to establish a consistent point, then copying happens in the background while the server runs normally.
-
-**How many snapshots should I keep?**
-
-Enough to cover the time it takes you to notice a problem. Seven daily points suits most people; if a corrupted database might go unnoticed for a fortnight, you need longer retention, not more frequent snapshots.
+Q: How many snapshots should I keep?
+A: Enough to cover the time it takes you to notice a problem. Seven daily points suits most people; if a corrupted database might go unnoticed for a fortnight, you need longer retention, not more frequent snapshots.
 
 ## Support that picks up the phone.
 
@@ -435,12 +408,11 @@ Call +91 75994 50220. The people who wrote this are the people who answer.
 # South India Hosting Latency — What Mumbai Costs You
 
 Source: https://bigdomainhost.in/post-third-region-latency-south-india.html
+Updated: 2026-12-20
 
-Home  Guides  What hosting in the south actually costs you
+> Bangalore, Chennai and Hyderabad are served from Mumbai. What that costs in milliseconds, which workloads feel it, and which honestly do not.
 
-Network
-
-What hosting in the south actually costs you
+# What hosting in the south actually costs you
 
 We run two regions, both in the north and west. Here is exactly what that costs a southern visitor, which workloads notice and which do not, and when you should buy from someone else instead.
 
@@ -450,21 +422,19 @@ Where we actually are
 
 Two regions, both inside India: Mumbai (BOM-1) and Delhi NCR (DEL-1). There is no southern region yet: Chennai and Bengaluru are planned, with no launch date, and until one opens the south is served from Mumbai. This post is about what that means for you if you are in the south, and it ends with the cases where the answer is to buy elsewhere.
 
+Bigdomainhost tip: Not sure how far you are from Mumbai? The free Bigdomainhost latency test times the round trip from your browser to our Mumbai region (BOM-1) and four AWS regions in about 10 seconds, and the results are not sent to us.
+
 ## What the south pays today
 
 Southern traffic reaches BOM-1 over the western corridor. Typical round-trip times, which depend on your carrier and are indicative rather than guaranteed:
 
-From | To BOM-1 | A local southern host | You give up |
-
-Bangalore | 28–40 ms | 6–12 ms | ~22–28 ms |
-
-Chennai | 32–44 ms | 12–20 ms | ~20–24 ms |
-
-Hyderabad | 24–34 ms | 14–22 ms | ~10–12 ms |
-
-Kochi | 38–50 ms | 16–26 ms | ~22–24 ms |
-
-Coimbatore | 36–48 ms | 10–18 ms | ~26–30 ms |
+| From | To BOM-1 | A local southern host | You give up |
+| --- | --- | --- | --- |
+| Bangalore | 28–40 ms | 6–12 ms | ~22–28 ms |
+| Chennai | 32–44 ms | 12–20 ms | ~20–24 ms |
+| Hyderabad | 24–34 ms | 14–22 ms | ~10–12 ms |
+| Kochi | 38–50 ms | 16–26 ms | ~22–24 ms |
+| Coimbatore | 36–48 ms | 10–18 ms | ~26–30 ms |
 
 Figures are typical and depend on your carrier. The right-hand column is the honest cost of choosing us over a host with a Bangalore or Chennai presence.
 
@@ -477,11 +447,8 @@ It rarely matters for: a cached WordPress site, a brochure site, a blog, anythin
 It matters for:
 
 - Chatty applications. A page making twelve sequential API calls pays the round trip twelve times. 25 ms becomes 300 ms, and that is visible.
-
 - Interactive sessions. RDP, SSH, Tally over Remote Desktop. Latency here is felt as keystroke lag, and humans notice it far below 25 ms.
-
 - Games. Ping is the product. See game server hosting.
-
 - Database round trips across regions — an N+1 query pattern at 35 ms per hop is an outage in slow motion.
 
 If your workload is in the first group, the region you pick today is not holding you back. If it is in the second, it is worth planning around.
@@ -500,19 +467,15 @@ Nor would it do much for most international visitors. Traffic from Europe, the G
 
 ## So what should you do?
 
-If your site is a normal website — cached WordPress, a business site, a store that is busy rather than enormous — take BOM-1 and stop thinking about it. Thirty milliseconds on an already-cached page is not something your visitors will feel, and the things that will make it faster are in the speed guide.
+If your site is a normal website — cached WordPress, a business site, a store that is busy rather than enormous — take BOM-1 and stop thinking about it. Thirty milliseconds on an already-cached page is not something your visitors will feel, and the things that will make it faster are in the speed guide. On Bigdomainhost, WordPress hosting and Web & cPanel hosting run in Mumbai on LiteSpeed with LSCache, which is that setup.
 
 If your workload is genuinely latency-bound — an RDP deployment for a Bangalore office, a game server with a southern player base, a chatty API making a dozen sequential calls — then a host with servers in Bangalore or Chennai will serve you better than we will, and we would rather say that than sell you something that disappoints.
 
 Not sure which you are? Describe it on +91 75994 50220. We will measure it with you, and if the answer is that we are the wrong host, that is what you will hear.
 
-## Further reading
+## How Bigdomainhost can help
 
-- Data centre locations: Mumbai and Delhi NCR
-
-- Latency test: how far is our Mumbai server from you?
-
-- The fastest DNS resolvers for India
+For an audience spread across India, Mumbai (BOM-1) is the safer default. Bigdomainhost runs Web & cPanel and WordPress hosting in Mumbai, and KVM VPS, VDS and dedicated servers in Mumbai or Delhi NCR (DEL-1), with identical prices in both regions. See the locations page for typical round trips from each city. If your workload is latency-bound in the south, tell us and we will say plainly whether we are the right host: phone in IST hours, WhatsApp at any time.
 
 ## Support that picks up the phone.
 
@@ -527,16 +490,17 @@ Call +91 75994 50220. The people who wrote this are the people who answer.
 # When an IP Pool Runs Dry — Capacity Checks That Lie
 
 Source: https://bigdomainhost.in/post-when-an-ip-pool-runs-dry.html
+Updated: 2026-12-20
 
-Home  Guides  What happens when an IP pool runs dry
+> Why a capacity check can report headroom while provisioning fails, how IPv4 allocation differs from CPU and RAM, and how to design a check that cannot lie.
 
-Engineering
-
-What happens when an IP pool runs dry
+# What happens when an IP pool runs dry
 
 A capacity check that reports headroom while provisioning fails is worse than no check at all. IPv4 allocation is the classic case, and the reason is that it is the one resource you cannot overcommit.
 
 2026 · 8 min read · Bigdomainhost engineering
+
+Bigdomainhost tip: Every Bigdomainhost KVM VPS comes with its own dedicated IPv4 address, an IPv6 /64 and reverse DNS you can set yourself, plus full root access to monitor the cliffs described below on your own server.
 
 ## The class of failure
 
@@ -560,25 +524,29 @@ The naive health check asks: can I allocate an address? It allocates one, confir
 
 That check is green when one address remains. It is green when one address remains and forty servers are being ordered. It only goes red after the failure it was supposed to predict.
 
+```
 # the check that tells you nothing
 def healthy(pool):
-addr = pool.allocate()      # works with 1 left
-if addr is None:
-return False          # by now it is too late
-pool.release(addr)
-return True
+    addr = pool.allocate()      # works with 1 left
+    if addr is None:
+        return False          # by now it is too late
+    pool.release(addr)
+    return True
+```
 
 A check on an exclusive resource has to report the count, not the possibility. And the threshold has to account for how fast the count can move, not just where it is:
 
+```
 # what it should ask
 def status(pool):
-free = pool.free_count()
-burn = pool.allocations_per_hour(window='24h')
-hours_left = free / max(burn, 0.1)
+    free = pool.free_count()
+    burn = pool.allocations_per_hour(window='24h')
+    hours_left = free / max(burn, 0.1)
 
-if hours_left < 24:  return CRITICAL
-if hours_left < 168: return WARNING
-return OK
+    if hours_left < 24:  return CRITICAL
+    if hours_left < 168: return WARNING
+    return OK
+```
 
 Now the alert fires with a week of notice, and it fires earlier when demand is climbing — which is exactly when you need it to, and exactly when a static "alert below 10" threshold does not.
 
@@ -587,16 +555,14 @@ Now the alert fires with a week of notice, and it fires earlier when demand is c
 Free count is only meaningful if addresses actually come back. They frequently do not, for three reasons:
 
 - Teardown failed halfway. The instance is gone; the address is still marked allocated to it.
-
 - A reservation was never released. Provisioning reserves an address before the instance exists. If provisioning fails between those two steps, the reservation can outlive everything.
-
 - Someone allocated one by hand for a test months ago and nobody wrote it down.
 
 The fix is reconciliation rather than trust: walk the pool, walk the live instances, and report every address allocated to something that does not exist. Run it hourly, alert on anything older than a few minutes, and hold reservations on a TTL so a crashed provisioner releases them by expiry rather than by cleanup.
 
 ## What we do about it
 
-Pools are monitored by time-to-exhaustion rather than by count, reconciled hourly against live instances, and reservations expire on a TTL. Headroom is held per region rather than globally, because an address in Delhi does not help an order in Mumbai — aggregate figures hide exactly the shortage you care about.
+Pools are monitored by time-to-exhaustion rather than by count, reconciled hourly against live instances, and reservations expire on a TTL. Headroom is held per region rather than globally, because an address in Delhi does not help an order in Mumbai — aggregate figures hide exactly the shortage you care about. That applies to both Bigdomainhost regions, Mumbai (BOM-1) and Delhi NCR (DEL-1), which keep their own headroom.
 
 And capacity alerts page a human rather than filing a ticket. A week of notice is only useful if somebody sees it in that week.
 
@@ -606,13 +572,9 @@ Ask of any resource: does running out degrade it, or stop it? Degrading resource
 
 If you run your own VPS, the same reasoning applies to disk inodes, conntrack table entries, file descriptors and database connections. All four are cliffs, all four have a count you can read, and all four will take your service down without warning if you monitor them by asking "does it still work?".
 
-## Further reading
+## How Bigdomainhost can help
 
-- KVM VPS hosting in India
-
-- Dedicated servers in India
-
-- Why a server takes 38 seconds and not four minutes
+Every Bigdomainhost KVM VPS gets a dedicated IPv4 address, an IPv6 /64 and self-service reverse DNS, with full root access so you can watch inodes, conntrack, file descriptors and database connections your own way. A Linux server is usually ready in under 60 seconds in Mumbai or Delhi NCR. Questions about sizing or addresses: our engineers answer the phone in IST hours and WhatsApp at any time.
 
 ## Support that picks up the phone.
 
@@ -627,16 +589,17 @@ Call +91 75994 50220. The people who wrote this are the people who answer.
 # Why Port 25 Is Blocked — And What to Use Instead
 
 Source: https://bigdomainhost.in/post-why-port-25-is-closed.html
+Updated: 2026-12-20
 
-Home  Guides  Why port 25 is closed by default
+> Outbound port 25 is blocked on almost every host. What SMTP port 25 is for, why the block protects your IP reputation, and what to use to send mail instead.
 
-Security
-
-Why port 25 is closed by default
+# Why port 25 is closed by default
 
 Outbound port 25 is blocked here, and on almost every hosting provider and home ISP in the world. It is not an arbitrary restriction — it is the thing protecting your domain from someone else’s compromised WordPress install.
 
 2026 · Updated 20 December 2026 · 6 min read · Bigdomainhost engineering
+
+Bigdomainhost tip: If you only need mailboxes on your own domain, Bigdomainhost Web & cPanel hosting includes them, with SPF, DKIM and DMARC records set up, so there is no mail server to run and no port 25 to open.
 
 ## What port 25 is actually for
 
@@ -660,19 +623,15 @@ Worth reframing: the block is not a restriction on you. It is the reason the IP 
 
 ## What to use instead
 
-You want to | Use |
+| You want to | Use |
+| --- | --- |
+| Send from a mail client | Port 587, STARTTLS, authenticated |
+| Send from an application | Port 587 to your mail host or an SMTP provider |
+| Send bulk or transactional mail | A transactional provider, over 587 or their API |
+| Receive mail | Inbound 25 — open, and always was |
+| Run your own mail server | Talk to us; outbound 25 can be opened |
 
-Send from a mail client | Port 587, STARTTLS, authenticated |
-
-Send from an application | Port 587 to your mail host or an SMTP provider |
-
-Send bulk or transactional mail | A transactional provider, over 587 or their API |
-
-Receive mail | Inbound 25 — open, and always was |
-
-Run your own mail server | Talk to us; outbound 25 can be opened |
-
-For a WordPress site this is a five-minute change: install an SMTP plugin, point it at port 587 with a mailbox and password, and stop using PHP's mail(). Mail sent through mail() from a web server has poor deliverability even where port 25 is open, because it arrives without authentication from an IP with no mail reputation.
+For a WordPress site this is a five-minute change: install an SMTP plugin, point it at port 587 with a mailbox and password, and stop using PHP's `mail()`. Mail sent through `mail()` from a web server has poor deliverability even where port 25 is open, because it arrives without authentication from an IP with no mail reputation.
 
 The full port reference is in our email port numbers guide.
 
@@ -680,15 +639,12 @@ The full port reference is in our email port numbers guide.
 
 On a VPS or dedicated server, outbound 25 can be opened. We ask four things first:
 
-- What mail server software, and is it configured to refuse open relay?
+1. What mail server software, and is it configured to refuse open relay?
+2. What volume, and to whom — transactional, or a list?
+3. Are SPF, DKIM, DMARC and reverse DNS in place? Without them the mail will not be delivered anyway.
+4. Who is on the other end of an abuse report at 3am?
 
-- What volume, and to whom — transactional, or a list?
-
-- Are SPF, DKIM, DMARC and reverse DNS in place? Without them the mail will not be delivered anyway.
-
-- Who is on the other end of an abuse report at 3am?
-
-These are not obstacles. They are the same questions any competent mail operator asks themselves, and if the answers are ready the block comes off. Call +91 75994 50220.
+These are not obstacles. They are the same questions any competent mail operator asks themselves, and if the answers are ready the block comes off. On a Bigdomainhost VPS you set reverse DNS yourself, so the third item is in your hands before you ask. Call +91 75994 50220.
 
 ## The honest recommendation
 
@@ -700,43 +656,30 @@ For ordinary mailboxes on your own domain, Web & cPanel hosting plans include em
 
 ## Sources
 
-- RFC 5321: Simple Mail Transfer Protocol, J. Klensin, IETF, October 2008. Section 4.5.4.2 names the SMTP port: port 25.
+1. RFC 5321: Simple Mail Transfer Protocol, J. Klensin, IETF, October 2008. Section 4.5.4.2 names the SMTP port: port 25.
+2. RFC 6409: Message Submission for Mail, R. Gellens and J. Klensin, IETF, November 2011 (STD 72). Section 3.1 reserves port 587 for message submission; section 4.3 requires authentication by default.
+3. RFC 2476: Message Submission, R. Gellens and J. Klensin, IETF, December 1998. The first split of submission from relay; replaced by RFC 4409 and then RFC 6409.
+4. RFC 821: Simple Mail Transfer Protocol, J. Postel, August 1982. The original SMTP specification.
 
-- RFC 6409: Message Submission for Mail, R. Gellens and J. Klensin, IETF, November 2011 (STD 72). Section 3.1 reserves port 587 for message submission; section 4.3 requires authentication by default.
+## How Bigdomainhost can help
 
-- RFC 2476: Message Submission, R. Gellens and J. Klensin, IETF, December 1998. The first split of submission from relay; replaced by RFC 4409 and then RFC 6409.
-
-- RFC 821: Simple Mail Transfer Protocol, J. Postel, August 1982. The original SMTP specification.
-
-## Further reading
-
-- IMAP, POP3 and SMTP port numbers
-
-- Web & cPanel hosting in India
-
-- Cron jobs explained, and how to set one up
-
-Answers
+For mailboxes on your own domain, Bigdomainhost Web & cPanel hosting includes email accounts with SPF, DKIM and DMARC set up, so you never need outbound port 25. If you do run your own mail server, a KVM VPS gives you a dedicated IPv4 address and self-service reverse DNS, and we will talk through opening port 25 with you. Our engineers answer the phone in IST hours and WhatsApp at any time.
 
 ## Frequently asked questions
 
 Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
 
-**Why is outbound port 25 blocked on my VPS?**
+Q: Why is outbound port 25 blocked on my VPS?
+A: Because a compromised machine with open outbound 25 becomes a spam relay within hours, and the resulting blacklisting affects the whole IP range — including every other customer on it. Blocking it by default is what keeps the range clean.
 
-Because a compromised machine with open outbound 25 becomes a spam relay within hours, and the resulting blacklisting affects the whole IP range — including every other customer on it. Blocking it by default is what keeps the range clean.
+Q: How do I send email if port 25 is blocked?
+A: Use port 587 with authentication for mail your application sends. Port 25 is for server-to-server delivery between mail servers, not for applications submitting mail, and 587 has been the correct port for that since 1998.
 
-**How do I send email if port 25 is blocked?**
+Q: Can you open port 25 for me?
+A: On a VPS or dedicated server, yes, once we have talked about what you are running. We ask for the mail server software, the expected volume, and confirmation that SPF, DKIM, DMARC and reverse DNS are configured. It is a conversation, not a form.
 
-Use port 587 with authentication for mail your application sends. Port 25 is for server-to-server delivery between mail servers, not for applications submitting mail, and 587 has been the correct port for that since 1998.
-
-**Can you open port 25 for me?**
-
-On a VPS or dedicated server, yes, once we have talked about what you are running. We ask for the mail server software, the expected volume, and confirmation that SPF, DKIM, DMARC and reverse DNS are configured. It is a conversation, not a form.
-
-**Does blocking port 25 affect receiving email?**
-
-No. Inbound port 25 is open — that is how other mail servers deliver to you. Only outbound is restricted.
+Q: Does blocking port 25 affect receiving email?
+A: No. Inbound port 25 is open — that is how other mail servers deliver to you. Only outbound is restricted.
 
 ## Support that picks up the phone.
 
