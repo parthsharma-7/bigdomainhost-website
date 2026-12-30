@@ -199,6 +199,14 @@ if (billingButtons.length) {
 }
 
 /* ---- hosting plan billing periods -------------------------------------- */
+// Cards, tables and text quote the 3-year price first; without a term, sign-up would open on 1 year.
+document.querySelectorAll('a[href*="cloud.bigdomainhost.com/hosting/order?"]').forEach((link) => {
+  const u = new URL(link.href);
+  if (u.searchParams.has('cycle')) return;
+  const active = link.closest('.hplan')?.querySelector('button.active[data-hp-months]');
+  u.searchParams.set('cycle', active ? active.dataset.hpMonths : '36');
+  link.href = u.href;
+});
 document.querySelectorAll('.hplan').forEach((card) => {
   const group = card.querySelector('.hplan__periods');
   if (!group) return;
