@@ -210,8 +210,23 @@ document.querySelectorAll('.hplan').forEach((card) => {
     buttons.forEach((b) => { const on = b === btn; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
     const d = btn.dataset;
     set('mo-inr', d.hpMoInr); set('mo-usd', d.hpMoUsd); set('total-inr', d.hpTotalInr); set('total-usd', d.hpTotalUsd); set('cycle', d.hpCycle);
+    // Send the chosen term with the order link, so sign-up shows the same price as the card.
+    const cta = card.querySelector('a.plan__cta[href*="hosting/order?"]');
+    if (cta) { const u = new URL(cta.href); u.searchParams.set('cycle', d.hpMonths); cta.href = u.href; }
     applyCurrency();
   }));
+});
+
+/* ---- plan tables on phones: one card per plan, price and order button in view ---- */
+document.querySelectorAll('table.price-table').forEach((table) => {
+  if (table.id === 'vc-plans' || !table.querySelector('td.plan-cta')) return;
+  const heads = [...table.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+  const rows = [...table.querySelectorAll('tbody tr')];
+  if (!heads.length || rows.some((r) => r.children.length !== heads.length)) return;
+  rows.forEach((r) => [...r.children].forEach((c, i) => {
+    if (c.tagName === 'TD' && !c.classList.contains('plan-cta')) c.dataset.label = heads[i];
+  }));
+  table.classList.add('price-table--cards');
 });
 
 /* ---- terminal copy ----------------------------------------------------- */
