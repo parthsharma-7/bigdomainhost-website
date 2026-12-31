@@ -51,6 +51,10 @@ const PLANS = [
     'KVM VPS - 16 vCPU / 32 GB — ₹6,299/mo',
     'VDS - 4 dedicated cores — ₹4,499/mo',
     'VDS - 8 dedicated cores — ₹9,199/mo',
+    'Windows VPS Standard (licence free for 180 days)',
+    'Windows VPS Performance (licence free for 180 days)',
+    'Windows VPS Power (licence free for 180 days)',
+    // Earlier names: cached pages and old links still send them.
     'Windows VPS Standard (180-day trial licence)',
     'Windows VPS Performance (180-day trial licence)',
     'Windows VPS Power (180-day trial licence)',
