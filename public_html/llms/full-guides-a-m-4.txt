@@ -6,7 +6,7 @@
 
 Updated: 2026-12-20
 
-Pages in this file (11):
+Pages in this file (12):
 
 - https://bigdomainhost.in/guide-fail2ban-ssh-ubuntu.html
 - https://bigdomainhost.in/guide-fix-slow-mysql-queries.html
@@ -19,6 +19,7 @@ Pages in this file (11):
 - https://bigdomainhost.in/guide-hostinger-vps-alternative-india.html
 - https://bigdomainhost.in/guide-how-much-ram-does-a-vps-need.html
 - https://bigdomainhost.in/guide-how-to-host-a-website.html
+- https://bigdomainhost.in/guide-how-to-ssh-into-server.html
 
 # fail2ban for SSH on Ubuntu 24.04: Install, Configure, Unban
 
@@ -1943,3 +1944,242 @@ In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sal
 ## Ready to put your website online?
 
 Web & cPanel hosting from Mumbai with free SSL, one-click WordPress and free migration. Not sure which plan fits your site? Call +91 75994 50220 or email support@bigdomainhost.com.
+
+---
+
+# How to SSH into a server from Windows, Mac and Linux
+
+Source: https://bigdomainhost.in/guide-how-to-ssh-into-server.html
+Updated: 2026-11-26
+
+> How to SSH into a server from Windows, macOS or Linux: the ssh command, PuTTY, SSH keys, host key checks, common errors and staying connected.
+
+हिंदी में पढ़ें Read in Hindi
+
+# How to connect to a server over SSH, step by step
+
+SSH is how you log in to a VPS or dedicated server and run commands on it. This guide shows the exact commands for Windows, macOS and Linux, and how to fix the errors you are most likely to see.
+
+Short answer: To SSH into a server, open a terminal and run ssh user@server-ip, adding -p for a non-standard port and -i for a specific key. On first connection, verify the host key fingerprint and type yes, then sign in with your key or password. Windows 10 (version 1809 and later) and Windows 11, macOS and Linux all include the ssh command; PuTTY is an alternative on Windows.
+
+Bigdomainhost tip: Need a server to connect to? A Linux Bigdomainhost KVM VPS is usually ready in under 60 seconds: add your SSH key at order time, log in as root, and use the out-of-band console in the control panel if a firewall change ever locks you out.
+
+16 November 2026 · Updated 26 November 2026 · 7 min read · Bigdomainhost
+
+## What is SSH? (SSH full form)
+
+Definition: SSH
+
+SSH, full form Secure Shell, is a protocol for logging in to a remote computer and running commands on it over an encrypted connection. RFC 4251 describes it as a protocol for secure remote login and other secure network services over an insecure network. Servers listen for SSH on TCP port 22 by default.
+
+Everything you type, including your password, is encrypted between your machine and the server, which is why SSH replaced older tools such as Telnet. The server runs an SSH daemon (`sshd`), which listens on TCP port 22 by default; your computer runs the SSH client, the `ssh` command.
+
+RFC 4251 splits SSH into three parts: a transport layer that authenticates the server and encrypts the connection, a user authentication protocol that proves who you are with a key or password, and a connection protocol that carries several channels, such as a shell, file transfers with SFTP or a forwarded port, over one encrypted tunnel. Our explainer on what SSH is and how it works covers these layers in more depth.
+
+SSH also checks the server's identity. Each server has a host key, and your client remembers it in `~/.ssh/known_hosts` after the first connection. If that key ever changes unexpectedly, the client warns you rather than connecting silently.
+
+## How to SSH into a server: the short version
+
+To SSH into a server, open a terminal on your computer and run `ssh username@server-ip`, for example `ssh root@203.0.113.10`. The first time, check the host key fingerprint and type `yes`. Then sign in with your SSH key or password, and you get a shell on the remote machine. This works the same way from Windows 10 (version 1809 and later) and 11, macOS and Linux, because all three ship an OpenSSH client.
+
+The rest of this guide covers what details you need before you connect, the exact commands for each operating system, and how to fix the errors people hit most often.
+
+## Quick checklist before you connect
+
+1. The server's public IP address or hostname.
+2. A username on the server, often `root` on a new VPS.
+3. Your private key (if you added a public key at order time) or the account password.
+4. The port: 22 unless someone has changed it.
+5. Port 22 (or your custom port) open in every firewall between you and the server. If the server sits behind a bastion host, you connect through that first.
+6. A terminal: PowerShell or Windows Terminal, the macOS Terminal app, or any Linux terminal.
+
+## The ssh command on macOS and Linux
+
+Open Terminal and use the basic form of the ssh command:
+
+```
+ssh user@203.0.113.10
+```
+
+The options you will use most:
+
+| Option | What it does | Example |
+| --- | --- | --- |
+| `-p` | Connect to a port other than 22 | `ssh -p 2222 user@203.0.113.10` |
+| `-i` | Use a specific private key file | `ssh -i ~/.ssh/work_ed25519 user@203.0.113.10` |
+| `-l` | Give the username separately | `ssh -l user 203.0.113.10` |
+| `-v` | Print debugging output (up to `-vvv`) | `ssh -v user@203.0.113.10` |
+
+Without `-i`, the client tries your default keys, such as `~/.ssh/id_rsa`, `~/.ssh/id_ecdsa` and `~/.ssh/id_ed25519`, plus any key loaded in `ssh-agent`. You can also write the destination as a URI: `ssh ssh://user@203.0.113.10:2222`.
+
+## How to SSH from Windows
+
+### Built-in OpenSSH in PowerShell or Windows Terminal
+
+Windows 11 and Windows 10 from version 1809 include an OpenSSH client, so you do not need to install anything on a current build. Open PowerShell or Windows Terminal and type the same command as on a Mac:
+
+```
+ssh root@203.0.113.10
+```
+
+Your keys and `known_hosts` live in `C:\Users\<you>\.ssh\`, and every option in the table above works. If PowerShell says `ssh` is not recognised, the OpenSSH Client optional feature is not installed; add it from Optional features in Settings, or use PuTTY.
+
+### Using PuTTY
+
+PuTTY is a free SSH client for Windows. To connect:
+
+1. Type the server's IP or hostname in Host Name.
+2. Choose SSH as the connection type; the port changes to 22.
+3. For key login, go to Connection > SSH > Auth > Credentials and select your private key. PuTTY uses its own `.ppk` format; PuTTYgen converts an OpenSSH key into it.
+4. Click Open, check the host key prompt, and choose Accept to save the key.
+5. Enter your username at the `login as:` prompt.
+
+Passwords do not show on screen as you type, in PuTTY or in any other SSH client. That is normal.
+
+## How to set up SSH key login
+
+Keys are safer than passwords and save you typing one every time. Create a key pair on your own computer:
+
+```
+ssh-keygen -t ed25519 -C "laptop"
+```
+
+Accept the default path, set a passphrase, and you get two files: `id_ed25519` (private, never share it) and `id_ed25519.pub` (public). The public key goes on the server, in `~/.ssh/authorized_keys` of the user you log in as. From macOS or Linux, if password login still works, copy it with:
+
+```
+ssh-copy-id user@203.0.113.10
+```
+
+Otherwise paste the contents of the `.pub` file into that file yourself, or into your provider's panel at order time. On the server, `~/.ssh` should be mode 700 and `authorized_keys` 600 (`chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys`), and neither your home directory nor these files should be writable by other users, or `sshd` may ignore the key.
+
+## The first connection: verifying the host key fingerprint
+
+The first time you connect, the client cannot know whether the key it receives really belongs to your server, so it asks:
+
+```
+The authenticity of host '203.0.113.10 (203.0.113.10)' can't be established.
+ED25519 key fingerprint is SHA256:...
+This key is not known by any other names.
+Are you sure you want to continue connecting (yes/no/[fingerprint])?
+```
+
+Compare the fingerprint with the real one before answering. On the server itself, through a console that does not depend on SSH, run:
+
+```
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+```
+
+If the `SHA256:` strings match, type `yes`, or paste the fingerprint. The key is saved in `known_hosts` and you are not asked again. If they do not match, do not connect.
+
+## Common SSH errors and quick fixes
+
+### Connection refused
+
+Your request reached the machine, but nothing accepted it on that port: `sshd` is stopped, listening on another port, or a firewall is rejecting the packet. Our separate guide to SSH connection refused errors works through each cause.
+
+### Connection timed out
+
+No reply came back at all. Check that the IP is correct, that the server is powered on, and that port 22 is allowed in the server firewall and any provider firewall. Some office and public Wi-Fi networks block outgoing port 22; try another network to rule that out. On a Bigdomainhost VPS, the out-of-band console in the control panel still reaches the server when SSH does not, so you can check `sshd` and the firewall from there. To test whether the port is reachable from your PC at all, see our guide to couldn't open connection to server.
+
+### Permission denied (publickey)
+
+The server only accepts keys and did not accept any you offered. Our full guide to Permission denied (publickey) covers more causes. Check, in order:
+
+- The username is right: the image may expect `root`, or a user such as `ubuntu`.
+- You are offering the right key: add `-i path/to/key`.
+- The public key is in that user's `~/.ssh/authorized_keys`, with the permissions above.
+- Run `ssh -v` to see which keys the client tried and what the server said.
+
+### WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED
+
+The server's host key no longer matches the one in your `known_hosts`. This is expected after you rebuild or reinstall a server, or when an IP moves to a new machine. It can also mean someone is intercepting the connection, so verify the new fingerprint first, as above. Once you are sure, remove the old entry and reconnect:
+
+```
+ssh-keygen -R 203.0.113.10
+```
+
+If you connect on a non-standard port, the entry is stored with the port, so remove it with `ssh-keygen -R '[203.0.113.10]:2222'`. Do not work around this warning by turning off `StrictHostKeyChecking`; that removes the protection the check gives you.
+
+## Save time with ~/.ssh/config
+
+Instead of typing the user, port and key each time, give the server a short name in `~/.ssh/config`:
+
+```
+Host web1
+    HostName 203.0.113.10
+    User deploy
+    Port 22
+    IdentityFile ~/.ssh/id_ed25519
+    ServerAliveInterval 30
+```
+
+Now `ssh web1` is enough, and `scp` and `sftp` use the same name. `ServerAliveInterval` sends a small probe every 30 seconds so idle connections are less likely to be dropped by routers. Put specific `Host` blocks above any `Host *` block, because for most settings the first value read wins.
+
+## Staying connected with tmux or screen
+
+If your connection drops, anything running in that shell normally stops with it. For long jobs, such as an upgrade or a big copy, start a `tmux` session first:
+
+```
+tmux new -s work
+# run your job, then detach with Ctrl+b followed by d
+tmux attach -t work
+```
+
+The job keeps running on the server while you are disconnected. `screen` does the same job: `screen -S work`, detach with Ctrl+a then d, and reattach with `screen -r work`. Install either with your package manager if it is missing.
+
+## Logging out
+
+Type `exit` or `logout`, or press Ctrl+d. If the session has frozen, press Enter, then type `~.` (the escape only works at the start of a line) to make the OpenSSH client close the connection. In PuTTY, use `exit` rather than the window's close button unless the server has stopped responding.
+
+## SSH into your Bigdomainhost server
+
+A Bigdomainhost KVM VPS gives you full root access over SSH, a dedicated IPv4 address, and Ubuntu, Debian or AlmaLinux images, in Mumbai (BOM-1) or Delhi NCR (DEL-1). The VPS quickstart recommends pasting your SSH public key at order time, which disables password login from the first boot; the panel shows the IP as soon as provisioning finishes, and you connect with `ssh root@your-ip`.
+
+If you do not have a server to connect to yet, a Linux VPS in India with Ubuntu, Debian or AlmaLinux is usually ready in under 60 seconds, from ₹674 per 30 days plus 18% GST, so you can try every command in this guide on a machine you control.
+
+The panel's per-instance firewall denies inbound traffic except SSH on port 22, so if you move SSH to another port, open it there as well as on the server; the networking and firewall docs cover this. If you lock yourself out, the out-of-band console in the control panel still gets you in, and it is also where you can read the host key fingerprint. Once you are in, follow the Ubuntu VPS initial setup guide to add a sudo user and make SSH key-only. For help, call +91 75994 50220 during IST hours, WhatsApp the same number at any time, or email support@bigdomainhost.com.
+
+## Sources (checked 16 November 2026)
+
+- OpenBSD manual pages: ssh(1): OpenSSH remote login client
+- OpenBSD manual pages: ssh_config(5): OpenSSH client configuration
+- OpenBSD manual pages: ssh-keygen(1): key generation and management
+- PuTTY documentation: Getting started with PuTTY
+- PuTTY: PuTTY home page
+- OpenBSD manual pages: tmux(1): terminal multiplexer
+- IETF: RFC 4251: The Secure Shell (SSH) Protocol Architecture (checked 25 November 2026)
+- IETF: RFC 4253: The Secure Shell (SSH) Transport Layer Protocol
+
+## How Bigdomainhost can help
+
+Need a server to SSH into? A Bigdomainhost KVM VPS in Mumbai or Delhi NCR is usually ready in under 60 seconds: pick a region, add your SSH key and log in as root. You get NVMe storage, reserved RAM and an out-of-band console in the panel for the day a firewall change locks you out, billed in 30-day prepaid periods from a rupee wallet with no setup fee and the same price at renewal. Engineers answer the phone in IST hours and WhatsApp at any time if the first connection gives you trouble.
+
+## Frequently asked questions
+
+Still unsure? Call +91 75994 50220 or write to support@bigdomainhost.com — a human replies in IST hours.
+
+Q: What is SSH?
+A: SSH, full form Secure Shell, is a protocol for logging in to a remote computer and running commands on it over an encrypted connection. It replaced Telnet for server administration, checks the server's identity with a host key, and listens on TCP port 22 by default. You use it with the ssh command or a client such as PuTTY.
+
+Q: What does SSH stand for?
+A: SSH stands for Secure Shell, the name the IETF standards use for the protocol, starting with RFC 4251. The same letters appear in the tools built on it: ssh is the client command, sshd is the server program (the d stands for daemon), and SFTP is the SSH File Transfer Protocol, which moves files over the same encrypted connection.
+
+Q: How do I SSH from Windows?
+A: Windows 11 and Windows 10 from version 1809 include an OpenSSH client, so run ssh user@server-ip in PowerShell or Windows Terminal. Your keys go in the .ssh folder in your user profile. If you prefer a graphical client, install PuTTY, enter the IP in Host Name, choose SSH, select your .ppk key under Auth and click Open.
+
+Q: How do I SSH into a server on a different port?
+A: Add the -p option with the port number, for example ssh -p 2222 user@203.0.113.10. In PuTTY, type the number in the Port box. To avoid typing it every time, add a Host block with a Port line to ~/.ssh/config. Make sure the new port is open in the server firewall and any provider firewall.
+
+Q: How do I fix Permission denied (publickey)?
+A: Check that you are using the right username, then point the client at the right key with -i. Confirm your public key is in that user's ~/.ssh/authorized_keys, with ~/.ssh set to 700 and the file to 600. Running ssh -v shows which keys were offered and why the server rejected them.
+
+Q: Is it safe to type yes at the host key prompt?
+A: Only after you have compared the fingerprint with the real one. Read it on the server through a console that does not use SSH, with ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub. If the SHA256 strings match, type yes and the key is saved to known_hosts. If they differ, do not connect.
+
+## Support that picks up the phone.
+
+In IST hours, in Hindi or English, and WhatsApp replies fastest at any time. Sales, migration and emergencies all reach the same engineers. No offshore queue, no 48-hour first reply.
+
+## Need a server with full root access?
+
+A KVM VPS in Mumbai or Delhi NCR starts at ₹674 per 30 days + 18% GST, with NVMe storage and one dedicated IPv4 address. To compare all four sizes, see cloud server plans in India.
