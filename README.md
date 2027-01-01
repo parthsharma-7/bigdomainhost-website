@@ -63,6 +63,6 @@ After every deploy:
 
 - India-wide positioning. Do not add city pages; the old `web-hosting-<city>` pages 301 to `locations.html`.
 - Retired products must not reappear: Windows hosting, cloud hosting, business email, domain registration.
-- n8n is offered, but it does not get a page of its own.
+- n8n has one page, n8n-hosting-india.html (owner yes, 1 Jan 2027). It sells n8n on a KVM VPS only, not the ₹749 instance.
 - VPS uses fair-share vCPU; VDS uses whole reserved cores.
 - The cloud panel stays `noindex`.

@@ -237,6 +237,10 @@ TOPICS = {
     'vps-hosting': ('Servers', 'KVM VPS hosting in India'),
     'web-development': ('Services', 'Websites we build, host and keep running'),
     'wordpress-hosting': ('Hosting', 'WordPress hosting in India'),
+    'n8n-hosting-india': ('VPS', 'n8n hosting in India'),
+    'tally-on-cloud-multi-user': ('Tally', 'Tally on Cloud for 2 to 20 users'),
+    'windows-rdp-noida': ('Windows', 'Windows RDP for Noida and Delhi NCR offices'),
+    'xeon-platinum-8269cy-dedicated-server-india': ('Dedicated', 'Xeon Platinum 8269CY dedicated server'),
 }
 
 W, H = 1200, 630
