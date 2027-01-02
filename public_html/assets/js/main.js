@@ -371,6 +371,23 @@ if (document.querySelector('.enq__form')) import('./enquiry.js?v=b3d4347a');
 
 /* ---- floating contact buttons ------------------------------------------- */
 
+// WhatsApp links open with a first line already written: what the visitor was reading and
+// which page it was, so the chat starts with the question instead of "hi". Plain links
+// still work without this script.
+(function waPrefill() {
+  const links = document.querySelectorAll('a[href*="api.whatsapp.com/send?phone="], a[href*="wa.me/"]');
+  if (!links.length) return;
+  const h1 = document.querySelector('h1');
+  const topic = h1 ? h1.textContent.replace(/\s+/g, ' ').trim().slice(0, 90) : '';
+  const page = location.hostname.replace(/^www\./, '') + location.pathname;
+  const text = 'Hi Bigdomainhost, I need help with: ' + (topic || 'a server') + ' (' + page + '). ';
+  links.forEach((a) => {
+    const href = a.getAttribute('href') || '';
+    if (/[?&]text=/.test(href)) return;
+    a.setAttribute('href', href + (href.includes('?') ? '&' : '?') + 'text=' + encodeURIComponent(text));
+  });
+})();
+
 // On phones the call, WhatsApp and email buttons fold into one button (the CSS
 // only collapses them below 680px). A tap opens them; a tap anywhere else, a
 // tap on one of them, or Escape folds them back.
