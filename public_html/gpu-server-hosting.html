@@ -287,7 +287,7 @@ function gtag(){dataLayer.push(arguments);}
           "name": "Is a GPU server better than a cloud GPU instance?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "For sustained work, yes, on cost. Hourly cloud GPUs are excellent for bursts and terrible for a job that runs all month — a dedicated card is typically a fraction of the equivalent hourly spend. For occasional experiments, hourly wins."
+            "text": "It depends on how many hours a month the card is busy. Divide our monthly quote by the hourly price of a similar card, both with tax: that is the number of hours at which the two cost the same. Above it the monthly server costs less, and below it hourly does. For occasional experiments, hourly is usually the better choice."
           }
         },
         {
@@ -335,7 +335,7 @@ function gtag(){dataLayer.push(arguments);}
           "name": "Is a GPU server billed by the hour?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. A GPU server is prepaid in advance at the quoted rate, plus 18% GST, from a monthly term up to longer terms that price better, with no hourly meter. That is why a dedicated card works out cheaper than hourly cloud GPUs for work that runs most of the month."
+            "text": "No. A GPU server is prepaid in advance at the quoted rate, plus 18% GST, from a monthly term up to longer terms that price better, with no hourly meter. The cost is the same however many hours you use the card."
           }
         },
         {
@@ -563,7 +563,7 @@ function gtag(){dataLayer.push(arguments);}
           <li><strong>Fine-tuning class (48 GB, L40S / A6000 class).</strong> For anyone running LoRA or full fine-tunes, larger batches, or a Blender rendering farm. It is the class marked Popular in the table above.</li>
           <li><strong>Training class (80 GB, A100 / H100 class).</strong> For 70B models and multi-GPU training, where throughput matters more than the monthly figure.</li>
         </ul>
-        <p>A GPU dedicated server does not suit everyone. If you need a card for a few hours of experiments, an hourly cloud GPU is cheaper; the crossover is usually around 200–300 hours a month. And if the workload does not truly need a GPU, a VDS with dedicated cores from <span data-cur="inr" data-cloud="plan-price" data-plan-type="vds" data-plan-cpu="8">₹22,598</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="plan-price-usd" data-plan-type="vds" data-plan-cpu="8">$256.80</span><span class="cur-sep">)</span></span>/mo for 8 cores may do the job. See <a href="vds-hosting.html">VDS hosting</a>.</p>
+        <p>A GPU dedicated server does not suit everyone. If you need a card for a few hours of experiments, an hourly cloud GPU is usually cheaper; <a href="#breakeven">work out your own break-even</a> below. And if the workload does not truly need a GPU, a VDS with dedicated cores from <span data-cur="inr" data-cloud="plan-price" data-plan-type="vds" data-plan-cpu="8">₹22,598</span><span data-cur="usd"><span class="cur-sep"> (US</span><span data-cloud="plan-price-usd" data-plan-type="vds" data-plan-cpu="8">$256.80</span><span class="cur-sep">)</span></span>/mo for 8 cores may do the job. See <a href="vds-hosting.html">VDS hosting</a>.</p>
     </article>
   </section>
 
@@ -607,9 +607,9 @@ function gtag(){dataLayer.push(arguments);}
         </table></div>
         <p>Add headroom for the KV cache, which grows with context length and batch size and is what actually causes the out-of-memory error most people hit first.</p>
 
-        <h3>Dedicated monthly vs hourly cloud GPUs</h3>
+        <h3 id="breakeven">Dedicated monthly vs hourly cloud GPUs</h3>
         <p>Hourly instances are the right tool for an experiment: spin up, run, destroy, pay for ninety minutes. They are the wrong tool for a job that runs continuously, because the hourly rate assumes you will not.</p>
-        <p>The crossover is usually somewhere around 200–300 hours a month. Past that, a dedicated card is typically a fraction of the equivalent hourly spend, and it does not stop being yours when a region runs out of capacity.</p>
+        <p>To find your break-even, divide our monthly quote by the hourly price of a similar card, both with tax. The answer is the number of hours a month at which the two cost the same. Add what the hourly provider charges for storage and data transfer. A 30-day month has 720 hours: if your job runs for more hours than the break-even, the monthly server costs less; if it runs for fewer, rent by the hour.</p>
 
         <h3>Why host GPUs in India</h3>
         <ul>
@@ -652,13 +652,13 @@ function gtag(){dataLayer.push(arguments);}
       <details><summary>What is a GPU dedicated server?</summary><p>A bare-metal server with one or more NVIDIA GPUs in it, rented monthly. You get the whole machine and the whole GPU — no time-slicing, no sharing VRAM with another tenant, and no per-hour meter running while you think.</p></details>
       <details><summary>How much does a GPU server cost in India?</summary><p>Every build is quoted, because GPU supply and pricing move week to week and a fixed list price would be a fiction within a month. Tell us the card class and the term and we will come back within a working day with a real number, or tell you we cannot source it.</p></details>
       <details><summary>Which GPU do I need?</summary><p>VRAM decides it. Inference on a 7B model in 8-bit fits in 24 GB; fine-tuning the same model wants 48 GB or more; a 70B model needs 80 GB or several cards. Tell us the model and the batch size on 7599450220 and we will size it rather than guess.</p></details>
-      <details><summary>Is a GPU server better than a cloud GPU instance?</summary><p>For sustained work, yes, on cost. Hourly cloud GPUs are excellent for bursts and terrible for a job that runs all month — a dedicated card is typically a fraction of the equivalent hourly spend. For occasional experiments, hourly wins.</p></details>
+      <details><summary>Is a GPU server better than a cloud GPU instance?</summary><p>It depends on how many hours a month the card is busy. Divide our monthly quote by the hourly price of a similar card, both with tax: that is the number of hours at which the two cost the same. Above it the monthly server costs less, and below it hourly does. For occasional experiments, hourly is usually the better choice.</p></details>
       <details><summary>Can I run PyTorch, TensorFlow and CUDA?</summary><p>Yes. We install the OS, the NVIDIA driver and the CUDA toolkit version you ask for before handover, with Docker and the NVIDIA container toolkit if you want them. After that it is your machine and your stack.</p></details>
       <details><summary>Do you have GPU servers in India?</summary><p>Yes, in Tier III data centres in Mumbai and Delhi NCR, which matters for data residency and for anyone who cannot send training data abroad. Availability varies by card — call and we will tell you what is in stock today rather than take an order we cannot fill.</p></details>
       <details><summary>Can I rent a GPU server for one month?</summary><p>Monthly terms are possible, though longer terms price considerably better because the card is bought for you. There is no refund once a build is provisioned — see the refund policy.</p></details>
       <details><summary>What about power and cooling?</summary><p>Our problem, not yours. GPU builds run in Tier III facilities with N+1 power and precision cooling, which is most of why renting beats putting a card in a machine under someone’s desk.</p></details>
       <details><summary>Can I use it for rendering or video encoding?</summary><p>Yes — Blender, DaVinci Resolve, ffmpeg with NVENC and similar all run well. Rendering and transcoding are often better value on a mid-range card than on the big training GPUs.</p></details>
-      <details><summary>Is a GPU server billed by the hour?</summary><p>No. A GPU server is prepaid in advance at the quoted rate, plus 18% GST, from a monthly term up to longer terms that price better, with no hourly meter. That is why a dedicated card works out cheaper than hourly cloud GPUs for work that runs most of the month.</p></details>
+      <details><summary>Is a GPU server billed by the hour?</summary><p>No. A GPU server is prepaid in advance at the quoted rate, plus 18% GST, from a monthly term up to longer terms that price better, with no hourly meter. The cost is the same however many hours you use the card.</p></details>
       <details><summary>What should I send to get a GPU server quote?</summary><p>The model you will run, the VRAM or batch size you need, whether it is training or serving, and the term. Use the <a href="enquiry.html#plan=GPU%20Server" data-plan="GPU Server">enquiry form</a> with GPU Server selected, or call +91 75994 50220 in IST hours; WhatsApp works at any time. The quote follows within one working day.</p></details>
       <details><summary>How long does provisioning take?</summary><p>One to three working days for a build we have the parts for, longer if a specific card has to be sourced. We tell you which it is before you pay.</p></details>
     </div>
